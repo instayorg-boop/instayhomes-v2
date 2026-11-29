@@ -3,6 +3,8 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 export type RecentListing = {
+  /** Missing on visits saved before homes had ids: those were the first demo home. */
+  homeId?: string;
   href: string;
   title: string;
   area: string;

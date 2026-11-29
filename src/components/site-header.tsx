@@ -1,9 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Globe, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import { AccountMenu, MenuAccount } from "@/components/account-menu";
 import { useState } from "react";
 import { openHowItWorks } from "@/components/welcome-stories";
 
-const navItems = ["How it works", "Pricing", "Guides", "Help", "Log in", "Sign up"];
+const navItems = ["How it works", "Pricing", "Guides", "Help"];
 
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -12,9 +13,6 @@ export function SiteHeader() {
     if (item === "How it works") {
       event.preventDefault();
       openHowItWorks();
-    } else if (item === "Log in" || item === "Sign up") {
-      event.preventDefault();
-      void navigate({ to: "/login", search: { from: window.location.pathname + window.location.search } });
     } else if (item === "Help" || item === "Guides") {
       event.preventDefault();
       void navigate({ to: item === "Help" ? "/help" : "/blog" });
@@ -26,7 +24,6 @@ export function SiteHeader() {
       void navigate({ to: "/pricing" });
     }
   };
-  const [language, setLanguage] = useState("English");
 
   return (
     <>
@@ -46,7 +43,8 @@ export function SiteHeader() {
                 {item}
               </a>
             ))}
-            <Link to="/landlords" className="hidden rounded-md border border-foreground/30 px-3 py-2 sm:block">
+            <AccountMenu />
+            <Link to="/landlords" className="ml-1 hidden rounded-md border border-foreground/30 px-3 py-2 sm:block">
               I&apos;m a landlord
             </Link>
             <button
@@ -69,7 +67,7 @@ export function SiteHeader() {
             className="absolute inset-0 bg-foreground/40 animate-in fade-in duration-300 ease-out"
             onClick={() => setMenuOpen(false)}
           />
-          <aside className="absolute right-0 top-0 flex h-full w-80 max-w-[85vw] flex-col bg-background p-6 shadow-soft animate-in slide-in-from-right duration-300 ease-drawer">
+          <aside className="absolute right-0 top-0 flex h-full w-80 overflow-y-auto max-w-[85vw] flex-col bg-background p-6 shadow-soft animate-in slide-in-from-right duration-300 ease-drawer">
             <div className="flex items-center justify-between">
               <span className="font-display text-2xl text-primary">INSTAYHOMES</span>
               <button
@@ -81,7 +79,7 @@ export function SiteHeader() {
                 <X className="size-5" />
               </button>
             </div>
-            <nav aria-label="Menu navigation" className="mt-8 flex flex-col gap-1 font-medium">
+            <nav aria-label="Menu navigation" className="mt-6 flex flex-col gap-1 font-medium">
               {[...navItems, "I'm a landlord"].map((item) => (
                 <a
                   key={item}
@@ -96,14 +94,8 @@ export function SiteHeader() {
                 </a>
               ))}
             </nav>
-            <div className="mt-auto border-t pt-4">
-              <button
-                type="button"
-                onClick={() => setLanguage((current) => (current === "English" ? "Deutsch" : "English"))}
-                className="flex w-full items-center gap-3 rounded-md px-3 py-3 font-medium hover:bg-muted"
-              >
-                <Globe className="size-5" /> Language: {language}
-              </button>
+            <div className="mt-4 flex flex-col gap-1 border-t pt-4 font-medium">
+              <MenuAccount onNavigate={() => setMenuOpen(false)} />
             </div>
           </aside>
         </div>

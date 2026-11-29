@@ -5,7 +5,10 @@ import { ArrowRight, Check, Globe, History, Menu, Plus, Search, ShieldCheck, X }
 import ctaPhoto from "@/assets/cta-students.webp";
 import heroPhoto from "@/assets/hero-house.webp";
 import protectionPhoto from "@/assets/protection-student.webp";
-import { Availability } from "@/components/availability";
+import { HomeCard } from "@/components/home-card";
+import { defaultHome, homeById, homeCard } from "@/lib/homes";
+import { AccountMenu, MenuAccount } from "@/components/account-menu";
+import { WelcomeBack } from "@/components/welcome-back";
 import { openHowItWorks } from "@/components/welcome-stories";
 import { FooterLink } from "@/components/site-footer";
 import { HowItWorks } from "@/components/how-it-works";
@@ -54,9 +57,6 @@ function Index() {
     if (item === "How it works") {
       e.preventDefault();
       openHowItWorks();
-    } else if (item === "Log in" || item === "Sign up") {
-      e.preventDefault();
-      void navigate({ to: "/login", search: { from: "/" } });
     } else if (item === "Help" || item === "Guides") {
       e.preventDefault();
       void navigate({ to: item === "Help" ? "/help" : "/blog" });
@@ -93,14 +93,12 @@ function Index() {
               <button aria-label="Close menu" onClick={() => setMenu(false)} className="rounded-md p-2 hover:bg-muted"><X className="size-5" /></button>
             </div>
             <nav className="mt-8 flex flex-col gap-1 font-medium">
-              {["How it works", "Pricing", "Guides", "Help", "Log in", "Sign up", "I'm a landlord"].map((l) => (
+              {["How it works", "Pricing", "Guides", "Help", "I'm a landlord"].map((l) => (
                 <a key={l} href="#" onClick={(e) => { setMenu(false); homeNav(e, l); }} className="rounded-md px-3 py-3 hover:bg-muted">{l}</a>
               ))}
             </nav>
-            <div className="mt-auto border-t pt-4">
-              <button className="flex w-full items-center gap-3 rounded-md px-3 py-3 font-medium hover:bg-muted">
-                <Globe className="size-5" /> Language: English
-              </button>
+            <div className="mt-4 flex flex-col gap-1 border-t pt-4 font-medium">
+              <MenuAccount onNavigate={() => setMenu(false)} />
             </div>
           </motion.aside>
         </div>
@@ -116,9 +114,10 @@ function Index() {
         <header className="relative mx-auto flex h-16 w-full md:h-20 max-w-7xl items-center justify-between px-5 sm:px-12">
           <span className="font-display text-[22px] tracking-wide md:text-[26px]">INSTAYHOMES</span>
           <nav className="flex items-center gap-1 text-[15px] font-medium">
-            {["How it works", "Pricing", "Guides", "Help", "Log in"].map((l) => (
+            {["How it works", "Pricing", "Guides", "Help"].map((l) => (
               <a key={l} href="#" onClick={(e) => { homeNav(e, l); }} className="hidden rounded-full px-3 py-2 hover:bg-white/15 md:block">{l}</a>
             ))}
+            <AccountMenu tone="light" />
             <Link to="/landlords" className="ml-1.5 hidden rounded-full bg-white px-4 py-2.5 font-semibold text-foreground transition-[scale] duration-150 ease-out active:scale-[0.97] sm:block">I'm a landlord</Link>
             <button aria-label="Open menu" onClick={() => setMenu(true)} className="ml-1.5 flex size-10 items-center justify-center rounded-full bg-black/45 backdrop-blur-sm transition-[scale] duration-150 ease-out active:scale-95 md:hidden">
               <Menu className="size-5" />
@@ -141,6 +140,7 @@ function Index() {
         </div>
       </section>
 
+      <WelcomeBack />
       <RecentlyViewed />
 
       <main className="mx-auto flex max-w-7xl flex-col gap-14 px-5 pt-10 sm:px-12 md:gap-24 md:pt-16">
@@ -411,26 +411,19 @@ function ContinueSearch() {
 /** The last listing they opened, so they can pick up where they left off. Hidden until there is one. */
 function RecentlyViewed() {
   const recent = useRecentListing();
-  if (!recent) return null;
+  // Visits saved before homes had ids were always the first demo home.
+  const home = recent ? (homeById(recent.homeId) ?? (recent.href === "/listing" ? defaultHome : null)) : null;
+  if (!home) return null;
   return (
     <section className="mx-auto max-w-7xl px-5 pt-8 sm:px-12 md:pt-12">
       <h2 className="flex items-center gap-2 text-base font-semibold md:text-lg">
         <History className="size-[18px] text-muted-foreground md:size-5" /> Continue where you left off
       </h2>
-      {/* Same card as the search results, so a home looks the same wherever it appears. */}
+      {/* Same card as the search results (live, so a home taken down shows as no longer listed). */}
       <div className="mt-3 grid gap-x-5 sm:grid-cols-2 md:mt-4 lg:grid-cols-4">
-        <Link to={recent.href} className="group block w-[64%] max-w-[260px] sm:w-auto sm:max-w-none">
-          <span className="block aspect-[4/3] overflow-hidden rounded-xl bg-muted">
-            <img src={recent.image} alt={recent.title} loading="lazy" className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]" />
-          </span>
-          <span className="mt-3 line-clamp-2 block text-sm font-semibold leading-5 group-hover:underline" title={recent.title}>{recent.title}</span>
-          <span className="mt-0.5 block truncate text-sm text-muted-foreground">{recent.area}</span>
-          <span className="mt-2 block text-base">
-            <span className="font-bold">From {recent.fromPrice}</span>
-            <span className="text-sm text-muted-foreground"> / month</span>
-          </span>
-          <Availability available={recent.available} left={1} className="mt-1.5" />
-        </Link>
+        <div className="w-[64%] max-w-[260px] sm:w-auto sm:max-w-none">
+          <HomeCard card={homeCard(home)} />
+        </div>
       </div>
     </section>
   );

@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { WelcomeStories } from "@/components/welcome-stories";
+import { OfflineBanner } from "@/components/offline-banner";
 
 function NotFoundComponent() {
   return (
@@ -76,7 +77,6 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
@@ -84,13 +84,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#ffffff" },
       { title: "Instayhomes" },
-      { name: "description", content: "Mid-term rentals worldwide" },
-      { name: "author", content: "Lovable" },
+      { name: "description", content: "Student accommodation near universities in Zambia, from verified landlords you chat with on WhatsApp." },
+      { name: "author", content: "Instayhomes" },
       { property: "og:title", content: "Instayhomes" },
-      { property: "og:description", content: "Mid-term rentals worldwide" },
+      { property: "og:description", content: "Student accommodation near universities in Zambia, from verified landlords." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
@@ -129,6 +128,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <WelcomeStories />
+      <OfflineBanner />
     </QueryClientProvider>
   );
 }

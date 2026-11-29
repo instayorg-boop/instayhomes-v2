@@ -9,7 +9,7 @@ import {
   CookingPot,
   Expand,
   Heart,
-  Home,
+  Home as HomeIcon,
   KeyRound,
   Phone,
   Lock,
@@ -24,6 +24,7 @@ import {
   Volume2,
   WashingMachine,
   Wifi,
+  SearchX,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -31,45 +32,62 @@ import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { TenantProtectionLink } from "@/components/tenant-protection";
 import { SiteHeader } from "@/components/site-header";
-import { FooterLink } from "@/components/site-footer";
+import { SiteFooter } from "@/components/site-footer";
 import { Availability } from "@/components/availability";
 import { PlusHint, useContactLandlord, whatsappButton } from "@/components/contact-landlord";
+import { HomeCard } from "@/components/home-card";
+import { LoadError } from "@/components/load-error";
+import { ReportHomeButton } from "@/components/report-home";
+import { toggleSaved, useSavedIds } from "@/lib/activity";
+import {
+  defaultHome,
+  formatKwacha,
+  fromPrice as homeFromPrice,
+  homeById,
+  homeCard,
+  openRooms as homeOpenRooms,
+  placeName,
+  similarHomes,
+  type Gender,
+  type Home,
+  type Photo,
+  type Room,
+} from "@/lib/homes";
+import { universityById } from "@/lib/universities";
 import { cn } from "@/lib/utils";
 import { pickListing } from "./-listing-worst-case";
 import { DataToggle, useDataMode } from "./-search-worst-case";
 import { rememberListing } from "@/lib/recent";
 
+type ListingSearch = { home?: string | undefined };
+
 export const Route = createFileRoute("/listing")({
-  head: () => ({
-    meta: [
-      { title: "Sunny shared apartment in Kreuzberg, Berlin | Instayhomes" },
-      {
-        name: "description",
-        content: "Explore three furnished private rooms in a bright shared apartment in Kreuzberg, Berlin, with bills included and Tenant Protection.",
-      },
-      { property: "og:title", content: "Sunny shared apartment in Kreuzberg | Instayhomes" },
-      {
-        property: "og:description",
-        content: "Choose your furnished private room in this bright, fully equipped Berlin apartment.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:image", content: heroImage },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: heroImage },
-    ],
+  validateSearch: (search: Record<string, unknown>): ListingSearch => ({
+    home: typeof search["home"] === "string" ? search["home"] : undefined,
   }),
+  head: ({ match }) => {
+    const home = match.search.home ? homeById(match.search.home) : defaultHome;
+    if (!home || home.status === "removed") {
+      return { meta: [{ title: "Home not available | Instayhomes" }, { name: "robots", content: "noindex" }] };
+    }
+    const uni = universityById(home.universities[0]?.id);
+    const near = uni ? ` near ${uni.short}` : "";
+    const cover = home.photos[0]?.src ?? "";
+    return {
+      meta: [
+        { title: `${home.title}${near} | Instayhomes` },
+        { name: "description", content: `${home.type} in ${placeName(home)}${near}, from ${formatKwacha(homeFromPrice(home))} a month. Verified landlord, covered by Tenant Protection.` },
+        { property: "og:title", content: `${home.title} | Instayhomes` },
+        { property: "og:description", content: `Rooms from ${formatKwacha(homeFromPrice(home))} a month in ${placeName(home)}.` },
+        { property: "og:type", content: "website" },
+        { property: "og:image", content: cover },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:image", content: cover },
+      ],
+    };
+  },
   component: ListingPage,
 });
-
-const image = (id: string, width = 1200) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85`;
-
-export const heroImage = image("photo-1522708323590-d24dbb6b0267", 1600);
-
-type Photo = {
-  src: string;
-  alt: string;
-};
 
 type PhotoSection = {
   id: string;
@@ -77,129 +95,36 @@ type PhotoSection = {
   photos: Photo[];
 };
 
-const generalPhotos: Photo[] = [
-  { src: heroImage, alt: "Open-plan living room and kitchen" },
-  { src: image("photo-1560448204-e02f11c3d0e2"), alt: "Dining area beside the kitchen" },
-  { src: image("photo-1560185008-b033106af5c3"), alt: "Bright shared lounge" },
-  { src: image("photo-1560185127-6ed189bf02f4"), alt: "Modern fitted kitchen" },
-  { src: image("photo-1600607687939-ce8a6c25118c"), alt: "Comfortable shared sitting area" },
-  { src: image("photo-1600566753086-00f18fb6b3ea"), alt: "Kitchen with generous counter space" },
-];
-
-export const rooms = [
-  {
-    id: "aurora",
-    name: "Room 1 · Aurora",
-    shortName: "Aurora",
-    price: 2500,
-    size: "18 m²",
-    bed: "Double bed",
-    floor: "3rd floor",
-    available: "Available now",
-    availableRooms: 3,
-    description: "A calm, sunlit room with space to work and plenty of storage. Ideal for a longer stay in the city.",
-    features: ["Work desk", "Wardrobe", "Blackout blinds", "Bed linen included"],
-    images: [
-      { src: image("photo-1505693416388-ac5ce068fe85"), alt: "Aurora double bed and bedside tables" },
-      { src: image("photo-1560185893-a55cbc8c57e8"), alt: "Aurora furnished sleeping area" },
-      { src: image("photo-1522771739844-6a9f6d5f14af"), alt: "Aurora bedroom and workspace" },
-    ],
-  },
-  {
-    id: "linden",
-    name: "Room 2 · Linden",
-    shortName: "Linden",
-    price: 2800,
-    size: "20 m²",
-    bed: "Queen bed",
-    floor: "3rd floor",
-    available: "Available from 1 Feb",
-    availableRooms: 2,
-    description: "The largest room in the apartment, with a comfortable reading corner and views over the quiet inner courtyard.",
-    features: ["Reading chair", "Large wardrobe", "Work desk", "Courtyard view"],
-    images: [
-      { src: image("photo-1616594039964-ae9021a400a0"), alt: "Linden queen bed and reading corner" },
-      { src: image("photo-1590490360182-c33d57733427"), alt: "Linden bedroom with courtyard view" },
-      { src: image("photo-1618773928121-c32242e63f39"), alt: "Linden bedroom and storage" },
-    ],
-  },
-  {
-    id: "willow",
-    name: "Room 3 · Willow",
-    shortName: "Willow",
-    price: 2200,
-    size: "15 m²",
-    bed: "Double bed",
-    floor: "3rd floor",
-    available: "Available from 15 Jan",
-    availableRooms: 1,
-    description: "A cosy and practical room with everything you need, including a compact workspace and generous shelving.",
-    features: ["Compact desk", "Open shelving", "Wardrobe", "Bed linen included"],
-    images: [
-      { src: image("photo-1617104678098-de229db51175"), alt: "Willow double bedroom" },
-      { src: image("photo-1595526114035-0d45ed16cfbf"), alt: "Willow bedroom and compact desk" },
-      { src: image("photo-1591088398332-8a7791972843"), alt: "Willow bedroom and shelving" },
-    ],
-  },
-];
-
-export type Room = (typeof rooms)[number];
-
-export const totalAvailableRooms = rooms.reduce((total, room) => total + room.availableRooms, 0);
-
-const listingTitle = "Sunny shared apartment in Kreuzberg";
-
-// Who the home is for. PLACEHOLDER: set per listing once listings come from the database.
-type Gender = "mixed" | "male" | "female";
-const listingGender: Gender = "mixed";
 const genderLabel: Record<Gender, string> = {
   mixed: "Male & female spaces",
   male: "Male spaces only",
   female: "Female spaces only",
 };
 
-const universities = [
-  { name: "Humboldt-Universität zu Berlin", distance: "3.2 km" },
-  { name: "Technische Universität Berlin", distance: "4.8 km" },
-  { name: "Freie Universität Berlin", distance: "6.4 km" },
-];
-
 const amenities = [
-  { icon: Wifi, label: "Fast Wi-Fi" },
-  { icon: CookingPot, label: "Fully equipped kitchen" },
-  { icon: WashingMachine, label: "Washing machine" },
-  { icon: BedDouble, label: "Bed linen and towels" },
-  { icon: Sofa, label: "Furnished living room" },
-  { icon: KeyRound, label: "Secure building entry" },
-  { icon: Sparkles, label: "Weekly shared-area cleaning" },
-  { icon: Home, label: "Bills included" },
+  { icon: Wifi, label: "Wi-Fi" },
+  { icon: CookingPot, label: "Shared kitchen" },
+  { icon: WashingMachine, label: "Laundry area" },
+  { icon: BedDouble, label: "Furnished rooms" },
+  { icon: Sofa, label: "Common room" },
+  { icon: KeyRound, label: "Secure gate and guard" },
+  { icon: Sparkles, label: "Weekly cleaning of shared areas" },
+  { icon: HomeIcon, label: "Borehole water" },
 ];
 
 const houseRules = [
-  { icon: LogIn, label: "Check-in from 14:00" },
-  { icon: LogOut, label: "Check-out before 11:00" },
+  { icon: LogIn, label: "Move in from 08:00" },
+  { icon: LogOut, label: "Gate closes at 22:00" },
   { icon: CigaretteOff, label: "No smoking inside" },
-  { icon: Volume2, label: "Quiet hours: 22:00–07:00" },
+  { icon: Volume2, label: "Quiet hours: 22:00–06:00" },
   { icon: PawPrint, label: "No pets" },
-  { icon: Users, label: "Overnight guests by agreement" },
+  { icon: Users, label: "Visitors until 20:00" },
 ];
 
 type LightboxState = {
   title: string;
   photos: Photo[];
   index: number;
-};
-
-// Landlord's WhatsApp number in international format. PLACEHOLDER: comes from the listing data.
-export const landlordWhatsApp = "";
-
-// PLACEHOLDER landlord profile: comes from the landlord's account once profiles exist.
-// `whatsappDisplay` is an example number for the layout; the chat link uses landlordWhatsApp.
-const landlord = {
-  firstName: "Chanda",
-  photo: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=160&h=160&q=80",
-  yearsOnInstayhomes: 2,
-  whatsappDisplay: "+260 97 123 4545",
 };
 
 /** "+260 97 123 4545" → "+260 97 ••• ••45": enough to look real, not enough to use. */
@@ -209,47 +134,131 @@ const maskNumber = (number: string) => {
   return `${country} ${prefix} ••• ••${tail.slice(-2)}`;
 };
 
-/** The message is written for them: they only have to press send in WhatsApp. */
-export function contactMessage(room: Room | null) {
-  return room
-    ? `Hi! I found ${room.shortName} (K${room.price.toLocaleString("en")}/month) in your Kreuzberg apartment on Instayhomes. Is it still available?`
-    : `Hi! I found your apartment in Kreuzberg on Instayhomes. Which rooms are still available?`;
-}
-
 // Press feedback shared by every button on the page (emil-design-eng: buttons must feel heard).
 const press = "transition-[scale,background-color,border-color,color] duration-150 ease-out active:scale-[0.97]";
 
+/** Picks the home from ?home=, then shows it, or the state for a missing or removed home. */
 function ListingPage() {
+  const { home: homeId } = Route.useSearch();
   const dataMode = useDataMode();
-  const listing = pickListing(dataMode, { title: listingTitle, rooms });
+  const home = homeId ? homeById(homeId) : defaultHome;
+
+  if (dataMode === "loading") return <ListingShell><ListingSkeleton /></ListingShell>;
+  if (dataMode === "error") return <ListingShell><LoadError what="this home" /></ListingShell>;
+  if (!home) return <ListingShell><HomeUnavailable home={null} /></ListingShell>;
+  if (home.status === "removed") return <ListingShell><HomeUnavailable home={home} /></ListingShell>;
+  return <HomeDetails key={home.id} home={home} />;
+}
+
+function ListingShell({ children }: { children: ReactNode }) {
+  const dataMode = useDataMode();
+  return (
+    <div className="min-h-svh bg-background text-foreground">
+      <SiteHeader />
+      <main className="mx-auto max-w-7xl px-4 pb-16 pt-5 sm:px-12">{children}</main>
+      <SiteFooter />
+      <DataToggle mode={dataMode} />
+    </div>
+  );
+}
+
+function ListingSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading this home" className="animate-pulse">
+      <div className="-mx-4 h-72 bg-muted sm:mx-0 sm:h-[340px] sm:rounded-xl" />
+      <div className="mx-auto mt-6 h-8 w-3/4 rounded bg-muted lg:mx-0 lg:w-1/2" />
+      <div className="mx-auto mt-3 h-4 w-1/2 rounded bg-muted lg:mx-0 lg:w-1/4" />
+      <div className="mt-8 flex items-center gap-4">
+        <div className="size-14 rounded-full bg-muted" />
+        <div className="flex-1 space-y-2">
+          <div className="h-4 w-40 rounded bg-muted" />
+          <div className="h-3.5 w-56 rounded bg-muted" />
+        </div>
+      </div>
+      <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {[0, 1, 2].map((i) => <div key={i} className="h-72 rounded-xl bg-muted" />)}
+      </div>
+    </div>
+  );
+}
+
+/** The home was taken down, or the link is wrong: say so plainly and offer similar homes. */
+function HomeUnavailable({ home }: { home: Home | null }) {
+  const similar = home ? similarHomes(home) : similarHomes(defaultHome).concat(defaultHome).slice(0, 3);
+  const uni = home ? universityById(home.universities[0]?.id) : null;
+  return (
+    <div className="pt-6 md:pt-12">
+      <div className="mx-auto flex max-w-lg flex-col items-center text-center">
+        {home?.photos[0] ? (
+          <img src={home.photos[0].src} alt="" className="size-24 rounded-2xl object-cover grayscale" />
+        ) : (
+          <span className="flex size-20 items-center justify-center rounded-full bg-muted">
+            <SearchX className="size-8 text-muted-foreground" />
+          </span>
+        )}
+        <h1 className="mt-6 text-[28px] font-extrabold leading-[1.05] tracking-[-0.045em] md:text-4xl">
+          {home ? "This home is no longer listed" : "We couldn't find this home"}
+        </h1>
+        <p className="mt-2 text-[15px] text-muted-foreground">
+          {home
+            ? `The landlord has taken ${home.title} down, so it can't be booked. Here are similar homes nearby.`
+            : "The link may be wrong or out of date. Here are some homes you can look at instead."}
+        </p>
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+          <Link
+            to="/search"
+            search={uni ? { university: uni.id } : {}}
+            className={`inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground hover:bg-primary/90 ${press}`}
+          >
+            {uni ? `More homes near ${uni.short}` : "Search homes"}
+          </Link>
+        </div>
+      </div>
+      <h2 className="mt-14 text-xl font-extrabold tracking-[-0.035em]">Similar homes</h2>
+      <div className="mt-5 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        {similar.map((h) => <HomeCard key={h.id} card={homeCard(h)} />)}
+      </div>
+    </div>
+  );
+}
+
+function HomeDetails({ home: baseHome }: { home: Home }) {
+  const dataMode = useDataMode();
+  const listing = pickListing(dataMode, baseHome);
+  const home = listing;
   const listingRooms = listing.rooms;
   const openRooms = listingRooms.filter((room) => room.availableRooms > 0);
   const roomsLeft = openRooms.reduce((total, room) => total + room.availableRooms, 0);
   const soonest = openRooms.find((room) => room.available === "Available now") ?? openRooms[0] ?? null;
   const fromPrice = Math.min(...(openRooms.length ? openRooms : listingRooms).map((room) => room.price));
 
-  const { contact, plan } = useContactLandlord();
+  const { contact, plan, sheet } = useContactLandlord(baseHome);
+  const generalPhotos = home.photos;
+  // The photo strip uses the home's photos first, then room photos, so it's never half empty.
+  const stripPhotos = [...home.photos, ...home.rooms.flatMap((r) => r.images)].filter((p, i, all) => all.findIndex((q) => q.src === p.src) === i).slice(0, 5);
+  const saved = useSavedIds().includes(home.id);
+  const toggleSave = () => toggleSaved(home.id);
   const router = useRouter();
 
   // Remember this home for "Continue where you left off" on the home page.
   useEffect(() => {
     if (dataMode !== "demo") return;
     rememberListing({
-      href: "/listing",
-      title: listingTitle,
-      area: "Kreuzberg, Berlin",
-      image: generalPhotos[0]!.src,
-      fromPrice: `K${fromPrice.toLocaleString("en")}`,
-      available: soonest?.available ?? "Fully booked",
+      homeId: baseHome.id,
+      href: `/listing?home=${baseHome.id}`,
+      title: baseHome.title,
+      area: placeName(baseHome),
+      image: baseHome.photos[0]?.src ?? "",
+      fromPrice: formatKwacha(homeFromPrice(baseHome)),
+      available: homeOpenRooms(baseHome)[0]?.available ?? "Fully booked",
     });
-  }, [dataMode, fromPrice, soonest?.available]);
+  }, [dataMode, baseHome]);
 
   // Load the payment page's code in the background, so "Ask" opens it instantly.
   useEffect(() => {
     void router.preloadRoute({ to: "/plans" }).catch(() => undefined);
   }, [router]);
   const [roomGalleryId, setRoomGalleryId] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [shared, setShared] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
@@ -266,7 +275,7 @@ function ListingPage() {
 
   const contactAbout = (room: Room | null) => {
     setRoomGalleryId(null);
-    contact({ phone: landlordWhatsApp, message: contactMessage(room), roomId: room?.id });
+    contact(room);
   };
 
   useEffect(() => {
@@ -311,9 +320,9 @@ function ListingPage() {
               <ArrowLeft className="size-3.5" /> Search
             </Link>
             <ChevronRight className="size-3" />
-            <Link to="/search" className="hover:text-foreground hover:underline">Berlin</Link>
+            <Link to="/search" search={home.universities[0] ? { university: home.universities[0].id } : {}} className="hover:text-foreground hover:underline">{home.city}</Link>
             <ChevronRight className="size-3" />
-            <span className="truncate text-foreground">Kreuzberg apartment</span>
+            <span className="truncate text-foreground">{home.shortTitle}</span>
           </nav>
           <div className="flex shrink-0 gap-1">
             <button type="button" onClick={shareListing} className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-muted ${press}`}>
@@ -322,7 +331,7 @@ function ListingPage() {
             <button
               type="button"
               aria-pressed={saved}
-              onClick={() => setSaved((current) => !current)}
+              onClick={toggleSave}
               className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-muted ${press}`}
             >
               <Heart className={`size-4 ${saved ? "fill-primary text-primary" : ""}`} /> {saved ? "Saved" : "Save"}
@@ -333,12 +342,12 @@ function ListingPage() {
         <div className="flex flex-col">
           <section aria-label="Property photos" className="relative -mx-4 sm:mx-0 sm:mt-4">
             <div className="flex h-72 snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:hidden">
-              {generalPhotos.slice(0, 5).map((photo, index) => (
+              {stripPhotos.map((photo, index) => (
                 <button
                   key={photo.src}
                   type="button"
-                  aria-label={`Open photo ${index + 1} of ${generalPhotos.length}`}
-                  onClick={() => setLightbox({ title: "General photos", photos: generalPhotos, index })}
+                  aria-label={`Open photo ${index + 1} of ${stripPhotos.length}`}
+                  onClick={() => setLightbox({ title: "Photos", photos: stripPhotos, index })}
                   className="h-full w-[88%] shrink-0 snap-center overflow-hidden"
                 >
                   <img src={photo.src} alt={photo.alt} className="h-full w-full object-cover" />
@@ -355,17 +364,21 @@ function ListingPage() {
               <button type="button" aria-label={shared ? "Link copied" : "Share this home"} onClick={shareListing} className={`flex size-10 items-center justify-center rounded-full bg-background shadow-md ${press}`}>
                 {shared ? <Check className="size-4 text-emerald-600" /> : <Share2 className="size-4" />}
               </button>
-              <button type="button" aria-label={saved ? "Remove this home from saved homes" : "Save this home"} aria-pressed={saved} onClick={() => setSaved((current) => !current)} className={`flex size-10 items-center justify-center rounded-full bg-background shadow-md ${press}`}>
+              <button type="button" aria-label={saved ? "Remove this home from saved homes" : "Save this home"} aria-pressed={saved} onClick={toggleSave} className={`flex size-10 items-center justify-center rounded-full bg-background shadow-md ${press}`}>
                 <Heart className={`size-4 ${saved ? "fill-primary text-primary" : ""}`} />
               </button>
             </div>
 
-            <div className="hidden h-[340px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-xl sm:grid">
-              <button type="button" onClick={() => setGalleryOpen(true)} className="col-span-2 row-span-2 h-full w-full overflow-hidden">
-                <img src={generalPhotos[0]!.src} alt={generalPhotos[0]!.alt} className="h-full w-full object-cover transition-transform duration-300 ease-out hover:scale-[1.02]" />
+            <div
+              className={`hidden h-[340px] grid-rows-2 gap-2 overflow-hidden rounded-xl sm:grid ${
+                stripPhotos.length >= 5 ? "grid-cols-4" : stripPhotos.length >= 3 ? "grid-cols-3" : stripPhotos.length === 2 ? "grid-cols-2" : "grid-cols-1"
+              }`}
+            >
+              <button type="button" onClick={() => setGalleryOpen(true)} className={`row-span-2 h-full w-full overflow-hidden ${stripPhotos.length >= 3 ? "col-span-2" : ""}`}>
+                {stripPhotos[0] && <img src={stripPhotos[0].src} alt={stripPhotos[0].alt} className="h-full w-full object-cover transition-transform duration-300 ease-out hover:scale-[1.02]" />}
               </button>
-              {generalPhotos.slice(1, 5).map((photo) => (
-                <button key={photo.src} type="button" onClick={() => setGalleryOpen(true)} className="h-full w-full overflow-hidden">
+              {stripPhotos.slice(1, stripPhotos.length >= 5 ? 5 : stripPhotos.length === 2 ? 2 : 3).map((photo, i, list) => (
+                <button key={photo.src} type="button" onClick={() => setGalleryOpen(true)} className={`h-full w-full overflow-hidden ${list.length === 1 ? "row-span-2" : ""}`}>
                   <img src={photo.src} alt={photo.alt} className="h-full w-full object-cover transition-transform duration-300 ease-out hover:scale-[1.02]" />
                 </button>
               ))}
@@ -385,16 +398,16 @@ function ListingPage() {
           <div className="min-w-0">
           <div className="min-w-0 pb-8">
             {/* Clean stack: what it is, where, when you can move in, what it's like, why trust it. */}
-            <h1 className="max-w-3xl text-balance text-center text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-left">{listing.title}</h1>
+            <h1 className="max-w-3xl text-balance text-center text-[26px] font-extrabold leading-[1.05] tracking-[-0.045em] sm:text-4xl lg:text-left">{listing.title}</h1>
             {/* Phones and tablets: centred, location and gender side by side, availability below.
                 Desktop: location, availability and gender on one left-aligned line. */}
             <div className="mt-2 flex flex-col items-center gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:gap-y-2">
               <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 lg:contents">
                 <p className="flex items-center gap-1.5 text-sm text-muted-foreground lg:order-1">
-                  <MapPin className="size-4 shrink-0" /> Kreuzberg, Berlin
+                  <MapPin className="size-4 shrink-0" /> {placeName(home)}
                 </p>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm lg:order-3">
-                  <Users className="size-3.5 text-muted-foreground" /> {genderLabel[listingGender]}
+                  <Users className="size-3.5 text-muted-foreground" /> {genderLabel[home.gender]}
                 </span>
               </div>
               <div className="lg:order-2">
@@ -420,11 +433,11 @@ function ListingPage() {
             </TenantProtectionLink>
           </div>
 
-            <LandlordRow hasPlus={Boolean(plan)} onMessage={() => contactAbout(null)} />
+            <LandlordRow home={home} hasPlus={Boolean(plan)} onMessage={() => contactAbout(null)} />
 
             <section aria-labelledby="room-heading" className="pb-8">
               <div className="flex items-baseline justify-between gap-3">
-                <h2 id="room-heading" className="text-xl font-bold">Rooms</h2>
+                <h2 id="room-heading" className="text-xl font-extrabold tracking-[-0.035em]">Rooms</h2>
                 <p className="shrink-0 text-sm text-muted-foreground">
                   {listingRooms.length} {listingRooms.length === 1 ? "room type" : "room types"}
                 </p>
@@ -443,14 +456,14 @@ function ListingPage() {
             </section>
 
             <section className="border-b py-8">
-              <h2 className="text-xl font-bold">About this home</h2>
+              <h2 className="text-xl font-extrabold tracking-[-0.035em]">About this home</h2>
               <p className="mt-3 max-w-prose text-sm leading-7 text-muted-foreground">
-                Set on a quiet street in Kreuzberg, this bright apartment pairs original wooden floors with simple, modern furnishings. Prepare dinner in the shared kitchen, catch up in the living room, or retreat to your own private room. Shops, cafés and public transport are all within easy walking distance.
+                {home.about}
               </p>
             </section>
 
             <section className="border-b py-8">
-              <h2 className="text-xl font-bold">What this place offers</h2>
+              <h2 className="text-xl font-extrabold tracking-[-0.035em]">What this place offers</h2>
               <ul className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
                 {amenities.map(({ icon: Icon, label }) => (
                   <li key={label} className="flex items-center gap-3 text-sm"><Icon className="size-5 shrink-0 text-muted-foreground" /> {label}</li>
@@ -459,24 +472,34 @@ function ListingPage() {
             </section>
 
             <section aria-labelledby="universities-heading" className="border-b py-8">
-              <h2 id="universities-heading" className="text-xl font-bold">Nearby universities</h2>
+              <h2 id="universities-heading" className="text-xl font-extrabold tracking-[-0.035em]">Nearby universities</h2>
               <ul className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
-                {universities.map((university) => (
-                  <li key={university.name} className="flex items-center justify-between gap-4 text-sm">
-                    <span className="min-w-0">{university.name}</span>
-                    <span className="shrink-0 font-medium tabular-nums">{university.distance}</span>
+                {home.universities.map(({ id, distance }) => (
+                  <li key={id}>
+                    <Link to="/search" search={{ university: id }} className="flex items-center justify-between gap-4 text-sm hover:underline">
+                      <span className="min-w-0">{universityById(id)?.name ?? id}</span>
+                      <span className="shrink-0 font-medium tabular-nums">{distance}</span>
+                    </Link>
                   </li>
                 ))}
               </ul>
             </section>
 
             <section className="py-8">
-              <h2 className="text-xl font-bold">House rules</h2>
+              <h2 className="text-xl font-extrabold tracking-[-0.035em]">House rules</h2>
               <ul className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
                 {houseRules.map(({ icon: Icon, label }) => (
                   <li key={label} className="flex items-center gap-3 text-sm"><Icon className="size-5 shrink-0 text-muted-foreground" /> {label}</li>
                 ))}
               </ul>
+            </section>
+
+            <section className="flex flex-col gap-3 rounded-xl bg-muted p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-bold">Something not right?</p>
+                <p className="text-sm text-muted-foreground">Fake, already taken or not as shown. Our team checks every report.</p>
+              </div>
+              <ReportHomeButton home={home} className="shrink-0" />
             </section>
           </div>
 
@@ -486,20 +509,20 @@ function ListingPage() {
                 <span className="text-sm font-normal text-muted-foreground">From </span>K{fromPrice.toLocaleString("en")}
                 <span className="text-sm font-normal text-muted-foreground"> / month</span>
               </p>
-              <p className="mt-0.5 text-sm text-muted-foreground">Bills included</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">{home.bills}</p>
               {soonest ? (
                 <Availability available={soonest.available} left={roomsLeft} leftLabel={(count) => `${count} rooms left`} className="mt-3" />
               ) : (
                 <p className="mt-3 text-sm font-medium text-muted-foreground">Fully booked right now</p>
               )}
               <dl className="mt-5 space-y-2.5 border-y py-4 text-sm">
-                <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Deposit</dt><dd className="font-medium">1 month's rent</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Minimum stay</dt><dd className="font-medium">3 months</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Deposit</dt><dd className="font-medium">{home.deposit}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Minimum stay</dt><dd className="font-medium">{home.minStay}</dd></div>
               </dl>
               <button type="button" onClick={() => contactAbout(null)} className={`mt-5 w-full ${whatsappButton}`}>
-                <WhatsAppIcon /> Chat with landlord
+                {home.landlord.whatsapp ? <><WhatsAppIcon /> Chat with landlord</> : <><Phone className="size-4" /> Contact landlord</>}
               </button>
-              <PlusHint className="mt-2 justify-center text-center" />
+              <PlusHint home={home} className="mt-2 justify-center text-center" />
               <p className="mt-4 text-xs leading-5 text-muted-foreground">
                 Move-in date, length of stay and viewing are agreed with the landlord in the chat.
               </p>
@@ -516,28 +539,7 @@ function ListingPage() {
         </div>
       </main>
 
-      <footer className="border-t bg-muted py-10">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:grid-cols-2 sm:px-12 lg:grid-cols-4">
-          <div>
-            <Link to="/" className="font-display text-2xl text-primary">INSTAYHOMES</Link>
-            <p className="mt-3 max-w-xs text-xs leading-5 text-muted-foreground">A simpler way to find a furnished home for the next chapter of your life.</p>
-          </div>
-          {[
-            ["Instayhomes", ["About us", "Blog", "Terms", "Privacy"]],
-            ["Tenants", ["How it works", "Tenant Protection", "Help centre", "Contact us"]],
-            ["Landlords", ["List your property", "Rental guides"]],
-          ].map(([heading, links]) => (
-            <div key={heading as string}>
-              <h2 className="text-sm font-semibold">{heading}</h2>
-              <div className="mt-3 space-y-2">
-                {(links as string[]).map((link) => (
-                  <FooterLink key={link} label={link} className="block text-xs text-muted-foreground hover:underline" />
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </footer>
+      <SiteFooter />
 
       {/* Phone bar: starting price and the one action. */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 backdrop-blur lg:hidden">
@@ -547,17 +549,17 @@ function ListingPage() {
               <span className="text-xs font-normal text-muted-foreground">From </span>K{fromPrice.toLocaleString("en")}
               <span className="text-xs font-normal text-muted-foreground"> / month</span>
             </p>
-            <PlusHint short />
+            <PlusHint home={home} short />
           </div>
           <button type="button" onClick={() => contactAbout(null)} className={cn("shrink-0", whatsappButton, "rounded-lg py-4")}>
-            <WhatsAppIcon /> Chat with landlord
+            {home.landlord.whatsapp ? <><WhatsAppIcon /> Chat with landlord</> : <><Phone className="size-4" /> Contact landlord</>}
           </button>
         </div>
       </div>
 
       {galleryOpen && (
         <PhotoGalleryDialog
-          title="Kreuzberg apartment"
+          title={home.shortTitle}
           sections={gallerySections}
           onClose={() => setGalleryOpen(false)}
           onOpenPhoto={(section, index) => setLightbox({ title: section.title, photos: section.photos, index })}
@@ -581,6 +583,7 @@ function ListingPage() {
       )}
 
       {lightbox && <Lightbox state={lightbox} onClose={() => setLightbox(null)} />}
+      {sheet}
 
       <DataToggle mode={dataMode} />
     </div>
@@ -593,7 +596,7 @@ function RoomPhoto({ room, className = "" }: { room: Room; className?: string })
   if (!first || failed) {
     return (
       <span className={`flex items-center justify-center bg-muted text-muted-foreground ${className}`}>
-        <Home className="size-6 opacity-60" />
+        <HomeIcon className="size-6 opacity-60" />
       </span>
     );
   }
@@ -738,7 +741,7 @@ function PhotoGalleryDialog({
           {sections.map((section) => (
             <section key={section.id} aria-labelledby={`gallery-${section.id}`} className="mb-10 last:mb-0">
               <div className="mb-4 flex items-end justify-between gap-4">
-                <h2 id={`gallery-${section.id}`} className="text-lg font-bold">{section.title}</h2>
+                <h2 id={`gallery-${section.id}`} className="text-lg font-extrabold tracking-[-0.03em]">{section.title}</h2>
                 <p className="shrink-0 text-xs text-muted-foreground">{section.photos.length} photos</p>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -774,9 +777,11 @@ function PhotoGalleryDialog({
 }
 
 /** Who you'd be talking to, above the rooms. The number stays partly hidden until you have Plus. */
-function LandlordRow({ hasPlus, onMessage }: { hasPlus: boolean; onMessage: () => void }) {
+function LandlordRow({ home, hasPlus, onMessage }: { home: Home; hasPlus: boolean; onMessage: () => void }) {
   const [photoFailed, setPhotoFailed] = useState(false);
-  const years = landlord.yearsOnInstayhomes;
+  const { landlord } = home;
+  const years = landlord.years;
+  const number = landlord.whatsapp || landlord.phone;
   return (
     <section aria-labelledby="landlord-heading" className="pb-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -799,22 +804,22 @@ function LandlordRow({ hasPlus, onMessage }: { hasPlus: boolean; onMessage: () =
             </span>
           </span>
           <div className="min-w-0">
-            <h2 id="landlord-heading" className="text-lg font-bold">Listed by {landlord.firstName}</h2>
+            <h2 id="landlord-heading" className="text-lg font-extrabold tracking-[-0.03em]">Listed by {landlord.firstName}</h2>
             <p className="text-sm text-muted-foreground">
               Verified landlord · {years} {years === 1 ? "year" : "years"} on Instayhomes
             </p>
             {/* One number for WhatsApp and calls. With Plus it's tappable to call. */}
             <p className="mt-1 flex items-center gap-1.5 text-sm">
-              <WhatsAppIcon className="size-3.5 text-[#128C4A]" />
+              {landlord.whatsapp && <WhatsAppIcon className="size-3.5 text-[#128C4A]" />}
               <Phone className="size-3.5 text-muted-foreground" aria-hidden />
-              <span className="sr-only">WhatsApp or call:</span>
+              <span className="sr-only">{landlord.whatsapp ? "WhatsApp or call:" : "Calls only:"}</span>
               {hasPlus ? (
-                <a href={`tel:${landlord.whatsappDisplay.replace(/\s/g, "")}`} className="font-medium tabular-nums underline-offset-4 hover:underline">
-                  {landlord.whatsappDisplay}
+                <a href={`tel:${number.replace(/\s/g, "")}`} className="font-medium tabular-nums underline-offset-4 hover:underline">
+                  {number}
                 </a>
               ) : (
                 <>
-                  <span className="font-medium tabular-nums">{maskNumber(landlord.whatsappDisplay)}</span>
+                  <span className="font-medium tabular-nums">{maskNumber(number)}</span>
                   <Lock className="size-3.5 text-muted-foreground" aria-label="Unlocks with Plus" />
                 </>
               )}
@@ -830,7 +835,7 @@ function LandlordRow({ hasPlus, onMessage }: { hasPlus: boolean; onMessage: () =
               : `inline-flex shrink-0 items-center lg:hidden justify-center gap-2 rounded-md border-2 px-5 py-3 text-sm font-semibold text-[#128C4A] hover:bg-[#128C4A]/5 ${press}`
           }
         >
-          <WhatsAppIcon /> Message landlord
+          {home.landlord.whatsapp ? <WhatsAppIcon /> : <Phone className="size-4" />} {home.landlord.whatsapp ? "Message landlord" : "Contact landlord"}
         </button>
       </div>
     </section>

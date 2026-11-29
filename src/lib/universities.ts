@@ -11,9 +11,9 @@ export const universities = [
   { id: "cavendish", short: "CUZ", name: "Cavendish University Zambia", city: "Lusaka", logo: "https://www.cavendishza.org/wp-content/themes/CUU_wp_2024-child/img/logo.png", listings: 14 },
   { id: "zcas", short: "ZCAS", name: "ZCAS University", city: "Lusaka", logo: "https://zcasu.edu.zm/images/zcasu/logo-shield-transparent.png", listings: 11 },
   { id: "chreso", short: "CU", name: "Chreso University", city: "Lusaka", logo: "https://chresouniversity.edu.zm/wp-content/uploads/2020/08/CU-Logo.png", listings: 7 },
-  { id: "northrise", short: "NU", name: "Northrise University", city: "Ndola", logo: "https://northrise.edu.zm/wp-content/uploads/2021/01/NR_Logo_Retina.png", listings: 6 },
+  { id: "northrise", short: "NU", name: "Northrise University", city: "Ndola", logo: "https://northrise.edu.zm/wp-content/uploads/2021/01/NR_Logo_Retina.png", listings: 0 },
   { id: "mukuba", short: "MKU", name: "Mukuba University", city: "Kitwe", logo: "https://mukuba.edu.zm/wp-content/uploads/2020/11/cropped-MukubaLogo.png", listings: 4 },
-  { id: "kwame-nkrumah", short: "KNU", name: "Kwame Nkrumah University", city: "Kabwe", logo: "https://www.nkrumah.edu.zm/home/assets/img/logo.png", listings: 1 },
+  { id: "kwame-nkrumah", short: "KNU", name: "Kwame Nkrumah University", city: "Kabwe", logo: "https://www.nkrumah.edu.zm/home/assets/img/logo.png", listings: 0 },
 ] as const;
 
 export type University = (typeof universities)[number];

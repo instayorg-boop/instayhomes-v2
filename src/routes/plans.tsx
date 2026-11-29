@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, CalendarDays, Check, ChevronDown, CreditCard, Globe, Loader2, Lock, Mail, MessageSquareText, Plus, ShieldCheck, Smartphone, Users, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, ChevronDown, CreditCard, Globe, Loader2, Lock, Mail, MessageSquareText, Phone, Plus, ShieldCheck, Smartphone, Users, WifiOff, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { GoogleIcon } from "@/components/google-icon";
@@ -26,20 +26,27 @@ import {
   rememberMomoNumber,
   rememberedMomoNumber,
   safeReturnPath,
+  saveAccount,
   setPlus,
   setPlusUser,
+  shortDate,
   usePlus,
+  usePlusStatus,
   usePlusUser,
+  type PlusStatus,
   type Plan,
   type PlusUser,
 } from "@/lib/plus";
-import { contactMessage, heroImage, landlordWhatsApp, rooms, type Room } from "./listing";
+import { recordContact } from "@/lib/activity";
+import { contactMessage, defaultHome, formatKwacha, homeById, placeName, type Home, type Room } from "@/lib/homes";
+import { useOnline } from "@/components/offline-banner";
 
 // One screen: what you're unlocking, the plan (Self-service unless changed), sign-in the first
 // time, the mobile money number, Pay. Everything lives in the URL, so returning from Google
 // sign-in or reloading lands on the same screen with the same plan.
 type PlansSearch = {
   from?: string | undefined;
+  home?: string | undefined;
   room?: string | undefined;
   plan?: string | undefined;
   view?: "plans" | undefined;
@@ -51,6 +58,7 @@ const str = (value: unknown) => (typeof value === "string" ? value : undefined);
 export const Route = createFileRoute("/plans")({
   validateSearch: (search: Record<string, unknown>): PlansSearch => ({
     from: str(search["from"]),
+    home: str(search["home"]),
     room: str(search["room"]),
     plan: str(search["plan"]),
     view: search["view"] === "plans" ? "plans" : undefined,
@@ -82,13 +90,15 @@ function PlansPage() {
   const navigate = useNavigate({ from: "/plans" });
   const user = usePlusUser();
   const currentPlan = usePlus();
+  const status = usePlusStatus();
   const returnTo = safeReturnPath(search.from);
-  const room = rooms.find((item) => item.id === search.room) ?? null;
+  const home = homeById(search.home) ?? defaultHome;
+  const room = home.rooms.find((item) => item.id === search.room) ?? null;
   const basePlan = planById(search.plan) ?? planById(DEFAULT_PLAN)!;
   // An applied promo code lowers the price everywhere on the payment screen.
   const promo = promoPercent(search.promo);
   const plan = { ...basePlan, price: discountedPrice(basePlan, basePlan.id === "international" ? null : promo) } as Plan;
-  const contact: Contact = { phone: landlordWhatsApp, message: contactMessage(room) };
+  const contact: Contact = { phone: home.landlord.whatsapp, message: contactMessage(home, room) };
   const [result, setResult] = useState<Result | null>(null);
   const [intlRequest, setIntlRequest] = useState<IntlRequest | null>(null);
 
@@ -108,7 +118,7 @@ function PlansPage() {
   if (result?.kind === "paid") {
     return (
       <Shell returnTo={returnTo} user={user}>
-        <Paid receipt={result.receipt} contact={contact} returnTo={returnTo} />
+        <Paid receipt={result.receipt} contact={contact} home={home} returnTo={returnTo} />
       </Shell>
     );
   }
@@ -121,10 +131,11 @@ function PlansPage() {
     );
   }
 
-  if (currentPlan) {
+  // Ending soon goes on to the payment screen, so they can renew early.
+  if (currentPlan && status.state === "active") {
     return (
       <Shell returnTo={returnTo} user={user}>
-        <AlreadySubscribed plan={currentPlan} contact={contact} returnTo={returnTo} />
+        <AlreadySubscribed status={status} contact={contact} returnTo={returnTo} />
       </Shell>
     );
   }
@@ -141,7 +152,9 @@ function PlansPage() {
       ) : (
         <PayScreen
           plan={plan}
+          home={home}
           room={room}
+          status={status}
           user={user}
           returnTo={returnTo}
           promo={promo ? search.promo?.toUpperCase() : undefined}
@@ -161,7 +174,9 @@ function PlansPage() {
 
 function PayScreen({
   plan,
+  home,
   room,
+  status,
   user,
   returnTo,
   promo,
@@ -175,7 +190,9 @@ function PayScreen({
   onIntlRequest: (request: IntlRequest) => void;
   returnTo: string;
   plan: Plan;
+  home: Home;
   room: Room | null;
+  status: PlusStatus;
   user: PlusUser | null;
   promo: string | undefined;
   onPromo: (code: string | undefined) => void;
@@ -193,6 +210,7 @@ function PayScreen({
   const [showIncluded, setShowIncluded] = useState(false);
   const resultRef = useRef(onResult);
   resultRef.current = onResult;
+  const online = useOnline();
 
   // While the phone prompt is open, keep them on this page: in-app links and the back button
   // do nothing, and closing or reloading the tab asks first.
@@ -213,32 +231,31 @@ function PayScreen({
   // DEMO "Continue with Google": the real one redirects to Google and back to this exact URL.
   const signIn = () => {
     setSigningIn(true);
-    window.setTimeout(() => setPlusUser({ name: "Mwila Banda", email: "mwila.banda@example.com" }), 900);
+    window.setTimeout(() => {
+      const google: PlusUser = { name: "Mwila Banda", email: "mwila.banda@example.com", via: "google" };
+      saveAccount(google);
+      setPlusUser(google);
+    }, 900);
   };
 
   // DEMO payment: the real provider sends a prompt to the phone and reports success, failure
   // or a decline once the customer responds. Swap this timer for that callback.
   // To try the other outcomes: a number ending 0000 fails, one ending 1111 is declined.
   useEffect(() => {
-    if (!pending || !user) return;
+    // Offline: wait. The provider still has the request; we ask again once the phone reconnects.
+    if (!pending || !user || !online) return;
     const digits = phone.replace(/\D/g, "");
     const timer = window.setTimeout(() => {
       setPending(false);
       if (digits.endsWith("0000")) return resultRef.current({ kind: "failed", plan, phone });
       if (digits.endsWith("1111")) return resultRef.current({ kind: "declined", plan, phone });
-      setPlus(plan.id);
-      resultRef.current({
-        kind: "paid",
-        receipt: {
-          reference: `IH-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
-          plan,
-          email: email || user.email,
-          phone,
-        },
-      });
+      const reference = `IH-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+      const receiptEmail = email || user.email;
+      setPlus(plan.id, { reference, price: plan.price, phone, email: receiptEmail });
+      resultRef.current({ kind: "paid", receipt: { reference, plan, email: receiptEmail, phone } });
     }, 3200);
     return () => window.clearTimeout(timer);
-  }, [pending, attempt, plan, user, email, phone]);
+  }, [pending, attempt, plan, user, email, phone, online]);
 
   const isIntl = plan.id === "international";
   const isRecommended = plan.id === recommendedPlanId;
@@ -249,7 +266,7 @@ function PayScreen({
     event.preventDefault();
     // International never pays here (and Enter in its fields must not start a payment).
     if (isIntl) return;
-    if (!user || pending) return;
+    if (!user || pending || !online) return;
     if (email && email !== user.email) setPlusUser({ ...user, email });
     rememberMomoNumber(phone);
     setPending(true);
@@ -261,21 +278,22 @@ function PayScreen({
       {/* Light grey card, with the same padding and type as "Your plan" below. */}
       <div className="flex items-center gap-3 rounded-xl bg-muted p-4">
         {/* The room's photo, or the property's main photo when they're asking about the whole home. */}
-        <img src={room?.images[0]?.src ?? heroImage} alt="" className="size-14 shrink-0 rounded-lg object-cover" />
+        <img src={room?.images[0]?.src ?? home.photos[0]?.src} alt="" className="size-14 shrink-0 rounded-lg object-cover" />
         <div className="min-w-0 flex-1">
           <p className="text-xs text-muted-foreground">{isIntl ? "You're asking about" : "Unlock chat with the landlord of"}</p>
           <p className="flex min-w-0 items-center gap-1 font-semibold">
-            <span className="truncate">{room ? `${room.shortName} · K${room.price.toLocaleString("en")}` : "Sunny shared apartment"}</span>
+            <span className="truncate">{room ? `${room.shortName} · ${formatKwacha(room.price)}` : home.title}</span>
             <VerifiedIcon className="size-4 shrink-0" />
           </p>
-          <p className="text-xs text-muted-foreground">{room ? "Per month · Kreuzberg, Berlin" : "Kreuzberg, Berlin"}</p>
+          <p className="truncate text-xs text-muted-foreground">{room ? `Per month · ${placeName(home)}` : placeName(home)}</p>
         </div>
         <Link to={returnTo} className={`shrink-0 rounded-md px-3 py-1.5 text-sm font-semibold underline underline-offset-4 hover:bg-background ${press}`}>
           View
         </Link>
       </div>
 
-      <h1 className="mt-7 text-2xl font-bold tracking-tight">{isIntl ? "Talk to our team" : "Get Instayhomes Plus"}</h1>
+      {!isIntl && <RenewNote status={status} />}
+      <h1 className="mt-7 text-2xl font-bold tracking-tight">{isIntl ? "Talk to our team" : status.state === "none" ? "Get Instayhomes Plus" : "Renew Instayhomes Plus"}</h1>
       <p className="mt-1 text-base text-muted-foreground">{isIntl ? intlPromise : plusPromise}</p>
       <TenantProtectionLink className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium underline decoration-dotted underline-offset-4 hover:decoration-solid">
         <ShieldCheck className="size-4 text-emerald-600" /> Covered by Tenant Protection
@@ -424,18 +442,29 @@ function PayScreen({
             <button
               type="submit"
               aria-busy={pending}
-              className={`relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-md px-5 py-3.5 text-base font-semibold text-primary-foreground ${press} ${
+              disabled={!online && !pending}
+              className={`relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-md px-5 py-3.5 text-base font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:bg-muted-foreground ${press} ${
                 pending ? "cursor-progress bg-primary/85" : "bg-primary hover:bg-primary/90"
               }`}
             >
-              {pending && <span className="absolute inset-y-0 left-0 w-1/3 animate-[pay-sweep_1.4s_ease-in-out_infinite] bg-white/15" aria-hidden />}
+              {pending && online && <span className="absolute inset-y-0 left-0 w-1/3 animate-[pay-sweep_1.4s_ease-in-out_infinite] bg-white/15" aria-hidden />}
               <span key={pending ? "pending" : "idle"} className="relative inline-flex items-center gap-2 animate-in fade-in duration-200">
-                {pending ? <Smartphone className="size-5 animate-pulse" /> : <Lock className="size-4" />}
-                {pending ? `Check your phone to approve ${plan.price}` : `Pay ${plan.price}`}
+                {!online ? <WifiOff className="size-4" /> : pending ? <Smartphone className="size-5 animate-pulse" /> : <Lock className="size-4" />}
+                {!online ? (pending ? "Connection lost" : "You're offline") : pending ? `Check your phone to approve ${plan.price}` : `Pay ${plan.price}`}
               </span>
             </button>
+            {pending && !online && (
+              <div role="status" className="mt-3 rounded-lg bg-amber-500/10 px-4 py-3 text-left text-sm animate-in fade-in duration-200">
+                <p className="font-semibold">Your connection dropped</p>
+                <p className="mt-0.5 text-muted-foreground">
+                  If you approve on your phone, the payment still goes through. Keep this page open: we'll confirm as soon as you're back online. You won't be charged twice.
+                </p>
+              </div>
+            )}
             <p aria-live="polite" className="mt-2 text-center text-xs text-muted-foreground">
-              {pending ? (
+              {!online && !pending ? (
+                "Connect to the internet to pay. Nothing has been charged."
+              ) : pending ? (
                 <>
                   Stay on this page until you've approved.{" "}
                   <button type="button" onClick={() => setAttempt((count) => count + 1)} className="font-semibold text-foreground underline underline-offset-2">
@@ -626,18 +655,23 @@ function PromoCode({ applied, onApply }: { applied: string | undefined; onApply:
 
 /* ───────────── paid → straight into WhatsApp ───────────── */
 
-function Paid({ receipt, contact, returnTo }: { receipt: Receipt; contact: Contact; returnTo: string }) {
+function Paid({ receipt, contact, home, returnTo }: { receipt: Receipt; contact: Contact; home: Home; returnTo: string }) {
   const link = whatsappLink(contact);
+  const onWhatsApp = Boolean(contact.phone);
+
+  useEffect(() => recordContact(home.id), [home.id]);
 
   // Open the chat in this tab (not a pop-up, so the browser allows it). The listing replaces
   // this page in history, so "back" from WhatsApp returns to the room, not to the payment.
+  // A landlord without WhatsApp gets their number shown instead.
   useEffect(() => {
+    if (!onWhatsApp) return;
     const timer = window.setTimeout(() => {
       window.history.replaceState(null, "", returnTo);
       window.location.assign(link);
     }, 1400);
     return () => window.clearTimeout(timer);
-  }, [link, returnTo]);
+  }, [link, returnTo, onWhatsApp]);
 
   return (
     <div className="mx-auto max-w-md pt-6 text-center animate-in fade-in zoom-in-95 duration-300 ease-out" aria-live="polite">
@@ -645,21 +679,46 @@ function Paid({ receipt, contact, returnTo }: { receipt: Receipt; contact: Conta
         <Check className="size-8" />
       </span>
       <h1 className="mt-6 text-3xl font-bold tracking-tight">Payment received</h1>
-      <p className="mt-2 flex items-center justify-center gap-2 text-base text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" /> Opening WhatsApp…
-      </p>
+      {onWhatsApp ? (
+        <p className="mt-2 flex items-center justify-center gap-2 text-base text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" /> Opening WhatsApp…
+        </p>
+      ) : (
+        <p className="mt-2 text-base text-muted-foreground">{home.landlord.firstName} takes calls, not WhatsApp. Call to arrange a viewing.</p>
+      )}
       <p className="mt-6 text-sm text-muted-foreground">
         {receipt.plan.price} from +260 {receipt.phone} · Ref {receipt.reference}
         <br />
         Receipt sent to {receipt.email}
       </p>
-      <a href={link} className={`mt-8 w-full py-3.5 text-base ${whatsappButton}`}>
-        <WhatsAppIcon className="size-5" /> Open WhatsApp
-      </a>
+      {onWhatsApp ? (
+        <a href={link} className={`mt-8 w-full py-3.5 text-base ${whatsappButton}`}>
+          <WhatsAppIcon className="size-5" /> Open WhatsApp
+        </a>
+      ) : (
+        <a href={`tel:${home.landlord.phone.replace(/\s/g, "")}`} className={`mt-8 ${darkButton}`}>
+          <Phone className="size-5" /> Call {home.landlord.phone}
+        </a>
+      )}
       <Link to={returnTo} className={`mt-2 flex w-full justify-center rounded-md border-2 px-5 py-3 text-sm font-semibold hover:bg-muted ${press}`}>
         Back to the listing
       </Link>
     </div>
+  );
+}
+
+/** Above the payment form when Plus is ending or has ended. */
+function RenewNote({ status }: { status: PlusStatus }) {
+  if (status.state !== "ending" && status.state !== "ended") return null;
+  return (
+    <p className={`mt-5 rounded-xl px-4 py-3 text-sm ${status.state === "ending" ? "bg-amber-500/10" : "bg-muted"}`}>
+      <span className="font-semibold">
+        {status.state === "ending" ? `Your Plus ends on ${shortDate(status.endsAt)}.` : `Your Plus ended on ${shortDate(status.endsAt)}.`}
+      </span>{" "}
+      <span className="text-muted-foreground">
+        {status.state === "ending" ? "Renew now and the new 30 days start when these end." : "Renew to chat with landlords again."}
+      </span>
+    </p>
   );
 }
 
@@ -706,14 +765,17 @@ function NotCompleted({ result, returnTo, onTryAgain }: { result: Extract<Result
   );
 }
 
-function AlreadySubscribed({ plan, contact, returnTo }: { plan: Plan; contact: Contact; returnTo: string }) {
+function AlreadySubscribed({ status, contact, returnTo }: { status: Extract<PlusStatus, { plan: Plan }>; contact: Contact; returnTo: string }) {
+  const { plan } = status;
   return (
     <div className="mx-auto max-w-md pt-6 text-center">
       <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-600/10 text-emerald-600">
         <Check className="size-8" />
       </span>
       <h1 className="mt-6 text-3xl font-bold tracking-tight">You already have Plus</h1>
-      <p className="mt-2 text-muted-foreground">{plan.name} plan · {plan.price}</p>
+      <p className="mt-2 text-muted-foreground">
+        {plan.name} · {status.daysLeft} days left, until {shortDate(status.endsAt)}
+      </p>
       <a href={whatsappLink(contact)} className={`mt-8 w-full py-3.5 text-base ${whatsappButton}`}>
         <WhatsAppIcon className="size-5" /> Open WhatsApp
       </a>

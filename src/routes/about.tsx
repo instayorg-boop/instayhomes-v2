@@ -97,7 +97,11 @@ function AboutPage() {
             <Building2 className="mt-0.5 size-4 shrink-0 text-foreground" />
             <span>
               <span className="font-semibold text-foreground">{company.legalName}</span> is registered in Zambia with PACRA, company no.{" "}
-              {company.registrationNumber}. You can look us up yourself on the{" "}
+              {company.registrationNumber}, since {company.incorporated}. Registered address: {company.registeredAddress}.{" "}
+              <a href={company.certificateImage} target="_blank" rel="noreferrer" className="font-semibold text-foreground underline underline-offset-4">
+                See our certificate
+              </a>
+              , scan its QR code, or search our company number on the{" "}
               <a href={company.registryUrl} target="_blank" rel="noreferrer" className="font-semibold text-foreground underline underline-offset-4">
                 PACRA website
               </a>

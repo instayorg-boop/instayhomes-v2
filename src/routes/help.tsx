@@ -1,3 +1,4 @@
+import { company } from "@/lib/company";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   ChevronRight,
@@ -371,6 +372,12 @@ function HelpPage() {
               </a>
             </div>
             <p className="mt-3 text-sm text-muted-foreground">{openingHours}</p>
+            <p className="mt-3 text-sm text-muted-foreground">
+              {company.legalName} · PACRA company no. {company.registrationNumber} · {company.registeredAddress} ·{" "}
+              <a href={company.certificateImage} target="_blank" rel="noreferrer" className="font-semibold text-foreground underline underline-offset-4">
+                See our certificate
+              </a>
+            </p>
           </section>
         </div>
       </main>

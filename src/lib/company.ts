@@ -5,6 +5,10 @@ export const company = {
   registrationNumber: "120261049684",
   registeredWith: "PACRA",
   incorporated: "6 July 2026",
+  /** The registered address on the PACRA record. Not a walk-in office. */
+  registeredAddress: "Kabanana 20/81, Kabanana, Lusaka, Zambia",
+  /** Page 1 of the certificate, watermarked "for verification only" so it can't be passed off elsewhere. */
+  certificateImage: "/pacra-certificate.webp",
   /** Where anyone can look the company up for themselves. */
   registryUrl: "https://www.pacra.org.zm",
 } as const;

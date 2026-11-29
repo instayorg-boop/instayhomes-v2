@@ -27,7 +27,7 @@ export const terms: LegalDoc = {
       id: "using-instayhomes",
       title: "Using Instayhomes",
       paragraphs: [
-        `${companyName} is run by ${company.legalName}, a private company registered in Zambia with ${company.registeredWith} (company no. ${company.registrationNumber}). We list rooms and homes for rent near universities in Zambia and connect students with the landlords who rent them. Landlords list for free.`,
+        `${companyName} is run by ${company.legalName}, a private company registered in Zambia with ${company.registeredWith} (company no. ${company.registrationNumber}), registered address ${company.registeredAddress}. We list rooms and homes for rent near universities in Zambia and connect students with the landlords who rent them. Landlords list for free.`,
         "You must be at least 16 to use Instayhomes, and the information you give us when you sign up must be true. Don't use Instayhomes to send spam, harass anyone, or advertise homes you don't have the right to rent.",
       ],
     },

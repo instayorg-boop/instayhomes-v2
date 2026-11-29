@@ -25,15 +25,32 @@ import { Route as SavedRouteImport } from './routes/saved'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
-import { Route as AdminSubscribersRouteImport } from './routes/admin.subscribers'
+import { Route as AdminActivityRouteImport } from './routes/admin.activity'
+import { Route as AdminTeamRouteImport } from './routes/admin.team'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AdminBlogIndexRouteImport } from './routes/admin.blog.index'
 import { Route as AdminBlogSlugRouteImport } from './routes/admin.blog.$slug'
+import { Route as AdminFinanceIndexRouteImport } from './routes/admin.finance.index'
+import { Route as AdminFinanceExpensesRouteImport } from './routes/admin.finance.expenses'
+import { Route as AdminFinancePaymentsRouteImport } from './routes/admin.finance.payments'
+import { Route as AdminLandlordsIndexRouteImport } from './routes/admin.landlords.index'
+import { Route as AdminLandlordsIdRouteImport } from './routes/admin.landlords.$id'
 import { Route as AdminListingsIndexRouteImport } from './routes/admin.listings.index'
 import { Route as AdminListingsIdRouteImport } from './routes/admin.listings.$id'
+import { Route as AdminListingsNewRouteImport } from './routes/admin.listings.new'
+import { Route as AdminPartnersIndexRouteImport } from './routes/admin.partners.index'
+import { Route as AdminPartnersIdRouteImport } from './routes/admin.partners.$id'
 import { Route as AdminPromosIndexRouteImport } from './routes/admin.promos.index'
 import { Route as AdminPromosCodeRouteImport } from './routes/admin.promos.$code'
+import { Route as AdminReportsIndexRouteImport } from './routes/admin.reports.index'
+import { Route as AdminReportsIdRouteImport } from './routes/admin.reports.$id'
+import { Route as AdminTrafficIndexRouteImport } from './routes/admin.traffic.index'
+import { Route as AdminTrafficIdRouteImport } from './routes/admin.traffic.$id'
+import { Route as AdminUniversitiesIndexRouteImport } from './routes/admin.universities.index'
+import { Route as AdminUniversitiesIdRouteImport } from './routes/admin.universities.$id'
+import { Route as AdminUsersIndexRouteImport } from './routes/admin.users.index'
+import { Route as AdminUsersIdRouteImport } from './routes/admin.users.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -115,9 +132,14 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminSubscribersRoute = AdminSubscribersRouteImport.update({
-  id: '/subscribers',
-  path: '/subscribers',
+const AdminActivityRoute = AdminActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTeamRoute = AdminTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
   getParentRoute: () => AdminRoute,
 } as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
@@ -140,6 +162,31 @@ const AdminBlogSlugRoute = AdminBlogSlugRouteImport.update({
   path: '/blog/$slug',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminFinanceIndexRoute = AdminFinanceIndexRouteImport.update({
+  id: '/finance/',
+  path: '/finance/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminFinanceExpensesRoute = AdminFinanceExpensesRouteImport.update({
+  id: '/finance/expenses',
+  path: '/finance/expenses',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminFinancePaymentsRoute = AdminFinancePaymentsRouteImport.update({
+  id: '/finance/payments',
+  path: '/finance/payments',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLandlordsIndexRoute = AdminLandlordsIndexRouteImport.update({
+  id: '/landlords/',
+  path: '/landlords/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLandlordsIdRoute = AdminLandlordsIdRouteImport.update({
+  id: '/landlords/$id',
+  path: '/landlords/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminListingsIndexRoute = AdminListingsIndexRouteImport.update({
   id: '/listings/',
   path: '/listings/',
@@ -150,6 +197,21 @@ const AdminListingsIdRoute = AdminListingsIdRouteImport.update({
   path: '/listings/$id',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminListingsNewRoute = AdminListingsNewRouteImport.update({
+  id: '/listings/new',
+  path: '/listings/new',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPartnersIndexRoute = AdminPartnersIndexRouteImport.update({
+  id: '/partners/',
+  path: '/partners/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPartnersIdRoute = AdminPartnersIdRouteImport.update({
+  id: '/partners/$id',
+  path: '/partners/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminPromosIndexRoute = AdminPromosIndexRouteImport.update({
   id: '/promos/',
   path: '/promos/',
@@ -158,6 +220,46 @@ const AdminPromosIndexRoute = AdminPromosIndexRouteImport.update({
 const AdminPromosCodeRoute = AdminPromosCodeRouteImport.update({
   id: '/promos/$code',
   path: '/promos/$code',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminReportsIndexRoute = AdminReportsIndexRouteImport.update({
+  id: '/reports/',
+  path: '/reports/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminReportsIdRoute = AdminReportsIdRouteImport.update({
+  id: '/reports/$id',
+  path: '/reports/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTrafficIndexRoute = AdminTrafficIndexRouteImport.update({
+  id: '/traffic/',
+  path: '/traffic/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTrafficIdRoute = AdminTrafficIdRouteImport.update({
+  id: '/traffic/$id',
+  path: '/traffic/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUniversitiesIndexRoute = AdminUniversitiesIndexRouteImport.update({
+  id: '/universities/',
+  path: '/universities/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUniversitiesIdRoute = AdminUniversitiesIdRouteImport.update({
+  id: '/universities/$id',
+  path: '/universities/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUsersIdRoute = AdminUsersIdRouteImport.update({
+  id: '/users/$id',
+  path: '/users/$id',
   getParentRoute: () => AdminRoute,
 } as any)
 
@@ -177,16 +279,33 @@ export interface FileRoutesByFullPath {
   '/saved': typeof SavedRoute
   '/search': typeof SearchRoute
   '/terms': typeof TermsRoute
-  '/admin/subscribers': typeof AdminSubscribersRoute
+  '/admin/activity': typeof AdminActivityRoute
+  '/admin/team': typeof AdminTeamRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/admin/blog/$slug': typeof AdminBlogSlugRoute
+  '/admin/finance/expenses': typeof AdminFinanceExpensesRoute
+  '/admin/finance/payments': typeof AdminFinancePaymentsRoute
+  '/admin/landlords/$id': typeof AdminLandlordsIdRoute
   '/admin/listings/$id': typeof AdminListingsIdRoute
+  '/admin/listings/new': typeof AdminListingsNewRoute
+  '/admin/partners/$id': typeof AdminPartnersIdRoute
   '/admin/promos/$code': typeof AdminPromosCodeRoute
+  '/admin/reports/$id': typeof AdminReportsIdRoute
+  '/admin/traffic/$id': typeof AdminTrafficIdRoute
+  '/admin/universities/$id': typeof AdminUniversitiesIdRoute
+  '/admin/users/$id': typeof AdminUsersIdRoute
   '/admin/blog/': typeof AdminBlogIndexRoute
+  '/admin/finance/': typeof AdminFinanceIndexRoute
+  '/admin/landlords/': typeof AdminLandlordsIndexRoute
   '/admin/listings/': typeof AdminListingsIndexRoute
+  '/admin/partners/': typeof AdminPartnersIndexRoute
   '/admin/promos/': typeof AdminPromosIndexRoute
+  '/admin/reports/': typeof AdminReportsIndexRoute
+  '/admin/traffic/': typeof AdminTrafficIndexRoute
+  '/admin/universities/': typeof AdminUniversitiesIndexRoute
+  '/admin/users/': typeof AdminUsersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -203,16 +322,33 @@ export interface FileRoutesByTo {
   '/saved': typeof SavedRoute
   '/search': typeof SearchRoute
   '/terms': typeof TermsRoute
-  '/admin/subscribers': typeof AdminSubscribersRoute
+  '/admin/activity': typeof AdminActivityRoute
+  '/admin/team': typeof AdminTeamRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/admin': typeof AdminIndexRoute
   '/blog': typeof BlogIndexRoute
   '/admin/blog/$slug': typeof AdminBlogSlugRoute
+  '/admin/finance/expenses': typeof AdminFinanceExpensesRoute
+  '/admin/finance/payments': typeof AdminFinancePaymentsRoute
+  '/admin/landlords/$id': typeof AdminLandlordsIdRoute
   '/admin/listings/$id': typeof AdminListingsIdRoute
+  '/admin/listings/new': typeof AdminListingsNewRoute
+  '/admin/partners/$id': typeof AdminPartnersIdRoute
   '/admin/promos/$code': typeof AdminPromosCodeRoute
+  '/admin/reports/$id': typeof AdminReportsIdRoute
+  '/admin/traffic/$id': typeof AdminTrafficIdRoute
+  '/admin/universities/$id': typeof AdminUniversitiesIdRoute
+  '/admin/users/$id': typeof AdminUsersIdRoute
   '/admin/blog': typeof AdminBlogIndexRoute
+  '/admin/finance': typeof AdminFinanceIndexRoute
+  '/admin/landlords': typeof AdminLandlordsIndexRoute
   '/admin/listings': typeof AdminListingsIndexRoute
+  '/admin/partners': typeof AdminPartnersIndexRoute
   '/admin/promos': typeof AdminPromosIndexRoute
+  '/admin/reports': typeof AdminReportsIndexRoute
+  '/admin/traffic': typeof AdminTrafficIndexRoute
+  '/admin/universities': typeof AdminUniversitiesIndexRoute
+  '/admin/users': typeof AdminUsersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -231,16 +367,33 @@ export interface FileRoutesById {
   '/saved': typeof SavedRoute
   '/search': typeof SearchRoute
   '/terms': typeof TermsRoute
-  '/admin/subscribers': typeof AdminSubscribersRoute
+  '/admin/activity': typeof AdminActivityRoute
+  '/admin/team': typeof AdminTeamRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/admin/blog/$slug': typeof AdminBlogSlugRoute
+  '/admin/finance/expenses': typeof AdminFinanceExpensesRoute
+  '/admin/finance/payments': typeof AdminFinancePaymentsRoute
+  '/admin/landlords/$id': typeof AdminLandlordsIdRoute
   '/admin/listings/$id': typeof AdminListingsIdRoute
+  '/admin/listings/new': typeof AdminListingsNewRoute
+  '/admin/partners/$id': typeof AdminPartnersIdRoute
   '/admin/promos/$code': typeof AdminPromosCodeRoute
+  '/admin/reports/$id': typeof AdminReportsIdRoute
+  '/admin/traffic/$id': typeof AdminTrafficIdRoute
+  '/admin/universities/$id': typeof AdminUniversitiesIdRoute
+  '/admin/users/$id': typeof AdminUsersIdRoute
   '/admin/blog/': typeof AdminBlogIndexRoute
+  '/admin/finance/': typeof AdminFinanceIndexRoute
+  '/admin/landlords/': typeof AdminLandlordsIndexRoute
   '/admin/listings/': typeof AdminListingsIndexRoute
+  '/admin/partners/': typeof AdminPartnersIndexRoute
   '/admin/promos/': typeof AdminPromosIndexRoute
+  '/admin/reports/': typeof AdminReportsIndexRoute
+  '/admin/traffic/': typeof AdminTrafficIndexRoute
+  '/admin/universities/': typeof AdminUniversitiesIndexRoute
+  '/admin/users/': typeof AdminUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -260,16 +413,33 @@ export interface FileRouteTypes {
     | '/saved'
     | '/search'
     | '/terms'
-    | '/admin/subscribers'
+    | '/admin/activity'
+    | '/admin/team'
     | '/blog/$slug'
     | '/admin/'
     | '/blog/'
     | '/admin/blog/$slug'
+    | '/admin/finance/expenses'
+    | '/admin/finance/payments'
+    | '/admin/landlords/$id'
     | '/admin/listings/$id'
+    | '/admin/listings/new'
+    | '/admin/partners/$id'
     | '/admin/promos/$code'
+    | '/admin/reports/$id'
+    | '/admin/traffic/$id'
+    | '/admin/universities/$id'
+    | '/admin/users/$id'
     | '/admin/blog/'
+    | '/admin/finance/'
+    | '/admin/landlords/'
     | '/admin/listings/'
+    | '/admin/partners/'
     | '/admin/promos/'
+    | '/admin/reports/'
+    | '/admin/traffic/'
+    | '/admin/universities/'
+    | '/admin/users/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -286,16 +456,33 @@ export interface FileRouteTypes {
     | '/saved'
     | '/search'
     | '/terms'
-    | '/admin/subscribers'
+    | '/admin/activity'
+    | '/admin/team'
     | '/blog/$slug'
     | '/admin'
     | '/blog'
     | '/admin/blog/$slug'
+    | '/admin/finance/expenses'
+    | '/admin/finance/payments'
+    | '/admin/landlords/$id'
     | '/admin/listings/$id'
+    | '/admin/listings/new'
+    | '/admin/partners/$id'
     | '/admin/promos/$code'
+    | '/admin/reports/$id'
+    | '/admin/traffic/$id'
+    | '/admin/universities/$id'
+    | '/admin/users/$id'
     | '/admin/blog'
+    | '/admin/finance'
+    | '/admin/landlords'
     | '/admin/listings'
+    | '/admin/partners'
     | '/admin/promos'
+    | '/admin/reports'
+    | '/admin/traffic'
+    | '/admin/universities'
+    | '/admin/users'
   id:
     | '__root__'
     | '/'
@@ -313,16 +500,33 @@ export interface FileRouteTypes {
     | '/saved'
     | '/search'
     | '/terms'
-    | '/admin/subscribers'
+    | '/admin/activity'
+    | '/admin/team'
     | '/blog/$slug'
     | '/admin/'
     | '/blog/'
     | '/admin/blog/$slug'
+    | '/admin/finance/expenses'
+    | '/admin/finance/payments'
+    | '/admin/landlords/$id'
     | '/admin/listings/$id'
+    | '/admin/listings/new'
+    | '/admin/partners/$id'
     | '/admin/promos/$code'
+    | '/admin/reports/$id'
+    | '/admin/traffic/$id'
+    | '/admin/universities/$id'
+    | '/admin/users/$id'
     | '/admin/blog/'
+    | '/admin/finance/'
+    | '/admin/landlords/'
     | '/admin/listings/'
+    | '/admin/partners/'
     | '/admin/promos/'
+    | '/admin/reports/'
+    | '/admin/traffic/'
+    | '/admin/universities/'
+    | '/admin/users/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -459,11 +663,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/subscribers': {
-      id: '/admin/subscribers'
-      path: '/subscribers'
-      fullPath: '/admin/subscribers'
-      preLoaderRoute: typeof AdminSubscribersRouteImport
+    '/admin/activity': {
+      id: '/admin/activity'
+      path: '/activity'
+      fullPath: '/admin/activity'
+      preLoaderRoute: typeof AdminActivityRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/team': {
+      id: '/admin/team'
+      path: '/team'
+      fullPath: '/admin/team'
+      preLoaderRoute: typeof AdminTeamRouteImport
       parentRoute: typeof AdminRoute
     }
     '/blog/': {
@@ -494,6 +705,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminBlogSlugRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/finance/': {
+      id: '/admin/finance/'
+      path: '/finance'
+      fullPath: '/admin/finance/'
+      preLoaderRoute: typeof AdminFinanceIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/finance/expenses': {
+      id: '/admin/finance/expenses'
+      path: '/finance/expenses'
+      fullPath: '/admin/finance/expenses'
+      preLoaderRoute: typeof AdminFinanceExpensesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/finance/payments': {
+      id: '/admin/finance/payments'
+      path: '/finance/payments'
+      fullPath: '/admin/finance/payments'
+      preLoaderRoute: typeof AdminFinancePaymentsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/landlords/': {
+      id: '/admin/landlords/'
+      path: '/landlords'
+      fullPath: '/admin/landlords/'
+      preLoaderRoute: typeof AdminLandlordsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/landlords/$id': {
+      id: '/admin/landlords/$id'
+      path: '/landlords/$id'
+      fullPath: '/admin/landlords/$id'
+      preLoaderRoute: typeof AdminLandlordsIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/listings/': {
       id: '/admin/listings/'
       path: '/listings'
@@ -506,6 +752,27 @@ declare module '@tanstack/react-router' {
       path: '/listings/$id'
       fullPath: '/admin/listings/$id'
       preLoaderRoute: typeof AdminListingsIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/listings/new': {
+      id: '/admin/listings/new'
+      path: '/listings/new'
+      fullPath: '/admin/listings/new'
+      preLoaderRoute: typeof AdminListingsNewRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/partners/': {
+      id: '/admin/partners/'
+      path: '/partners'
+      fullPath: '/admin/partners/'
+      preLoaderRoute: typeof AdminPartnersIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/partners/$id': {
+      id: '/admin/partners/$id'
+      path: '/partners/$id'
+      fullPath: '/admin/partners/$id'
+      preLoaderRoute: typeof AdminPartnersIdRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/promos/': {
@@ -522,29 +789,119 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPromosCodeRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/reports/': {
+      id: '/admin/reports/'
+      path: '/reports'
+      fullPath: '/admin/reports/'
+      preLoaderRoute: typeof AdminReportsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/reports/$id': {
+      id: '/admin/reports/$id'
+      path: '/reports/$id'
+      fullPath: '/admin/reports/$id'
+      preLoaderRoute: typeof AdminReportsIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/traffic/': {
+      id: '/admin/traffic/'
+      path: '/traffic'
+      fullPath: '/admin/traffic/'
+      preLoaderRoute: typeof AdminTrafficIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/traffic/$id': {
+      id: '/admin/traffic/$id'
+      path: '/traffic/$id'
+      fullPath: '/admin/traffic/$id'
+      preLoaderRoute: typeof AdminTrafficIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/universities/': {
+      id: '/admin/universities/'
+      path: '/universities'
+      fullPath: '/admin/universities/'
+      preLoaderRoute: typeof AdminUniversitiesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/universities/$id': {
+      id: '/admin/universities/$id'
+      path: '/universities/$id'
+      fullPath: '/admin/universities/$id'
+      preLoaderRoute: typeof AdminUniversitiesIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/users/': {
+      id: '/admin/users/'
+      path: '/users'
+      fullPath: '/admin/users/'
+      preLoaderRoute: typeof AdminUsersIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/users/$id': {
+      id: '/admin/users/$id'
+      path: '/users/$id'
+      fullPath: '/admin/users/$id'
+      preLoaderRoute: typeof AdminUsersIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
 interface AdminRouteChildren {
-  AdminSubscribersRoute: typeof AdminSubscribersRoute
+  AdminActivityRoute: typeof AdminActivityRoute
+  AdminTeamRoute: typeof AdminTeamRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminBlogSlugRoute: typeof AdminBlogSlugRoute
+  AdminFinanceExpensesRoute: typeof AdminFinanceExpensesRoute
+  AdminFinancePaymentsRoute: typeof AdminFinancePaymentsRoute
+  AdminLandlordsIdRoute: typeof AdminLandlordsIdRoute
   AdminListingsIdRoute: typeof AdminListingsIdRoute
+  AdminListingsNewRoute: typeof AdminListingsNewRoute
+  AdminPartnersIdRoute: typeof AdminPartnersIdRoute
   AdminPromosCodeRoute: typeof AdminPromosCodeRoute
+  AdminReportsIdRoute: typeof AdminReportsIdRoute
+  AdminTrafficIdRoute: typeof AdminTrafficIdRoute
+  AdminUniversitiesIdRoute: typeof AdminUniversitiesIdRoute
+  AdminUsersIdRoute: typeof AdminUsersIdRoute
   AdminBlogIndexRoute: typeof AdminBlogIndexRoute
+  AdminFinanceIndexRoute: typeof AdminFinanceIndexRoute
+  AdminLandlordsIndexRoute: typeof AdminLandlordsIndexRoute
   AdminListingsIndexRoute: typeof AdminListingsIndexRoute
+  AdminPartnersIndexRoute: typeof AdminPartnersIndexRoute
   AdminPromosIndexRoute: typeof AdminPromosIndexRoute
+  AdminReportsIndexRoute: typeof AdminReportsIndexRoute
+  AdminTrafficIndexRoute: typeof AdminTrafficIndexRoute
+  AdminUniversitiesIndexRoute: typeof AdminUniversitiesIndexRoute
+  AdminUsersIndexRoute: typeof AdminUsersIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
-  AdminSubscribersRoute: AdminSubscribersRoute,
+  AdminActivityRoute: AdminActivityRoute,
+  AdminTeamRoute: AdminTeamRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminBlogSlugRoute: AdminBlogSlugRoute,
+  AdminFinanceExpensesRoute: AdminFinanceExpensesRoute,
+  AdminFinancePaymentsRoute: AdminFinancePaymentsRoute,
+  AdminLandlordsIdRoute: AdminLandlordsIdRoute,
   AdminListingsIdRoute: AdminListingsIdRoute,
+  AdminListingsNewRoute: AdminListingsNewRoute,
+  AdminPartnersIdRoute: AdminPartnersIdRoute,
   AdminPromosCodeRoute: AdminPromosCodeRoute,
+  AdminReportsIdRoute: AdminReportsIdRoute,
+  AdminTrafficIdRoute: AdminTrafficIdRoute,
+  AdminUniversitiesIdRoute: AdminUniversitiesIdRoute,
+  AdminUsersIdRoute: AdminUsersIdRoute,
   AdminBlogIndexRoute: AdminBlogIndexRoute,
+  AdminFinanceIndexRoute: AdminFinanceIndexRoute,
+  AdminLandlordsIndexRoute: AdminLandlordsIndexRoute,
   AdminListingsIndexRoute: AdminListingsIndexRoute,
+  AdminPartnersIndexRoute: AdminPartnersIndexRoute,
   AdminPromosIndexRoute: AdminPromosIndexRoute,
+  AdminReportsIndexRoute: AdminReportsIndexRoute,
+  AdminTrafficIndexRoute: AdminTrafficIndexRoute,
+  AdminUniversitiesIndexRoute: AdminUniversitiesIndexRoute,
+  AdminUsersIndexRoute: AdminUsersIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)

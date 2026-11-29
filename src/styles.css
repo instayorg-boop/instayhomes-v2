@@ -223,3 +223,46 @@
   60% { transform: translateX(-4px); }
   80% { transform: translateX(4px); }
 }
+
+/*
+ * Admin shell (additive, admin only). The shadcn sidebar is only used by /admin, so its tokens are
+ * re-pointed here to the public site's neutral greys instead of the stock slate blue. Scoped to the
+ * admin wrapper and to the mobile sidebar sheet (which renders in a portal outside the wrapper).
+ * The public :root tokens above are untouched. See docs/admin-design.md.
+ */
+.admin-shell,
+[data-sidebar="sidebar"][data-mobile="true"] {
+  /* White, like the public pages. The active item uses the public stat-tile grey. */
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.252 0 0);
+  --sidebar-primary: oklch(0.252 0 0);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.961 0 0);
+  --sidebar-accent-foreground: oklch(0.252 0 0);
+  --sidebar-border: oklch(0.898 0 0);
+  --sidebar-ring: oklch(0.252 0 0);
+}
+
+.dark .admin-shell,
+.dark [data-sidebar="sidebar"][data-mobile="true"] {
+  --sidebar: oklch(0.17 0.03 265);
+  --sidebar-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-primary: oklch(0.984 0.003 247.858);
+  --sidebar-primary-foreground: oklch(0.208 0.042 265.755);
+  --sidebar-accent: oklch(0.279 0.041 260.031);
+  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.704 0.04 256.788);
+}
+
+/* Admin sidebar motion: shadcn slides the sidebar with ease-linear. Use the strong ease-out
+   instead, and drop the slide for people who ask for reduced motion. */
+.admin-shell [data-side] > div {
+  transition-duration: 220ms;
+  transition-timing-function: var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell [data-side] > div {
+    transition: none;
+  }
+}

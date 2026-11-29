@@ -19,8 +19,8 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [atTop, setAtTop] = useState(true);
-  // The registration strip above the header scrolls away with the page; until it has, the
-  // header sits just below whatever part of it is still showing.
+  // The registration strip is pinned above the header on every page (none on admin pages), so
+  // the header always sits just below it and slides up behind it when it hides.
   const [stripOffset, setStripOffset] = useState(0);
   const lastY = useRef(0);
   const headerRef = useRef<HTMLElement>(null);
@@ -29,8 +29,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   useEffect(() => {
     const onScroll = () => {
       const y = Math.max(0, window.scrollY);
-      const strip = document.getElementById("registered-strip")?.offsetHeight ?? 0;
-      setStripOffset(Math.max(0, strip - y));
+      setStripOffset(document.getElementById("registered-strip")?.offsetHeight ?? 0);
       setAtTop(y < 10);
       // Only react to real movement, so a small jitter doesn't flicker the header.
       if (y > lastY.current + 6 && y > 80) setHidden(true);
@@ -55,7 +54,8 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
     const update = () =>
       root.style.setProperty(
         "--site-header-h",
-        showing ? `${(headerRef.current?.offsetHeight ?? 0) + stripOffset}px` : "0px",
+        // The strip never hides, so sticky parts always stay below it.
+        `${(showing ? (headerRef.current?.offsetHeight ?? 0) : 0) + stripOffset}px`,
       );
     update();
     window.addEventListener("resize", update);

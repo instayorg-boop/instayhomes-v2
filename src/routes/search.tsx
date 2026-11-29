@@ -217,7 +217,8 @@ function SearchPage() {
     <div className="min-h-svh bg-background text-foreground">
       {/* The search page's own nav, on every screen size, in place of the site header: back,
           the search box, and the filters always in view, pinned while scrolling. */}
-      <section className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-md">
+      {/* top-8: just below the registration strip, which stays pinned above everything. */}
+      <section className="sticky top-8 z-40 border-b bg-background/95 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 pb-2 pt-3 sm:px-12 md:pb-3 md:pt-4">
           <div className="flex items-center gap-2.5 md:gap-4">
             <BackButton />

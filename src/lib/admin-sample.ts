@@ -36,7 +36,11 @@ export const adminListings: AdminListing[] = [
 export type PromoUse = { name: string; email: string; plan: PlanId; date: string; amount: number; currency: "ZMW" | "USD" };
 export type Promo = {
   code: string; type: "percent" | "fixed"; value: number; plans: PlanId[]; limit: number | null;
-  starts: string; ends: string; partner: string | null; active: boolean; uses: PromoUse[];
+  starts: string; ends: string;
+  /** Display name only, kept for older pages. The real link is the partner's `promoCodes` in src/lib/admin-partners.ts, seeded from `partnerId`. */
+  partner: string | null;
+  partnerId: string | null;
+  active: boolean; uses: PromoUse[];
 };
 
 const use = (name: string, plan: PlanId, date: string, discount: number): PromoUse => {
@@ -45,13 +49,13 @@ const use = (name: string, plan: PlanId, date: string, discount: number): PromoU
 };
 
 export const promos: Promo[] = [
-  { code: "UNZA25", type: "percent", value: 25, plans: ["self-service", "assisted"], limit: 200, starts: "2026-10-01", ends: "2026-12-31", partner: "UNZA Students' Union", active: true,
+  { code: "UNZA25", type: "percent", value: 25, plans: ["self-service", "assisted"], limit: 200, starts: "2026-10-01", ends: "2026-12-31", partner: "UNZA Students' Union", partnerId: "partner-unza-su", active: true,
     uses: [use("Chipo Mulenga", "self-service", "2026-11-02", 0.25), use("Bwalya Tembo", "assisted", "2026-11-05", 0.25), use("Mutale Zulu", "self-service", "2026-11-09", 0.25), use("Natasha Lungu", "self-service", "2026-11-16", 0.25), use("Kondwani Sakala", "assisted", "2026-11-21", 0.25)] },
-  { code: "MWILA10", type: "percent", value: 10, plans: ["self-service"], limit: null, starts: "2026-11-01", ends: "2027-01-31", partner: "Mwila (TikTok)", active: true,
+  { code: "MWILA10", type: "percent", value: 10, plans: ["self-service"], limit: null, starts: "2026-11-01", ends: "2027-01-31", partner: "Mwila (TikTok)", partnerId: "partner-mwila", active: true,
     uses: [use("Thandiwe Daka", "self-service", "2026-11-12", 0.1), use("Joseph Kapata", "self-service", "2026-11-18", 0.1), use("Esther Moyo", "self-service", "2026-11-24", 0.1)] },
-  { code: "ABROAD15", type: "percent", value: 15, plans: ["international"], limit: 50, starts: "2026-09-01", ends: "2026-11-30", partner: null, active: true,
+  { code: "ABROAD15", type: "percent", value: 15, plans: ["international"], limit: 50, starts: "2026-09-01", ends: "2026-11-30", partner: null, partnerId: null, active: true,
     uses: [use("Amara Okafor", "international", "2026-10-14", 0.15)] },
-  { code: "WELCOME", type: "fixed", value: 50, plans: ["self-service", "assisted"], limit: 100, starts: "2026-06-01", ends: "2026-09-30", partner: null, active: false,
+  { code: "WELCOME", type: "fixed", value: 50, plans: ["self-service", "assisted"], limit: 100, starts: "2026-06-01", ends: "2026-09-30", partner: null, partnerId: null, active: false,
     uses: [use("Lisa Mumba", "assisted", "2026-08-03", 50 / 399)] },
 ];
 

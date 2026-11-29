@@ -1,68 +1,289 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, Home, Ticket, Users, PenLine, ArrowUpRight } from "lucide-react";
 import {
-  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarInset, SidebarMenu,
-  SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger,
+  LayoutDashboard, Home, Ticket, Users, PenLine, ArrowUpRight, Wallet, KeyRound, GraduationCap, Handshake,
+  Megaphone, Flag, ShieldCheck, History, ChevronsUpDown, Lock, Check, type LucideIcon,
+} from "lucide-react";
+import {
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader,
+  SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar,
 } from "@/components/ui/sidebar";
-import { adminHead } from "@/components/admin-ui";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem,
+  DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { adminHead, EmptyState, focusRing } from "@/components/admin-ui";
+import { Avatar } from "@/components/account-menu";
 import { Toaster } from "@/components/ui/sonner";
+import { cn } from "@/lib/utils";
+import { can, roleLabel, switchCurrentAdmin, useCurrentAdmin, useTeam, type Permission } from "@/lib/admin-team";
+import { useAdminDb, userStatus } from "@/lib/admin-users";
+import { useReportsDb } from "@/lib/admin-reports";
+import { isStale, useListingDb } from "@/lib/admin-listings";
 
 export const Route = createFileRoute("/admin")({
-  head: () => adminHead("Admin", "Manage listings, promo codes, subscribers and blog posts."),
+  head: () => adminHead("Admin", "Manage users, finances, listings, universities, promos and the team."),
   component: AdminLayout,
 });
 
-const nav = [
-  { to: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
-  { to: "/admin/listings", label: "Listings", icon: Home },
-  { to: "/admin/promos", label: "Promo codes", icon: Ticket },
-  { to: "/admin/subscribers", label: "Subscribers", icon: Users },
-  { to: "/admin/blog", label: "Blog posts", icon: PenLine },
-] as const;
+export type NavGroup = "Overview" | "People" | "Money" | "Inventory" | "Trust" | "Content" | "System";
+type NavItem = { to: string; label: string; icon: LucideIcon; permission: Permission; group: NavGroup; exact?: boolean };
+export const adminNav: NavItem[] = [
+  { to: "/admin", label: "Overview", icon: LayoutDashboard, permission: "overview", group: "Overview", exact: true },
+  { to: "/admin/users", label: "Users", icon: Users, permission: "users.view", group: "People" },
+  { to: "/admin/team", label: "Team", icon: ShieldCheck, permission: "team", group: "People" },
+  { to: "/admin/finance", label: "Finance", icon: Wallet, permission: "finance.revenue", group: "Money" },
+  { to: "/admin/promos", label: "Promo codes", icon: Ticket, permission: "promos", group: "Money" },
+  { to: "/admin/partners", label: "Partners", icon: Handshake, permission: "promos", group: "Money" },
+  { to: "/admin/traffic", label: "Traffic sources", icon: Megaphone, permission: "traffic", group: "Money" },
+  { to: "/admin/listings", label: "Listings", icon: Home, permission: "listings", group: "Inventory" },
+  { to: "/admin/landlords", label: "Landlords", icon: KeyRound, permission: "landlords", group: "Inventory" },
+  { to: "/admin/universities", label: "Universities", icon: GraduationCap, permission: "universities", group: "Inventory" },
+  { to: "/admin/reports", label: "Reports", icon: Flag, permission: "reports", group: "Trust" },
+  { to: "/admin/blog", label: "Blog posts", icon: PenLine, permission: "blog", group: "Content" },
+  { to: "/admin/activity", label: "Activity log", icon: History, permission: "activity", group: "System" },
+];
+const groupOrder: NavGroup[] = ["Overview", "People", "Money", "Inventory", "Trust", "Content", "System"];
+
+/** Which permission a page needs. Finance pages below the summary have their own checks. */
+const permissionFor = (path: string): Permission => {
+  const p = path.replace(/\/$/, "") || "/admin";
+  if (p.startsWith("/admin/finance/expenses")) return "finance.expenses";
+  const match = [...adminNav].filter((n) => !n.exact).sort((a, b) => b.to.length - a.to.length).find((n) => p.startsWith(n.to));
+  return match?.permission ?? "overview";
+};
+
+/** The nav item a path belongs to, for the top bar's "People / Users" context. */
+const navFor = (path: string) => {
+  const p = path.replace(/\/$/, "") || "/admin";
+  return [...adminNav].sort((a, b) => b.to.length - a.to.length).find((n) => (n.exact ? p === n.to : p.startsWith(n.to)));
+};
 
 function AdminLayout() {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const me = useCurrentAdmin();
+  const allowed = can(me, permissionFor(path));
+  const current = navFor(path);
   return (
-    <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader className="px-4 py-5">
-          <Link to="/admin" className="text-lg font-bold text-foreground">
-            Instayhomes <span className="text-primary">admin</span>
+    <SidebarProvider className="admin-shell">
+      <Sidebar className="border-r">
+        {/* Same height and wordmark as the public header. */}
+        <SidebarHeader className="h-16 justify-center px-5 py-0">
+          <Link to="/admin" aria-label="Instayhomes admin home" className={cn("flex w-fit items-center gap-2 rounded-md", focusRing)}>
+            <span className="font-display text-[22px] leading-none tracking-wide text-primary">INSTAYHOMES</span>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Admin</span>
           </Link>
         </SidebarHeader>
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarMenu>
-              {nav.map((item) => {
-                const active = "exact" in item ? path === item.to || path === "/admin/" : path.startsWith(item.to);
-                return (
-                  <SidebarMenuItem key={item.to}>
-                    <SidebarMenuButton asChild isActive={active} className="h-10">
-                      <Link to={item.to}><item.icon /> {item.label}</Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroup>
+        <SidebarContent className="gap-0 px-3 pb-2">
+          <SidebarNav path={path} />
         </SidebarContent>
-        <SidebarFooter className="p-4">
-          <Link to="/" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-            View website <ArrowUpRight className="size-4" />
-          </Link>
-          <p className="text-xs text-muted-foreground">Sample data. Changes aren't saved.</p>
+        <SidebarFooter className="border-t p-3">
+          <AccountMenu />
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset className="bg-muted/40">
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background px-4 md:hidden">
-          <SidebarTrigger />
-          <span className="font-semibold text-foreground">Admin</span>
+      <SidebarInset className="min-w-0">
+        {/* Like the public header: white with a light blur, a round grey menu button, pill links. */}
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur-md md:px-6">
+          <SidebarTrigger
+            className={cn(
+              "size-10 rounded-full bg-muted transition-[scale,background-color] duration-150 ease-out active:scale-95 motion-reduce:active:scale-100",
+              "md:size-9 md:bg-transparent [@media(hover:hover)]:hover:bg-muted",
+              focusRing,
+            )}
+          />
+          <nav aria-label="You are here" className="flex min-w-0 items-center gap-1.5 text-[15px]">
+            {current && current.group !== "Overview" && (
+              <>
+                <span className="hidden text-muted-foreground sm:inline">{current.group}</span>
+                <span aria-hidden className="hidden text-muted-foreground/50 sm:inline">/</span>
+              </>
+            )}
+            <span className="truncate font-semibold text-foreground">{current?.label ?? "Admin"}</span>
+          </nav>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-amber-500" aria-hidden />
+              Sample data
+            </span>
+            <Link
+              to="/"
+              className={cn(
+                "hidden items-center gap-1 rounded-full px-3 py-2 text-sm font-medium text-foreground transition-colors sm:inline-flex [@media(hover:hover)]:hover:bg-muted",
+                focusRing,
+              )}
+            >
+              View website <ArrowUpRight className="size-4" aria-hidden />
+            </Link>
+          </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-10">
-          <Outlet />
-        </main>
+        <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-8 md:py-8">
+          {allowed ? <Outlet /> : (
+            <div className="rounded-xl border bg-card shadow-xs">
+              <EmptyState icon={Lock} title={<span className="text-base">You don't have access to this page</span>}>
+                Your role is {roleLabel[me.role]}. Ask the owner if you need it.
+              </EmptyState>
+            </div>
+          )}
+        </div>
       </SidebarInset>
       <Toaster />
     </SidebarProvider>
+  );
+}
+
+/** Things waiting on someone, as a count beside the menu item (like "Saved homes" on the public site). */
+function useNavCounts(): Partial<Record<string, { n: number; label: string }>> {
+  const users = useAdminDb();
+  const reports = useReportsDb();
+  const listings = useListingDb();
+  const failed = users.users.filter((u) => userStatus(users, u.id).kind === "payment-failed").length;
+  const open = reports.reports.filter((r) => r.status === "open").length;
+  const stale = listings.listings.filter((l) => l.status === "live" && isStale(l)).length;
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  return {
+    "/admin/users": { n: failed, label: plural(failed, "payment failed", "payments failed") },
+    "/admin/reports": { n: open, label: plural(open, "open report", "open reports") },
+    "/admin/listings": { n: stale, label: `${plural(stale, "listing", "listings")} not updated for 30+ days` },
+  };
+}
+
+function SidebarNav({ path }: { path: string }) {
+  const me = useCurrentAdmin();
+  const { setOpenMobile } = useSidebar();
+  const counts = useNavCounts();
+  const visible = adminNav.filter((item) => can(me, item.permission));
+  return (
+    <nav aria-label="Admin">
+      {groupOrder.map((group) => {
+        const items = visible.filter((i) => i.group === group);
+        if (items.length === 0) return null;
+        return (
+          <SidebarGroup key={group} className="px-0 py-2">
+            {group !== "Overview" && (
+              <SidebarGroupLabel className="h-7 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {group}
+              </SidebarGroupLabel>
+            )}
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-0.5">
+                {items.map((item) => {
+                  const active = item.exact ? path === item.to || path === "/admin/" : path.startsWith(item.to);
+                  const count = counts[item.to];
+                  const showCount = !!count && count.n > 0;
+                  return (
+                    <SidebarMenuItem key={item.to}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={active}
+                        className={cn(
+                          // Public nav pills: rounded-full, medium weight, grey on hover. The same
+                          // weight active or not, so labels never shift width.
+                          "h-11 gap-3 rounded-full px-3 text-[15px] font-medium text-foreground/75 md:h-9 md:text-[14px]",
+                          "transition-[background-color,color,scale] duration-150 ease-out active:scale-[0.98] motion-reduce:active:scale-100",
+                          // Hover tint only for real pointers, so a tap on a phone doesn't leave it stuck.
+                          "hover:bg-transparent hover:text-foreground/75 active:bg-muted [@media(hover:hover)]:hover:bg-muted [@media(hover:hover)]:hover:text-foreground",
+                          "data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-foreground",
+                          "[@media(hover:hover)]:data-[active=true]:hover:bg-sidebar-accent data-[active=true]:active:bg-sidebar-accent",
+                          "[&>svg]:size-[18px] [&>svg]:text-muted-foreground data-[active=true]:[&>svg]:text-foreground",
+                        )}
+                      >
+                        <Link to={item.to} onClick={() => setOpenMobile(false)} aria-current={active ? "page" : undefined}>
+                          <item.icon aria-hidden />
+                          <span className="flex-1 truncate">{item.label}</span>
+                          {showCount && (
+                            <span
+                              title={count.label}
+                              className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground ring-1 ring-inset ring-border"
+                            >
+                              {count.n}
+                              <span className="sr-only">: {count.label}</span>
+                            </span>
+                          )}
+                          {/* The public phone menu's "you are here" dot. */}
+                          {active && !showCount && <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />}
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        );
+      })}
+    </nav>
+  );
+}
+
+/**
+ * The public site's account menu, for the team: illustrated avatar, name and role, and a menu with
+ * their details. "Sign in as" is a DEMO stand-in for signing in as someone else to try each role.
+ */
+function AccountMenu() {
+  const me = useCurrentAdmin();
+  const team = useTeam();
+  const item = "gap-3 rounded-lg px-2.5 py-2 text-[14px] font-medium [&>svg]:size-[18px] [&>svg]:text-muted-foreground focus:[&>svg]:text-foreground";
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        aria-label={`Account: ${me.name}, ${roleLabel[me.role]}`}
+        className={cn(
+          "flex w-full items-center gap-2.5 rounded-full border bg-background py-1 pl-1 pr-3 text-left",
+          "transition-[scale,background-color] duration-150 ease-out active:scale-[0.98] motion-reduce:active:scale-100",
+          "data-[state=open]:bg-muted [@media(hover:hover)]:hover:bg-muted",
+          focusRing,
+        )}
+      >
+        <Avatar name={me.name} seed={me.email} className="size-9 text-sm" />
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block truncate text-sm font-semibold text-foreground">{me.name}</span>
+          <span className="block truncate text-xs text-muted-foreground">{roleLabel[me.role]}</span>
+        </span>
+        <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      </DropdownMenuTrigger>
+      {/* Opens quickly and closes quicker, growing from the trigger (Radix sets the origin). */}
+      <DropdownMenuContent
+        side="top"
+        align="start"
+        sideOffset={8}
+        className="w-(--radix-dropdown-menu-trigger-width) min-w-64 rounded-2xl border-border/60 p-1.5 shadow-soft duration-150 ease-out data-[state=closed]:duration-100"
+      >
+        <DropdownMenuLabel className="flex items-center gap-3 px-2.5 pb-3 pt-2.5 font-normal">
+          <Avatar name={me.name} seed={me.email} className="size-10 text-base" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-semibold leading-tight">{me.name}</span>
+            <span className="block truncate text-[13px] text-muted-foreground" title={me.email}>{me.email}</span>
+          </span>
+        </DropdownMenuLabel>
+        <div className="mx-1 mb-1 flex items-center justify-between gap-2 rounded-xl bg-muted/70 px-2.5 py-2 text-[13px]">
+          <span className="text-muted-foreground">Role</span>
+          <span className="rounded-full bg-background px-2.5 py-1 text-xs font-semibold text-foreground shadow-xs">{roleLabel[me.role]}</span>
+        </div>
+        <DropdownMenuSeparator className="mx-1.5 my-1.5 bg-border/70" />
+        <DropdownMenuLabel className="px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Sign in as (demo)
+        </DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={me.id} onValueChange={switchCurrentAdmin}>
+          {team.members.filter((m) => m.status === "active").map((m) => (
+            <DropdownMenuRadioItem
+              key={m.id}
+              value={m.id}
+              // Hide shadcn's left indicator; the tick sits on the right instead.
+              className="gap-2.5 rounded-lg py-1.5 pl-2.5 pr-2.5 text-[14px] [&>span:first-child]:hidden"
+            >
+              <Avatar name={m.name} seed={m.email} className="size-6 text-[10px]" />
+              <span className="min-w-0 flex-1 truncate">
+                <span className="font-medium">{m.name}</span>
+                <span className="text-muted-foreground"> · {roleLabel[m.role]}</span>
+              </span>
+              {m.id === me.id && <Check className="size-4 shrink-0 text-foreground" aria-hidden />}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator className="mx-1.5 my-1.5 bg-border/70" />
+        <DropdownMenuItem asChild className={item}>
+          <Link to="/"><ArrowUpRight /> View website</Link>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

@@ -8,8 +8,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { AirtelLogo, MtnLogo } from "@/components/payment-logos";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
+import { HOW_IT_WORKS_ID } from "@/lib/how-it-works";
 
 const STEP_MS = 6000;
+// The project's strong ease-out (--ease-out), for the bars settling into place.
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const photo = (id: string) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=360&h=270&q=70`;
 
@@ -22,7 +25,7 @@ const steps: { title: string; text: string; picture: ReactNode; tint: string }[]
   },
   {
     title: "One payment. Every checked landlord. 30 days.",
-    text: "Get Instayhomes Plus with MTN MoMo or Airtel Money, from K199, and chat with every verified landlord for 30 days.",
+    text: "Get Instay Plus with MTN MoMo or Airtel Money, from K199, and chat with every verified landlord for 30 days.",
     picture: <PlusPicture />,
     tint: "bg-muted",
   },
@@ -123,13 +126,13 @@ export function HowItWorks({ titleClassName }: { titleClassName: string }) {
     const settle: AnimationPlaybackControls[] = [];
     fills.current.forEach((fill, i) => {
       if (fill && i !== active) {
-        settle.push(animate(fill, { scaleX: i < active ? 1 : 0 }, { duration: 0.25, ease: "easeOut" }));
+        settle.push(animate(fill, { scaleX: i < active ? 1 : 0 }, { duration: 0.22, ease: EASE_OUT }));
       }
     });
     const fill = fills.current[active];
     if (!fill) return;
     if (!carousel) {
-      settle.push(animate(fill, { scaleX: 1 }, { duration: 0.25, ease: "easeOut" }));
+      settle.push(animate(fill, { scaleX: 1 }, { duration: 0.22, ease: EASE_OUT }));
       return () => settle.forEach((a) => a.stop());
     }
     const t = animate(
@@ -191,11 +194,11 @@ export function HowItWorks({ titleClassName }: { titleClassName: string }) {
   };
 
   return (
-    <section aria-labelledby="how-h">
+    <section id={HOW_IT_WORKS_ID} aria-labelledby="how-h" className="scroll-mt-6">
       <h2 id="how-h" className={titleClassName}>
         How it works
       </h2>
-      <p className="mt-1.5 text-[15px] text-muted-foreground md:text-[17px]">From search to keys in three steps.</p>
+      <p className="mt-1.5 text-pretty text-[15px] text-muted-foreground md:text-[17px]">From search to keys in three steps.</p>
 
       <ol
         ref={row}
@@ -215,11 +218,11 @@ export function HowItWorks({ titleClassName }: { titleClassName: string }) {
               {step.picture}
             </div>
             <div className="px-1 pt-4 md:pt-5">
-              <p className="text-[13px] font-bold text-primary md:text-sm">Step {i + 1}</p>
-              <h3 className="mt-1 text-lg font-extrabold md:text-[22px] leading-tight tracking-[-0.035em]">
+              <p className="text-[13px] font-semibold tabular-nums text-primary md:text-sm">Step {i + 1}</p>
+              <h3 className="mt-1 text-balance text-lg font-medium leading-tight tracking-[-0.035em] md:text-[22px]">
                 {step.title}
               </h3>
-              <p className="mt-1 text-sm text-muted-foreground md:mt-1.5 md:text-[17px]">{step.text}</p>
+              <p className="mt-1 text-pretty text-sm text-muted-foreground md:mt-1.5 md:text-[17px]">{step.text}</p>
             </div>
           </li>
         ))}
@@ -237,9 +240,9 @@ export function HowItWorks({ titleClassName }: { titleClassName: string }) {
               setActive(i);
               scrollToStep(i);
             }}
-            className="flex h-11 flex-1 items-center"
+            className="group/bar flex h-11 flex-1 items-center rounded-full outline-none"
           >
-            <span className="h-1 w-full overflow-hidden rounded-full bg-foreground/15">
+            <span className="h-1 w-full overflow-hidden rounded-full bg-foreground/15 group-focus-visible/bar:ring-2 group-focus-visible/bar:ring-ring group-focus-visible/bar:ring-offset-2 group-focus-visible/bar:ring-offset-background">
               <span
                 ref={(el) => {
                   fills.current[i] = el;
@@ -255,9 +258,9 @@ export function HowItWorks({ titleClassName }: { titleClassName: string }) {
             type="button"
             onClick={() => setPlaying((p) => !p)}
             aria-label={playing ? "Pause the steps" : "Play the steps"}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[scale,color] duration-150 ease-out hover:text-foreground active:scale-90"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-[scale,color] duration-150 ease-out hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.92]"
           >
-            {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
+            {playing ? <Pause aria-hidden className="size-4" /> : <Play aria-hidden className="size-4" />}
           </button>
         )}
       </div>
@@ -275,7 +278,7 @@ function SearchPicture() {
     <div className="w-full max-w-[280px] space-y-2.5">
       <div className="flex h-11 items-center gap-2 rounded-xl bg-background pl-3.5 pr-2 text-sm shadow-[0_4px_14px_rgba(0,0,0,0.08)]">
         <span className="flex-1">University of Zambia</span>
-        <span className="flex h-[30px] items-center rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground">
+        <span className="flex h-[30px] items-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground">
           Search
         </span>
       </div>
@@ -292,11 +295,11 @@ function SearchPicture() {
                 loading="lazy"
                 className="aspect-[4/3] w-full rounded-lg object-cover"
               />
-              <span className="absolute left-1.5 top-1.5 flex items-center gap-[3px] rounded-full bg-background py-0.5 pl-1 pr-1.5 text-[9.5px] font-bold shadow-sm">
+              <span className="absolute left-1.5 top-1.5 flex items-center gap-[3px] rounded-full bg-background py-0.5 pl-1 pr-1.5 text-[9.5px] font-semibold shadow-sm">
                 <VerifiedIcon className="size-[11px]" /> Verified
               </span>
             </div>
-            <p className="mx-0.5 mt-1.5 text-xs font-bold">{name}</p>
+            <p className="mx-0.5 mt-1.5 text-xs font-semibold">{name}</p>
             <p className="mx-0.5 mb-0.5 text-xs text-muted-foreground">{price} / month</p>
           </div>
         ))}
@@ -315,14 +318,14 @@ function PlusPicture() {
   return (
     <div className="w-full max-w-[270px] overflow-hidden rounded-2xl border bg-background shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
       <p className="flex justify-between bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary">
-        <span>Instayhomes Plus</span>
+        <span>Instay Plus</span>
         <span>30 days</span>
       </p>
       <div className="px-3.5 pb-1 pt-3">
         <div className="flex items-end justify-between gap-2">
           <span>
             <span className="block text-[13px] font-medium">Assisted</span>
-            <span className="block text-[26px] font-bold leading-tight tracking-tight text-primary">
+            <span className="block text-[26px] font-semibold leading-tight tracking-tight text-primary">
               K399
               <span className="ml-1 align-middle text-[9.5px] font-semibold text-muted-foreground">
                 ZMW
@@ -337,7 +340,7 @@ function PlusPicture() {
             </span>
           </span>
         </div>
-        <p className="mb-1 mt-3 flex items-center gap-1.5 text-xs font-bold text-[#0F6B3A]">
+        <p className="mb-1 mt-3 flex items-center gap-1.5 text-xs font-semibold text-[#0F6B3A]">
           <svg
             viewBox="0 0 24 24"
             className="size-3.5"
@@ -356,16 +359,16 @@ function PlusPicture() {
             key={name}
             className={`flex items-center gap-2 border-t py-[7px] ${i === landlords.length - 1 ? "opacity-45" : ""}`}
           >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-foreground/80">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-foreground/80">
               {initials}
             </span>
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="flex items-center gap-[3px] text-xs font-bold">
+              <span className="flex items-center gap-[3px] text-xs font-semibold">
                 {name} <VerifiedIcon className="size-3" />
               </span>
               <span className="block text-[10.5px] text-muted-foreground">{area}</span>
             </span>
-            <span className="flex h-6 items-center gap-1 rounded-full bg-[#128C4A] px-2.5 text-[10.5px] font-bold text-white">
+            <span className="flex h-6 items-center gap-1 rounded-full bg-[#128C4A] px-2.5 text-[10.5px] font-semibold text-white">
               <WhatsAppIcon className="size-[11px]" /> Chat
             </span>
           </div>
@@ -407,7 +410,7 @@ function ChatPicture() {
         >
           <path d="m15 18-6-6 6-6" />
         </svg>
-        <span className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-[#DFE5E7] text-[11px] font-bold text-[#54656F]">
+        <span className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-[#DFE5E7] text-[11px] font-semibold text-[#54656F]">
           JK
         </span>
         <span className="min-w-0 flex-1 leading-tight">

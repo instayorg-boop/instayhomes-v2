@@ -10,14 +10,14 @@ export function GuideRow({ guide }: { guide: Guide }) {
       className="group flex items-start gap-4 border-b py-4"
     >
       <div className="min-w-0 flex-1">
-        <span className="text-xs font-bold text-primary">{guide.category}</span>
-        <h3 className="mt-0.5 font-semibold leading-snug group-hover:underline">{guide.title}</h3>
+        <span className="text-xs font-semibold text-primary">{guide.category}</span>
+        <h3 className="mt-0.5 line-clamp-2 font-semibold leading-snug wrap-anywhere group-hover:underline">{guide.title}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{guide.minutes} min read</p>
       </div>
       <img
         src={guide.image.replace("w=1400", "w=300")}
         alt=""
-        className="size-20 shrink-0 rounded-xl object-cover"
+        className="size-20 shrink-0 rounded-xl bg-muted object-cover"
       />
     </Link>
   );

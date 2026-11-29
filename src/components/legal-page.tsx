@@ -20,14 +20,14 @@ export function LegalPage({ doc, current }: { doc: LegalDoc; current: "terms" | 
         <div className="grid gap-12 pt-8 lg:grid-cols-[220px_minmax(0,680px)] lg:justify-center lg:gap-16 lg:pt-12">
           <nav
             aria-label="On this page"
-            className="sticky top-8 hidden self-start text-sm lg:block"
+            className="sticky top-[calc(var(--site-header-h,0px)+2rem)] hidden self-start transition-[top] duration-300 ease-out text-sm lg:block"
           >
-            <p className="mb-3 font-bold">On this page</p>
+            <p className="mb-3 font-semibold">On this page</p>
             {toc.map((s) => (
               <a
                 key={s.id}
                 href={`#${s.id}`}
-                className={`block border-l-2 py-1.5 pl-3 transition-colors ${
+                className={`block rounded-r-sm border-l-2 py-1.5 pl-3 leading-snug outline-none transition-[color,border-color] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring ${
                   active === s.id
                     ? "border-foreground font-semibold text-foreground"
                     : "border-border text-muted-foreground hover:text-foreground"
@@ -39,15 +39,17 @@ export function LegalPage({ doc, current }: { doc: LegalDoc; current: "terms" | 
           </nav>
 
           <div className="min-w-0">
-            <h1 className="text-[34px] font-extrabold uppercase leading-[0.95] tracking-[-0.06em] lg:text-[64px]">Legal</h1>
-            <div className="mt-5 flex gap-6 border-b" role="tablist">
+            <h1 className="text-[34px] font-medium uppercase leading-[0.95] tracking-[-0.06em] md:text-5xl lg:text-[64px]">
+              Legal
+            </h1>
+            <div className="mt-5 flex gap-6 border-b md:mt-7" role="tablist">
               {(["terms", "privacy"] as const).map((tab) => (
                 <Link
                   key={tab}
                   to={tab === "terms" ? "/terms" : "/privacy"}
                   role="tab"
                   aria-selected={current === tab}
-                  className={`-mb-px border-b-2 py-3 font-semibold transition-colors ${
+                  className={`-mb-px flex min-h-11 items-center rounded-t-sm border-b-2 py-3 font-semibold outline-none transition-[color,border-color] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring ${
                     current === tab
                       ? "border-foreground text-foreground"
                       : "border-transparent text-muted-foreground hover:text-foreground"
@@ -61,23 +63,31 @@ export function LegalPage({ doc, current }: { doc: LegalDoc; current: "terms" | 
 
             {legalIsDraft && (
               <p className="mt-5 flex items-start gap-2.5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                <FileText className="mt-0.5 size-4 shrink-0" />
+                <FileText aria-hidden className="mt-0.5 size-4 shrink-0" />
                 Draft wording for review. This page isn't final yet.
               </p>
             )}
 
-            <section id={SHORT_ID} className="mt-6 scroll-mt-24 rounded-2xl bg-primary/10 p-5 md:p-7">
-              <h2 className="text-lg font-extrabold tracking-[-0.03em] md:text-xl">The short version</h2>
+            <section
+              id={SHORT_ID}
+              className="mt-6 scroll-mt-[calc(var(--site-header-h,0px)+1.5rem)] rounded-2xl bg-primary/10 p-5 md:p-7"
+            >
+              <h2 className="text-lg font-medium tracking-[-0.03em] md:text-xl">
+                The short version
+              </h2>
               <TickList className="mt-4" items={doc.shortVersion} />
             </section>
 
             {/* Phones: the section list sits above the text instead of beside it. */}
-            <nav aria-label="Sections" className="mt-6 rounded-2xl border px-4 lg:hidden">
+            <nav
+              aria-label="Sections"
+              className="mt-6 overflow-hidden rounded-2xl border px-4 lg:hidden"
+            >
               {doc.sections.map((s, i) => (
                 <a
                   key={s.id}
                   href={`#${s.id}`}
-                  className="flex items-center justify-between border-b py-3 text-[15px] last:border-b-0"
+                  className="-mx-4 flex min-h-11 items-center justify-between gap-3 border-b px-4 py-3 text-[15px] outline-none transition-colors duration-150 last:border-b-0 hover:bg-muted/60 focus-visible:bg-muted active:bg-muted"
                 >
                   <span>
                     {i + 1}. {s.title}
@@ -89,10 +99,14 @@ export function LegalPage({ doc, current }: { doc: LegalDoc; current: "terms" | 
               ))}
             </nav>
 
-            <div className="text-base leading-relaxed text-foreground/85">
+            <div className="max-w-[68ch] text-base leading-relaxed text-pretty text-foreground/85 md:text-[17px] md:leading-[1.7]">
               {doc.sections.map((s, i) => (
-                <section key={s.id} id={s.id} className="scroll-mt-24">
-                  <h2 className="mt-10 text-xl font-extrabold tracking-[-0.03em] text-foreground md:text-2xl">
+                <section
+                  key={s.id}
+                  id={s.id}
+                  className="scroll-mt-[calc(var(--site-header-h,0px)+1.5rem)]"
+                >
+                  <h2 className="mt-10 text-xl font-medium leading-tight tracking-[-0.03em] text-balance text-foreground md:mt-14 md:text-2xl">
                     {i + 1}. {s.title}
                   </h2>
                   {s.paragraphs?.map((p) => (
@@ -101,7 +115,7 @@ export function LegalPage({ doc, current }: { doc: LegalDoc; current: "terms" | 
                     </p>
                   ))}
                   {s.list && (
-                    <ul className="mt-3 list-disc space-y-1.5 pl-5">
+                    <ul className="mt-3 list-disc space-y-2 pl-5 marker:text-muted-foreground">
                       {s.list.map((item) => (
                         <li key={item}>{item}</li>
                       ))}

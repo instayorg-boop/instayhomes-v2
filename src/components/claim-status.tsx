@@ -40,12 +40,12 @@ export function ClaimCard({ claim }: { claim: Claim }) {
     <div className="rounded-2xl border p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="line-clamp-2 font-bold">{claim.homeName}</p>
+          <p className="line-clamp-2 font-semibold text-pretty">{claim.homeName}</p>
           <p className="text-sm text-muted-foreground">
             {problemLabel[claim.problem]} · <span className="whitespace-nowrap">Ref {claim.reference}</span>
           </p>
         </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${chip.tone}`}>{chip.label}</span>
+        <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${chip.tone}`}>{chip.label}</span>
       </div>
       <ol className="mt-5 space-y-0">
         {steps.map((step, i) => (
@@ -82,7 +82,7 @@ export function ClaimCard({ claim }: { claim: Claim }) {
             href={whatsappLink({ phone: teamWhatsApp, message: `Hi Instayhomes, about my Money-back Promise request ${claim.reference}.` })}
             target="_blank"
             rel="noreferrer"
-            className="font-semibold text-foreground underline underline-offset-4"
+            className="rounded-sm font-semibold text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             send it to our team
           </a>

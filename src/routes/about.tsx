@@ -3,7 +3,13 @@ import { company } from "@/lib/company";
 import { ArrowRight, BadgeCheck, Building2, CreditCard, MessageCircle, ShieldCheck } from "lucide-react";
 import bandPhoto from "@/assets/cta-students.webp";
 import ctaPhoto from "@/assets/hero-house.webp";
-import { FindRoomButton, PageHero, PhotoBand, PhotoCta, sectionTitle } from "@/components/page-bits";
+import {
+  FindRoomButton,
+  PageHero,
+  PhotoBand,
+  PhotoCta,
+  sectionTitle,
+} from "@/components/page-bits";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TenantProtectionLink } from "@/components/tenant-protection";
@@ -47,7 +53,7 @@ const promises = [
 ];
 
 const linkCard =
-  "group flex items-center justify-between gap-3 rounded-2xl border px-5 py-4 text-left font-semibold transition-colors hover:border-foreground";
+  "group flex min-h-14 items-center justify-between gap-3 rounded-2xl border px-5 py-4 text-left font-semibold outline-none transition-[border-color,scale] duration-150 ease-out hover:border-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] motion-reduce:active:scale-100";
 
 function AboutPage() {
   return (
@@ -65,7 +71,7 @@ function AboutPage() {
         <section className="mx-auto mt-14 grid max-w-6xl gap-5 px-5 sm:px-12 md:mt-24 md:grid-cols-[1fr_1.3fr] md:gap-16">
           <h2 className={sectionTitle}>Why we started</h2>
           {/* PLACEHOLDER: replace with the founders' real story. */}
-          <div className="space-y-4 text-base leading-relaxed text-foreground/85 md:text-lg">
+          <div className="max-w-[62ch] space-y-4 text-base leading-relaxed text-pretty text-foreground/85 md:text-lg">
             <p>
               Most students find a room through WhatsApp groups and Facebook posts: blurry photos,
               prices that change when you call, and deposits paid to people who don't own the room.
@@ -81,14 +87,16 @@ function AboutPage() {
           <h2 className={sectionTitle}>What you get</h2>
           <ul className="mt-6 grid grid-cols-2 gap-3 md:mt-10 md:grid-cols-4 md:gap-5">
             {promises.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="rounded-2xl bg-muted p-4 md:p-6">
+              <li key={title} className="flex flex-col rounded-2xl bg-muted p-4 md:p-6">
                 <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary md:size-11">
-                  <Icon className="size-5" />
+                  <Icon aria-hidden className="size-5" />
                 </span>
-                <p className="mt-4 text-[15px] font-bold leading-snug tracking-[-0.02em] md:mt-6 md:text-lg">
+                <p className="mt-4 text-[15px] font-semibold leading-snug tracking-[-0.02em] text-balance md:mt-6 md:text-lg">
                   {title}
                 </p>
-                <p className="mt-1 text-sm text-muted-foreground md:text-[15px]">{text}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-pretty text-muted-foreground md:text-[15px]">
+                  {text}
+                </p>
               </li>
             ))}
           </ul>
@@ -115,15 +123,24 @@ function AboutPage() {
           <div className="mt-6 grid gap-3 md:mt-10 md:grid-cols-3">
             <Link to="/help" className={linkCard}>
               Help &amp; contact
-              <ArrowRight className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight
+                aria-hidden
+                className="size-5 shrink-0 text-muted-foreground transition-[translate,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none"
+              />
             </Link>
             <Link to="/blog" className={linkCard}>
               Student guides
-              <ArrowRight className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight
+                aria-hidden
+                className="size-5 shrink-0 text-muted-foreground transition-[translate,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none"
+              />
             </Link>
             <TenantProtectionLink className={`${linkCard} w-full`}>
               Money-back Promise
-              <ArrowRight className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight
+                aria-hidden
+                className="size-5 shrink-0 text-muted-foreground transition-[translate,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none"
+              />
             </TenantProtectionLink>
           </div>
         </section>

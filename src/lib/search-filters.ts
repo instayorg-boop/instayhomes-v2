@@ -1,0 +1,91 @@
+// Search filters as data: reading and writing them in the URL, and matching homes against them.
+// The chips and panels that edit them live in src/components/search-filters.tsx.
+import type { Gender, HomeCard, HomeType } from "@/lib/homes";
+
+/** "1" is a single room; "4" means four or more sharing. */
+export type RoomKind = "1" | "2" | "3" | "4";
+export type Filters = {
+  gender?: Gender | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
+  rooms?: RoomKind[] | undefined;
+  types?: HomeType[] | undefined;
+};
+
+// ---------- URL <-> filters ----------
+
+const typeSlugs: Record<string, HomeType> = {
+  hostel: "Hostel",
+  "boarding-house": "Boarding house",
+  apartment: "Apartment",
+};
+const slugOfType = (type: HomeType) =>
+  Object.keys(typeSlugs).find((slug) => typeSlugs[slug] === type)!;
+const list = (value: unknown) => (typeof value === "string" && value ? value.split(",") : []);
+export const amount = (value: unknown) => {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : undefined;
+};
+
+/** Reads the filters from the search params (unknown values are dropped). */
+export function readFilters(search: Record<string, unknown>): Filters {
+  const gender = search["gender"];
+  const rooms = list(search["rooms"]).filter((r): r is RoomKind =>
+    ["1", "2", "3", "4"].includes(r),
+  );
+  const types = list(search["types"]).flatMap((slug) => (typeSlugs[slug] ? [typeSlugs[slug]] : []));
+  return {
+    gender: gender === "female" || gender === "male" || gender === "mixed" ? gender : undefined,
+    min: amount(search["min"]),
+    max: amount(search["max"]),
+    rooms: rooms.length ? rooms : undefined,
+    types: types.length ? types : undefined,
+  };
+}
+
+/** The filters as search params, with empty ones left out of the URL. */
+export type FilterParams = {
+  gender?: Gender | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
+  rooms?: string | undefined;
+  types?: string | undefined;
+};
+
+export function writeFilters(filters: Filters): FilterParams {
+  return {
+    gender: filters.gender,
+    min: filters.min,
+    max: filters.max,
+    rooms: filters.rooms?.length ? filters.rooms.join(",") : undefined,
+    types: filters.types?.length ? filters.types.map(slugOfType).join(",") : undefined,
+  };
+}
+
+// ---------- matching ----------
+
+const kindOf = (sharing: number): RoomKind => (sharing >= 4 ? "4" : (String(sharing) as RoomKind));
+
+/**
+ * Homes with at least one room that fits the room type AND the price together. The card's
+ * "From" price becomes the cheapest room that fits, so it matches what the student asked for.
+ */
+export function applyFilters(cards: HomeCard[], f: Filters): HomeCard[] {
+  if (activeCount(f) === 0) return cards;
+  return cards.flatMap((card) => {
+    if (f.gender && card.gender && card.gender !== f.gender) return [];
+    if (f.types?.length && !f.types.includes(card.type)) return [];
+    const rooms = card.rooms ?? [{ sharing: 0, price: card.price }];
+    const fits = rooms.filter(
+      (room) =>
+        (!f.rooms?.length || (room.sharing > 0 && f.rooms.includes(kindOf(room.sharing)))) &&
+        (f.min === undefined || room.price >= f.min) &&
+        (f.max === undefined || room.price <= f.max),
+    );
+    if (fits.length === 0) return [];
+    return [{ ...card, price: Math.min(...fits.map((room) => room.price)) }];
+  });
+}
+
+export const activeCount = (f: Filters) =>
+  [f.gender, f.min ?? f.max, f.rooms?.length, f.types?.length].filter(Boolean).length;

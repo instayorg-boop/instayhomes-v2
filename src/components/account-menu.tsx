@@ -1,7 +1,10 @@
 // The signed-in corner of every header: avatar, Plus status and the account links.
 // Signed out, it's "Log in" and "Sign up".
 import { Link, useNavigate } from "@tanstack/react-router";
+import { createAvatar } from "@dicebear/core";
+import { notionists } from "@dicebear/collection";
 import { Heart, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { useMemo } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSavedIds } from "@/lib/activity";
-import { setPlusUser, shortDate, usePlusStatus, usePlusUser, type PlusStatus } from "@/lib/plus";
+import { firstName, setPlusUser, shortDate, usePlusStatus, usePlusUser, type PlusStatus } from "@/lib/plus";
 
 /** "Plus · 12 days left", "Plus ends in 2 days", "Plus ended 28 Nov", "No Plus yet". */
 export function plusLine(status: PlusStatus) {
@@ -36,14 +39,37 @@ export function useSignOut() {
   };
 }
 
-function useLoginLink() {
+export function useLoginLink() {
   const navigate = useNavigate();
   return () => void navigate({ to: "/login", search: { from: window.location.pathname + window.location.search } });
 }
 
-export function Avatar({ name, className = "" }: { name: string; className?: string }) {
+/**
+ * Each person's own illustrated avatar (DiceBear "Notionists"), drawn in the browser from their
+ * email: the same email always gives the same picture, and nothing is sent to another service.
+ * Without a seed it falls back to the first letter of the name.
+ */
+export function Avatar({ name, seed, className = "" }: { name: string; seed?: string; className?: string }) {
+  const src = useMemo(
+    () =>
+      seed
+        ? createAvatar(notionists, {
+            seed: seed.trim().toLowerCase(),
+            backgroundColor: ["ffd5dc", "ffdfbf", "c0aede", "d1d4f9", "b6e3f4", "c1f0dc"],
+            backgroundType: ["solid"],
+          }).toDataUri()
+        : null,
+    [seed],
+  );
+  if (src) {
+    return (
+      <span className={`flex shrink-0 overflow-hidden rounded-full bg-muted ${className}`}>
+        <img src={src} alt="" className="size-full" draggable={false} />
+      </span>
+    );
+  }
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-full bg-foreground font-bold text-background ${className}`}>
+    <span className={`flex shrink-0 items-center justify-center rounded-full bg-foreground font-semibold text-background ${className}`}>
       {name.trim().charAt(0).toUpperCase() || "?"}
     </span>
   );
@@ -76,42 +102,69 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
     );
   }
 
+  const item = "gap-3 rounded-lg px-2.5 py-2 text-[14px] font-medium [&>svg]:size-[18px] [&>svg]:text-muted-foreground focus:[&>svg]:text-foreground";
+  const noPlus = status.state === "none" || status.state === "ended";
+
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label={`Account: ${user.name}, ${plusLine(status)}`}
-        className={`hidden items-center gap-2 rounded-full py-1 pl-1 pr-3 outline-none ${showFlex} ${hover} ${tone === "light" ? "bg-black/30 backdrop-blur-sm" : "border"}`}
+        className={`hidden items-center gap-2 rounded-full py-1 pl-1 pr-3 outline-none transition-[scale,background-color] duration-150 ease-out focus-visible:ring-2 active:scale-[0.97] ${showFlex} ${hover} ${
+          tone === "light"
+            ? "bg-black/30 backdrop-blur-sm focus-visible:ring-white data-[state=open]:bg-black/45"
+            : "border focus-visible:ring-foreground data-[state=open]:bg-muted"
+        }`}
       >
         <span className="relative">
-          <Avatar name={user.name} className={`size-8 text-sm ${tone === "light" ? "bg-white text-foreground" : ""}`} />
+          <Avatar name={user.name} seed={user.email} className={`size-8 text-sm ${tone === "light" ? "ring-2 ring-white/70" : ""}`} />
           {status.state !== "none" && (
             <span className={`absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 ${tone === "light" ? "border-black/40" : "border-background"} ${dotColour[status.state]}`} />
           )}
         </span>
-        <span className="text-sm font-semibold">{user.name.split(" ")[0]}</span>
+        <span className="max-w-28 truncate text-sm font-semibold">{firstName(user)}</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64 rounded-xl p-1.5">
-        <DropdownMenuLabel className="px-2.5 py-2">
-          <span className="block truncate text-sm font-bold">{user.name}</span>
-          <span className="block truncate text-xs font-normal text-muted-foreground">{user.email}</span>
-          <PlusChip status={status} className="mt-2" />
+      {/* Opens quickly and closes quicker, growing from the avatar (Radix sets the origin). */}
+      <DropdownMenuContent
+        align="end"
+        sideOffset={8}
+        className="w-72 rounded-2xl border-border/60 p-1.5 shadow-soft duration-150 ease-out data-[state=closed]:duration-100"
+      >
+        <DropdownMenuLabel className="flex items-center gap-3 px-2.5 pb-3 pt-2.5 font-normal">
+          <Avatar name={user.name} seed={user.email} className="size-10 text-base" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-semibold leading-tight" title={user.name}>{user.name.trim() || "Your account"}</span>
+            <span className="block truncate text-[13px] text-muted-foreground" title={user.email}>{user.email}</span>
+          </span>
         </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
-          <Link to="/account"><UserRound className="size-4" /> Account</Link>
+        {/* The Plus state, with the way to get (or renew) it right there. */}
+        <div className="mx-1 mb-1 flex items-center justify-between gap-2 rounded-xl bg-muted/70 py-2 pl-2 pr-1.5">
+          <PlusChip status={status} />
+          {noPlus && (
+            <DropdownMenuItem asChild className="rounded-lg bg-background px-2.5 py-1.5 text-[13px] font-semibold shadow-xs focus:bg-background focus:text-primary">
+              <Link to="/pricing">{status.state === "ended" ? "Renew" : "Get Plus"}</Link>
+            </DropdownMenuItem>
+          )}
+        </div>
+        <DropdownMenuSeparator className="mx-1.5 my-1.5 bg-border/70" />
+        <DropdownMenuItem asChild className={item}>
+          <Link to="/account"><UserRound /> Account</Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
+        <DropdownMenuItem asChild className={item}>
           <Link to="/saved">
-            <Heart className="size-4" /> Saved homes
-            {saved.length > 0 && <span className="ml-auto text-xs text-muted-foreground">{saved.length}</span>}
+            <Heart /> Saved homes
+            {saved.length > 0 && (
+              <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
+                {saved.length}
+              </span>
+            )}
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
-          <Link to="/claim"><ShieldCheck className="size-4" /> Money-back Promise</Link>
+        <DropdownMenuItem asChild className={item}>
+          <Link to="/claim"><ShieldCheck /> Money-back Promise</Link>
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={signOut} className="rounded-lg px-2.5 py-2">
-          <LogOut className="size-4" /> Sign out
+        <DropdownMenuSeparator className="mx-1.5 my-1.5 bg-border/70" />
+        <DropdownMenuItem onSelect={signOut} className={`${item} text-muted-foreground focus:text-foreground`}>
+          <LogOut /> Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -127,50 +180,9 @@ export function PlusChip({ status, className = "" }: { status: PlusStatus; class
         ? "bg-amber-500/15 text-amber-800"
         : "bg-muted text-muted-foreground";
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${tone} ${className}`}>
-      {status.state !== "none" && <span className={`size-1.5 rounded-full ${dotColour[status.state]}`} />}
+    <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${tone} ${className}`}>
+      {status.state !== "none" && <span className={`size-1.5 shrink-0 rounded-full ${dotColour[status.state]}`} />}
       {plusLine(status)}
     </span>
   );
 }
-
-/** The account part of the slide-out menu (phones, and the menu button on desktop). */
-export function MenuAccount({ onNavigate }: { onNavigate: () => void }) {
-  const user = usePlusUser();
-  const status = usePlusStatus();
-  const saved = useSavedIds();
-  const signOut = useSignOut();
-  const login = useLoginLink();
-  const row = "flex items-center gap-3 rounded-md px-3 py-3 hover:bg-muted";
-
-  if (!user) {
-    return (
-      <>
-        <button type="button" onClick={() => { onNavigate(); login(); }} className={`${row} text-left`}>Log in</button>
-        <button type="button" onClick={() => { onNavigate(); login(); }} className={`${row} text-left`}>Sign up</button>
-        <Link to="/saved" onClick={onNavigate} className={row}>
-          Saved homes {saved.length > 0 && <span className="ml-auto text-sm text-muted-foreground">{saved.length}</span>}
-        </Link>
-      </>
-    );
-  }
-
-  return (
-    <>
-      <Link to="/account" onClick={onNavigate} className="mb-2 flex items-center gap-3 rounded-xl bg-muted p-3">
-        <Avatar name={user.name} className="size-11 text-base" />
-        <span className="min-w-0">
-          <span className="block truncate font-bold">{user.name}</span>
-          <PlusChip status={status} className="mt-1" />
-        </span>
-      </Link>
-      <Link to="/account" onClick={onNavigate} className={row}>Account</Link>
-      <Link to="/saved" onClick={onNavigate} className={row}>
-        Saved homes {saved.length > 0 && <span className="ml-auto text-sm text-muted-foreground">{saved.length}</span>}
-      </Link>
-      <Link to="/claim" onClick={onNavigate} className={row}>Money-back Promise</Link>
-      <button type="button" onClick={() => { onNavigate(); signOut(); }} className={`${row} text-left`}>Sign out</button>
-    </>
-  );
-}
-

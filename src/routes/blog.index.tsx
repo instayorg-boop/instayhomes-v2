@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -14,7 +14,7 @@ import {
 export const Route = createFileRoute("/blog/")({
   head: () => ({
     meta: [
-      { title: "Student guides | Instayhomes" },
+      { title: "Blog: student renting guides | Instayhomes" },
       {
         name: "description",
         content: "Practical guides to finding, renting and living near campus in Zambia.",
@@ -24,121 +24,139 @@ export const Route = createFileRoute("/blog/")({
   component: GuidesPage,
 });
 
-// Layout: categories down the left on desktop (chips on phones), a featured guide in a tinted
-// panel, a "Latest" row of three cards, then every guide as a list.
+// Layout: topics down the left on desktop (chips on phones), the newest post as a large photo
+// card, a "Latest" row, then any older posts as a list. Each post shows once.
 function GuidesPage() {
   const [category, setCategory] = useState<GuideCategory | null>(null);
 
   const shown = category ? guides.filter((g) => g.category === category) : guides;
   const [featured, ...rest] = shown;
   const latest = category ? [] : rest.slice(0, 3);
+  const older = category ? rest : rest.slice(3);
+  const countFor = (c: GuideCategory | null) =>
+    c ? guides.filter((g) => g.category === c).length : guides.length;
 
   return (
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader />
-      <main className="mx-auto max-w-7xl px-5 pb-16 pt-8 sm:px-12 lg:pb-24 lg:pt-14">
+      <main className="mx-auto max-w-7xl px-5 pb-10 pt-8 sm:px-12 lg:pb-12 lg:pt-14">
         <div className="lg:flex lg:items-start lg:gap-16">
-          <aside className="lg:sticky lg:top-8 lg:w-[200px] lg:shrink-0">
-            <h1 className="text-[28px] font-extrabold leading-none tracking-[-0.045em] lg:text-[44px]">
-              Guides
+          <aside className="lg:sticky lg:top-[calc(var(--site-header-h,0px)+2rem)] lg:w-[220px] lg:shrink-0 lg:transition-[top] lg:duration-300 lg:ease-out">
+            <h1 className="text-[32px] font-normal leading-none tracking-[-0.05em] md:text-4xl lg:text-[48px]">
+              Blog
             </h1>
-            <p className="mt-2 text-[15px] text-muted-foreground lg:hidden">
+            <p className="mt-2.5 max-w-sm text-pretty text-[15px] leading-relaxed text-muted-foreground lg:text-sm">
               Finding, renting and living near campus in Zambia.
             </p>
+            <p className="mt-8 hidden px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground lg:block">
+              Topics
+            </p>
             <nav
-              aria-label="Guide topics"
-              className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-12 sm:px-12 lg:mx-0 lg:mt-7 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
+              aria-label="Blog topics"
+              className="-mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-12 sm:px-12 lg:mx-0 lg:mt-2 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
             >
               {[null, ...guideCategories].map((c) => {
                 const on = category === c;
+                const count = countFor(c);
                 return (
                   <button
                     key={c ?? "all"}
                     type="button"
                     aria-pressed={on}
                     onClick={() => setCategory(c)}
-                    className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors lg:rounded-lg lg:border-0 lg:px-3 lg:py-2.5 lg:text-left lg:text-[15px] ${
+                    className={`flex min-h-10 shrink-0 items-center justify-between gap-3 rounded-r-md border px-4 py-2 text-sm font-medium outline-none transition-[color,background-color,border-color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.97] lg:rounded-r-md lg:border-0 lg:px-3 lg:py-2.5 lg:text-left lg:text-[15px] lg:active:scale-[0.98] ${
                       on
                         ? "border-foreground bg-foreground text-background lg:bg-primary/10 lg:font-semibold lg:text-primary"
                         : "text-muted-foreground hover:border-foreground hover:text-foreground lg:hover:bg-muted"
                     }`}
                   >
-                    {c ?? "All guides"}
+                    {c ?? "All posts"}
+                    <span
+                      className={`hidden text-xs tabular-nums lg:inline ${on ? "text-primary/70" : "text-muted-foreground/70"}`}
+                    >
+                      {count}
+                    </span>
                   </button>
                 );
               })}
             </nav>
           </aside>
 
-          <div className="min-w-0 flex-1 pt-6 lg:pt-0">
-            {featured && <FeaturedGuide guide={featured} />}
+          <div className="min-w-0 flex-1 pt-8 lg:pt-0">
+            {featured ? (
+              <FeaturedGuide guide={featured} />
+            ) : (
+              <div className="rounded-3xl bg-muted px-6 py-16 text-center">
+                <p className="text-lg font-semibold tracking-[-0.02em]">
+                  No posts on {category?.toLowerCase()} yet
+                </p>
+                <p className="mx-auto mt-1.5 max-w-sm text-pretty text-[15px] text-muted-foreground">
+                  We're writing them now. In the meantime, have a look at everything else.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setCategory(null)}
+                  className="mt-5 inline-flex min-h-11 items-center rounded-full bg-foreground px-5 text-sm font-semibold text-background outline-none transition-[scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.97]"
+                >
+                  See all posts
+                </button>
+              </div>
+            )}
 
             {latest.length > 0 && (
-              <section aria-labelledby="latest-h" className="mt-14 lg:mt-20">
+              <section
+                aria-labelledby="latest-h"
+                className="mt-14 border-t pt-10 lg:mt-16 lg:pt-12"
+              >
                 <h2
                   id="latest-h"
-                  className="text-[22px] font-extrabold tracking-[-0.04em] lg:text-[30px]"
+                  className="text-[22px] font-medium tracking-[-0.04em] lg:text-[28px]"
                 >
                   Latest
                 </h2>
-                <div className="mt-5 grid gap-8 sm:grid-cols-2 lg:mt-7 lg:grid-cols-3 lg:gap-7">
+                <div className="mt-6 grid gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
                   {latest.map((g) => (
-                    <Link
-                      key={g.slug}
-                      to="/blog/$slug"
-                      params={{ slug: g.slug }}
-                      className="group block"
-                    >
-                      <img
-                        src={g.image}
-                        alt={g.imageAlt}
-                        loading="lazy"
-                        className="aspect-[3/2] w-full rounded-xl object-cover"
-                      />
-                      <p className="mt-4 text-lg font-bold leading-snug tracking-[-0.02em] group-hover:underline lg:text-xl">
-                        {g.title}
-                      </p>
-                      <p className="mt-1.5 line-clamp-3 text-[15px] text-muted-foreground">
-                        {g.dek}
-                      </p>
-                      <Byline guide={g} className="mt-3" />
-                    </Link>
+                    <PostCard key={g.slug} guide={g} />
                   ))}
                 </div>
               </section>
             )}
 
-            {rest.length > 0 && (
-              <section aria-labelledby="all-h" className="mt-14 lg:mt-24">
+            {older.length > 0 && (
+              <section aria-labelledby="all-h" className="mt-14 border-t pt-10 lg:mt-16 lg:pt-12">
                 <h2
                   id="all-h"
-                  className="text-[22px] font-extrabold tracking-[-0.04em] lg:text-[30px]"
+                  className="text-[22px] font-medium tracking-[-0.04em] lg:text-[28px]"
                 >
-                  {category ? `More on ${category.toLowerCase()}` : "All guides"}
+                  {category ? `More on ${category.toLowerCase()}` : "More posts"}
                 </h2>
-                <div className="mt-5 flex flex-col gap-7 lg:mt-8 lg:gap-10">
-                  {(category ? rest : shown).map((g) => (
+                <div className="mt-4 divide-y">
+                  {older.map((g) => (
                     <Link
                       key={g.slug}
                       to="/blog/$slug"
                       params={{ slug: g.slug }}
-                      className="group flex items-start gap-4 lg:gap-7"
+                      className="group flex items-center gap-4 rounded-2xl py-5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 lg:gap-7"
                     >
-                      <img
-                        src={g.image}
-                        alt=""
-                        loading="lazy"
-                        className="aspect-[3/2] w-28 shrink-0 rounded-lg object-cover sm:w-40 lg:w-[190px] lg:rounded-xl"
-                      />
-                      <span className="min-w-0">
-                        <span className="block text-base font-bold leading-snug tracking-[-0.02em] group-hover:underline lg:text-[22px]">
+                      <span className="block w-28 shrink-0 overflow-hidden rounded-xl bg-muted sm:w-40 lg:w-[180px]">
+                        <img
+                          src={g.image}
+                          alt=""
+                          loading="lazy"
+                          className="aspect-[3/2] w-full object-cover transition-[scale] duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+                        />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="text-xs font-semibold text-primary">{g.category}</span>
+                        <span className="mt-1 line-clamp-3 text-balance text-base font-semibold leading-snug tracking-[-0.02em] wrap-anywhere transition-colors duration-150 group-hover:text-primary lg:text-xl">
                           {g.title}
                         </span>
-                        <span className="mt-1 line-clamp-2 hidden text-[15px] text-muted-foreground sm:block">
+                        <span className="mt-1 line-clamp-2 hidden text-pretty text-[15px] leading-relaxed text-muted-foreground sm:block">
                           {g.dek}
                         </span>
                         <Byline guide={g} className="mt-2" />
                       </span>
+                      <ArrowRight className="hidden size-5 shrink-0 -translate-x-1 text-muted-foreground opacity-0 transition-[opacity,translate] duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100 sm:block" />
                     </Link>
                   ))}
                 </div>
@@ -152,35 +170,83 @@ function GuidesPage() {
   );
 }
 
-/** The newest guide, in a tinted panel with its "In short" points as a little checklist. */
+/** A post in the "Latest" row: photo with its topic on it, title, summary, byline. */
+function PostCard({ guide }: { guide: Guide }) {
+  return (
+    <Link
+      to="/blog/$slug"
+      params={{ slug: guide.slug }}
+      className="group block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
+    >
+      <span className="relative block overflow-hidden rounded-2xl bg-muted">
+        <img
+          src={guide.image}
+          alt={guide.imageAlt}
+          loading="lazy"
+          className="aspect-[3/2] w-full object-cover transition-[scale] duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+        />
+        <span className="absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-background/95 px-2.5 py-1 text-xs font-semibold shadow-sm backdrop-blur-sm">
+          {guide.category}
+        </span>
+      </span>
+      <span className="mt-4 line-clamp-3 text-balance text-lg font-semibold leading-snug tracking-[-0.02em] wrap-anywhere transition-colors duration-150 group-hover:text-primary lg:text-xl">
+        {guide.title}
+      </span>
+      <span className="mt-1.5 line-clamp-3 block text-pretty text-[15px] leading-relaxed text-muted-foreground">
+        {guide.dek}
+      </span>
+      <Byline guide={guide} className="mt-3" />
+    </Link>
+  );
+}
+
+/** The newest post: a large photo beside the title, with its "In short" points as a checklist. */
 function FeaturedGuide({ guide }: { guide: Guide }) {
   return (
-    <Link to="/blog/$slug" params={{ slug: guide.slug }} className="group block">
-      <div className="flex flex-col gap-6 rounded-2xl bg-primary/10 p-6 sm:p-9 lg:flex-row lg:items-center lg:gap-10 lg:p-12">
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-bold text-primary">{guide.category}</p>
-          <h2 className="mt-2 text-[28px] font-extrabold leading-[1.05] tracking-[-0.045em] text-foreground group-hover:underline sm:text-4xl lg:text-[48px]">
-            {guide.title}
-          </h2>
-        </div>
-        <ul className="flex flex-col gap-1 rounded-2xl bg-background/80 p-2.5 lg:w-[340px] lg:shrink-0">
-          {guide.inShort.slice(0, 3).map((point, i) => (
+    <Link
+      to="/blog/$slug"
+      params={{ slug: guide.slug }}
+      className="group grid overflow-hidden rounded-3xl bg-primary/[0.07] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
+    >
+      <span className="relative block overflow-hidden bg-muted">
+        <img
+          src={guide.image}
+          alt={guide.imageAlt}
+          className="aspect-[16/10] h-full w-full object-cover transition-[scale] duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none lg:aspect-auto lg:min-h-[420px]"
+        />
+        <span className="absolute left-4 top-4 rounded-full bg-background/95 px-3 py-1 text-xs font-semibold shadow-sm backdrop-blur-sm">
+          Featured
+        </span>
+      </span>
+      <span className="flex flex-col p-6 sm:p-8 lg:p-10">
+        <span className="text-[13px] font-semibold text-primary">{guide.category}</span>
+        <span className="mt-2 line-clamp-4 text-balance text-[26px] font-medium leading-[1.08] tracking-[-0.045em] wrap-anywhere sm:text-[34px] lg:text-[38px]">
+          {guide.title}
+        </span>
+        <span className="mt-3 line-clamp-3 block text-pretty text-[15px] leading-relaxed text-muted-foreground lg:text-base">
+          {guide.dek}
+        </span>
+        <ul className="mt-5 space-y-2">
+          {guide.inShort.slice(0, 3).map((point) => (
             <li
               key={point}
-              className={`flex items-start gap-3 rounded-xl px-3.5 py-3 text-[15px] leading-snug ${i === 0 ? "bg-background shadow-sm" : ""}`}
+              className="flex items-start gap-2.5 text-pretty text-[14px] leading-snug"
             >
-              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+              <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
                 <Check className="size-3" strokeWidth={3} />
               </span>
-              {point}
+              <span className="min-w-0 wrap-anywhere">{point}</span>
             </li>
           ))}
         </ul>
-      </div>
-      <p className="mt-5 max-w-3xl text-base text-muted-foreground lg:mt-6 lg:text-lg">
-        {guide.dek}
-      </p>
-      <Byline guide={guide} className="mt-3" />
+        <span className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-7">
+          <Byline guide={guide} />
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+            Read post
+            <ArrowRight className="size-4 transition-[translate] duration-200 ease-out group-hover:translate-x-0.5" />
+          </span>
+        </span>
+      </span>
     </Link>
   );
 }
@@ -188,11 +254,11 @@ function FeaturedGuide({ guide }: { guide: Guide }) {
 function Byline({ guide, className = "" }: { guide: Guide; className?: string }) {
   return (
     <span
-      className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-muted-foreground ${className}`}
+      className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] tabular-nums text-muted-foreground ${className}`}
     >
       <span
         aria-hidden
-        className="flex size-[22px] items-center justify-center rounded-full bg-primary/10 text-[9px] font-bold text-primary"
+        className="flex size-[22px] items-center justify-center rounded-full bg-primary/10 text-[9px] font-semibold text-primary"
       >
         IH
       </span>

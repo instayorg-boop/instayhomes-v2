@@ -1,4 +1,4 @@
-// Instayhomes Plus: the paid plans that unlock direct WhatsApp contact with landlords.
+// Instay Plus: the paid plans that unlock direct WhatsApp contact with landlords.
 import { useMemo } from "react";
 import { readRaw, useRaw, writeJson, writeRaw } from "@/lib/store";
 

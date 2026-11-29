@@ -69,7 +69,8 @@ const needs = [
   "Proof you own or manage the property",
   "To honour the rent, deposit and move-in date you list. Homes confirmed fake or not as shown come down, and dishonest landlords are removed",
   <>
-    Photos of each room <span className="text-muted-foreground">(we can help you take good ones)</span>
+    Photos of each room{" "}
+    <span className="text-muted-foreground">(we can help you take good ones)</span>
   </>,
 ];
 
@@ -98,7 +99,10 @@ function LandlordsPage() {
         >
           <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row md:mt-9">
             <TalkButton />
-            <a href="#how-it-works" className={`${pillButton} border border-foreground hover:bg-muted`}>
+            <a
+              href="#how-it-works"
+              className={`${pillButton} border border-foreground hover:bg-foreground/5`}
+            >
               How it works
             </a>
           </div>
@@ -106,16 +110,21 @@ function LandlordsPage() {
 
         <PhotoBand photo={photo} alt="A bright student apartment living room" />
 
-        <section id="how-it-works" className="mx-auto mt-14 max-w-6xl scroll-mt-24 px-5 sm:px-12 md:mt-24">
+        <section
+          id="how-it-works"
+          className="mx-auto mt-14 max-w-6xl scroll-mt-[calc(var(--site-header-h,0px)+1.5rem)] px-5 sm:px-12 md:mt-24"
+        >
           <h2 className={sectionTitle}>How it works</h2>
           <ol className="mt-6 grid gap-3 sm:grid-cols-2 md:mt-10 md:gap-5 lg:grid-cols-4">
             {steps.map((step, i) => (
-              <li key={step.title} className="rounded-2xl bg-muted p-5 md:p-6">
-                <span className="text-[13px] font-bold text-primary">0{i + 1}</span>
-                <p className="mt-2 text-lg font-bold leading-snug tracking-[-0.02em] md:mt-8 md:text-xl">
+              <li key={step.title} className="flex flex-col rounded-2xl bg-muted p-5 md:p-6">
+                <span className="text-[13px] font-semibold tabular-nums text-primary">0{i + 1}</span>
+                <p className="mt-2 text-lg font-semibold leading-snug tracking-[-0.02em] text-balance md:mt-8 md:text-xl">
                   {step.title}
                 </p>
-                <p className="mt-1 text-[15px] text-muted-foreground">{step.text}</p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-pretty text-muted-foreground">
+                  {step.text}
+                </p>
               </li>
             ))}
           </ol>
@@ -131,8 +140,12 @@ function LandlordsPage() {
                     <Icon className="size-5" />
                   </span>
                   <span>
-                    <span className="block font-bold tracking-[-0.01em] md:text-lg">{title}</span>
-                    <span className="block text-[15px] text-muted-foreground">{text}</span>
+                    <span className="block font-semibold leading-snug tracking-[-0.01em] text-balance md:text-lg">
+                      {title}
+                    </span>
+                    <span className="mt-0.5 block text-[15px] leading-relaxed text-pretty text-muted-foreground">
+                      {text}
+                    </span>
                   </span>
                 </li>
               ))}

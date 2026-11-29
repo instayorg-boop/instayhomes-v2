@@ -339,7 +339,7 @@ export const guides: Guide[] = [
     ],
   }),
   guide({
-    title: "How Instayhomes Plus works",
+    title: "How Instay Plus works",
     dek: "One payment, 30 days to message every landlord on WhatsApp.",
     category: "Using Instayhomes",
     minutes: 3,
@@ -354,7 +354,7 @@ export const guides: Guide[] = [
     body: [
       {
         type: "p",
-        text: "You can browse every home on Instayhomes for free. When you find one you like, Instayhomes Plus lets you message the landlord on WhatsApp.",
+        text: "You can browse every home on Instayhomes for free. When you find one you like, Instay Plus lets you message the landlord on WhatsApp.",
       },
       { type: "h2", text: "The plans" },
       {

@@ -163,6 +163,9 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    /* A long word, link or number with no spaces wraps instead of pushing the page sideways.
+       Inside flex rows it also needs min-w-0 or wrap-anywhere on the text itself. */
+    overflow-wrap: break-word;
   }
 
   /* Mobile: no grey tap flash (every control has its own :active state instead), no

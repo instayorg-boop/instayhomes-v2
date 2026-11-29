@@ -30,12 +30,14 @@ export function UniversityMark({
         <img ref={img} src={university.logo!} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="max-h-full max-w-full object-contain" />
       </span>
     ) : (
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-[11px] font-bold text-primary">{university.short}</span>
+      <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-primary/10 px-0.5 text-[10px] font-semibold leading-none text-primary">
+        <span className="truncate">{university.short}</span>
+      </span>
     );
   }
 
   return showLogo ? (
-    <span className="flex aspect-[5/3] w-full items-center justify-center rounded-lg border bg-white p-4 transition-[scale,border-color] duration-200 ease-out group-hover:border-foreground/30 group-active:scale-[0.98]">
+    <span className="flex aspect-[5/3] w-full items-center justify-center rounded-lg border bg-white p-4 transition-[scale,border-color] duration-200 ease-out group-hover:border-foreground/30 group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-active:scale-[0.97] group-active:duration-100">
       <img
         ref={img}
         src={university.logo!}
@@ -48,9 +50,9 @@ export function UniversityMark({
     </span>
   ) : (
     <span
-      className={`flex aspect-[5/3] w-full items-center justify-center rounded-lg font-display text-3xl tracking-wide transition-[scale,opacity] duration-200 ease-out group-hover:opacity-90 group-active:scale-[0.98] ${fallbackColors[index % fallbackColors.length]}`}
+      className={`flex aspect-[5/3] w-full items-center justify-center rounded-lg font-display text-3xl tracking-wide transition-[scale,opacity] duration-200 ease-out group-hover:opacity-90 group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-active:scale-[0.97] group-active:duration-100 ${fallbackColors[index % fallbackColors.length]}`}
     >
-      {university.short}
+      <span className="max-w-full truncate px-3">{university.short}</span>
     </span>
   );
 }

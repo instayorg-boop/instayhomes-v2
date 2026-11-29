@@ -2,6 +2,7 @@
 // placeholder until listings come from the database. The pages only use the helpers at the
 // bottom (homeById, searchHomes, homeCard...), so swapping in real data touches this file only.
 import { universityById } from "@/lib/universities";
+import type { VideoTour } from "@/lib/video";
 
 export type Photo = { src: string; alt: string };
 
@@ -10,6 +11,8 @@ export type Room = {
   name: string;
   shortName: string;
   price: number;
+  /** How many students share the room. Missing or 1 means the student has it to themselves. */
+  sharing?: number;
   size: string;
   bed: string;
   floor: string;
@@ -37,7 +40,12 @@ export type Home = {
   status: "listed" | "removed";
   universities: { id: string; distance: string }[];
   photos: Photo[];
+  /** One video tour of the home (a YouTube link). Optional: most homes start with photos only. */
+  video?: VideoTour;
   rooms: Room[];
+  /** What the home offers and its rules. Missing: the listing shows the standard set below. */
+  offers?: string[];
+  rules?: string[];
   about: string;
   deposit: string;
   minStay: string;
@@ -53,9 +61,11 @@ export type Home = {
   };
 };
 
-const img = (id: string, width = 1200) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85`;
+const img = (id: string, width = 1200) =>
+  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85`;
 const photo = (id: string, alt: string): Photo => ({ src: img(id), alt });
-const face = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=160&h=160&q=80`;
+const face = (id: string) =>
+  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=160&h=160&q=80`;
 
 /** The home's first photo at a larger size, for the hero and link previews. */
 export const heroImage = img("photo-1522708323590-d24dbb6b0267", 1600);
@@ -118,12 +128,23 @@ const kalunduRooms: Room[] = [
 ];
 
 /** A simple room for the other demo homes. */
-function room(id: string, name: string, price: number, available: string, availableRooms: number, bed: string, size: string, pics: string[]): Room {
+function room(
+  id: string,
+  name: string,
+  price: number,
+  available: string,
+  availableRooms: number,
+  bed: string,
+  size: string,
+  pics: string[],
+): Room {
   return {
     id,
     name,
     shortName: name,
     price,
+    // Demo rooms say it in the name: "Shared room for 3".
+    sharing: Number(/for (\d+)/.exec(name)?.[1] ?? 1),
     size,
     bed,
     floor: "Ground floor",
@@ -159,6 +180,8 @@ export const homes: Home[] = [
       photo("photo-1600607687939-ce8a6c25118c", "Comfortable shared sitting area"),
       photo("photo-1600566753086-00f18fb6b3ea", "Kitchen with generous counter space"),
     ],
+    // DEMO: a public university accommodation tour as a stand-in until this home has its own.
+    video: { url: "https://www.youtube.com/watch?v=P6gFWVAWIqU" },
     rooms: kalunduRooms,
     about:
       "A bright, secure house on a quiet street in Kalundu, a short walk from the UNZA Great East Road campus. Cook in the shared kitchen, study in the lounge, or retreat to your own room. Shops and minibuses are a few minutes away.",
@@ -190,14 +213,25 @@ export const homes: Home[] = [
       photo("photo-1560185009-5bf9f2849488", "Study area"),
     ],
     rooms: [
-      room("shared-two", "Shared room for 2", 1200, "Available now", 4, "2 single beds", "16 m²", ["photo-1595526114035-0d45ed16cfbf"]),
-      room("single", "Single room", 1900, "Available from 1 Jan", 2, "Single bed", "11 m²", ["photo-1617104678098-de229db51175"]),
+      room("shared-two", "Shared room for 2", 1200, "Available now", 4, "2 single beds", "16 m²", [
+        "photo-1595526114035-0d45ed16cfbf",
+      ]),
+      room("single", "Single room", 1900, "Available from 1 Jan", 2, "Single bed", "11 m²", [
+        "photo-1617104678098-de229db51175",
+      ]),
     ],
-    about: "A female-only hostel right across from the UNZA main gate, with a guard at night, a study room and Wi-Fi.",
+    about:
+      "A female-only hostel right across from the UNZA main gate, with a guard at night, a study room and Wi-Fi.",
     deposit: "K500",
     minStay: "1 semester",
     bills: "Wi-Fi, water and electricity included",
-    landlord: { firstName: "Mutale", photo: face("photo-1573496359142-b8d87734a5a2"), years: 3, whatsapp: "+260 96 220 3311", phone: "+260 96 220 3311" },
+    landlord: {
+      firstName: "Mutale",
+      photo: face("photo-1573496359142-b8d87734a5a2"),
+      years: 3,
+      whatsapp: "+260 96 220 3311",
+      phone: "+260 96 220 3311",
+    },
   },
   {
     id: "chudleigh-rooms",
@@ -217,13 +251,24 @@ export const homes: Home[] = [
       photo("photo-1600607687939-ce8a6c25118c", "Sitting room"),
       photo("photo-1560185127-6ed189bf02f4", "Kitchen"),
     ],
-    rooms: [room("room-a", "Single room", 1600, "Available now", 2, "Single bed", "12 m²", ["photo-1505693416388-ac5ce068fe85"])],
-    about: "Three rooms in a family house with a separate entrance. The landlord lives next door and takes calls, not WhatsApp.",
+    rooms: [
+      room("room-a", "Single room", 1600, "Available now", 2, "Single bed", "12 m²", [
+        "photo-1505693416388-ac5ce068fe85",
+      ]),
+    ],
+    about:
+      "Three rooms in a family house with a separate entrance. The landlord lives next door and takes calls, not WhatsApp.",
     deposit: "1 month's rent",
     minStay: "3 months",
     bills: "Electricity extra (prepaid meter)",
     // No WhatsApp: this landlord only takes calls.
-    landlord: { firstName: "Bwalya", photo: face("photo-1507003211169-0a1dd7228f2d"), years: 1, whatsapp: "", phone: "+260 96 555 0192" },
+    landlord: {
+      firstName: "Bwalya",
+      photo: face("photo-1507003211169-0a1dd7228f2d"),
+      years: 1,
+      whatsapp: "",
+      phone: "+260 96 555 0192",
+    },
   },
   {
     id: "longacres-apartment",
@@ -245,14 +290,25 @@ export const homes: Home[] = [
       photo("photo-1600566753086-00f18fb6b3ea", "Kitchen"),
     ],
     rooms: [
-      room("bedroom-1", "Bedroom 1", 3200, "Available now", 1, "Double bed", "16 m²", ["photo-1616594039964-ae9021a400a0"]),
-      room("bedroom-2", "Bedroom 2", 3000, "Available now", 0, "Double bed", "14 m²", ["photo-1590490360182-c33d57733427"]),
+      room("bedroom-1", "Bedroom 1", 3200, "Available now", 1, "Double bed", "16 m²", [
+        "photo-1616594039964-ae9021a400a0",
+      ]),
+      room("bedroom-2", "Bedroom 2", 3000, "Available now", 0, "Double bed", "14 m²", [
+        "photo-1590490360182-c33d57733427",
+      ]),
     ],
-    about: "A modern ground-floor flat shared by two students, with a parking bay and backup water.",
+    about:
+      "A modern ground-floor flat shared by two students, with a parking bay and backup water.",
     deposit: "1 month's rent",
     minStay: "6 months",
     bills: "Bills split between tenants",
-    landlord: { firstName: "Natasha", photo: face("photo-1544005313-94ddf0286df2"), years: 4, whatsapp: "+260 97 700 8822", phone: "+260 97 700 8822" },
+    landlord: {
+      firstName: "Natasha",
+      photo: face("photo-1544005313-94ddf0286df2"),
+      years: 4,
+      whatsapp: "+260 97 700 8822",
+      phone: "+260 97 700 8822",
+    },
   },
   {
     id: "kabulonga-studios",
@@ -269,12 +325,24 @@ export const homes: Home[] = [
       { id: "zcas", distance: "3.0 km" },
     ],
     photos: [photo("photo-1560185893-a55cbc8c57e8", "Studio with garden view")],
-    rooms: [room("studio", "Studio", 3500, "Available from 1 Feb", 2, "Double bed", "24 m²", ["photo-1560185893-a55cbc8c57e8", "photo-1522771739844-6a9f6d5f14af"])],
-    about: "Self-contained studios with their own kitchenette and bathroom, set around a shared garden.",
+    rooms: [
+      room("studio", "Studio", 3500, "Available from 1 Feb", 2, "Double bed", "24 m²", [
+        "photo-1560185893-a55cbc8c57e8",
+        "photo-1522771739844-6a9f6d5f14af",
+      ]),
+    ],
+    about:
+      "Self-contained studios with their own kitchenette and bathroom, set around a shared garden.",
     deposit: "1 month's rent",
     minStay: "6 months",
     bills: "Water included, electricity prepaid",
-    landlord: { firstName: "Joseph", photo: face("photo-1500648767791-00dcc994a43e"), years: 2, whatsapp: "+260 95 410 2200", phone: "+260 95 410 2200" },
+    landlord: {
+      firstName: "Joseph",
+      photo: face("photo-1500648767791-00dcc994a43e"),
+      years: 2,
+      whatsapp: "+260 95 410 2200",
+      phone: "+260 95 410 2200",
+    },
   },
   {
     id: "riverside-hostel",
@@ -295,14 +363,25 @@ export const homes: Home[] = [
       photo("photo-1560185009-5bf9f2849488", "Study corner"),
     ],
     rooms: [
-      room("shared-three", "Shared room for 3", 950, "Available now", 6, "3 single beds", "20 m²", ["photo-1595526114035-0d45ed16cfbf"]),
-      room("single", "Single room", 1500, "Available now", 1, "Single bed", "10 m²", ["photo-1617104678098-de229db51175"]),
+      room("shared-three", "Shared room for 3", 950, "Available now", 6, "3 single beds", "20 m²", [
+        "photo-1595526114035-0d45ed16cfbf",
+      ]),
+      room("single", "Single room", 1500, "Available now", 1, "Single bed", "10 m²", [
+        "photo-1617104678098-de229db51175",
+      ]),
     ],
-    about: "A busy, friendly hostel a short walk from CBU, with a study room and a cook on weekdays.",
+    about:
+      "A busy, friendly hostel a short walk from CBU, with a study room and a cook on weekdays.",
     deposit: "K400",
     minStay: "1 semester",
     bills: "Included",
-    landlord: { firstName: "Mwansa", photo: face("photo-1506794778202-cad84cf45f1d"), years: 5, whatsapp: "+260 97 330 1188", phone: "+260 97 330 1188" },
+    landlord: {
+      firstName: "Mwansa",
+      photo: face("photo-1506794778202-cad84cf45f1d"),
+      years: 5,
+      whatsapp: "+260 97 330 1188",
+      phone: "+260 97 330 1188",
+    },
   },
   {
     id: "parklands-house",
@@ -318,13 +397,26 @@ export const homes: Home[] = [
       { id: "cbu", distance: "2.4 km" },
       { id: "mukuba", distance: "3.5 km" },
     ],
-    photos: [photo("photo-1600607687939-ce8a6c25118c", "Sitting room"), photo("photo-1560185127-6ed189bf02f4", "Kitchen")],
-    rooms: [room("room-1", "Single room", 1400, "Available from 15 Jan", 2, "Single bed", "12 m²", ["photo-1505693416388-ac5ce068fe85"])],
+    photos: [
+      photo("photo-1600607687939-ce8a6c25118c", "Sitting room"),
+      photo("photo-1560185127-6ed189bf02f4", "Kitchen"),
+    ],
+    rooms: [
+      room("room-1", "Single room", 1400, "Available from 15 Jan", 2, "Single bed", "12 m²", [
+        "photo-1505693416388-ac5ce068fe85",
+      ]),
+    ],
     about: "Two rooms for female students in a quiet family home, with meals available.",
     deposit: "1 month's rent",
     minStay: "1 semester",
     bills: "Included",
-    landlord: { firstName: "Grace", photo: face("photo-1580489944761-15a19d654956"), years: 1, whatsapp: "+260 96 880 4400", phone: "+260 96 880 4400" },
+    landlord: {
+      firstName: "Grace",
+      photo: face("photo-1580489944761-15a19d654956"),
+      years: 1,
+      whatsapp: "+260 96 880 4400",
+      phone: "+260 96 880 4400",
+    },
   },
   {
     id: "mulungushi-hostel",
@@ -337,13 +429,26 @@ export const homes: Home[] = [
     rating: "4.4",
     status: "listed",
     universities: [{ id: "mulungushi", distance: "1.5 km" }],
-    photos: [photo("photo-1560185007-cde436f6a4d0", "Hostel common room"), photo("photo-1560184897-ae75f418493e", "Shared kitchen")],
-    rooms: [room("shared-two", "Shared room for 2", 800, "Available now", 5, "2 single beds", "15 m²", ["photo-1595526114035-0d45ed16cfbf"])],
+    photos: [
+      photo("photo-1560185007-cde436f6a4d0", "Hostel common room"),
+      photo("photo-1560184897-ae75f418493e", "Shared kitchen"),
+    ],
+    rooms: [
+      room("shared-two", "Shared room for 2", 800, "Available now", 5, "2 single beds", "15 m²", [
+        "photo-1595526114035-0d45ed16cfbf",
+      ]),
+    ],
     about: "A hostel on the Great North Road with transport to campus in the morning.",
     deposit: "K300",
     minStay: "1 semester",
     bills: "Included",
-    landlord: { firstName: "Peter", photo: face("photo-1472099645785-5658abf4ff4e"), years: 2, whatsapp: "+260 97 600 1122", phone: "+260 97 600 1122" },
+    landlord: {
+      firstName: "Peter",
+      photo: face("photo-1472099645785-5658abf4ff4e"),
+      years: 2,
+      whatsapp: "+260 97 600 1122",
+      phone: "+260 97 600 1122",
+    },
   },
   {
     // Taken down by the landlord: old links and saved hearts show "no longer listed".
@@ -358,26 +463,40 @@ export const homes: Home[] = [
     status: "removed",
     universities: [{ id: "unilus", distance: "2.8 km" }],
     photos: [photo("photo-1618773928121-c32242e63f39", "En-suite bedroom")],
-    rooms: [room("en-suite", "En-suite room", 2600, "Available now", 0, "Double bed", "17 m²", ["photo-1618773928121-c32242e63f39"])],
+    rooms: [
+      room("en-suite", "En-suite room", 2600, "Available now", 0, "Double bed", "17 m²", [
+        "photo-1618773928121-c32242e63f39",
+      ]),
+    ],
     about: "",
     deposit: "1 month's rent",
     minStay: "6 months",
     bills: "Included",
-    landlord: { firstName: "Esther", photo: face("photo-1438761681033-6461ffad8d80"), years: 1, whatsapp: "+260 97 000 0000", phone: "+260 97 000 0000" },
+    landlord: {
+      firstName: "Esther",
+      photo: face("photo-1438761681033-6461ffad8d80"),
+      years: 1,
+      whatsapp: "+260 97 000 0000",
+      phone: "+260 97 000 0000",
+    },
   },
 ];
 
 export const defaultHome = homes[0]!;
 
-export const homeById = (id: string | null | undefined) => homes.find((home) => home.id === id) ?? null;
+export const homeById = (id: string | null | undefined) =>
+  homes.find((home) => home.id === id) ?? null;
 
 export const isListed = (home: Home) => home.status === "listed";
 
 /** Rooms that still have space. */
 export const openRooms = (home: Home) => home.rooms.filter((r) => r.availableRooms > 0);
-export const roomsLeft = (home: Home) => openRooms(home).reduce((total, r) => total + r.availableRooms, 0);
-export const soonestRoom = (home: Home) => openRooms(home).find((r) => r.available === "Available now") ?? openRooms(home)[0] ?? null;
-export const fromPrice = (home: Home) => Math.min(...(openRooms(home).length ? openRooms(home) : home.rooms).map((r) => r.price));
+export const roomsLeft = (home: Home) =>
+  openRooms(home).reduce((total, r) => total + r.availableRooms, 0);
+export const soonestRoom = (home: Home) =>
+  openRooms(home).find((r) => r.available === "Available now") ?? openRooms(home)[0] ?? null;
+export const fromPrice = (home: Home) =>
+  Math.min(...(openRooms(home).length ? openRooms(home) : home.rooms).map((r) => r.price));
 
 export const formatKwacha = (amount: number) => `K${amount.toLocaleString("en")}`;
 export const placeName = (home: Home) => `${home.area}, ${home.city}`;
@@ -395,6 +514,10 @@ export type HomeCard = {
   rating: string;
   image: string;
   removed?: boolean;
+  /** Who the home is for. Missing on dev stress-test cards. */
+  gender?: Gender;
+  /** Rooms with space (or all rooms when it's full), for the room-type and price filters. */
+  rooms?: { sharing: number; price: number }[];
 };
 
 export function homeCard(home: Home): HomeCard {
@@ -411,13 +534,21 @@ export function homeCard(home: Home): HomeCard {
     rating: home.rating,
     image: home.photos[0]?.src ?? "",
     removed: home.status === "removed",
+    gender: home.gender,
+    rooms: (openRooms(home).length ? openRooms(home) : home.rooms).map((r) => ({
+      sharing: r.sharing ?? 1,
+      price: r.price,
+    })),
   };
 }
 
 /** Listed homes near a university, nearest first. */
 export function homesNear(universityId: string) {
-  const km = (home: Home) => parseFloat(home.universities.find((u) => u.id === universityId)?.distance ?? "99");
-  return homes.filter((home) => isListed(home) && home.universities.some((u) => u.id === universityId)).sort((a, b) => km(a) - km(b));
+  const km = (home: Home) =>
+    parseFloat(home.universities.find((u) => u.id === universityId)?.distance ?? "99");
+  return homes
+    .filter((home) => isListed(home) && home.universities.some((u) => u.id === universityId))
+    .sort((a, b) => km(a) - km(b));
 }
 
 /** Free-text search over title, area, city and nearby universities. Empty query: every listed home. */
@@ -430,7 +561,9 @@ export function searchHomes(query: string) {
       const uni = universityById(u.id);
       return uni ? [uni.name, uni.short] : [];
     });
-    return [home.title, home.area, home.city, home.type, ...uniNames].some((field) => field.toLowerCase().includes(q));
+    return [home.title, home.area, home.city, home.type, ...uniNames].some((field) =>
+      field.toLowerCase().includes(q),
+    );
   });
 }
 
@@ -438,7 +571,8 @@ export function searchHomes(query: string) {
 export function similarHomes(home: Home, count = 3) {
   const uniIds = home.universities.map((u) => u.id);
   const others = homes.filter((h) => h.id !== home.id && isListed(h));
-  const score = (h: Home) => (h.universities.some((u) => uniIds.includes(u.id)) ? 2 : 0) + (h.city === home.city ? 1 : 0);
+  const score = (h: Home) =>
+    (h.universities.some((u) => uniIds.includes(u.id)) ? 2 : 0) + (h.city === home.city ? 1 : 0);
   return [...others].sort((a, b) => score(b) - score(a)).slice(0, count);
 }
 

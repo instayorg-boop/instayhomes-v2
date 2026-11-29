@@ -69,31 +69,35 @@ function Article({ guide }: { guide: Guide }) {
         <div className="flex items-center justify-between">
           <Link
             to="/blog"
-            className="-ml-2 flex items-center gap-1 rounded-md px-2 py-1.5 text-sm font-semibold hover:bg-muted"
+            className="-ml-2 flex min-h-10 items-center gap-1 rounded-md px-2 py-1.5 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring transition-[background-color,scale] duration-150 ease-out hover:bg-muted active:scale-[0.97]"
           >
-            <ChevronLeft className="size-4" /> Guides
+            <ChevronLeft className="size-4" /> Blog
           </Link>
           <button
             type="button"
             onClick={share}
-            className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium hover:bg-muted"
+            className="-mr-2 flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring transition-[background-color,scale] duration-150 ease-out hover:bg-muted active:scale-[0.97]"
           >
             {shared ? <Check className="size-4" /> : <Share className="size-4" />}
-            <span className={shared ? "" : "sr-only"}>{shared ? "Link copied" : "Share"}</span>
+            <span aria-live="polite" className={shared ? "" : "sr-only"}>
+              {shared ? "Link copied" : "Share"}
+            </span>
           </button>
         </div>
-        <p className="mt-5 text-xs font-bold text-primary">{guide.category}</p>
-        <h1 className="mt-2 text-balance text-[32px] font-extrabold leading-[1.02] tracking-[-0.05em] lg:text-[56px]">
+        <p className="mt-5 text-xs font-semibold text-primary">{guide.category}</p>
+        <h1 className="mt-2 text-balance text-[32px] font-medium leading-[1.02] tracking-[-0.05em] lg:text-[56px]">
           {guide.title}
         </h1>
-        <p className="mt-3 text-lg text-muted-foreground">{guide.dek}</p>
+        <p className="mt-3 text-lg leading-relaxed text-pretty text-muted-foreground">
+          {guide.dek}
+        </p>
         <div className="mt-5 flex items-center gap-3 text-sm">
-          <span className="flex size-9 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+          <span className="flex size-9 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
             IH
           </span>
           <div>
             <p className="font-semibold">Instayhomes team</p>
-            <p className="text-muted-foreground">
+            <p className="tabular-nums text-muted-foreground">
               {formatGuideDate(guide.published)} · {guide.minutes} min read
             </p>
           </div>
@@ -108,11 +112,11 @@ function Article({ guide }: { guide: Guide }) {
 
       <div className="mx-auto max-w-[700px] px-4 sm:px-0">
         <div className="mt-7 rounded-2xl bg-primary/10 p-5 md:p-7">
-          <p className="text-lg font-extrabold tracking-[-0.03em]">In short</p>
+          <p className="text-lg font-medium tracking-[-0.03em]">In short</p>
           <TickList className="mt-4" items={guide.inShort} />
         </div>
 
-        <div className="mt-2 text-lg leading-[1.7] text-foreground/90">
+        <div className="mt-2 text-[17px] leading-[1.7] text-pretty text-foreground/90 md:text-lg">
           {guide.body.map((block, i) => (
             <Block key={i} block={block} />
           ))}
@@ -122,21 +126,25 @@ function Article({ guide }: { guide: Guide }) {
 
         <div className="mt-7 flex flex-wrap items-center gap-4 rounded-2xl bg-muted p-5 md:p-6">
           <div className="min-w-0 flex-1">
-            <p className="text-lg font-extrabold tracking-[-0.03em]">Every landlord on Instayhomes is verified</p>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-lg font-medium leading-snug tracking-[-0.03em] text-balance">
+              Every landlord on Instayhomes is verified
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
               Browse rooms near your university for free.
             </p>
           </div>
           <Link
             to="/search"
-            className="shrink-0 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition-[scale,background-color] duration-150 ease-out hover:bg-primary/90 active:scale-[0.97]"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-[scale,background-color] duration-150 ease-out hover:bg-primary/90 active:scale-[0.97] motion-reduce:active:scale-100"
           >
             Find a room
           </Link>
         </div>
 
         <section className="mt-10">
-          <h2 className="text-[22px] font-extrabold tracking-[-0.04em] lg:text-[28px]">Keep reading</h2>
+          <h2 className="text-[22px] font-medium tracking-[-0.04em] lg:text-[28px]">
+            Keep reading
+          </h2>
           {relatedGuides(guide).map((g) => (
             <GuideRow key={g.slug} guide={g} />
           ))}
@@ -152,13 +160,13 @@ function Block({ block }: { block: GuideBlock }) {
       return <p className="mt-4">{block.text}</p>;
     case "h2":
       return (
-        <h2 className="mt-10 text-[24px] font-extrabold leading-tight tracking-[-0.035em] text-foreground lg:text-[28px]">
+        <h2 className="mt-10 text-[24px] font-medium leading-tight tracking-[-0.035em] text-balance text-foreground lg:mt-12 lg:text-[28px]">
           {block.text}
         </h2>
       );
     case "steps":
       return (
-        <ol className="mt-4 list-decimal space-y-3 pl-6">
+        <ol className="mt-4 list-decimal space-y-3 pl-6 marker:font-semibold marker:text-primary">
           {block.items.map((item) => (
             <li key={item.lead}>
               <strong className="font-semibold text-foreground">{item.lead}</strong> {item.text}
@@ -181,7 +189,7 @@ function Block({ block }: { block: GuideBlock }) {
       );
     case "quote":
       return (
-        <p className="mt-8 text-[24px] font-extrabold leading-[1.15] tracking-[-0.04em] text-primary lg:text-[28px]">
+        <p className="mt-8 text-[24px] font-medium leading-[1.15] tracking-[-0.04em] text-balance text-primary lg:text-[28px]">
           {block.text}
         </p>
       );
@@ -227,14 +235,14 @@ function WasThisHelpful({ slug }: { slug: string }) {
             <button
               type="button"
               onClick={() => choose("yes")}
-              className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:border-foreground"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-[border-color,background-color,scale] duration-150 ease-out hover:border-foreground active:scale-[0.97] motion-reduce:active:scale-100"
             >
               <ThumbsUp className="size-4" /> Yes
             </button>
             <button
               type="button"
               onClick={() => choose("no")}
-              className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:border-foreground"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-[border-color,background-color,scale] duration-150 ease-out hover:border-foreground active:scale-[0.97] motion-reduce:active:scale-100"
             >
               <ThumbsDown className="size-4" /> No
             </button>
@@ -258,21 +266,23 @@ function GuideComingSoon({ slug }: { slug: string }) {
       <p className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
         Student guide
       </p>
-      <h1 className="mt-2 text-[32px] font-extrabold leading-[1.02] tracking-[-0.05em] sm:text-5xl">{title}</h1>
-      <p className="mx-auto mt-3 max-w-md text-base text-muted-foreground">
+      <h1 className="mt-2 text-[32px] font-medium leading-[1.02] tracking-[-0.05em] text-balance sm:text-5xl">
+        {title}
+      </h1>
+      <p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-pretty text-muted-foreground">
         We're writing this guide now. In the meantime, you can keep looking for a place.
       </p>
       <div className="mt-8 flex flex-col items-center justify-center gap-2 sm:flex-row">
         <button
           type="button"
           onClick={() => router.history.back()}
-          className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition-[scale,background-color] duration-150 ease-out hover:bg-primary/90 active:scale-[0.97]"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-[scale,background-color] duration-150 ease-out hover:bg-primary/90 active:scale-[0.97] motion-reduce:active:scale-100"
         >
           <ArrowLeft className="size-4" /> Back to your search
         </button>
         <Link
           to="/blog"
-          className="rounded-md px-5 py-3 text-sm font-semibold underline underline-offset-4"
+          className="inline-flex min-h-11 items-center rounded-md px-5 py-3 text-sm font-semibold underline decoration-foreground/30 underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring transition-[text-decoration-color] duration-150 hover:decoration-foreground"
         >
           Read our other guides
         </Link>

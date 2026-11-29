@@ -36,13 +36,13 @@ export function searchStory(university: University | null): SearchStory {
       heading: "Student accommodation in Zambia",
       intro: [
         "Instayhomes lists furnished rooms, studios and shared houses near universities across Zambia, with photos, prices and move-in dates shown up front.",
-        "Browsing is free. One Instayhomes Plus payment lets you message any landlord on WhatsApp to arrange a viewing and agree your move-in date.",
+        "Browsing is free. One Instay Plus payment lets you message any landlord on WhatsApp to arrange a viewing and agree your move-in date.",
       ],
       columns: [
         otherUniversities(null),
         { heading: "Student guides", links: [guide("Moving to university in Zambia"), guide("Budgeting for your first year away from home"), guide("Shared housing: what to agree with housemates")] },
         rentingSafely,
-        { heading: "Using Instayhomes", links: [guide("How Instayhomes Plus works"), guide("Messaging landlords on WhatsApp")] },
+        { heading: "Using Instayhomes", links: [guide("How Instay Plus works"), guide("Messaging landlords on WhatsApp")] },
       ],
     };
   }
@@ -52,7 +52,7 @@ export function searchStory(university: University | null): SearchStory {
     heading: `Student accommodation near ${name}`,
     intro: [
       `Looking for a room near ${name}? Instayhomes lists furnished rooms, studios and shared houses around ${short} in ${city}, with photos, prices and move-in dates shown up front.`,
-      "Browsing is free. One Instayhomes Plus payment lets you message any landlord on WhatsApp to arrange a viewing and agree your move-in date.",
+      "Browsing is free. One Instay Plus payment lets you message any landlord on WhatsApp to arrange a viewing and agree your move-in date.",
     ],
     columns: [
       {

@@ -8,12 +8,12 @@ import {
   Mail,
   Search,
   ShieldCheck,
+  Sparkles,
   UserRound,
   X,
 } from "lucide-react";
-import { useMemo, useState, type ComponentType } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent } from "react";
 import { whatsappLink } from "@/components/contact-landlord";
-import { FaqList, sectionTitle } from "@/components/page-bits";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
@@ -92,7 +92,7 @@ const faqs: Faq[] = [
     id: "contact-landlord",
     topic: "landlords",
     q: "How do I contact a landlord?",
-    a: 'Open a listing and tap "Chat with landlord". With Instayhomes Plus, WhatsApp opens with a message ready to send, so you can book a viewing straight away.',
+    a: 'Open a listing and tap "Chat with landlord". With Instay Plus, WhatsApp opens with a message ready to send, so you can book a viewing straight away.',
     popular: true,
   },
   {
@@ -183,196 +183,423 @@ const suggestions = [
   { label: "Change my plan", query: "plans" },
 ];
 
+type TopicItem = {
+  id: TopicId | null;
+  title: string;
+  text: string;
+  icon: ComponentType<{ className?: string }>;
+};
+
+/** The sidebar list: "Popular questions" first, then every topic. */
+const sideItems: TopicItem[] = [
+  { id: null, title: "Popular questions", text: "The questions students ask most.", icon: Sparkles },
+  ...topics,
+];
+
+type Option =
+  | { kind: "faq"; faq: Faq }
+  | { kind: "search"; label: string; query: string }
+  | { kind: "topic"; topic: TopicItem };
+
+const optionKey = (o: Option) =>
+  o.kind === "faq" ? o.faq.id : o.kind === "topic" ? `topic-${o.topic.id ?? "popular"}` : o.label;
+
+const groupLabel: Record<Option["kind"], string> = {
+  search: "Popular searches",
+  topic: "Browse topics",
+  faq: "Questions",
+};
+
+/** Bolds the parts of a question that match what was typed. */
+function MatchText({ text, query }: { text: string; query: string }) {
+  const words = query.trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (words.length === 0) return <>{text}</>;
+  const parts = text.split(new RegExp(`(${words.join("|")})`, "gi"));
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <mark key={i} className="bg-transparent font-semibold text-foreground">
+            {part}
+          </mark>
+        ) : (
+          <span key={i} className="text-muted-foreground">{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
 const teamChatLink = (message: string) => whatsappLink({ phone: teamWhatsApp, message });
 
+// Layout, like documentation: a short search header, then topics down the left (chips on phones)
+// and the chosen topic's answers in full on the right, so nothing has to be opened one by one.
 function HelpPage() {
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState<TopicId | null>(null);
+  const answersRef = useRef<HTMLElement>(null);
 
+  const search = query.trim();
   const results = useMemo(() => {
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
     if (words.length > 0)
       return faqs.filter((faq) =>
         words.every((w) => `${faq.q} ${faq.a}`.toLowerCase().includes(w)),
       );
     if (topic) return faqs.filter((faq) => faq.topic === topic);
     return faqs.filter((faq) => faq.popular);
-  }, [query, topic]);
+  }, [search, topic]);
 
-  const heading = query.trim()
-    ? `Results for "${query.trim()}"`
-    : topic
-      ? topics.find((t) => t.id === topic)?.title
-      : "Popular questions";
+  const current = topics.find((t) => t.id === topic);
+  const Icon = search ? Search : (current?.icon ?? Sparkles);
+  const heading = search ? `Results for "${search}"` : (current?.title ?? "Popular questions");
+  const intro = search
+    ? `${results.length} ${results.length === 1 ? "answer" : "answers"}`
+    : (current?.text ?? "The questions students ask most.");
 
-  const chooseTopic = (id: TopicId) => {
+  // Bring the answers into view only when they're scrolled off the top, so a click in the
+  // sidebar never makes the page jump.
+  const showAnswers = () => {
+    requestAnimationFrame(() => {
+      const el = answersRef.current;
+      if (el && el.getBoundingClientRect().top < 0)
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
+  const chooseTopic = (id: TopicId | null) => {
     setQuery("");
-    setTopic((current) => (current === id ? null : id));
-    document.getElementById("answers")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTopic(id);
+    showAnswers();
+  };
+
+  // Search-as-you-type dropdown. Empty: popular searches and every topic. Typing: matching
+  // questions, then matching topics.
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const options: Option[] = useMemo(() => {
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+    const topicOptions = (items: TopicItem[]): Option[] => items.map((t) => ({ kind: "topic", topic: t }));
+    if (words.length === 0)
+      return [
+        ...suggestions.map((s): Option => ({ kind: "search", label: s.label, query: s.query })),
+        ...topicOptions(sideItems),
+      ];
+    const inQuestion = faqs.filter((f) => words.every((w) => f.q.toLowerCase().includes(w)));
+    const inAnswer = faqs.filter(
+      (f) => !inQuestion.includes(f) && words.every((w) => `${f.q} ${f.a}`.toLowerCase().includes(w)),
+    );
+    const matchingTopics = topics.filter((t) =>
+      words.every((w) => `${t.title} ${t.text}`.toLowerCase().includes(w)),
+    );
+    return [
+      ...[...inQuestion, ...inAnswer].slice(0, 6).map((faq): Option => ({ kind: "faq", faq })),
+      ...topicOptions(matchingTopics.slice(0, 3)),
+    ];
+  }, [search]);
+  const showList = open && options.length > 0;
+
+  // Keep the highlighted row in view when arrowing through a list that scrolls.
+  useEffect(() => {
+    if (active >= 0) document.getElementById(`help-option-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+
+  const pick = (option: Option) => {
+    setOpen(false);
+    setActive(-1);
+    if (option.kind === "topic") {
+      inputRef.current?.blur();
+      chooseTopic(option.topic.id);
+      return;
+    }
+    if (option.kind === "search") {
+      setTopic(null);
+      setQuery(option.query);
+      showAnswers();
+      return;
+    }
+    // Open the question's topic and glide to its answer.
+    inputRef.current?.blur();
+    setQuery("");
+    setTopic(option.faq.topic);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        document.getElementById(option.faq.id)?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      ),
+    );
+  };
+
+  const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      setOpen(true);
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      // Cycles through the options and back to the text box (-1).
+      setActive((i) => {
+        const next = i + step;
+        if (next >= options.length) return -1;
+        if (next < -1) return options.length - 1;
+        return next;
+      });
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const chosen = showList ? options[active] : undefined;
+      if (chosen) pick(chosen);
+      else {
+        setOpen(false);
+        inputRef.current?.blur();
+        showAnswers();
+      }
+    } else if (event.key === "Escape") {
+      setOpen(false);
+      setActive(-1);
+    }
+  };
+
+  const chooseSuggestion = (value: string) => {
+    setTopic(null);
+    setQuery((currentQuery) => (currentQuery === value ? "" : value));
+    showAnswers();
   };
 
   return (
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader />
-      <main className="mx-auto max-w-7xl px-4 sm:px-12">
-        <div className="pt-12 text-center md:pt-20">
-          <h1 className="text-[34px] font-extrabold uppercase leading-[0.95] tracking-[-0.06em] sm:text-6xl md:text-[80px]">
+      <main className="mx-auto max-w-7xl px-5 pb-10 sm:px-12 lg:pb-12">
+        <div className="pt-10 text-center md:pt-14">
+          <h1 className="text-3xl font-normal tracking-[-0.045em] text-balance sm:text-5xl">
             How can we <span className="text-primary">help?</span>
           </h1>
-          <p className="mt-4 text-[15px] text-muted-foreground md:mt-6 md:text-lg">
+          <p className="mt-3 text-[15px] text-pretty text-muted-foreground md:text-lg">
             Find an answer, or chat with our team.
           </p>
 
-          <label className="mx-auto mt-6 flex max-w-xl items-center gap-3 rounded-full bg-muted px-5 py-3.5 text-left focus-within:ring-2 focus-within:ring-foreground md:mt-8">
-            <Search className="size-5 shrink-0" />
-            <span className="sr-only">Search for an answer</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search for an answer"
-              className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
-            />
-            {query && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setQuery("")}
-                className="rounded-full p-1 hover:bg-background"
-              >
-                <X className="size-4" />
-              </button>
-            )}
-          </label>
-
-          <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:justify-center lg:mx-0 lg:px-0">
-            {suggestions.map((s) => (
-              <button
-                key={s.label}
-                type="button"
-                onClick={() => {
-                  setTopic(null);
-                  setQuery(s.query);
+          <div className="relative z-20 mx-auto mt-6 max-w-xl text-left">
+            <label className="flex items-center gap-3 rounded-full bg-muted px-5 py-3.5 transition-shadow duration-150 ease-out focus-within:ring-2 focus-within:ring-foreground">
+              <Search aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+              <span className="sr-only">Search for an answer</span>
+              {/* A text input, not type="search": the browser's own clear button would sit next to ours. */}
+              <input
+                ref={inputRef}
+                type="text"
+                inputMode="search"
+                enterKeyHint="search"
+                role="combobox"
+                aria-expanded={showList}
+                aria-controls="help-suggestions"
+                aria-autocomplete="list"
+                aria-activedescendant={showList && active >= 0 ? `help-option-${active}` : undefined}
+                autoComplete="off"
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setOpen(true);
+                  setActive(-1);
+                  if (event.target.value) setTopic(null);
                 }}
-                className="shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors hover:border-foreground"
+                onFocus={() => setOpen(true)}
+                onBlur={() => setOpen(false)}
+                onKeyDown={onSearchKey}
+                placeholder="Search for an answer"
+                className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+              />
+              {query && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    setQuery("");
+                    setActive(-1);
+                    inputRef.current?.focus();
+                  }}
+                  className="-my-2 -mr-2 flex size-9 shrink-0 items-center justify-center rounded-full outline-none transition-[background-color,scale] duration-150 ease-out hover:bg-background focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.94]"
+                >
+                  <X aria-hidden className="size-4" />
+                </button>
+              )}
+            </label>
+
+            {showList && (
+              <ul
+                id="help-suggestions"
+                role="listbox"
+                aria-label={search ? "Matching questions and topics" : "Popular searches and topics"}
+                className="absolute inset-x-0 top-full mt-2 max-h-[min(65svh,30rem)] overflow-y-auto overscroll-contain rounded-2xl border bg-background py-2 shadow-lg animate-in fade-in-0 slide-in-from-top-1 duration-150"
               >
-                {s.label}
-              </button>
-            ))}
+                {options.map((option, i) => [
+                  // A small heading wherever a new group starts.
+                  options[i - 1]?.kind !== option.kind && (
+                    <li
+                      key={`group-${option.kind}`}
+                      role="presentation"
+                      className={`px-5 pb-1 pt-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground ${i > 0 ? "mt-2 border-t pt-3" : ""}`}
+                    >
+                      {groupLabel[option.kind]}
+                    </li>
+                  ),
+                  <li
+                    key={optionKey(option)}
+                    id={`help-option-${i}`}
+                    role="option"
+                    aria-selected={active === i}
+                    // mousedown, not click: keeps focus in the box so blur doesn't close the list first.
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                      pick(option);
+                    }}
+                    onMouseEnter={() => setActive(i)}
+                    className={`flex cursor-pointer items-center gap-3 px-5 py-2.5 ${active === i ? "bg-muted" : ""}`}
+                  >
+                    {option.kind === "topic" ? (
+                      <option.topic.icon className="size-4 shrink-0 text-muted-foreground" />
+                    ) : (
+                      <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                    )}
+                    {option.kind === "topic" ? (
+                      <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
+                        <MatchText text={option.topic.title} query={search} />
+                      </span>
+                    ) : option.kind === "faq" ? (
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-medium">
+                          <MatchText text={option.faq.q} query={search} />
+                        </span>
+                        <span className="block truncate text-[13px] text-muted-foreground">
+                          {topics.find((t) => t.id === option.faq.topic)?.title}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{option.label}</span>
+                    )}
+                  </li>,
+                ])}
+              </ul>
+            )}
+          </div>
+
+          {/* Desktop only: below lg the topics are a chip row too, and two rows of look-alike
+              chips that do different things (search vs. switch topic) read as confusing. The
+              popular refund/payment answers are already on the "Popular questions" tab. */}
+          <div className="mt-4 hidden justify-center gap-2 lg:flex">
+            {suggestions.map((s) => {
+              const on = search === s.query;
+              return (
+                <button
+                  key={s.label}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => chooseSuggestion(s.query)}
+                  className={`min-h-10 shrink-0 rounded-full border px-4 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.97] ${
+                    on
+                      ? "border-foreground bg-foreground text-background"
+                      : "hover:border-foreground"
+                  }`}
+                >
+                  {s.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <section className="mt-14 md:mt-24">
-          <h2 className={sectionTitle}>Topics</h2>
-          <div className="mt-6 grid grid-cols-2 gap-3 md:mt-10 lg:grid-cols-3 lg:gap-4">
-            {topics.map(({ id, title, text, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={topic === id}
-                onClick={() => chooseTopic(id)}
-                className={`flex flex-col items-start gap-3 rounded-2xl border-2 p-4 text-left transition-colors md:gap-5 md:p-6 ${
-                  topic === id ? "border-primary bg-primary/[0.04]" : "border-transparent bg-muted hover:border-foreground/20"
-                }`}
-              >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <Icon className="size-5" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-bold leading-snug tracking-[-0.01em] md:text-lg">{title}</span>
-                  <span className="mt-0.5 block text-[13px] text-muted-foreground md:text-sm">{text}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
+        <div className="mt-8 md:mt-10 lg:mt-14 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-16">
+          <aside className="lg:sticky lg:top-[calc(var(--site-header-h,0px)+2rem)] lg:transition-[top] lg:duration-300 lg:ease-out">
+            <p className="hidden px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground lg:block">
+              Topics
+            </p>
+            <nav
+              aria-label="Help topics"
+              className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-12 sm:px-12 lg:mx-0 lg:mt-3 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
+            >
+              {sideItems.map(({ id, title, icon: ItemIcon }) => {
+                const on = !search && topic === id;
+                return (
+                  <button
+                    key={id ?? "popular"}
+                    type="button"
+                    aria-current={on ? "true" : undefined}
+                    onClick={() => chooseTopic(id)}
+                    className={`flex min-h-10 shrink-0 items-center gap-2.5 rounded-r-full border px-4 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.97] lg:rounded-r-lg lg:active:scale-[0.98] lg:border-0 lg:px-3 lg:py-2.5 lg:text-left lg:text-[15px] ${
+                      on
+                        ? "border-foreground bg-foreground text-background lg:bg-primary/10 lg:font-semibold lg:text-primary"
+                        : "text-muted-foreground hover:border-foreground hover:text-foreground lg:hover:bg-muted"
+                    }`}
+                  >
+                    <ItemIcon className="hidden size-[18px] shrink-0 lg:block" />
+                    {title}
+                  </button>
+                );
+              })}
+            </nav>
+          </aside>
 
-        <div className="mt-14 grid grid-cols-[minmax(0,1fr)] gap-14 md:mt-24 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-16">
-          <section id="answers" className="scroll-mt-24">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className={sectionTitle}>{heading}</h2>
-              {(topic || query) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTopic(null);
-                    setQuery("");
-                  }}
-                  className="text-sm font-semibold underline underline-offset-4"
+          <section
+            ref={answersRef}
+            aria-labelledby="answers-h"
+            className="mt-8 scroll-mt-[calc(var(--site-header-h,0px)+1.5rem)] lg:mt-0"
+          >
+            <div className="flex items-start gap-4 border-b pb-6">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Icon className="size-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2
+                  id="answers-h"
+                  className="text-[24px] font-medium leading-tight tracking-[-0.04em] text-balance md:text-[32px]"
                 >
-                  Show popular
-                </button>
-              )}
+                  {heading}
+                </h2>
+                <p className="mt-1 text-[15px] tabular-nums text-muted-foreground">{intro}</p>
+              </div>
             </div>
+
             {results.length > 0 ? (
-              <FaqList
-                key={`${topic}-${query}`}
-                className="mt-6 md:mt-10"
-                items={results.map((faq) => ({
-                  id: faq.id,
-                  q: faq.q,
-                  a: (
-                    <>
-                      <p>{faq.a}</p>
-                      {faq.offerChat && (
-                        <div className="mt-4 flex flex-wrap items-center gap-3">
-                          <a
-                            href={teamChatLink(`Hi Instayhomes, I have a question: ${faq.q}`)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-2 rounded-full bg-[#128C4A] px-4 py-2.5 text-sm font-bold text-white transition-[scale,background-color] duration-150 ease-out hover:bg-[#0F7A40] active:scale-[0.97]"
-                          >
-                            <WhatsAppIcon /> Chat with us
-                          </a>
-                          <span className="text-sm">Usually replies {teamReplyTime}</span>
-                        </div>
-                      )}
-                    </>
-                  ),
-                }))}
-              />
+              <div>
+                {results.map((faq) => (
+                  <article
+                    key={faq.id}
+                    id={faq.id}
+                    className="scroll-mt-[calc(var(--site-header-h,0px)+1.5rem)] border-b py-7 last:border-b-0 md:py-8"
+                  >
+                    {search && (
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-primary">
+                        {topics.find((t) => t.id === faq.topic)?.title}
+                      </p>
+                    )}
+                    <h3 className="max-w-2xl text-lg font-semibold leading-snug tracking-[-0.02em] text-balance md:text-xl">
+                      {faq.q}
+                    </h3>
+                    <p className="mt-2 max-w-[65ch] text-[15px] leading-relaxed text-pretty text-muted-foreground md:text-base">
+                      {faq.a}
+                    </p>
+                    {faq.offerChat && (
+                      <div className="mt-4 flex flex-wrap items-center gap-3">
+                        <a
+                          href={teamChatLink(`Hi Instayhomes, I have a question: ${faq.q}`)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#128C4A] px-4 py-2.5 text-sm font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-[scale,background-color] duration-150 ease-out hover:bg-[#0F7A40] active:scale-[0.97] motion-reduce:active:scale-100"
+                        >
+                          <WhatsAppIcon /> Chat with us
+                        </a>
+                        <span className="text-sm text-muted-foreground">
+                          Usually replies {teamReplyTime}
+                        </span>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
             ) : (
-              <p className="mt-4 text-base text-muted-foreground">
-                No answers match "{query.trim()}". Try another word, or chat with our team.
+              <p className="max-w-[65ch] py-7 text-base text-pretty text-muted-foreground">
+                No answers match "{search}". Try another word, pick a topic, or chat with our team.
               </p>
             )}
-          </section>
 
-          <section>
-            <h2 className={sectionTitle}>Still need help?</h2>
-            <div className="mt-6 rounded-2xl border px-4 md:mt-10">
-              <a
-                href={teamChatLink("Hi Instayhomes, I need some help.")}
-                target="_blank"
-                rel="noreferrer"
-                className="group flex items-center gap-4 border-b py-4"
-              >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#128C4A]/10 text-[#128C4A]">
-                  <WhatsAppIcon className="size-5" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">Chat on WhatsApp</span>
-                  <span className="block text-sm text-muted-foreground">
-                    {teamWhatsApp} · replies {teamReplyTime}
-                  </span>
-                </span>
-                <ChevronRight className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-              </a>
-              <a href={`mailto:${supportEmail}`} className="group flex items-center gap-4 py-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
-                  <Mail className="size-5" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">Email us</span>
-                  <span className="block truncate text-sm text-muted-foreground">
-                    {supportEmail} · within a day
-                  </span>
-                </span>
-                <ChevronRight className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-              </a>
-            </div>
-            <p className="mt-3 text-sm text-muted-foreground">{openingHours}</p>
-            <p className="mt-3 text-sm text-muted-foreground">
+            <ContactCard className="mt-10 max-w-md" />
+            <p className="mt-4 max-w-md text-pretty text-sm text-muted-foreground">
               {company.legalName} · PACRA company no. {company.registrationNumber} · {company.registeredAddress} ·{" "}
               <a href={company.certificateImage} target="_blank" rel="noreferrer" className="font-semibold text-foreground underline underline-offset-4">
                 See our certificate
@@ -382,6 +609,54 @@ function HelpPage() {
         </div>
       </main>
       <SiteFooter />
+    </div>
+  );
+}
+
+/** "Still need help?": WhatsApp and email, with opening hours. */
+function ContactCard({ className = "" }: { className?: string }) {
+  return (
+    <div className={className}>
+      <p className="px-1 text-sm font-semibold">Still need help?</p>
+      <div className="mt-3 overflow-hidden rounded-2xl border">
+        <a
+          href={teamChatLink("Hi Instayhomes, I need some help.")}
+          target="_blank"
+          rel="noreferrer"
+          className="group flex min-h-14 items-center gap-3 border-b px-4 py-3.5 outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:bg-muted active:bg-muted"
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#128C4A]/10 text-[#128C4A]">
+            <WhatsAppIcon className="size-[18px]" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">Chat on WhatsApp</span>
+            <span className="block truncate text-[13px] text-muted-foreground">
+              Replies {teamReplyTime}
+            </span>
+          </span>
+          <ChevronRight
+            aria-hidden
+            className="size-4 shrink-0 text-muted-foreground transition-[translate,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none"
+          />
+        </a>
+        <a
+          href={`mailto:${supportEmail}`}
+          className="group flex min-h-14 items-center gap-3 px-4 py-3.5 outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:bg-muted active:bg-muted"
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
+            <Mail aria-hidden className="size-[18px]" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">Email us</span>
+            <span className="block truncate text-[13px] text-muted-foreground">{supportEmail}</span>
+          </span>
+          <ChevronRight
+            aria-hidden
+            className="size-4 shrink-0 text-muted-foreground transition-[translate,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none"
+          />
+        </a>
+      </div>
+      <p className="mt-2 px-1 text-[13px] text-muted-foreground">{openingHours}</p>
     </div>
   );
 }

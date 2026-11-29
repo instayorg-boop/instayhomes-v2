@@ -11,7 +11,7 @@ import { accessPeriod, intlBilling, plans, recommendedPlanId } from "@/lib/plus"
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "Pricing | Instayhomes Plus" },
+      { title: "Pricing | Instay Plus" },
       {
         name: "description",
         content:
@@ -66,13 +66,11 @@ function PricingPage() {
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader />
       <main>
-        <section className="mx-auto max-w-3xl px-5 pb-10 pt-12 text-center md:pb-16 md:pt-20">
-          <h1 className="text-[34px] font-extrabold uppercase leading-[0.95] tracking-[-0.06em] sm:text-6xl md:text-[80px]">
-            One payment.
-            <br />
-            <span className="text-primary">No subscription.</span>
+        <section className="mx-auto max-w-3xl px-5 pb-10 pt-12 text-center md:pb-16 ">
+          <h1 className="mt-4 text-center text-3xl font-medium tracking-tight text-balance sm:text-6xl">
+            A plan for you
           </h1>
-          <p className="mx-auto mt-4 max-w-md text-[15px] text-muted-foreground md:mt-6 md:text-lg">
+          <p className="mx-auto mt-4 max-w-md text-[15px] text-pretty text-muted-foreground md:mt-6 md:text-lg">
             Browse for free. Pay once with mobile money to chat with every verified landlord for 30
             days. Nothing renews.
           </p>
@@ -93,7 +91,7 @@ function PricingPage() {
                   }`}
                 >
                   <p
-                    className={`text-xs font-bold uppercase tracking-[0.08em] ${
+                    className={`text-xs font-semibold uppercase tracking-[0.08em] ${
                       recommended ? "text-primary" : intl ? "text-blue-700" : "text-muted-foreground"
                     }`}
                   >
@@ -101,7 +99,7 @@ function PricingPage() {
                   </p>
                   <h2 className="mt-4 text-lg font-semibold">{plan.name}</h2>
                   <p
-                    className={`mt-1 text-[56px] font-extrabold leading-none tracking-[-0.05em] tabular-nums md:text-[64px] ${
+                    className={`mt-1 text-[56px] font-medium leading-none tracking-[-0.05em] tabular-nums md:text-[64px] ${
                       recommended ? "text-primary" : ""
                     }`}
                   >
@@ -116,7 +114,7 @@ function PricingPage() {
                   <Link
                     to="/plans"
                     search={{ plan: plan.id, from: "/pricing" }}
-                    className={`mt-6 inline-flex items-center justify-center rounded-full px-5 py-3.5 text-[15px] font-bold transition-[scale,background-color] duration-150 ease-out active:scale-[0.97] ${
+                    className={`mt-6 inline-flex min-h-12 items-center justify-center rounded-full px-5 py-3.5 text-[15px] font-semibold transition-[scale,background-color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97] ${
                       recommended
                         ? "bg-primary text-primary-foreground hover:bg-primary/90"
                         : intl
@@ -126,7 +124,7 @@ function PricingPage() {
                   >
                     {intl ? "Talk to our team" : `Choose ${plan.name}`}
                   </Link>
-                  <div className="my-6 h-px bg-border" />
+                  <div aria-hidden className="my-6 h-px bg-border" />
                   <ul className="flex flex-col gap-3.5">
                     {[...plan.features, ...(intl ? [] : ["Covered by our Money-back Promise"])].map((feature) => (
                       <li key={feature} className="flex gap-3 text-[15px] leading-snug">
@@ -152,7 +150,7 @@ function PricingPage() {
         <section className="mx-auto mt-14 max-w-7xl sm:px-12 md:mt-28">
           <div className="relative flex min-h-[420px] items-end overflow-hidden text-white md:min-h-[520px] md:rounded-[28px]">
             <img
-              src={bandPhoto}
+              src="https://images.unsplash.com/photo-1779896412124-9d2711feda0c?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
               alt="A student smiling while chatting at a table"
               loading="lazy"
               className="absolute inset-0 size-full object-cover object-[center_35%]"
@@ -162,10 +160,10 @@ function PricingPage() {
               className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.05)_25%,rgba(0,0,0,0.78)_100%)]"
             />
             <div className="relative flex w-full flex-wrap items-end justify-between gap-4 p-6 md:gap-8 md:p-14">
-              <p className="max-w-2xl text-[30px] font-extrabold leading-[1.02] tracking-[-0.05em] md:text-[56px]">
+              <p className="max-w-2xl text-[30px] font-medium leading-[1.02] tracking-[-0.05em] text-balance md:text-[56px]">
                 You only pay when you're ready to talk to a landlord.
               </p>
-              <p className="max-w-sm text-[15px] font-medium text-white/90 md:text-lg">
+              <p className="max-w-sm text-[15px] font-medium text-pretty text-white/90 md:text-lg">
                 Searching, browsing and saving homes are always free. You only pay when you want to chat.
               </p>
             </div>
@@ -177,7 +175,7 @@ function PricingPage() {
           <div className="mt-8 grid gap-10 md:mt-12 md:grid-cols-2 md:gap-16">
             <PayList heading="Always free" items={free} value="Free" valueClass="text-[#0F6B3A]" />
             <PayList
-              heading="With Instayhomes Plus"
+              heading="With Instay Plus"
               items={withPlus}
               value="Plus"
               valueClass="text-primary"
@@ -225,7 +223,7 @@ function PayList({
 }) {
   return (
     <div>
-      <p className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         {heading}
       </p>
       <ul className="border-b">

@@ -17,7 +17,7 @@ const price = (id: string) => plans.find((plan) => plan.id === id)?.price ?? "";
 
 export const terms: LegalDoc = {
   shortVersion: [
-    "Browsing is free. Messaging landlords needs an Instayhomes Plus plan.",
+    "Browsing is free. Messaging landlords needs an Instay Plus plan.",
     "A plan lets you chat with landlords for 30 days and isn't renewed automatically.",
     "Your rental agreement is between you and the landlord, not us.",
     "If a listing is fake, already taken or not as advertised, you're eligible for a full refund or 30 free days.",
@@ -33,9 +33,9 @@ export const terms: LegalDoc = {
     },
     {
       id: "instayhomes-plus",
-      title: "Instayhomes Plus",
+      title: "Instay Plus",
       paragraphs: [
-        `Instayhomes Plus lets you message landlords on WhatsApp. Self-service costs ${price("self-service")} and Assisted costs ${price("assisted")}. Each lets you chat with landlords for 30 days from the moment your payment goes through.`,
+        `Instay Plus lets you message landlords on WhatsApp. Self-service costs ${price("self-service")} and Assisted costs ${price("assisted")}. Each lets you chat with landlords for 30 days from the moment your payment goes through.`,
         "You pay once, by mobile money. Plans don't renew automatically, so we never charge you again without you choosing to.",
         `International (${price("international")}) is for students moving from abroad. You talk to our team first and are only invoiced once you've chosen a home.`,
       ],

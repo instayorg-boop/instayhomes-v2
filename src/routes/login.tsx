@@ -34,7 +34,8 @@ export const Route = createFileRoute("/login")({
 });
 
 type Step = "start" | "code" | "name" | "welcome";
-const press = "transition-[scale,background-color,border-color,opacity] duration-150 ease-out active:scale-[0.98]";
+const press =
+  "outline-none transition-[scale,background-color,border-color,color,opacity] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100 motion-reduce:active:scale-100";
 const shortUnis = ["UNZA", "CBU", "UNILUS", "MU", "CUZ", "ZCAS"];
 const RESEND_SECONDS = 30;
 
@@ -69,29 +70,29 @@ function LoginPage() {
     <div className="grid min-h-svh bg-background text-foreground lg:grid-cols-2">
       {/* Desktop: room photo with the promise; phones go straight to the form. */}
       <aside className="relative hidden overflow-hidden lg:block">
-        <img src={room?.images[0]?.src ?? heroImage} alt="" className="absolute inset-0 size-full object-cover" />
+        <img src="https://images.unsplash.com/photo-1761370981349-f66946720dd1?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" alt="" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/5 to-black/75" aria-hidden />
-        <Link to="/" className="absolute left-8 top-7 font-display text-2xl tracking-wide text-white">
+        <Link to="/" className="absolute left-8 top-7 rounded-sm font-display text-2xl tracking-wide text-white outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-transparent">
           INSTAYHOMES
         </Link>
         <div className="absolute inset-x-8 bottom-8 text-white">
-          <p className="text-[56px] font-extrabold uppercase leading-[0.92] tracking-[-0.06em]">
+          <p className="text-[36px] font-medium  leading-[0.92] tracking-[-0.06em]">
             YOUR NEXT HOME
             <br />
             IS ONE CHAT AWAY
           </p>
-          <p className="mt-3 max-w-md text-base opacity-90">Landlords we've checked, and your money back if a home you contacted is fake, taken or not as shown.</p>
+          <p className="mt-3 max-w-md text-base text-pretty opacity-90">Landlords we've checked, and your money back if a home you contacted is fake, taken or not as shown.</p>
         </div>
       </aside>
 
       <main className="flex flex-col">
         <header className="relative flex h-14 items-center justify-center border-b px-4 text-sm font-semibold lg:border-0">
           {backTo[step] ? (
-            <button type="button" onClick={() => setStep(backTo[step]!)} aria-label="Back" className={`absolute left-2 rounded-full p-2 hover:bg-muted ${press}`}>
+            <button type="button" onClick={() => setStep(backTo[step]!)} aria-label="Back" className={`absolute left-2 flex size-10 items-center justify-center rounded-full hover:bg-muted ${press}`}>
               <ArrowLeft className="size-5" />
             </button>
           ) : (
-            <Link to={returnTo} aria-label="Close" className={`absolute left-2 rounded-full p-2 hover:bg-muted ${press}`}>
+            <Link to={returnTo} aria-label="Close" className={`absolute left-2 flex size-10 items-center justify-center rounded-full hover:bg-muted ${press}`}>
               <X className="size-5" />
             </Link>
           )}
@@ -180,7 +181,7 @@ function StartStep({
 
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">
+      <h1 className="text-2xl font-semibold tracking-tight text-balance lg:text-3xl">
         <span className="lg:hidden">Welcome to Instayhomes</span>
         <span className="hidden lg:inline">Log in or sign up</span>
       </h1>
@@ -197,9 +198,9 @@ function StartStep({
       )}
 
       {error && (
-        <div role="alert" className="mt-5 flex gap-3 rounded-xl bg-destructive/10 p-3.5 text-sm animate-in fade-in slide-in-from-top-1 duration-200">
+        <div role="alert" className="mt-5 flex gap-3 rounded-xl bg-destructive/10 p-3.5 text-sm animate-in fade-in slide-in-from-top-1 duration-200 ease-out">
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-          <div>
+          <div className="min-w-0 text-pretty">
             <p className="font-semibold">{errorCopy[error].title}</p>
             <p className="text-muted-foreground">{errorCopy[error].text}</p>
           </div>
@@ -214,7 +215,7 @@ function StartStep({
       <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">or</div>
 
       <form onSubmit={submit} className="space-y-4">
-        <label className="block rounded-lg border-2 px-4 pb-2.5 pt-2 focus-within:border-foreground">
+        <label className={`block rounded-lg border-2 px-4 pb-2.5 pt-2 transition-[border-color] duration-150 ease-out focus-within:border-foreground focus-within:shadow-[0_0_0_4px_var(--color-muted)] has-[input:user-invalid]:border-destructive`}>
           <span className="block text-xs font-semibold text-muted-foreground">Email</span>
           <input
             required
@@ -224,7 +225,7 @@ function StartStep({
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
-            className="w-full bg-transparent text-base outline-none"
+            className="w-full bg-transparent text-base outline-none placeholder:text-muted-foreground/70"
           />
         </label>
         <button type="submit" disabled={busy !== null} className={`inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3.5 text-base font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 ${press}`}>
@@ -233,8 +234,8 @@ function StartStep({
       </form>
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
         We'll email you a 6-digit code to log in. By continuing you agree to our{" "}
-        <Link to="/terms" className="font-medium text-foreground underline underline-offset-2">Terms</Link> and{" "}
-        <Link to="/privacy" className="font-medium text-foreground underline underline-offset-2">Privacy Policy</Link>.
+        <Link to="/terms" className={`font-medium text-foreground underline underline-offset-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground`}>Terms</Link> and{" "}
+        <Link to="/privacy" className={`font-medium text-foreground underline underline-offset-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground`}>Privacy Policy</Link>.
       </p>
 
       <div className="mt-auto pt-10 lg:mt-10 lg:pt-0">
@@ -305,22 +306,22 @@ function CodeStep({ email, onChangeEmail, onVerified }: { email: string; onChang
 
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Enter your code</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-balance lg:text-3xl">Enter your code</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         We sent a 6-digit code to <span className="font-semibold text-foreground">{email}</span>.
       </p>
 
       {error && (
-        <div role="alert" className="mt-5 flex gap-3 rounded-xl bg-destructive/10 p-3.5 text-sm animate-in fade-in slide-in-from-top-1 duration-200">
+        <div role="alert" className="mt-5 flex gap-3 rounded-xl bg-destructive/10 p-3.5 text-sm animate-in fade-in slide-in-from-top-1 duration-200 ease-out">
           {error === "expired" ? <Clock className="mt-0.5 size-4 shrink-0 text-destructive" /> : <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />}
-          <div>
+          <div className="min-w-0 text-pretty">
             <p className="font-semibold">{errorCopy[error].title}</p>
             <p className="text-muted-foreground">{errorCopy[error].text}</p>
           </div>
         </div>
       )}
 
-      <div key={tries} className={`mt-6 ${error === "wrong" ? "animate-[shake_0.35s_ease-in-out]" : ""} ${blocked ? "pointer-events-none opacity-40" : ""}`}>
+      <div key={tries} className={`mt-6 ${error === "wrong" ? "animate-[shake_0.35s_ease-in-out] motion-reduce:animate-none" : ""} ${blocked ? "pointer-events-none opacity-40" : ""} transition-opacity duration-200`}>
         <InputOTP
           maxLength={6}
           value={code}
@@ -343,20 +344,20 @@ function CodeStep({ email, onChangeEmail, onVerified }: { email: string; onChang
               <InputOTPSlot
                 key={i}
                 index={i}
-                className={`aspect-[4/5] h-auto w-full rounded-lg border-2 text-xl font-bold first:rounded-lg last:rounded-lg ${error === "wrong" ? "border-destructive" : ""}`}
+                className={`aspect-[4/5] h-auto w-full rounded-lg border-2 text-xl font-semibold tabular-nums transition-[border-color] duration-150 ease-out first:rounded-lg last:rounded-lg ${error === "wrong" ? "border-destructive" : ""}`}
               />
             ))}
           </InputOTPGroup>
         </InputOTP>
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-sm">
-        <span className="text-muted-foreground">{busy ? "Checking…" : resent && !error ? "New code sent." : "Didn't get it? Check spam."}</span>
+      <div className="mt-3 flex min-h-10 items-center justify-between gap-3 text-sm">
+        <span className="text-muted-foreground" aria-live="polite">{busy ? "Checking…" : resent && !error ? "New code sent." : "Didn't get it? Check spam."}</span>
         {!blocked &&
           (wait > 0 ? (
             <span className="text-muted-foreground tabular-nums">Resend in 0:{String(wait).padStart(2, "0")}</span>
           ) : (
-            <button type="button" onClick={sendNew} className="font-semibold underline underline-offset-4">
+            <button type="button" onClick={sendNew} className={`-mr-2 min-h-10 px-2 font-semibold underline underline-offset-4 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground`}>
               {resent ? "Send again" : "Resend code"}
             </button>
           ))}
@@ -376,7 +377,7 @@ function CodeStep({ email, onChangeEmail, onVerified }: { email: string; onChang
           {busy && <Loader2 className="size-5 animate-spin" />} Continue
         </button>
       )}
-      <button type="button" onClick={onChangeEmail} className="mt-4 text-center text-sm font-medium underline underline-offset-4">
+      <button type="button" onClick={onChangeEmail} className={`mx-auto mt-3 min-h-10 px-2 text-center text-sm font-medium underline underline-offset-4 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground`}>
         Use a different email
       </button>
     </>
@@ -401,7 +402,7 @@ function NameStep({ email, onDone }: { email: string; onDone: (user: PlusUser) =
       <p className="flex w-fit items-center gap-2 rounded-lg bg-emerald-600/10 px-3 py-2 text-sm font-medium text-emerald-700">
         <Check className="size-4" /> Email confirmed
       </p>
-      <h1 className="mt-5 text-2xl font-bold tracking-tight lg:text-3xl">What should we call you?</h1>
+      <h1 className="mt-5 text-2xl font-semibold tracking-tight text-balance lg:text-3xl">What should we call you?</h1>
 
       <div className="mt-5 space-y-3">
         <Field label="First name">
@@ -425,7 +426,7 @@ function NameStep({ email, onDone }: { email: string; onDone: (user: PlusUser) =
                 type="button"
                 aria-pressed={on}
                 onClick={() => setUni(on ? undefined : short)}
-                className={`rounded-full border-2 px-3.5 py-1.5 text-sm font-medium ${press} ${on ? "border-foreground bg-foreground text-background" : "hover:border-foreground/40"}`}
+                className={`min-h-10 rounded-full border-2 px-3.5 py-1.5 text-sm font-medium ${press} ${on ? "border-foreground bg-foreground text-background" : "hover:border-foreground/40"}`}
               >
                 {short}
               </button>
@@ -438,7 +439,7 @@ function NameStep({ email, onDone }: { email: string; onDone: (user: PlusUser) =
         <button type="submit" disabled={busy} className={`inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3.5 text-base font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 ${press}`}>
           {busy && <Loader2 className="size-5 animate-spin" />} Create my account
         </button>
-        <p className="mt-2 text-center text-xs text-muted-foreground">Your name is shared with landlords you message.</p>
+        <p className="mt-2.5 text-center text-xs text-pretty text-muted-foreground">Your name is shared with landlords you message.</p>
       </div>
     </form>
   );
@@ -449,10 +450,10 @@ function WelcomeStep({ user, room, returnTo }: { user: PlusUser; room: Room | nu
   const destination = room ? room.shortName : returnTo === "/" ? "the home page" : "where you were";
   return (
     <div className="flex flex-col items-center pt-10 text-center animate-in fade-in zoom-in-95 duration-300 ease-out lg:pt-0" aria-live="polite">
-      <span className="flex size-16 items-center justify-center rounded-full bg-foreground text-2xl font-bold text-background">
+      <span className="flex size-16 items-center justify-center rounded-full bg-foreground text-2xl font-semibold text-background">
         {firstName.charAt(0).toUpperCase()}
       </span>
-      <h1 className="mt-5 text-2xl font-bold tracking-tight lg:text-3xl">Welcome, {firstName}</h1>
+      <h1 className="mt-5 text-2xl font-semibold tracking-tight text-balance lg:text-3xl">Welcome, {firstName}</h1>
       <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="size-4 animate-spin" /> Taking you back to {destination}…
       </p>
@@ -462,7 +463,7 @@ function WelcomeStep({ user, room, returnTo }: { user: PlusUser; room: Room | nu
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="block rounded-lg border-2 px-4 pb-2.5 pt-2 focus-within:border-foreground">
+    <label className="block rounded-lg border-2 px-4 pb-2.5 pt-2 transition-[border-color] duration-150 ease-out focus-within:border-foreground focus-within:shadow-[0_0_0_4px_var(--color-muted)]">
       <span className="block text-xs font-semibold text-muted-foreground">{label}</span>
       {children}
     </label>

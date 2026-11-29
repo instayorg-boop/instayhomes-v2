@@ -13,7 +13,8 @@ export function RenewButton({ status, from, className = "" }: { status: PlusStat
       search={{ from, plan }}
       className={`inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 ${press} ${className}`}
     >
-      <RotateCw className="size-4" /> {status.state === "none" ? "Get Plus" : "Renew Plus"}
+      {status.state === "none" ? <Sparkles className="size-4" /> : <RotateCw className="size-4" />}{" "}
+      {status.state === "none" ? "Get Plus" : "Renew Plus"}
     </Link>
   );
 }
@@ -22,7 +23,7 @@ export function PlusStatusCard({ status, from, compact = false }: { status: Plus
   if (status.state === "none") {
     return (
       <div className="rounded-2xl border p-5">
-        <p className="flex items-center gap-2 font-bold"><Sparkles className="size-4 text-primary" /> No Plus yet</p>
+        <p className="flex items-center gap-2 font-semibold"><Sparkles className="size-4 text-primary" /> No Plus yet</p>
         <p className="mt-1 text-sm text-muted-foreground">Browsing is free. One payment, from K199, lets you chat with every landlord for {PLUS_DAYS} days.</p>
         <RenewButton status={status} from={from} className="mt-4" />
       </div>
@@ -33,7 +34,7 @@ export function PlusStatusCard({ status, from, compact = false }: { status: Plus
   if (status.state === "ended") {
     return (
       <div className="rounded-2xl bg-muted p-5">
-        <p className="font-bold">Your Plus ended on {shortDate(endsAt)}</p>
+        <p className="font-semibold">Your Plus ended on {shortDate(endsAt)}</p>
         <p className="mt-1 text-sm text-muted-foreground">
           You can still browse and save homes. Renew {plan.name} ({plan.price}) to chat with landlords again.
         </p>
@@ -51,7 +52,7 @@ export function PlusStatusCard({ status, from, compact = false }: { status: Plus
           <p className={`text-xs font-semibold uppercase tracking-wide ${ending ? "text-amber-800" : "text-emerald-700"}`}>
             {ending ? "Ending soon" : "Plus is on"} · {plan.name}
           </p>
-          <p className="mt-1 text-2xl font-extrabold tracking-[-0.04em]">
+          <p className="mt-1 text-2xl font-medium tracking-[-0.04em]">
             {daysLeft} {daysLeft === 1 ? "day" : "days"} left
           </p>
           <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -59,7 +60,7 @@ export function PlusStatusCard({ status, from, compact = false }: { status: Plus
           </p>
         </div>
         {!compact && !ending && (
-          <Link to="/search" className="shrink-0 text-sm font-semibold underline underline-offset-4">Find homes</Link>
+          <Link to="/search" className={`inline-flex min-h-9 shrink-0 items-center rounded-full bg-background px-3.5 text-sm font-semibold shadow-xs hover:bg-background/70 ${press}`}>Find homes</Link>
         )}
       </div>
       <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-foreground/10" aria-hidden>

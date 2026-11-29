@@ -18,6 +18,9 @@ export const Route = createFileRoute("/saved")({
   component: SavedPage,
 });
 
+const press = "transition-[scale,background-color,text-decoration-color] duration-150 ease-out active:scale-[0.97]";
+const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
 function SavedPage() {
   const ids = useSavedIds();
   const user = usePlusUser();
@@ -30,16 +33,16 @@ function SavedPage() {
   return (
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader />
-      <main className="mx-auto min-h-[60svh] max-w-7xl px-4 pb-20 pt-8 sm:px-12 md:pt-12">
-        <h1 className="text-[34px] font-extrabold uppercase leading-[0.95] tracking-[-0.06em] md:text-6xl">Saved homes</h1>
+      <main className="mx-auto min-h-[60svh] max-w-7xl px-4 pb-10 pt-8 sm:px-12 md:pt-12">
+        <h1 className="text-balance text-[34px] font-medium uppercase leading-[0.95] tracking-[-0.06em] md:text-6xl">Saved homes</h1>
 
         {homes.length === 0 ? (
           <div className="mt-10 flex flex-col items-center rounded-3xl bg-muted px-6 py-14 text-center md:py-20">
-            <span className="flex size-16 items-center justify-center rounded-full bg-background">
-              <Heart className="size-7 text-primary" />
+            <span className="flex size-16 items-center justify-center rounded-full bg-background shadow-sm animate-in fade-in zoom-in-90 duration-250 ease-out">
+              <Heart className="size-7 fill-primary/15 text-primary" aria-hidden />
             </span>
-            <h2 className="mt-5 text-xl font-extrabold tracking-[-0.035em] md:text-2xl">No saved homes yet</h2>
-            <p className="mt-1 max-w-sm text-[15px] text-muted-foreground">
+            <h2 className="mt-5 text-balance text-xl font-medium tracking-[-0.035em] md:text-2xl">No saved homes yet</h2>
+            <p className="mt-1.5 max-w-sm text-pretty text-[15px] leading-6 text-muted-foreground">
               Tap the heart on any home to keep it here, so you can compare and come back to it later.
             </p>
             <div className="mt-6">
@@ -48,13 +51,17 @@ function SavedPage() {
           </div>
         ) : (
           <>
-            <p className="mt-2 text-sm text-muted-foreground">
+            <p className="mt-3 text-pretty text-sm leading-6 text-muted-foreground tabular-nums">
               {listed} {listed === 1 ? "home" : "homes"}
               {homes.length > listed && ` · ${homes.length - listed} no longer listed`}
               {!user && (
                 <>
                   {" · "}
-                  <Link to="/login" search={{ from: "/saved" }} className="font-semibold text-foreground underline underline-offset-4">
+                  <Link
+                    to="/login"
+                    search={{ from: "/saved" }}
+                    className="rounded-sm font-semibold text-foreground underline decoration-foreground/30 underline-offset-4 transition-[text-decoration-color] duration-150 ease-out hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
                     Log in
                   </Link>{" "}
                   to keep them on every phone
@@ -68,11 +75,19 @@ function SavedPage() {
                   card={homeCard(home)}
                   footer={
                     home.status === "removed" ? (
-                      <div className="mt-3 flex gap-2">
-                        <Link to="/listing" search={{ home: home.id }} className="rounded-full border px-4 py-2 text-sm font-semibold hover:bg-muted">
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Link
+                          to="/listing"
+                          search={{ home: home.id }}
+                          className={`inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold hover:bg-muted ${press} ${focusRing}`}
+                        >
                           See similar homes
                         </Link>
-                        <button type="button" onClick={() => removeSaved(home.id)} className="rounded-full px-4 py-2 text-sm font-semibold underline underline-offset-4">
+                        <button
+                          type="button"
+                          onClick={() => removeSaved(home.id)}
+                          className={`inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold underline decoration-foreground/30 underline-offset-4 hover:bg-muted hover:decoration-foreground ${press} ${focusRing}`}
+                        >
                           Remove
                         </button>
                       </div>

@@ -67,7 +67,7 @@ export const Route = createFileRoute("/plans")({
   }),
   head: () => ({
     meta: [
-      { title: "Instayhomes Plus | Chat with landlords on WhatsApp" },
+      { title: "Instay Plus | Chat with landlords on WhatsApp" },
       { name: "description", content: "Pay with mobile money to contact landlords directly on WhatsApp." },
       { name: "robots", content: "noindex" },
     ],
@@ -75,7 +75,11 @@ export const Route = createFileRoute("/plans")({
   component: PlansPage,
 });
 
-const press = "transition-[scale,background-color,border-color,color,opacity] duration-150 ease-out active:scale-[0.97]";
+const press = "transition-[scale,background-color,border-color,color,opacity] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97]";
+// Button labels that change state (idle → loading → done) remount with a key and morph in with a slight blur.
+const morph = "transition-[opacity,filter] duration-200 ease-out starting:opacity-0 starting:blur-[2px]";
+// Text-sized links and buttons: a taller hit area without moving the layout.
+const textButton = "-my-2 rounded-sm py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 const darkButton = `inline-flex w-full items-center justify-center gap-2 rounded-md bg-foreground px-5 py-3.5 text-base font-semibold text-background hover:bg-foreground/90 ${press}`;
 const DEFAULT_PLAN = "assisted";
 
@@ -259,6 +263,7 @@ function PayScreen({
   }, [pending, attempt, plan, user, email, phone, online]);
 
   const isIntl = plan.id === "international";
+  const badNumber = networkFor(phone) === "unknown";
   const isRecommended = plan.id === recommendedPlanId;
   // The plan's price before any promo code, shown struck through when a code is applied.
   const fullPrice = plans.find((option) => option.id === plan.id)?.price ?? plan.price;
@@ -288,15 +293,15 @@ function PayScreen({
           </p>
           <p className="truncate text-xs text-muted-foreground">{room ? `Per month · ${placeName(home)}` : placeName(home)}</p>
         </div>
-        <Link to={returnTo} className={`shrink-0 rounded-md px-3 py-1.5 text-sm font-semibold underline underline-offset-4 hover:bg-background ${press}`}>
+        <Link to={returnTo} className={`inline-flex min-h-10 shrink-0 items-center rounded-md px-3 text-sm font-semibold underline underline-offset-4 hover:bg-background ${press}`}>
           View
         </Link>
       </div>
 
       {!isIntl && <RenewNote status={status} />}
-      <h1 className="mt-7 text-2xl font-bold tracking-tight">{isIntl ? "Talk to our team" : status.state === "none" ? "Get Instayhomes Plus" : "Renew Instayhomes Plus"}</h1>
-      <p className="mt-1 text-base text-muted-foreground">{isIntl ? intlPromise : plusPromise}</p>
-      <TenantProtectionLink className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium underline decoration-dotted underline-offset-4 hover:decoration-solid">
+      <h1 className="mt-7 text-2xl font-semibold tracking-tight text-balance">{isIntl ? "Talk to our team" : status.state === "none" ? "Get Instay Plus" : "Renew Instay Plus"}</h1>
+      <p className="mt-1 text-base text-pretty text-muted-foreground">{isIntl ? intlPromise : plusPromise}</p>
+      <TenantProtectionLink className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-sm text-sm font-medium underline decoration-dotted underline-offset-4 outline-none hover:decoration-solid focus-visible:ring-2 focus-visible:ring-ring">
         <ShieldCheck className="size-4 text-emerald-600" /> Covered by our Money-back Promise
       </TenantProtectionLink>
 
@@ -315,7 +320,7 @@ function PayScreen({
           <div className="flex items-start justify-between gap-4 px-5 pb-5 pt-4">
             <div className="min-w-0">
               <h2 className="text-xl font-medium">{plan.name}</h2>
-              <p className={`mt-1 text-4xl font-bold tracking-tight tabular-nums ${isRecommended ? "text-primary" : ""}`}>
+              <p className={`mt-1 text-4xl font-semibold tracking-tight tabular-nums ${isRecommended ? "text-primary" : ""}`}>
                 {plan.price}
                 {fullPrice !== plan.price && <s className="ml-2 align-middle text-base font-medium text-muted-foreground">{fullPrice}</s>}
                 <span className="ml-1 align-middle text-xs font-semibold text-muted-foreground">{plan.currency}</span>
@@ -325,7 +330,7 @@ function PayScreen({
             <button
               type="button"
               onClick={onChangePlan}
-              className={`mt-1 shrink-0 rounded-full border-2 px-4 py-1.5 text-sm font-semibold hover:bg-muted disabled:opacity-40 ${press}`}
+              className={`mt-1 inline-flex min-h-10 shrink-0 items-center rounded-full border-2 px-4 text-sm font-semibold hover:bg-muted disabled:opacity-40 ${press}`}
             >
               Change
             </button>
@@ -335,7 +340,7 @@ function PayScreen({
             aria-expanded={showIncluded}
             aria-controls="plan-included"
             onClick={() => setShowIncluded((open) => !open)}
-            className="flex w-full items-center justify-between border-t px-5 py-3.5 text-sm font-medium hover:bg-muted/60"
+            className="flex w-full items-center justify-between border-t px-5 py-3.5 text-sm font-medium outline-none transition-colors duration-150 ease-out hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             What's included
             <ChevronDown className={`size-4 transition-transform duration-200 ease-out ${showIncluded ? "rotate-180" : ""}`} />
@@ -343,7 +348,7 @@ function PayScreen({
           {/* Animates height with grid rows (0fr → 1fr), so no measuring is needed. */}
           <div
             id="plan-included"
-            className="grid transition-[grid-template-rows] duration-300 ease-out"
+            className="grid transition-[grid-template-rows] duration-250 ease-out"
             style={{ gridTemplateRows: showIncluded ? "1fr" : "0fr" }}
           >
             <div className="overflow-hidden">
@@ -365,9 +370,11 @@ function PayScreen({
 
         {!user ? (
           <div className="mt-6">
-            <button type="button" onClick={signIn} disabled={signingIn} className={`inline-flex w-full items-center justify-center gap-3 rounded-md border-2 bg-background px-5 py-3.5 text-base font-semibold hover:bg-muted disabled:opacity-60 ${press}`}>
-              {signingIn ? <Loader2 className="size-5 animate-spin" /> : <GoogleIcon />}
-              {signingIn ? "Signing in…" : "Continue with Google"}
+            <button type="button" onClick={signIn} disabled={signingIn} className={`inline-flex w-full items-center justify-center rounded-md border-2 bg-background px-5 py-3.5 text-base font-semibold hover:bg-muted disabled:opacity-60 ${press}`}>
+              <span key={signingIn ? "busy" : "idle"} className={`inline-flex items-center gap-3 ${morph}`}>
+                {signingIn ? <Loader2 className="size-5 animate-spin" /> : <GoogleIcon />}
+                {signingIn ? "Signing in…" : "Continue with Google"}
+              </span>
             </button>
             <button type="button" onClick={() => setEmailOpen(true)} disabled={signingIn} className={`mt-2 inline-flex w-full items-center justify-center gap-3 rounded-md border-2 bg-background px-5 py-3.5 text-base font-semibold hover:bg-muted disabled:opacity-60 ${press}`}>
               <Mail className="size-5" /> Continue with email
@@ -385,10 +392,10 @@ function PayScreen({
             onSent={onIntlRequest}
           />
         ) : (
-          <div className="mt-6 animate-in fade-in slide-in-from-bottom-1 duration-300 ease-out">
+          <div className="mt-6 animate-in fade-in slide-in-from-bottom-1 duration-250 ease-out">
             <label className="block text-sm font-semibold">
               Mobile money number
-              <span className="mt-2 flex h-14 items-center rounded-md border-2 bg-background focus-within:border-foreground">
+              <span className={`mt-2 flex h-14 items-center rounded-md border-2 bg-background transition-colors duration-150 ease-out ${badNumber ? "border-destructive" : "focus-within:border-foreground"}`}>
                 <span className="border-r-2 px-4 text-base font-normal text-muted-foreground">+260</span>
                 <input
                   required
@@ -402,11 +409,13 @@ function PayScreen({
                     setRemembered(false);
                   }}
                   placeholder="97 123 4567"
-                  className="h-full min-w-0 flex-1 bg-transparent px-4 text-lg font-normal tracking-wide outline-none disabled:opacity-60"
+                  aria-invalid={badNumber || undefined}
+                  aria-describedby="momo-hint"
+                  className="h-full min-w-0 flex-1 bg-transparent px-4 text-lg font-normal tracking-wide tabular-nums outline-none disabled:opacity-60"
                 />
               </span>
             </label>
-            <p className="mt-2 text-sm text-muted-foreground">
+            <p id="momo-hint" className="mt-2 text-sm text-muted-foreground">
               <NetworkHint phone={phone} remembered={remembered} />
             </p>
 
@@ -420,13 +429,13 @@ function PayScreen({
                     autoComplete="email"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    className="mt-2 h-12 w-full rounded-md border-2 bg-background px-4 text-base font-normal outline-none focus:border-foreground"
+                    className="mt-2 h-12 w-full rounded-md border-2 bg-background px-4 text-base font-normal outline-none transition-colors duration-150 ease-out focus:border-foreground"
                   />
                 </label>
               ) : (
                 <p>
                   Receipt goes to <span className="font-medium text-foreground">{email}</span>{" "}
-                  <button type="button" onClick={() => setEditingEmail(true)} className="font-semibold text-foreground underline underline-offset-4 disabled:opacity-40">
+                  <button type="button" onClick={() => setEditingEmail(true)} className={`font-semibold text-foreground underline underline-offset-4 disabled:opacity-40 ${textButton}`}>
                     Change
                   </button>
                 </p>
@@ -449,7 +458,7 @@ function PayScreen({
               }`}
             >
               {pending && online && <span className="absolute inset-y-0 left-0 w-1/3 animate-[pay-sweep_1.4s_ease-in-out_infinite] bg-white/15" aria-hidden />}
-              <span key={pending ? "pending" : "idle"} className="relative inline-flex items-center gap-2 animate-in fade-in duration-200">
+              <span key={!online ? "offline" : pending ? "pending" : "idle"} className={`relative inline-flex items-center gap-2 tabular-nums ${morph}`}>
                 {!online ? <WifiOff className="size-4" /> : pending ? <Smartphone className="size-5 animate-pulse" /> : <Lock className="size-4" />}
                 {!online ? (pending ? "Connection lost" : "You're offline") : pending ? `Check your phone to approve ${plan.price}` : `Pay ${plan.price}`}
               </span>
@@ -468,17 +477,17 @@ function PayScreen({
               ) : pending ? (
                 <>
                   Stay on this page until you've approved.{" "}
-                  <button type="button" onClick={() => setAttempt((count) => count + 1)} className="font-semibold text-foreground underline underline-offset-2">
+                  <button type="button" onClick={() => setAttempt((count) => count + 1)} className={`font-semibold text-foreground underline underline-offset-2 ${textButton}`}>
                     Send prompt again
                   </button>
                   {" · "}
-                  <button type="button" onClick={() => { setPending(false); onResult({ kind: "cancelled", plan, phone }); }} className="font-semibold text-foreground underline underline-offset-2">
+                  <button type="button" onClick={() => { setPending(false); onResult({ kind: "cancelled", plan, phone }); }} className={`font-semibold text-foreground underline underline-offset-2 ${textButton}`}>
                     Cancel
                   </button>
                 </>
               ) : (
                 // PLACEHOLDER legal wording: confirm with a lawyer that this can replace a checkbox.
-                "By paying you agree to the Instayhomes Plus terms. No other fees."
+                "By paying you agree to the Instay Plus terms. No other fees."
               )}
             </p>
           </div>
@@ -522,12 +531,12 @@ function ComparePlans({
   const percent = promoPercent(applied);
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 ease-out">
-      <button type="button" onClick={onClose} className={`-ml-2 flex items-center gap-2 rounded-md p-2 text-sm font-medium hover:bg-muted ${press}`}>
+    <div className="animate-in fade-in slide-in-from-bottom-2 duration-250 ease-out">
+      <button type="button" onClick={onClose} className={`-ml-2 flex min-h-10 items-center gap-2 rounded-md p-2 text-sm font-medium hover:bg-muted ${press}`}>
         <ArrowLeft className="size-4" /> Back to payment
       </button>
-      <h1 className="mt-4 text-center text-3xl font-medium tracking-tight sm:text-4xl">A plan for you</h1>
-      <p className="mx-auto mt-2 max-w-xl text-center text-base text-muted-foreground">{plusPromise}</p>
+      <h1 className="mt-4 text-center text-3xl font-medium tracking-tight text-balance sm:text-4xl">A plan for you</h1>
+      <p className="mx-auto mt-2 max-w-xl text-center text-base text-pretty text-muted-foreground">{plusPromise}</p>
       {percent && (
         <p className="mx-auto mt-4 w-fit rounded-full bg-emerald-600/10 px-3 py-1 text-sm font-medium text-emerald-700 animate-in fade-in duration-200">
           {applied} applied: {percent}% off every plan
@@ -559,7 +568,7 @@ function ComparePlans({
               )}
               <div className="flex flex-1 flex-col px-6 pb-2 pt-6">
                 <h2 className="text-xl font-medium">{option.name}</h2>
-                <p className={`mt-3 text-4xl font-bold tracking-tight tabular-nums ${recommended ? "text-primary" : ""}`}>
+                <p className={`mt-3 text-4xl font-semibold tracking-tight tabular-nums ${recommended ? "text-primary" : ""}`}>
                   {price}
                   {percent && !intl && <s className="ml-2 align-middle text-base font-medium text-muted-foreground">{option.price}</s>}
                   <span className="ml-1 align-middle text-xs font-semibold text-muted-foreground">{option.currency}</span>
@@ -568,7 +577,7 @@ function ComparePlans({
                 <button
                   type="button"
                   onClick={() => onChoose(option.id, applied)}
-                  className={`mt-5 inline-flex w-full items-center justify-center rounded-full px-5 py-3 text-sm font-semibold ${press} ${
+                  className={`mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-full px-5 py-3 text-sm font-semibold ${press} ${
                     recommended ? "bg-primary text-primary-foreground hover:bg-primary/90" : intl ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-foreground text-background hover:bg-foreground/90"
                   }`}
                 >
@@ -606,7 +615,7 @@ function PromoCode({ applied, onApply }: { applied: string | undefined; onApply:
     return (
       <div className="mt-4 flex items-center justify-center gap-2 border-t px-6 py-3.5 text-sm">
         <Check className="size-4 text-emerald-600" /> <span className="font-medium">{applied}</span>
-        <button type="button" onClick={() => onApply(undefined)} className="text-muted-foreground underline underline-offset-4 hover:text-foreground">
+        <button type="button" onClick={() => onApply(undefined)} className={`text-muted-foreground underline underline-offset-4 transition-colors duration-150 hover:text-foreground ${textButton}`}>
           Remove
         </button>
       </div>
@@ -615,7 +624,7 @@ function PromoCode({ applied, onApply }: { applied: string | undefined; onApply:
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="mt-4 flex w-full items-center justify-center gap-1.5 border-t px-6 py-3.5 text-sm font-semibold hover:bg-muted/60">
+      <button type="button" onClick={() => setOpen(true)} className="mt-4 flex w-full items-center justify-center gap-1.5 border-t px-6 py-3.5 text-sm font-semibold outline-none transition-colors duration-150 ease-out hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         <Plus className="size-4" /> Add promo code
       </button>
     );
@@ -646,7 +655,7 @@ function PromoCode({ applied, onApply }: { applied: string | undefined; onApply:
           aria-invalid={error}
           placeholder="Promo code"
           autoCapitalize="characters"
-          className="h-10 min-w-0 flex-1 rounded-md border-2 bg-background px-3 text-base uppercase outline-none focus:border-foreground md:text-sm"
+          className={`h-10 min-w-0 flex-1 rounded-md border-2 bg-background px-3 text-base uppercase outline-none transition-colors duration-150 ease-out focus:border-foreground aria-invalid:border-destructive md:text-sm ${error ? "animate-[shake_0.3s_ease-in-out]" : ""}`}
         />
         <button type="submit" className={`shrink-0 rounded-md bg-foreground px-4 text-sm font-semibold text-background ${press}`}>
           Apply
@@ -678,11 +687,11 @@ function Paid({ receipt, contact, home, returnTo }: { receipt: Receipt; contact:
   }, [link, returnTo, onWhatsApp]);
 
   return (
-    <div className="mx-auto max-w-md pt-6 text-center animate-in fade-in zoom-in-95 duration-300 ease-out" aria-live="polite">
+    <div className="mx-auto max-w-md pt-6 text-center animate-in fade-in zoom-in-95 duration-250 ease-out" aria-live="polite">
       <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-600/10 text-emerald-600">
         <Check className="size-8" />
       </span>
-      <h1 className="mt-6 text-3xl font-bold tracking-tight">Payment received</h1>
+      <h1 className="mt-6 text-3xl font-semibold tracking-tight text-balance">Payment received</h1>
       {onWhatsApp ? (
         <p className="mt-2 flex items-center justify-center gap-2 text-base text-muted-foreground">
           <Loader2 className="size-4 animate-spin" /> Opening WhatsApp…
@@ -690,7 +699,7 @@ function Paid({ receipt, contact, home, returnTo }: { receipt: Receipt; contact:
       ) : (
         <p className="mt-2 text-base text-muted-foreground">{home.landlord.firstName} takes calls, not WhatsApp. Call to arrange a viewing.</p>
       )}
-      <p className="mt-6 text-sm text-muted-foreground">
+      <p className="mt-6 text-sm tabular-nums text-muted-foreground">
         {receipt.plan.price} from +260 {receipt.phone} · Ref {receipt.reference}
         <br />
         Receipt sent to {receipt.email}
@@ -746,14 +755,14 @@ const notPaidCopy: Record<NotPaid, { title: string; body: string }> = {
 function NotCompleted({ result, returnTo, onTryAgain }: { result: Extract<Result, { kind: NotPaid }>; returnTo: string; onTryAgain: () => void }) {
   const copy = notPaidCopy[result.kind];
   return (
-    <div className="mx-auto max-w-md pt-6 text-center animate-in fade-in zoom-in-95 duration-300 ease-out" aria-live="polite">
+    <div className="mx-auto max-w-md pt-6 text-center animate-in fade-in zoom-in-95 duration-250 ease-out" aria-live="polite">
       <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-destructive/10 text-destructive">
         <X className="size-8" />
       </span>
-      <h1 className="mt-6 text-3xl font-bold tracking-tight">{copy.title}</h1>
-      <p className="mt-2 text-base text-muted-foreground">{copy.body}</p>
+      <h1 className="mt-6 text-3xl font-semibold tracking-tight text-balance">{copy.title}</h1>
+      <p className="mt-2 text-base text-pretty text-muted-foreground">{copy.body}</p>
 
-      <dl className="mt-8 divide-y rounded-2xl border-2 px-5 text-left text-sm">
+      <dl className="mt-8 divide-y rounded-2xl border-2 px-5 text-left text-sm tabular-nums">
         <div className="flex justify-between gap-4 py-3.5"><dt className="text-muted-foreground">Amount</dt><dd className="font-semibold">{result.plan.price}</dd></div>
         <div className="flex justify-between gap-4 py-3.5"><dt className="text-muted-foreground">From</dt><dd className="font-medium">+260 {result.phone}</dd></div>
         <div className="flex justify-between gap-4 py-3.5"><dt className="text-muted-foreground">Charged</dt><dd className="font-semibold text-emerald-700">Nothing</dd></div>
@@ -776,8 +785,8 @@ function AlreadySubscribed({ status, contact, returnTo }: { status: Extract<Plus
       <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-600/10 text-emerald-600">
         <Check className="size-8" />
       </span>
-      <h1 className="mt-6 text-3xl font-bold tracking-tight">You already have Plus</h1>
-      <p className="mt-2 text-muted-foreground">
+      <h1 className="mt-6 text-3xl font-semibold tracking-tight text-balance">You already have Plus</h1>
+      <p className="mt-2 tabular-nums text-muted-foreground">
         {plan.name} · {status.daysLeft} days left, until {shortDate(status.endsAt)}
       </p>
       <a href={whatsappLink(contact)} className={`mt-8 w-full py-3.5 text-base ${whatsappButton}`}>
@@ -808,7 +817,7 @@ function Shell({
     <div className="min-h-svh bg-background text-foreground">
       <header className="border-b">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-12">
-          <Link to={returnTo} className={`-ml-2 flex w-24 items-center gap-2 rounded-md p-2 text-sm font-medium hover:bg-muted ${press}`}>
+          <Link to={returnTo} className={`-ml-2 flex min-h-10 w-24 items-center gap-2 rounded-md p-2 text-sm font-medium hover:bg-muted ${press}`}>
             <ArrowLeft className="size-5" /> <span className="hidden sm:inline">Back</span>
           </Link>
           <span className="font-display text-2xl tracking-wide text-primary">INSTAYHOMES</span>
@@ -821,7 +830,7 @@ function Shell({
           </span>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 pt-6 pb-16 sm:px-12 sm:pt-10">{children}</main>
+      <main className="mx-auto max-w-7xl px-4 pt-6 pb-10 sm:px-12 sm:pt-10">{children}</main>
     </div>
   );
 }
@@ -877,7 +886,7 @@ function EmailSignIn({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
     }, 600);
   };
 
-  const field = "h-12 w-full rounded-md border-2 bg-background px-4 text-base outline-none focus:border-foreground";
+  const field = "h-12 w-full rounded-md border-2 bg-background px-4 text-base outline-none transition-colors duration-150 ease-out focus:border-foreground";
   const primary = `inline-flex w-full items-center justify-center gap-2 rounded-md bg-foreground px-5 py-3.5 text-base font-semibold text-background hover:bg-foreground/90 disabled:opacity-60 ${press}`;
 
   const title = step === "email" ? "Continue with email" : "Check your email";
@@ -902,7 +911,9 @@ function EmailSignIn({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
           />
         </label>
         <button type="submit" disabled={busy} className={primary}>
-          {busy && <Loader2 className="size-5 animate-spin" />} {busy ? "Sending code…" : "Send code"}
+          <span key={busy ? "busy" : "idle"} className={`inline-flex items-center gap-2 ${morph}`}>
+            {busy && <Loader2 className="size-5 animate-spin" />} {busy ? "Sending code…" : "Send code"}
+          </span>
         </button>
       </form>
     ) : (
@@ -918,17 +929,19 @@ function EmailSignIn({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
             value={code}
             onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
             placeholder="123456"
-            className={`mt-2 text-center font-normal tracking-[0.5em] ${field}`}
+            className={`mt-2 text-center font-normal tracking-[0.5em] tabular-nums ${field}`}
           />
         </label>
         <button type="submit" disabled={busy || code.length !== 6} className={primary}>
-          {busy && <Loader2 className="size-5 animate-spin" />} {busy ? "Signing in…" : "Continue"}
+          <span key={busy ? "busy" : "idle"} className={`inline-flex items-center gap-2 ${morph}`}>
+            {busy && <Loader2 className="size-5 animate-spin" />} {busy ? "Signing in…" : "Continue"}
+          </span>
         </button>
         <div className="flex justify-between text-sm">
-          <button type="button" onClick={() => setStep("email")} className="font-semibold underline underline-offset-4">
+          <button type="button" onClick={() => setStep("email")} className={`font-semibold underline underline-offset-4 ${textButton}`}>
             Use a different email
           </button>
-          <button type="button" onClick={() => setResent(true)} disabled={resent} className="font-semibold underline underline-offset-4 disabled:no-underline disabled:opacity-60">
+          <button type="button" onClick={() => setResent(true)} disabled={resent} className={`font-semibold underline underline-offset-4 disabled:no-underline disabled:opacity-60 ${textButton}`}>
             {resent ? "Code sent again" : "Resend code"}
           </button>
         </div>
@@ -940,7 +953,7 @@ function EmailSignIn({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
       <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
         <DrawerContent>
           <div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
-            <DrawerTitle className="text-lg font-bold">{title}</DrawerTitle>
+            <DrawerTitle className="text-lg font-semibold">{title}</DrawerTitle>
             <DrawerDescription className="mb-5 mt-1 text-sm text-muted-foreground">{description}</DrawerDescription>
             {body}
           </div>
@@ -953,7 +966,7 @@ function EmailSignIn({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <div>
-          <DialogTitle className="text-lg font-bold">{title}</DialogTitle>
+          <DialogTitle className="text-lg font-semibold">{title}</DialogTitle>
           <DialogDescription className="mt-1 text-sm text-muted-foreground">{description}</DialogDescription>
         </div>
         {body}
@@ -1002,7 +1015,7 @@ function PayPromo({ applied, onApply }: { applied: string | undefined; onApply: 
         <span>
           <span className="font-semibold">{applied}</span> applied: {promoPercent(applied)}% off
         </span>
-        <button type="button" onClick={() => onApply(undefined)} className="text-muted-foreground underline underline-offset-4 hover:text-foreground">
+        <button type="button" onClick={() => onApply(undefined)} className={`text-muted-foreground underline underline-offset-4 transition-colors duration-150 hover:text-foreground ${textButton}`}>
           Remove
         </button>
       </p>
@@ -1010,7 +1023,7 @@ function PayPromo({ applied, onApply }: { applied: string | undefined; onApply: 
   }
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="mt-3 text-sm font-medium underline underline-offset-4">
+      <button type="button" onClick={() => setOpen(true)} className={`mt-3 text-sm font-medium underline underline-offset-4 ${textButton}`}>
         Have a promo code?
       </button>
     );
@@ -1040,7 +1053,7 @@ function PayPromo({ applied, onApply }: { applied: string | undefined; onApply: 
           aria-invalid={error}
           placeholder="Promo code"
           autoCapitalize="characters"
-          className="h-11 min-w-0 flex-1 rounded-md border-2 bg-background px-3 text-base uppercase outline-none focus:border-foreground md:text-sm"
+          className={`h-11 min-w-0 flex-1 rounded-md border-2 bg-background px-3 text-base uppercase outline-none transition-colors duration-150 ease-out focus:border-foreground aria-invalid:border-destructive md:text-sm ${error ? "animate-[shake_0.3s_ease-in-out]" : ""}`}
         />
         <button type="button" onClick={apply} className={`shrink-0 rounded-md bg-foreground px-4 text-sm font-semibold text-background ${press}`}>
           Apply
@@ -1128,7 +1141,7 @@ function IntlRequestForm({
     window.setTimeout(() => onSent(request), 500);
   };
 
-  const row = "px-4 py-3";
+  const row = "px-4 py-3 transition-colors duration-150 ease-out focus-within:bg-muted/50";
   const rowLabel = "block text-xs font-semibold";
   const trigger = "mt-1 h-auto border-0 p-0 text-base shadow-none focus:ring-0 focus:ring-offset-0 [&>span]:truncate";
 
@@ -1272,11 +1285,11 @@ function IntlRequestReceived({ request, user, returnTo }: { request: IntlRequest
   const summary = [request.roomName, request.university, request.arriving].filter(Boolean).join(" · ");
 
   return (
-    <div className="mx-auto max-w-md pt-6 text-center animate-in fade-in zoom-in-95 duration-300 ease-out">
+    <div className="mx-auto max-w-md pt-6 text-center animate-in fade-in zoom-in-95 duration-250 ease-out">
       <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-600/10 text-emerald-600">
         <Check className="size-8" />
       </span>
-      <h1 className="mt-6 text-3xl font-bold tracking-tight">{firstName ? `Thanks, ${firstName}` : "Request sent"}</h1>
+      <h1 className="mt-6 text-3xl font-semibold tracking-tight text-balance">{firstName ? `Thanks, ${firstName}` : "Request sent"}</h1>
       <p className="mt-2 text-base text-muted-foreground">Message us on WhatsApp to get started. We reply {teamReplyTime}.</p>
       <p className="mt-3 inline-block rounded-md bg-muted px-2.5 py-1 font-mono text-sm tracking-wide">{request.reference}</p>
 
@@ -1295,14 +1308,14 @@ function IntlRequestReceived({ request, user, returnTo }: { request: IntlRequest
           </p>
         </li>
         <li className="flex gap-3">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold">2</span>
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold">2</span>
           <p className="text-sm">
             <span className="block font-semibold">We help you choose</span>
             <span className="text-muted-foreground">Shortlist, viewings and questions for landlords</span>
           </p>
         </li>
         <li className="flex gap-3">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold">3</span>
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold">3</span>
           <p className="text-sm font-semibold">You pick a home, we send the invoice</p>
         </li>
       </ol>

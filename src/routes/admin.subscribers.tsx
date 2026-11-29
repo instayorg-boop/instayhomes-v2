@@ -5,7 +5,7 @@ import { daysLeft, formatMoney, planName, promos, subscribers } from "@/lib/admi
 import { plans } from "@/lib/plus";
 
 export const Route = createFileRoute("/admin/subscribers")({
-  head: () => adminHead("Subscribers", "Everyone with Instayhomes Plus, by plan and promo code."),
+  head: () => adminHead("Subscribers", "Everyone with Instay Plus, by plan and promo code."),
   component: Subscribers,
 });
 

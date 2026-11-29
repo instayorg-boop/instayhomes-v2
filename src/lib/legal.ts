@@ -17,9 +17,9 @@ const price = (id: string) => plans.find((plan) => plan.id === id)?.price ?? "";
 export const terms: LegalDoc = {
   shortVersion: [
     "Browsing is free. Messaging landlords needs an Instayhomes Plus plan.",
-    "A plan gives you 30 days of access and isn't renewed automatically.",
+    "A plan lets you chat with landlords for 30 days and isn't renewed automatically.",
     "Your rental agreement is between you and the landlord, not us.",
-    "If a listing is fake, already taken or not as advertised, you're eligible for a full refund or free unlock credit.",
+    "If a listing is fake, already taken or not as advertised, you're eligible for a full refund or 30 free days.",
   ],
   sections: [
     {
@@ -34,7 +34,7 @@ export const terms: LegalDoc = {
       id: "instayhomes-plus",
       title: "Instayhomes Plus",
       paragraphs: [
-        `Instayhomes Plus lets you message landlords on WhatsApp. Self-service costs ${price("self-service")} and Assisted costs ${price("assisted")}. Each gives you 30 days of access from the moment your payment goes through.`,
+        `Instayhomes Plus lets you message landlords on WhatsApp. Self-service costs ${price("self-service")} and Assisted costs ${price("assisted")}. Each lets you chat with landlords for 30 days from the moment your payment goes through.`,
         "You pay once, by mobile money. Plans don't renew automatically, so we never charge you again without you choosing to.",
         `International (${price("international")}) is for students moving from abroad. You talk to our team first and are only invoiced once you've chosen a home.`,
       ],
@@ -43,8 +43,8 @@ export const terms: LegalDoc = {
       id: "refunds",
       title: "Refunds",
       paragraphs: [
-        "Under Tenant Protection, you're eligible for a full refund of your plan, or free unlock credit instead, if a listing you contacted turns out to be fake, already taken, or not as advertised. Tell us within your 30 days of access.",
-        "You choose which you'd like. A refund goes back to the mobile money number you paid from. Free unlock credit gives you a new 30 days of access at no cost.",
+        "Under Tenant Protection, you're eligible for a full refund of your plan, or 30 free days instead, if a listing you contacted turns out to be fake, already taken, or not as advertised. Tell us within your 30 days.",
+        "You choose which you'd like. A refund goes back to the mobile money number you paid from. 30 free days gives you a new 30 days of chats at no cost.",
         "To ask, message our team with the listing and what was wrong. We'll review it and reply on WhatsApp.",
       ],
     },

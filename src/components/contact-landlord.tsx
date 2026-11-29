@@ -4,7 +4,7 @@
 //   no WhatsApp on file → a sheet to call or text the landlord instead
 //   no plan    → /plans, remembering the page, home and room they came from
 import { useNavigate } from "@tanstack/react-router";
-import { Check, Copy, Download, Lock, MessageSquareText, Phone } from "lucide-react";
+import { Check, Copy, Download, MessageCircle, MessageSquareText, Phone } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
@@ -174,13 +174,13 @@ export function PlusHint({ className = "", short = false, home }: { className?: 
   if (status.state === "ended") {
     return (
       <p className={`flex items-center gap-1 text-xs text-muted-foreground ${short ? "whitespace-nowrap" : ""} ${className}`}>
-        <Lock className="size-3 shrink-0" /> {short ? `Plus ended ${shortDate(status.endsAt)}` : `Your Plus ended ${shortDate(status.endsAt)}. Renew to chat again.`}
+        <MessageCircle className="size-3 shrink-0" /> {short ? `Plus ended ${shortDate(status.endsAt)}` : `Your Plus ended ${shortDate(status.endsAt)}. Renew to chat again.`}
       </p>
     );
   }
   return (
     <p className={`flex items-center gap-1 text-xs text-muted-foreground ${short ? "whitespace-nowrap" : ""} ${className}`}>
-      <Lock className="size-3 shrink-0" /> {short ? "With Instayhomes Plus" : "One Plus payment unlocks every landlord"}
+      <MessageCircle className="size-3 shrink-0" /> {short ? "With Instayhomes Plus" : "K199 · 30 days of chats with every checked landlord"}
     </p>
   );
 }

@@ -24,7 +24,7 @@ export function ClaimCard({ claim }: { claim: Claim }) {
           : `Refund to +260 ${claim.phone}`
         : claim.status === "credited"
           ? "30 more days of Plus added"
-          : "Free unlock credit: 30 more days";
+          : "30 free days of Plus";
 
   const steps = [
     { label: "Request received", hint: shortDate(claim.createdAt), state: "done" as const },

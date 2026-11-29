@@ -274,13 +274,13 @@ function PayScreen({
 
   return (
     <form onSubmit={pay} className="mx-auto max-w-md animate-in fade-in duration-200 ease-out">
-      {/* What they're unlocking stays in view, so paying reads as the last step of contacting. */}
+      {/* The home they're asking about stays in view, so paying reads as the last step of contacting. */}
       {/* Light grey card, with the same padding and type as "Your plan" below. */}
       <div className="flex items-center gap-3 rounded-xl bg-muted p-4">
         {/* The room's photo, or the property's main photo when they're asking about the whole home. */}
         <img src={room?.images[0]?.src ?? home.photos[0]?.src} alt="" className="size-14 shrink-0 rounded-lg object-cover" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-muted-foreground">{isIntl ? "You're asking about" : "Unlock chat with the landlord of"}</p>
+          <p className="text-xs text-muted-foreground">{isIntl ? "You're asking about" : "You're getting in touch about"}</p>
           <p className="flex min-w-0 items-center gap-1 font-semibold">
             <span className="truncate">{room ? `${room.shortName} · ${formatKwacha(room.price)}` : home.title}</span>
             <VerifiedIcon className="size-4 shrink-0" />
@@ -497,7 +497,7 @@ function PayScreen({
 function featureIcon(feature: string) {
   const f = feature.toLowerCase();
   if (f.includes("contact") || f.includes("whatsapp")) return <WhatsAppIcon className="size-4 text-[#128C4A]" />;
-  if (f.includes("agent")) return <Users className="size-4 text-muted-foreground" />;
+  if (f.includes("helper")) return <Users className="size-4 text-muted-foreground" />;
   if (f.includes("viewing")) return <CalendarDays className="size-4 text-muted-foreground" />;
   if (f.includes("abroad")) return <Globe className="size-4 text-muted-foreground" />;
   if (f.includes("dollar")) return <CreditCard className="size-4 text-muted-foreground" />;

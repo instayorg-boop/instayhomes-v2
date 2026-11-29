@@ -107,7 +107,7 @@ export const guides: Guide[] = [
       { type: "h2", text: "If something feels wrong" },
       {
         type: "p",
-        text: "Stop and don't send money. If you found the home on Instayhomes, report it from the listing or message our team on WhatsApp. Tenant Protection means you're eligible for a full refund or free unlock credit if a listing is fake or not as shown.",
+        text: "Stop and don't send money. If you found the home on Instayhomes, report it from the listing or message our team on WhatsApp. If a home you contacted turns out fake, taken or not as shown, tell us within your 30 days. Once we've checked, you choose your money back or 30 free days.",
       },
     ],
   }),
@@ -348,7 +348,7 @@ export const guides: Guide[] = [
     imageAlt: "A modern living room",
     inShort: [
       "Browsing is always free.",
-      "One payment unlocks every landlord for 30 days.",
+      "One payment lets you chat with every checked landlord for 30 days.",
       "Tenant Protection comes with every plan.",
     ],
     body: [
@@ -366,7 +366,7 @@ export const guides: Guide[] = [
           },
           {
             lead: "Assisted, K399.",
-            text: "Everything in Self-service, plus an Instayhomes agent who helps you shortlist rooms and arrange viewings.",
+            text: "Everything in Self-service, plus an Instayhomes helper who shortlists rooms and arranges viewings for you.",
           },
           {
             lead: "International, $50.",
@@ -381,7 +381,7 @@ export const guides: Guide[] = [
       },
       {
         type: "quote",
-        text: "If a listing is fake, already taken or not as advertised, Tenant Protection means you're eligible for a full refund or free unlock credit.",
+        text: "If a home you contacted turns out fake, already taken or not as shown, tell us within your 30 days. Once we've checked, you choose your money back or 30 free days.",
       },
     ],
   }),

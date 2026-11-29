@@ -98,7 +98,7 @@ const faqs: Faq[] = [
     id: "viewing",
     topic: "landlords",
     q: "Can I see a home before I pay rent?",
-    a: "Yes, and you always should. Visit in person or ask for a live video walk-through before you pay any rent or deposit. On the Assisted plan, an agent helps you arrange viewings.",
+    a: "Yes, and you always should. Visit in person or ask for a live video walk-through before you pay any rent or deposit. On the Assisted plan, an Instayhomes helper arranges viewings for you.",
   },
   {
     id: "refund",
@@ -126,7 +126,7 @@ const faqs: Faq[] = [
     id: "plans",
     topic: "payments",
     q: "What's the difference between the plans?",
-    a: "Self-service (K199) lets you message every landlord for 30 days. Assisted (K399) adds an Instayhomes agent who helps you shortlist rooms and arrange viewings. International ($50) is for students moving from abroad: talk to our team first, and you're invoiced once you've chosen a home.",
+    a: "Self-service (K199) lets you message every landlord for 30 days. Assisted (K399) adds an Instayhomes helper who shortlists rooms and arranges viewings for you. International ($50) is for students moving from abroad: talk to our team first, and you're invoiced once you've chosen a home.",
     popular: true,
   },
   {

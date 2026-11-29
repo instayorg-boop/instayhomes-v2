@@ -5,7 +5,7 @@ import { readRaw, useRaw, writeJson, writeRaw } from "@/lib/store";
 // Prices are real. One payment unlocks contact with every landlord. The rest of `features`
 // is PLACEHOLDER copy until each plan's contents are confirmed.
 export const plusPromise = "One payment gives you 30 days to contact every landlord on Instayhomes, as often as you like.";
-export const accessPeriod = "30 days of access";
+export const accessPeriod = "30 days of chats";
 export const plans = [
   {
     id: "self-service",
@@ -21,7 +21,7 @@ export const plans = [
     price: "K399",
     amount: 399,
     currency: "ZMW",
-    features: ["Contact every landlord on Instayhomes, as often as you like", "An Instayhomes agent helps you shortlist rooms", "Help arranging viewings with landlords"],
+    features: ["Contact every landlord on Instayhomes, as often as you like", "An Instayhomes helper shortlists rooms for you", "Help arranging viewings with landlords"],
   },
   {
     id: "international",

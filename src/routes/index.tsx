@@ -24,7 +24,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Student accommodation near universities in Zambia: hostels, boarding houses and student apartments from verified landlords. Unlock and chat with them on WhatsApp.",
+          "Student accommodation near universities in Zambia: hostels, boarding houses and student apartments from checked landlords. Browse free, then chat with them on WhatsApp.",
       },
       { property: "og:title", content: "Student accommodation near your university | Instayhomes" },
       {
@@ -44,7 +44,7 @@ const faqs = [
   ["How does it work?", "Search near your university and browse for free. When you find a room you like, get Instayhomes Plus to message the landlord and book a viewing."],
   ["What is Instayhomes Plus?", "A one-time payment by mobile money, from K199, that lets you message landlords for 30 days. It doesn't renew automatically."],
   ["Do I pay rent through Instayhomes?", "No. Rent and deposit are agreed between you and the landlord. Always view the room before you pay anything."],
-  ["What if the listing is fake or not as shown?", "Tell us within your 30 days of access. Under Tenant Protection you're eligible for a full refund or free unlock credit, whichever you prefer."],
+  ["What if the listing is fake or not as shown?", "Tell us within your 30 days. Once we've checked, you choose: your money back or 30 free days."],
 ] as const;
 
 const sectionTitle = "text-[26px] font-extrabold leading-tight tracking-[-0.045em] md:text-[38px]";
@@ -130,7 +130,7 @@ function Index() {
             Student accommodation near your university
           </h1>
           <p className="max-w-xl text-pretty text-sm font-semibold leading-snug [text-shadow:0_1px_12px_rgba(0,0,0,0.45)] md:text-lg">
-            Hostels, boarding houses and student apartments from verified landlords. Unlock and chat with them on WhatsApp.
+            Hostels, boarding houses and student apartments from landlords we've checked. Browse free. When you're ready, K199 lets you chat with all of them for 30 days.
           </p>
           <UniversitySearch />
           <ContinueSearch />

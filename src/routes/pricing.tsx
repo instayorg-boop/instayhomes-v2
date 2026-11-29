@@ -15,7 +15,7 @@ export const Route = createFileRoute("/pricing")({
       {
         name: "description",
         content:
-          "Browse student accommodation for free. One mobile money payment, from K199, unlocks every verified landlord on WhatsApp for 30 days. Nothing renews.",
+          "Browse student accommodation for free. One mobile money payment, from K199, lets you chat with every checked landlord on WhatsApp for 30 days. Nothing renews.",
       },
     ],
   }),
@@ -45,11 +45,11 @@ const questions = [
   ],
   [
     "What's the difference between Self-service and Assisted?",
-    "Both unlock every landlord. With Assisted, an Instayhomes agent also helps you shortlist rooms and arrange viewings.",
+    "Both let you chat with every landlord. With Assisted, an Instayhomes helper also shortlists rooms and arranges viewings for you.",
   ],
   [
     "What if a listing is fake or not as shown?",
-    "Tell us within your 30 days. Under Tenant Protection you're eligible for a full refund or free unlock credit, whichever you prefer.",
+    "Tell us within your 30 days. Once we've checked, you choose: your money back or 30 free days.",
   ],
   [
     "Do I pay rent through Instayhomes?",
@@ -162,7 +162,7 @@ function PricingPage() {
                 You only pay when you're ready to talk to a landlord.
               </p>
               <p className="max-w-sm text-[15px] font-medium text-white/90 md:text-lg">
-                Searching, browsing and saving homes are always free. Plus only unlocks the chat.
+                Searching, browsing and saving homes are always free. You only pay when you want to chat.
               </p>
             </div>
           </div>

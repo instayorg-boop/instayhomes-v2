@@ -21,7 +21,7 @@ import { homeById } from "@/lib/homes";
 import { rememberedMomoNumber, shortDate, teamReplyTime, teamWhatsApp, usePlusStatus, usePlusUser } from "@/lib/plus";
 
 // Tenant Protection: within the 30 days of Plus, a student whose home was fake, already taken
-// or not as advertised chooses a full refund or free unlock credit. DEMO: requests are kept in
+// or not as advertised chooses a full refund or 30 free days. DEMO: requests are kept in
 // this browser; the team reviews them in admin once that exists.
 type ClaimSearch = { home?: string | undefined };
 
@@ -254,8 +254,8 @@ function ClaimForm({
             </span>
           </label>
         )}
-        <Choice name="outcome" checked={outcome === "credit"} onChange={() => setOutcome("credit")} hint="30 more days of Plus to keep searching, added straight away once approved.">
-          Free unlock credit
+        <Choice name="outcome" checked={outcome === "credit"} onChange={() => setOutcome("credit")} hint="Another 30 days of chats to keep searching, added once we approve.">
+          30 free days
         </Choice>
       </fieldset>
 

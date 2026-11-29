@@ -12,7 +12,7 @@ import {
   Home as HomeIcon,
   KeyRound,
   Phone,
-  Lock,
+  MessageCircle,
   LogIn,
   LogOut,
   MapPin,
@@ -820,7 +820,7 @@ function LandlordRow({ home, hasPlus, onMessage }: { home: Home; hasPlus: boolea
               ) : (
                 <>
                   <span className="font-medium tabular-nums">{maskNumber(number)}</span>
-                  <Lock className="size-3.5 text-muted-foreground" aria-label="Unlocks with Plus" />
+                  <MessageCircle className="size-3.5 text-muted-foreground" aria-label="Shown when you have Plus" />
                 </>
               )}
             </p>

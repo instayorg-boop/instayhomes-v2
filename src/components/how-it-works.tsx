@@ -21,7 +21,7 @@ const steps: { title: string; text: string; picture: ReactNode; tint: string }[]
     tint: "bg-muted",
   },
   {
-    title: "One payment unlocks every landlord",
+    title: "One payment. Every checked landlord. 30 days.",
     text: "Get Instayhomes Plus with MTN MoMo or Airtel Money, from K199, and chat with every verified landlord for 30 days.",
     picture: <PlusPicture />,
     tint: "bg-muted",
@@ -305,7 +305,7 @@ function SearchPicture() {
   );
 }
 
-/** Step 2: the Plus pass, paid with mobile money, unlocking every landlord. */
+/** Step 2: the Plus pass, paid with mobile money, for chats with every landlord. */
 function PlusPicture() {
   const landlords = [
     ["JK", "Joseph K.", "Kalingalinga · 3 homes"],
@@ -347,10 +347,9 @@ function PlusPicture() {
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <rect width="18" height="11" x="3" y="11" rx="2" />
-            <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
           </svg>
-          Every landlord unlocked
+          Chat with all of them for 30 days
         </p>
         {landlords.map(([initials, name, area], i) => (
           <div

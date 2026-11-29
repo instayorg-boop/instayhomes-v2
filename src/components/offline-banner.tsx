@@ -1,6 +1,7 @@
-// A slim bar at the top when the phone loses its connection, and a short "Back online" after.
+// A small chip, bottom centre, when the phone loses its connection, and a short "Back online" after.
 import { AnimatePresence, motion } from "motion/react";
-import { Wifi, WifiOff } from "lucide-react";
+import { Loader2, Wifi } from "lucide-react";
+import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 function subscribe(listener: () => void) {
@@ -38,24 +39,29 @@ export function OfflineBanner() {
   }, [online, wasOffline]);
 
   const visible = !online || showBack;
+  // On phones the listing page has a fixed price bar at the bottom, so sit above it there.
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  const lift = path === "/listing" ? "bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+5.5rem)] lg:bottom-6" : "bottom-[max(1.5rem,env(safe-area-inset-bottom))]";
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          role="status"
-          aria-live="polite"
-          initial={{ y: "-100%" }}
-          animate={{ y: 0 }}
-          exit={{ y: "-100%" }}
-          transition={{ type: "spring", stiffness: 420, damping: 40 }}
-          className={`fixed inset-x-0 top-0 z-[80] flex items-center justify-center gap-2 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] text-sm font-semibold text-white ${
-            online ? "bg-emerald-600" : "bg-neutral-900"
-          }`}
-        >
-          {online ? <Wifi className="size-4" /> : <WifiOff className="size-4" />}
-          {online ? "Back online" : "You're offline. We'll pick up where you left off when you reconnect."}
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div className={`pointer-events-none fixed inset-x-0 z-[80] flex justify-center px-4 ${lift}`}>
+      <AnimatePresence>
+        {visible && (
+          <motion.div
+            role="status"
+            aria-live="polite"
+            initial={{ y: 16, opacity: 0, scale: 0.96 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 16, opacity: 0, scale: 0.96 }}
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            className={`flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold text-white shadow-lg ${
+              online ? "bg-emerald-600" : "bg-neutral-900"
+            }`}
+          >
+            {online ? <Wifi className="size-4" /> : <Loader2 className="size-4 animate-spin" />}
+            {online ? "Back online" : "Reconnecting…"}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

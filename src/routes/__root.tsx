@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { WelcomeStories } from "@/components/welcome-stories";
+import { RegisteredStrip } from "@/components/registered-strip";
 import { OfflineBanner } from "@/components/offline-banner";
 
 function NotFoundComponent() {
@@ -126,6 +127,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <RegisteredStrip />
       <Outlet />
       <WelcomeStories />
       <OfflineBanner />

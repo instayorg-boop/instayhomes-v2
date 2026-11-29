@@ -93,7 +93,7 @@ function AboutPage() {
             ))}
           </ul>
           {/* The registration sits on its own line so students can check it for themselves. */}
-          <p className="mt-5 flex items-start gap-2.5 rounded-2xl border px-4 py-3.5 text-sm text-muted-foreground md:px-6 md:text-[15px]">
+          <p id="registration" className="mt-5 flex scroll-mt-6 items-start gap-2.5 rounded-2xl border px-4 py-3.5 text-sm text-muted-foreground md:px-6 md:text-[15px]">
             <Building2 className="mt-0.5 size-4 shrink-0 text-foreground" />
             <span>
               <span className="font-semibold text-foreground">{company.legalName}</span> is registered in Zambia with PACRA, company no.{" "}

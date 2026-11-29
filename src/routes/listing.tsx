@@ -30,6 +30,7 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { VerifiedIcon } from "@/components/verified-badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TenantProtectionLink } from "@/components/tenant-protection";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -806,7 +807,22 @@ function LandlordRow({ home, hasPlus, onMessage }: { home: Home; hasPlus: boolea
           <div className="min-w-0">
             <h2 id="landlord-heading" className="text-lg font-extrabold tracking-[-0.03em]">Listed by {landlord.firstName}</h2>
             <p className="text-sm text-muted-foreground">
-              Verified landlord · {years} {years === 1 ? "year" : "years"} on Instayhomes
+              {/* Tap the badge to see what "verified" means for this landlord. */}
+              <Popover>
+                <PopoverTrigger className="inline-flex items-center gap-1 font-medium text-foreground underline decoration-dotted underline-offset-4">
+                  <VerifiedIcon className="size-4 shrink-0" /> Verified landlord
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-72 text-sm">
+                  <p className="flex items-center gap-1.5 font-semibold">
+                    <VerifiedIcon className="size-4 shrink-0" /> What we checked
+                  </p>
+                  <p className="mt-1.5 text-muted-foreground">
+                    Before this home went live, we checked {landlord.firstName}'s NRC and proof they own or manage it, and reviewed the photos.
+                  </p>
+                  <p className="mt-2 text-muted-foreground">Still, see the room before you pay any rent or deposit.</p>
+                </PopoverContent>
+              </Popover>{" "}
+              · {years} {years === 1 ? "year" : "years"} on Instayhomes
             </p>
             {/* One number for WhatsApp and calls. With Plus it's tappable to call. */}
             <p className="mt-1 flex items-center gap-1.5 text-sm">

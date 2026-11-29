@@ -81,7 +81,7 @@ function SlideVisual({ index }: { index: number }) {
       <div className="w-48 -rotate-[5deg] overflow-hidden rounded-2xl bg-white text-foreground shadow-2xl">
         <div className="relative h-28 bg-cover bg-center" style={{ backgroundImage: `url(${slideImage})` }}>
           <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold">
-            <VerifiedIcon className="size-3" /> Checked landlord
+            <VerifiedIcon className="size-3" /> Verified landlord
           </span>
         </div>
         <div className="px-2.5 py-2 text-xs">

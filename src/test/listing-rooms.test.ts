@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { rooms, totalAvailableRooms } from "@/routes/listing";
+import { defaultHome, roomsLeft } from "@/lib/homes";
+
+const rooms = defaultHome.rooms;
+const totalAvailableRooms = roomsLeft(defaultHome);
 
 describe("Property room pricing", () => {
   it("keeps a separate monthly price for each selectable room", () => {

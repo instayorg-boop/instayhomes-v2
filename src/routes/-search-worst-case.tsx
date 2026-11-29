@@ -1,71 +1,80 @@
-// Dev-only stress-test data for /search (the leading "-" keeps this file out of the route tree).
-// Open /search?data=worst | empty | one to see each state. Never rendered in production.
+// Dev-only stress-test data for /search and /listing (the leading "-" keeps this file out of the
+// route tree). Open ?data=worst | empty | one | loading | error to see each state. Never in production.
 import { useEffect, useState } from "react";
-import type { Listing } from "./search";
+import type { HomeCard } from "@/lib/homes";
 
-export type DataMode = "demo" | "worst" | "empty" | "one";
+export type DataMode = "demo" | "worst" | "empty" | "one" | "loading" | "error";
 
-const modes: DataMode[] = ["demo", "worst", "empty", "one"];
-const labels: Record<DataMode, string> = { demo: "Demo data", worst: "Worst case", empty: "Empty", one: "One" };
+const modes: DataMode[] = ["demo", "worst", "empty", "one", "loading", "error"];
+const labels: Record<DataMode, string> = { demo: "Demo data", worst: "Worst case", empty: "Empty", one: "One", loading: "Loading", error: "Error" };
 
-const worstCase: Listing[] = [
+const pic = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=700&q=80`;
+
+const worstCase: HomeCard[] = [
   {
-    id: 101,
-    title: "Bright two-room apartment with balcony near Englischer Garten and U-Bahn Giselastraße",
-    area: "Schwabing-Freimann, Munich",
+    id: "kalundu-house",
+    title: "Bright self-contained two-bedroom apartment with balcony, borehole water and solar backup near the UNZA Great East Road campus",
+    area: "Kalundu, Lusaka",
     type: "Apartment",
     price: 45000,
     size: "54 m²",
-    capacity: "3 tenants",
     available: "Available from 1 Feb",
     availableRooms: 1,
     rating: "4.8",
-    image: "photo-1522708323590-d24dbb6b0267",
+    image: pic("photo-1522708323590-d24dbb6b0267"),
   },
   {
-    id: 102,
+    id: "great-east-road-hostel",
     title: "Room",
-    area: "Au-Haidhausen, Munich",
-    type: "Private room",
-    price: 2000,
+    area: "Munali, Lusaka",
+    type: "Hostel",
+    price: 200,
     size: "9 m²",
-    capacity: "1 tenant",
     available: "Available now",
     availableRooms: 0,
     rating: "4.9",
-    image: "photo-1505693416388-ac5ce068fe85",
+    image: pic("photo-1505693416388-ac5ce068fe85"),
   },
   {
-    id: 103,
-    title: "Möbliertes WG-Zimmer in Thalkirchen-Obersendling-Forstenried-Fürstenried-Solln",
-    area: "Thalkirchen-Obersendling-Forstenried-Fürstenried-Solln, Munich",
-    type: "Private room",
+    id: "chudleigh-rooms",
+    title: "Boarding house rooms off Chudleigh Road behind the Kabulonga Shopping Centre filling station",
+    area: "Chudleigh-Kabulonga-Woodlands Extension, Lusaka",
+    type: "Boarding house",
     price: 2600,
     size: "17 m²",
-    capacity: "1 tenant",
     available: "Available from 15 Jan",
     availableRooms: 1,
     rating: "",
-    image: "photo-0000000000000-doesnotexist",
+    image: pic("photo-0000000000000-doesnotexist"),
   },
   {
-    id: 104,
-    title: "Studio near Olympiapark",
-    area: "Milbertshofen-Am Hart, Munich",
-    type: "Studio",
-    price: 3800,
-    size: "32 m²",
-    capacity: "2 tenants",
-    available: "Available from 1 Feb",
-    availableRooms: 24,
+    id: "ibex-hill-room",
+    title: "Room with en-suite in Ibex Hill",
+    area: "Ibex Hill, Lusaka",
+    type: "Boarding house",
+    price: 2600,
+    size: "17 m²",
+    available: "Available now",
+    availableRooms: 0,
     rating: "4.7",
-    image: "photo-1560448204-e02f11c3d0e2",
+    image: pic("photo-1618773928121-c32242e63f39"),
+    removed: true,
+  },
+  {
+    id: "riverside-hostel",
+    title: "Riverside student hostel",
+    area: "Riverside, Kitwe",
+    type: "Hostel",
+    price: 950,
+    size: "20 m²",
+    available: "Available now",
+    availableRooms: 24,
+    rating: "4.6",
+    image: pic("photo-1560184897-ae75f418493e"),
   },
 ];
 
-export const worstCaseCity = "Garmisch-Partenkirchen";
-
-export function pickDataset(mode: DataMode, demo: Listing[]): Listing[] {
+export function pickDataset(mode: DataMode, demo: HomeCard[]): HomeCard[] {
   if (mode === "worst") return worstCase;
   if (mode === "empty") return [];
   if (mode === "one") return demo.slice(0, 1);
@@ -83,15 +92,25 @@ export function useDataMode(): DataMode {
   return mode;
 }
 
+/** Keeps the page's other search params (e.g. ?home= or ?university=) when switching modes. */
+function hrefFor(mode: DataMode) {
+  if (typeof window === "undefined") return "?";
+  const params = new URLSearchParams(window.location.search);
+  if (mode === "demo") params.delete("data");
+  else params.set("data", mode);
+  const query = params.toString();
+  return query ? `?${query}` : "?";
+}
+
 export function DataToggle({ mode }: { mode: DataMode }) {
   if (!import.meta.env.DEV) return null;
   return (
-    <div className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 gap-0.5 rounded-full bg-neutral-200 p-1 font-[system-ui] text-xs shadow">
+    <div className="fixed bottom-4 left-1/2 z-50 flex max-w-[calc(100vw-16px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-full bg-neutral-200 p-1 font-[system-ui] text-xs shadow">
       {modes.map((m) => (
         <a
           key={m}
-          href={m === "demo" ? "?" : `?data=${m}`}
-          className={`rounded-full px-3 py-1.5 ${m === mode ? "bg-white text-black shadow-sm" : "text-neutral-600"}`}
+          href={hrefFor(m)}
+          className={`whitespace-nowrap rounded-full px-3 py-1.5 ${m === mode ? "bg-white text-black shadow-sm" : "text-neutral-600"}`}
         >
           {labels[m]}
         </a>

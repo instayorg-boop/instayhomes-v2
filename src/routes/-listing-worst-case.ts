@@ -1,15 +1,15 @@
 // Dev-only stress-test data for /listing (the leading "-" keeps this file out of the route tree).
 // /listing?data=worst | empty (everything booked out) | one (a single room type).
 import type { DataMode } from "./-search-worst-case";
-import type { Room } from "./listing";
+import type { Room } from "@/lib/homes";
 
 const image = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=85`;
 
 const worstRooms: Room[] = [
   {
     id: "sonnenblume",
-    name: "Room 1 · Sonnenblume am Görlitzer Park",
-    shortName: "Sonnenblume am Görlitzer Park",
+    name: "Room 1 · The big en-suite room at the back with the garden door",
+    shortName: "The big en-suite room at the back with the garden door",
     price: 4200,
     size: "24 m²",
     bed: "King bed",
@@ -19,7 +19,7 @@ const worstRooms: Room[] = [
     description: "",
     features: [],
     images: [
-      { src: image("photo-1505693416388-ac5ce068fe85"), alt: "Sonnenblume bedroom" },
+      { src: image("photo-1505693416388-ac5ce068fe85"), alt: "En-suite bedroom" },
       { src: image("photo-0000000000000-doesnotexist"), alt: "Broken photo" },
     ],
   },
@@ -39,8 +39,8 @@ const worstRooms: Room[] = [
   },
   {
     id: "o",
-    name: "Room 3 · Ö",
-    shortName: "Ö",
+    name: "Room 3 · B",
+    shortName: "B",
     price: 45000,
     size: "9 m²",
     bed: "Single bed",
@@ -53,10 +53,11 @@ const worstRooms: Room[] = [
   },
 ];
 
-export function pickListing(mode: DataMode, demo: { title: string; rooms: Room[] }) {
+export function pickListing<T extends { title: string; rooms: Room[] }>(mode: DataMode, demo: T): T {
   if (mode === "worst") {
     return {
-      title: "Bright and spacious shared apartment with balcony, garden access and home office near Görlitzer Park",
+      ...demo,
+      title: "Bright and spacious shared student house with borehole water, solar backup and a study room near the UNZA Great East Road campus",
       rooms: worstRooms,
     };
   }

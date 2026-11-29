@@ -1,184 +1,66 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  Heart,
-  Home,
-  Search,
-} from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { BellRing, Check, Search } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { LoadError } from "@/components/load-error";
 import { SiteHeader } from "@/components/site-header";
-import { FooterLink } from "@/components/site-footer";
+import { SiteFooter } from "@/components/site-footer";
+import { HomeCard, HomeCardSkeleton } from "@/components/home-card";
 import { rememberSearch } from "@/lib/recent";
-import { universityById, type University } from "@/lib/universities";
+import { universities, universityById, type University } from "@/lib/universities";
+import { homeCard, homesNear, searchHomes, type HomeCard as Card, type HomeType } from "@/lib/homes";
+import { addNotifyRequest, useNotifyRequests } from "@/lib/activity";
 import { searchStory } from "@/lib/guides";
-import { Availability } from "@/components/availability";
 import { TenantProtectionLink } from "@/components/tenant-protection";
-import { VerifiedIcon } from "@/components/verified-badge";
 import { NoResultsIllustration } from "@/components/no-results-illustration";
-import { DataToggle, pickDataset, useDataMode, worstCaseCity } from "./-search-worst-case";
+import { DataToggle, pickDataset, useDataMode } from "./-search-worst-case";
 
-type SearchParams = { university?: string | undefined };
+type SearchParams = { university?: string | undefined; q?: string | undefined };
+const str = (value: unknown) => (typeof value === "string" && value.trim() ? value : undefined);
 
 export const Route = createFileRoute("/search")({
   validateSearch: (search: Record<string, unknown>): SearchParams => ({
-    university: typeof search["university"] === "string" ? search["university"] : undefined,
+    university: str(search["university"]),
+    q: str(search["q"]),
   }),
-  head: () => ({
-    meta: [
-      { title: "Rooms and apartments in Munich | Instayhomes" },
-      {
-        name: "description",
-        content: "Browse furnished rooms, studios and apartments for mid-term stays in Munich with Instayhomes Tenant Protection.",
-      },
-      { property: "og:title", content: "Find your next home in Munich | Instayhomes" },
-      {
-        property: "og:description",
-        content: "Compare furnished mid-term rentals and choose a place that fits your stay in Munich.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ match }) => {
+    const uni = universityById(match.search.university);
+    const place = uni ? `near ${uni.name}` : "in Zambia";
+    return {
+      meta: [
+        { title: `Student accommodation ${place} | Instayhomes` },
+        {
+          name: "description",
+          content: `Hostels, boarding houses and student apartments ${place} from verified landlords. Browse for free, then chat with landlords on WhatsApp.`,
+        },
+        { property: "og:title", content: `Student accommodation ${place} | Instayhomes` },
+        { property: "og:description", content: `Rooms ${place} from verified landlords, covered by Tenant Protection.` },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+    };
+  },
   component: SearchPage,
 });
 
-const image = (id: string, width = 700) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=80`;
-
-const listings = [
-  {
-    id: 1,
-    title: "Private room in Roonstraße",
-    area: "Schwabing-West, Munich",
-    type: "Private room",
-    price: 2500,
-    size: "18 m²",
-    capacity: "1 tenant",
-    available: "Available now",
-    availableRooms: 6,
-    rating: "4.8",
-    image: "photo-1522708323590-d24dbb6b0267",
-  },
-  {
-    id: 2,
-    title: "Bright room in Maxvorstadt",
-    area: "Maxvorstadt, Munich",
-    type: "Private room",
-    price: 2800,
-    size: "20 m²",
-    capacity: "1 tenant",
-    available: "Available now",
-    availableRooms: 2,
-    rating: "4.9",
-    image: "photo-1505693416388-ac5ce068fe85",
-  },
-  {
-    id: 3,
-    title: "Studio near Olympiapark",
-    area: "Milbertshofen, Munich",
-    type: "Studio",
-    price: 3800,
-    size: "32 m²",
-    capacity: "2 tenants",
-    available: "Available from 1 Feb",
-    availableRooms: 1,
-    rating: "4.7",
-    image: "photo-1560448204-e02f11c3d0e2",
-  },
-  {
-    id: 4,
-    title: "Furnished room in Glockenbach",
-    area: "Glockenbachviertel, Munich",
-    type: "Private room",
-    price: 2400,
-    size: "16 m²",
-    capacity: "1 tenant",
-    available: "Available now",
-    availableRooms: 3,
-    rating: "4.8",
-    image: "photo-1560185008-b033106af5c3",
-  },
-  {
-    id: 5,
-    title: "Modern studio in Sendling",
-    area: "Sendling, Munich",
-    type: "Studio",
-    price: 4000,
-    size: "35 m²",
-    capacity: "2 tenants",
-    available: "Available from 15 Jan",
-    availableRooms: 2,
-    rating: "4.9",
-    image: "photo-1560185127-6ed189bf02f4",
-  },
-  {
-    id: 6,
-    title: "Two-room apartment in Haidhausen",
-    area: "Haidhausen, Munich",
-    type: "Apartment",
-    price: 5500,
-    size: "54 m²",
-    capacity: "3 tenants",
-    available: "Available from 1 Mar",
-    availableRooms: 4,
-    rating: "4.8",
-    image: "photo-1560184897-ae75f418493e",
-  },
-  {
-    id: 7,
-    title: "Quiet room near Luitpoldpark",
-    area: "Schwabing-West, Munich",
-    type: "Private room",
-    price: 2200,
-    size: "15 m²",
-    capacity: "1 tenant",
-    available: "Available now",
-    availableRooms: 1,
-    rating: "4.6",
-    image: "photo-1560185893-a55cbc8c57e8",
-  },
-  {
-    id: 8,
-    title: "City apartment in Lehel",
-    area: "Lehel, Munich",
-    type: "Apartment",
-    price: 6000,
-    size: "61 m²",
-    capacity: "3 tenants",
-    available: "Available from 1 Feb",
-    availableRooms: 2,
-    rating: "4.9",
-    image: "photo-1560185009-5bf9f2849488",
-  },
-  {
-    id: 9,
-    title: "Compact studio in Giesing",
-    area: "Obergiesing, Munich",
-    type: "Studio",
-    price: 3200,
-    size: "28 m²",
-    capacity: "1 tenant",
-    available: "Available now",
-    availableRooms: 1,
-    rating: "4.7",
-    image: "photo-1560185007-cde436f6a4d0",
-  },
-];
-
-const filters = ["All", "Private room", "Studio", "Apartment"] as const;
+const filters = ["All", "Hostel", "Boarding house", "Apartment"] as const satisfies readonly ("All" | HomeType)[];
+const filterLabel: Record<Filter, string> = { All: "All homes", Hostel: "Hostels", "Boarding house": "Boarding houses", Apartment: "Apartments" };
 
 type Filter = (typeof filters)[number];
 type Sort = "recommended" | "price-asc" | "price-desc";
+const press = "transition-[scale,background-color,color,border-color] duration-150 ease-out active:scale-[0.97]";
 
 function SearchPage() {
+  const params = Route.useSearch();
+  const navigate = useNavigate({ from: "/search" });
   const [activeFilter, setActiveFilter] = useState<Filter>("All");
-  const [favourites, setFavourites] = useState<number[]>([]);
   const [sort, setSort] = useState<Sort>("recommended");
-  const [query, setQuery] = useState("Munich");
-  const [searchedCity, setSearchedCity] = useState("Munich");
+  const [query, setQuery] = useState(params.q ?? "");
   const dataMode = useDataMode();
-  const dataset = pickDataset(dataMode, listings);
-  const city = dataMode === "worst" ? worstCaseCity : searchedCity;
-  const university = universityById(Route.useSearch().university);
+  const university = universityById(params.university);
+  // A ?university= link we don't recognise (old link, typo).
+  const unknownUniversity = Boolean(params.university) && !university;
+
+  useEffect(() => setQuery(params.q ?? ""), [params.q]);
 
   // Arriving here for a university (from the home page search or its tiles) is a search worth
   // offering again as "Continue your search".
@@ -186,26 +68,82 @@ function SearchPage() {
     if (university) rememberSearch({ label: university.name, universityId: university.id });
   }, [university]);
 
-  const visibleListings = useMemo(
-    () => {
-      const matches = dataset.filter((listing) => activeFilter === "All" || listing.type === activeFilter);
-      if (sort === "price-asc") return [...matches].sort((x, y) => x.price - y.price);
-      if (sort === "price-desc") return [...matches].sort((x, y) => y.price - x.price);
-      return matches;
-    },
-    [activeFilter, dataset, sort],
-  );
+  const found: Card[] = useMemo(() => {
+    const homes = university ? homesNear(university.id) : searchHomes(params.q ?? "");
+    return homes.map(homeCard);
+  }, [university, params.q]);
+  const dataset = pickDataset(dataMode, found);
 
-  const toggleFavourite = (id: number) => {
-    setFavourites((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-    );
-  };
+  const visible = useMemo(() => {
+    const matches = dataset.filter((card) => activeFilter === "All" || card.type === activeFilter);
+    if (sort === "price-asc") return [...matches].sort((x, y) => x.price - y.price);
+    if (sort === "price-desc") return [...matches].sort((x, y) => y.price - x.price);
+    return matches;
+  }, [activeFilter, dataset, sort]);
 
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSearchedCity(query.trim() || "Munich");
+    const typed = query.trim();
+    // Typing a university's name or short name searches near it.
+    const uni = universities.find((u) => [u.name, u.short].some((name) => name.toLowerCase() === typed.toLowerCase()));
+    void navigate({ search: uni ? { university: uni.id } : { q: typed || undefined } });
   };
+
+  const heading = university
+    ? `Homes near ${university.name}`
+    : params.q
+      ? `Homes matching "${params.q}"`
+      : "Student accommodation in Zambia";
+
+  const loading = dataMode === "loading";
+  const failed = dataMode === "error";
+
+  let body;
+  if (loading) {
+    body = (
+      <div className="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading homes">
+        {Array.from({ length: 6 }, (_, i) => <HomeCardSkeleton key={i} />)}
+      </div>
+    );
+  } else if (failed) {
+    body = <LoadError />;
+  } else if (unknownUniversity) {
+    body = <UnknownUniversity />;
+  } else if (dataset.length === 0 && university) {
+    body = <NoHomesYet university={university} />;
+  } else if (dataset.length === 0) {
+    body = (
+      <EmptyState
+        title={params.q ? `No homes match "${params.q}"` : "No homes to show yet"}
+        text="Try a university, an area like Kalundu, or a city like Kitwe."
+        action={
+          <Link to="/search" className={`mt-5 rounded-full border px-4 py-2 text-sm font-medium hover:bg-muted ${press}`}>
+            See all homes
+          </Link>
+        }
+      />
+    );
+  } else if (visible.length === 0) {
+    body = (
+      <EmptyState
+        title={`No ${filterLabel[activeFilter].toLowerCase()} here yet`}
+        text="Try another home type."
+        action={
+          <button type="button" onClick={() => setActiveFilter("All")} className={`mt-5 rounded-full border px-4 py-2 text-sm font-medium hover:bg-muted ${press}`}>
+            Show all homes
+          </button>
+        }
+      />
+    );
+  } else {
+    body = (
+      <div className="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        {visible.map((card) => <HomeCard key={card.id} card={card} />)}
+      </div>
+    );
+  }
+
+  const showCount = !loading && !failed && !unknownUniversity && dataset.length > 0;
 
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -216,16 +154,16 @@ function SearchPage() {
           <form onSubmit={submitSearch} className="flex items-center gap-2 rounded-full border bg-background p-1.5 pl-4 shadow-sm">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <label className="min-w-0 flex-1">
-              <span className="sr-only">City or neighbourhood</span>
+              <span className="sr-only">University, area or city</span>
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="City or neighbourhood"
+                placeholder={university ? university.name : "University, area or city"}
                 enterKeyHint="search"
                 className="h-9 w-full bg-transparent text-base outline-none md:text-sm"
               />
             </label>
-            <button type="submit" className="h-9 shrink-0 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-[scale,background-color,color,border-color] duration-150 ease-out active:scale-[0.97]">
+            <button type="submit" className={`h-9 shrink-0 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 ${press}`}>
               Search
             </button>
           </form>
@@ -237,11 +175,11 @@ function SearchPage() {
                 type="button"
                 onClick={() => setActiveFilter(filter)}
                 aria-pressed={activeFilter === filter}
-                className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-medium transition-[scale,background-color,color,border-color] duration-150 ease-out active:scale-[0.97] ${
+                className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-medium ${press} ${
                   activeFilter === filter ? "border-foreground bg-foreground text-background" : "bg-background hover:bg-muted"
                 }`}
               >
-                {filter === "All" ? "All homes" : `${filter}s`}
+                {filterLabel[filter]}
               </button>
             ))}
           </div>
@@ -249,145 +187,129 @@ function SearchPage() {
       </section>
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-12 sm:py-8">
-        <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.045em]">{university ? `Homes near ${university.name}` : `Accommodation in ${city}`}</h1>
-        <div className="mt-1 flex items-center justify-between gap-4">
-          <p className="text-sm text-muted-foreground">
-            {visibleListings.length} furnished {visibleListings.length === 1 ? "home" : "homes"} ·{" "}
-            <TenantProtectionLink className="underline decoration-dotted underline-offset-4 hover:text-foreground">
-              Covered by Tenant Protection
-            </TenantProtectionLink>
-          </p>
-          {visibleListings.length > 1 && (
-            <label className="flex items-center gap-1 text-sm">
-              <span className="sr-only">Sort homes</span>
-              <select
-                value={sort}
-                onChange={(event) => setSort(event.target.value as Sort)}
-                className="cursor-pointer rounded-md bg-transparent py-1 text-base font-medium outline-none hover:text-primary md:text-sm"
-              >
-                <option value="recommended">Recommended</option>
-                <option value="price-asc">Lowest price</option>
-                <option value="price-desc">Highest price</option>
-              </select>
-            </label>
-          )}
-        </div>
-
-        {visibleListings.length === 0 ? (
-          <div className="mt-8 flex flex-col items-center px-6 py-10 text-center">
-            <NoResultsIllustration className="w-56 sm:w-64" />
-            <h2 className="mt-6 text-lg font-semibold">No homes match this search</h2>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">Try another home type or a nearby neighbourhood.</p>
-            {activeFilter !== "All" && (
-              <button type="button" onClick={() => setActiveFilter("All")} className="mt-5 rounded-full border px-4 py-2 text-sm font-medium hover:bg-muted transition-[scale,background-color,color,border-color] duration-150 ease-out active:scale-[0.97]">
-                Show all homes
-              </button>
+        <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.045em]">{unknownUniversity ? "Find homes near your university" : heading}</h1>
+        {showCount && (
+          <div className="mt-1 flex items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              {visible.length} {visible.length === 1 ? "home" : "homes"} ·{" "}
+              <TenantProtectionLink className="underline decoration-dotted underline-offset-4 hover:text-foreground">
+                Covered by Tenant Protection
+              </TenantProtectionLink>
+            </p>
+            {visible.length > 1 && (
+              <label className="flex items-center gap-1 text-sm">
+                <span className="sr-only">Sort homes</span>
+                <select
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value as Sort)}
+                  className="cursor-pointer rounded-md bg-transparent py-1 text-base font-medium outline-none hover:text-primary md:text-sm"
+                >
+                  <option value="recommended">{university ? "Nearest" : "Recommended"}</option>
+                  <option value="price-asc">Lowest price</option>
+                  <option value="price-desc">Highest price</option>
+                </select>
+              </label>
             )}
           </div>
-        ) : (
-          <div className="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleListings.map((listing) => (
-              <ListingCard
-                key={listing.id}
-                listing={listing}
-                favourite={favourites.includes(listing.id)}
-                onToggleFavourite={() => toggleFavourite(listing.id)}
-              />
-            ))}
-          </div>
         )}
+        {loading && <div className="mt-2 h-4 w-48 animate-pulse rounded bg-muted" aria-hidden />}
+
+        {body}
 
         <SearchStorySection university={university} />
       </main>
 
-      <footer className="border-t bg-muted py-10">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:grid-cols-2 sm:px-12 lg:grid-cols-4">
-          <div>
-            <Link to="/" className="font-display text-2xl text-primary">INSTAYHOMES</Link>
-            <p className="mt-3 max-w-xs text-xs leading-5 text-muted-foreground">A simpler way to find a furnished home for the next chapter of your life.</p>
-          </div>
-          {[
-            ["Instayhomes", ["About us", "Blog", "Terms", "Privacy"]],
-            ["Tenants", ["How it works", "Tenant Protection", "Help centre", "Contact us"]],
-            ["Landlords", ["List your property", "Rental guides"]],
-          ].map(([heading, links]) => (
-            <div key={heading as string}>
-              <h2 className="text-sm font-semibold">{heading}</h2>
-              <div className="mt-3 space-y-2">
-                {(links as string[]).map((link) => (
-                  <FooterLink key={link} label={link} className="block text-xs text-muted-foreground hover:underline" />
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </footer>
+      <SiteFooter />
       <DataToggle mode={dataMode} />
     </div>
   );
 }
 
-export type Listing = (typeof listings)[number];
-
-function ListingCard({
-  listing,
-  favourite,
-  onToggleFavourite,
-}: {
-  listing: Listing;
-  favourite: boolean;
-  onToggleFavourite: () => void;
-}) {
-  const [imageFailed, setImageFailed] = useState(false);
+function EmptyState({ title, text, action }: { title: string; text: string; action?: ReactNode }) {
   return (
-    <article className="group">
-      <div className="relative overflow-hidden rounded-xl bg-muted">
-        <Link to="/listing" aria-label={`View ${listing.title}`} className="block aspect-[4/3]">
-          {imageFailed ? (
-            <span className="flex size-full items-center justify-center">
-              <Home className="size-8 text-muted-foreground/60" />
-            </span>
-          ) : (
-            <img
-              src={image(listing.image)}
-              alt={listing.title}
-              loading="lazy"
-              onError={() => setImageFailed(true)}
-              className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
-            />
-          )}
-        </Link>
-        <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-background/95 px-2.5 py-1 text-[11px] font-semibold shadow-sm">
-          <VerifiedIcon className="size-3.5" /> Tenant verified
-        </span>
-        <button
-          type="button"
-          aria-label={favourite ? `Remove ${listing.title} from saved homes` : `Save ${listing.title}`}
-          aria-pressed={favourite}
-          onClick={onToggleFavourite}
-          className="absolute right-3 top-3 rounded-full bg-background/95 p-2 shadow-sm transition-transform duration-150 ease-out hover:scale-105 active:scale-95"
-        >
-          <Heart className={`size-4 ${favourite ? "fill-primary text-primary" : ""}`} />
-        </button>
-      </div>
-      <Link to="/listing" className="mt-3 block">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="line-clamp-2 text-sm font-semibold leading-5 group-hover:underline" title={listing.title}>{listing.title}</h2>
-          {listing.rating && <span className="shrink-0 text-sm">★ {listing.rating}</span>}
-        </div>
-        <p className="mt-0.5 truncate text-sm text-muted-foreground" title={listing.area}>
-          {listing.area.replace(/, Munich$/, "")} · {listing.size}
-        </p>
-        <p className="mt-2 text-base">
-          <span className="font-bold">K{listing.price.toLocaleString("en")}</span>
-          <span className="text-sm text-muted-foreground"> / month</span>
-        </p>
-        <Availability available={listing.available} left={listing.availableRooms} className="mt-1.5" />
-      </Link>
-    </article>
+    <div className="mt-8 flex flex-col items-center px-6 py-10 text-center">
+      <NoResultsIllustration className="w-56 sm:w-64" />
+      <h2 className="mt-6 text-lg font-extrabold tracking-[-0.03em]">{title}</h2>
+      <p className="mt-1 max-w-sm text-sm text-muted-foreground">{text}</p>
+      {action}
+    </div>
   );
 }
 
+function UnknownUniversity() {
+  return (
+    <div className="mt-6">
+      <p className="max-w-lg text-[15px] text-muted-foreground">
+        We couldn't find that university. It may be spelt differently, or we don't list homes near it yet. Pick yours:
+      </p>
+      <div className="mt-5 flex flex-wrap gap-2">
+        {universities.map((uni) => (
+          <Link key={uni.id} to="/search" search={{ university: uni.id }} className={`rounded-full border px-4 py-2 text-sm font-medium hover:border-foreground ${press}`}>
+            {uni.name}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A university with no homes yet: say so, and offer to tell them when there are. */
+function NoHomesYet({ university }: { university: University }) {
+  const requests = useNotifyRequests();
+  const done = requests[university.id];
+  const [contact, setContact] = useState("");
+  const nearby = universities.filter((u) => u.city === university.city && u.id !== university.id && homesNear(u.id).length > 0);
+
+  return (
+    <div className="mt-8 flex flex-col items-center px-2 py-6 text-center">
+      <NoResultsIllustration className="w-48 sm:w-56" />
+      <h2 className="mt-6 text-xl font-extrabold tracking-[-0.035em]">No homes near {university.short} yet</h2>
+      <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+        We're checking landlords near {university.name} now. Leave your WhatsApp number or email and we'll message you when the first home is listed.
+      </p>
+      {done ? (
+        <p className="mt-6 flex items-center gap-2 rounded-full bg-emerald-600/10 px-4 py-2.5 text-sm font-semibold text-emerald-700" aria-live="polite">
+          <Check className="size-4" /> We'll message {done}
+        </p>
+      ) : (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (contact.trim()) addNotifyRequest(university.id, contact.trim());
+          }}
+          className="mt-6 flex w-full max-w-md flex-col gap-2 sm:flex-row"
+        >
+          <label className="min-w-0 flex-1">
+            <span className="sr-only">WhatsApp number or email</span>
+            <input
+              required
+              value={contact}
+              onChange={(event) => setContact(event.target.value)}
+              placeholder="WhatsApp number or email"
+              className="h-12 w-full rounded-full border-2 bg-background px-5 text-base outline-none focus:border-foreground"
+            />
+          </label>
+          <button type="submit" className={`inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90 ${press}`}>
+            <BellRing className="size-4" /> Tell me
+          </button>
+        </form>
+      )}
+      {nearby.length > 0 && (
+        <div className="mt-8">
+          <p className="text-sm font-semibold">Homes elsewhere in {university.city}</p>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            {nearby.map((uni) => (
+              <Link key={uni.id} to="/search" search={{ university: uni.id }} className={`rounded-full border px-4 py-2 text-sm font-medium hover:border-foreground ${press}`}>
+                Near {uni.short}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+      <Link to="/search" className="mt-6 text-sm font-semibold underline underline-offset-4">See all homes in Zambia</Link>
+    </div>
+  );
+}
 
 /** The text and links under the results, written for the university being searched. */
 function SearchStorySection({ university }: { university: University | null }) {

@@ -579,9 +579,12 @@ function ComparePlans({
                       <span className="mt-0.5 shrink-0">{featureIcon(feature)}</span> {feature}
                     </li>
                   ))}
-                  <li className="flex items-start gap-3 text-sm">
-                    <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" /> Covered by Tenant Protection
-                  </li>
+                  {/* International is invoiced in USD after choosing, so the mobile-money refund in the Terms doesn't apply yet. */}
+                  {!intl && (
+                    <li className="flex items-start gap-3 text-sm">
+                      <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" /> Covered by Tenant Protection
+                    </li>
+                  )}
                 </ul>
               </div>
               {intl ? <div className="mt-4 border-t px-6 py-3.5 text-sm text-muted-foreground">No payment until you choose</div> : <PromoCode applied={applied} onApply={setApplied} />}

@@ -124,7 +124,7 @@ function PricingPage() {
                   </Link>
                   <div className="my-6 h-px bg-border" />
                   <ul className="flex flex-col gap-3.5">
-                    {[...plan.features, "Covered by Tenant Protection"].map((feature) => (
+                    {[...plan.features, ...(intl ? [] : ["Covered by Tenant Protection"])].map((feature) => (
                       <li key={feature} className="flex gap-3 text-[15px] leading-snug">
                         <Check className="mt-0.5 size-[18px] shrink-0 text-primary" strokeWidth={2.4} />
                         {feature}

@@ -39,8 +39,8 @@ const slides = [
   {
     bg: "bg-[radial-gradient(120%_70%_at_85%_5%,#ff7a92_0,transparent_60%),linear-gradient(170deg,#ff385c,#c8103d)]",
     kicker: "Welcome to Instayhomes",
-    title: ["EVERY HOME", "HERE IS REAL"],
-    lead: 'No fake listings, no agents asking for "viewing fees". We check every landlord before their home goes live.',
+    title: ["WE CHECK EVERY", "LANDLORD FIRST"],
+    lead: "We check each landlord's NRC and proof they own or manage the home before it goes live. Never pay anyone a viewing fee. If someone asks, report it.",
   },
   {
     bg: "bg-[radial-gradient(120%_70%_at_15%_0%,#4a4a58_0,transparent_60%),linear-gradient(170deg,#26262e,#121216)]",
@@ -50,9 +50,9 @@ const slides = [
   },
   {
     bg: "bg-[radial-gradient(120%_70%_at_85%_5%,#5fb4ff_0,transparent_60%),linear-gradient(170deg,#1d7fe0,#0b4a8f)]",
-    kicker: "Tenant Protection, on every plan",
-    title: ["WENT WRONG?", "GET A REFUND."],
-    lead: "You're not paying and hoping for the best.",
+    kicker: "Tenant Protection, on every 30-day plan",
+    title: ["FAKE OR TAKEN?", "YOUR MONEY BACK."],
+    lead: "If a home you contacted turns out fake, already taken or not as shown, tell us within your 30 days. Once we've checked, you choose: your money back or 30 free days.",
   },
   {
     bg: "bg-[radial-gradient(120%_70%_at_15%_0%,#3ad08f_0,transparent_60%),linear-gradient(170deg,#0f9d63,#07603c)]",
@@ -81,7 +81,7 @@ function SlideVisual({ index }: { index: number }) {
       <div className="w-48 -rotate-[5deg] overflow-hidden rounded-2xl bg-white text-foreground shadow-2xl">
         <div className="relative h-28 bg-cover bg-center" style={{ backgroundImage: `url(${slideImage})` }}>
           <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold">
-            <VerifiedIcon className="size-3" /> Tenant verified
+            <VerifiedIcon className="size-3" /> Checked landlord
           </span>
         </div>
         <div className="px-2.5 py-2 text-xs">
@@ -123,9 +123,10 @@ function SlideVisual({ index }: { index: number }) {
   }
   if (index === 2) {
     const rows = [
-      { icon: ShieldCheck, title: "Not as shown, or no longer available?", body: "Tell us and you're eligible for a refund." },
-      { icon: UserCheck, title: "Bad experience with a landlord?", body: "Report it. We step in, and you're eligible for a refund." },
-      { icon: MessageCircle, title: "Real people, fast", body: "Our team is on WhatsApp whenever you need us." },
+      { icon: ShieldCheck, title: "Not as shown, or no longer available?", body: "Tell us within your 30 days. If we confirm it, you get your money back." },
+      { icon: UserCheck, title: "Problem with a landlord?", body: "Report it. We look into every report and remove landlords who break our rules." },
+      // PLACEHOLDER hours: keep in step with openingHours in src/routes/help.tsx.
+      { icon: MessageCircle, title: "Real people on WhatsApp", body: "Monday to Saturday, 8am to 8pm." },
     ];
     return (
       <div className="w-full space-y-2">
@@ -255,8 +256,8 @@ export function WelcomeStories() {
           {index === 0 && (
             <Ticks
               items={[
-                "What you see is what's there: real photos, real prices",
-                "Availability kept up to date by the landlord",
+                "Photos and prices are checked before a home goes live",
+                "Gone or different from the listing? Report it",
                 "Browse every home for free, no account needed",
               ]}
             />

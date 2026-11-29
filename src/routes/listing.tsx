@@ -426,7 +426,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
             <TenantProtectionLink className={`mx-auto mt-5 flex max-w-sm items-center gap-3 rounded-xl border p-3 hover:border-foreground/30 lg:hidden ${press} w-full text-left`}>
               <VerifiedIcon className="size-7 shrink-0" />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">Tenant verified</span>
+                <span className="block text-sm font-semibold">Checked landlord</span>
                 <span className="block text-xs text-muted-foreground">Covered by Tenant Protection</span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
@@ -529,7 +529,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
               <TenantProtectionLink className={`group mt-5 flex w-full items-center gap-3 border-t pt-4 text-left ${press}`}>
                 <VerifiedIcon className="size-6 shrink-0" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">Tenant verified</span>
+                  <span className="block text-sm font-semibold">Checked landlord</span>
                   <span className="block text-xs text-muted-foreground">Covered by Tenant Protection</span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-hover:translate-x-0.5" />

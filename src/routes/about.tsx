@@ -26,7 +26,7 @@ const promises = [
   {
     icon: BadgeCheck,
     title: "Verified landlords",
-    text: "We confirm who owns the home before it goes up.",
+    text: "We check the landlord's NRC and proof they own or manage the home before it goes up.",
   },
   {
     icon: CreditCard,
@@ -36,7 +36,7 @@ const promises = [
   {
     icon: ShieldCheck,
     title: "Tenant Protection",
-    text: "Fake, taken or not as shown? Full refund or free unlock credit.",
+    text: "Fake, taken or not as shown? Tell us within 30 days. Once we've checked, money back or 30 free days.",
   },
   {
     icon: MessageCircle,

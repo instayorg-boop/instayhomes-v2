@@ -76,7 +76,7 @@ function ReportHome({ home, open, onOpenChange }: { home: Home; open: boolean; o
       {plan && protectionReason && (
         <div className="rounded-xl bg-primary/10 p-4 text-sm">
           <p className="font-semibold">Paid for Plus because of this home?</p>
-          <p className="mt-1 text-muted-foreground">Tenant Protection gives you a full refund or free unlock credit.</p>
+          <p className="mt-1 text-muted-foreground">If we confirm it, you can get your money back or 30 free days.</p>
           <Link to="/claim" search={{ home: home.id }} className="mt-3 inline-block font-semibold text-primary underline underline-offset-4">
             Ask for a refund or credit
           </Link>

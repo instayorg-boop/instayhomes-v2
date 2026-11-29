@@ -52,7 +52,7 @@ export const terms: LegalDoc = {
       id: "landlords-and-listings",
       title: "Landlords and listings",
       paragraphs: [
-        "We vet every landlord and check their property photos before a listing goes live. Checked landlords have a blue tick.",
+        "Before a listing goes live, we check the landlord's NRC and proof they own or manage the home, and review the photos. Checked landlords have a blue tick.",
         "Landlords must honour the rent, deposit and move-in date shown on their listing. We flag unfair lease terms, and we remove and ban landlords who are dishonest.",
         "Your rental agreement, rent and deposit are between you and the landlord. Instayhomes isn't a party to that agreement and doesn't collect rent. Always view a home before you pay any rent or deposit.",
       ],

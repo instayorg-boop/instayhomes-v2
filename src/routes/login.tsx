@@ -80,7 +80,7 @@ function LoginPage() {
             <br />
             IS ONE CHAT AWAY
           </p>
-          <p className="mt-3 max-w-md text-base opacity-90">Verified landlords, real photos, and Tenant Protection on every plan.</p>
+          <p className="mt-3 max-w-md text-base opacity-90">Landlords we've checked, and your money back if a home you contacted is fake, taken or not as shown.</p>
         </div>
       </aside>
 

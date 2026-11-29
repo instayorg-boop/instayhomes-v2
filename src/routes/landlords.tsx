@@ -40,7 +40,7 @@ const steps = [
   { title: "Message our team", text: "Tell us about your property on WhatsApp." },
   {
     title: "We check it's yours",
-    text: "We confirm you own or manage the home. You get a verified badge.",
+    text: "We check your NRC and proof you own or manage the home, and review the photos. You get a verified badge.",
   },
   { title: "We put up your listing", text: "Photos, rooms, prices and move-in dates." },
   { title: "Students message you", text: "On WhatsApp, ready to book a viewing." },

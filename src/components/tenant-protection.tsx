@@ -8,23 +8,24 @@ import { useIsMobile } from "@/hooks/use-mobile";
 
 export const protectionPerks = [
   // The Terms (src/lib/legal.ts), Help and home page answers promise the same: within 30 days of
-  // access, the student chooses a full refund or free unlock credit; landlords honour the listed
-  // rent, deposit and move-in date; dishonest landlords are banned.
+  // access, once we have checked, the student chooses a full refund or 30 free days; landlords
+  // honour the listed rent, deposit and move-in date; dishonest landlords are banned. Tenant
+  // Protection covers the plan payment, not the rental agreement, so say that wherever it appears.
   [
-    "Guaranteed access-fee refund",
-    "If a listing is fake, already taken, or not as advertised, you're eligible for a full refund or free unlock credit. No stress.",
+    "Money back if it's fake, taken or not as shown",
+    "If a home you contacted turns out fake, already taken or not as shown, tell us within your 30 days. Once we've checked, you choose: your full payment back to your mobile money, or 30 free days.",
   ],
   [
-    "Verified landlords and real places",
-    "We vet every landlord and check property photos before a listing goes live.",
+    "Landlords checked before they list",
+    "We check each landlord's NRC and proof they own or manage the home, and review the photos, before it goes live.",
   ],
   [
-    "No hidden price hikes",
-    "Landlords must honour the rent, deposit and move-in date shown on the listing.",
+    "The listed price is the rule",
+    "Landlords must honour the rent, deposit and move-in date they list. If a landlord changes them, report it.",
   ],
   [
-    "Support when things go wrong",
-    "We keep a record of the landlords you contact, flag unfair lease terms, and ban dishonest landlords.",
+    "We act on every report",
+    "We look into every report, flag unfair lease terms, and remove dishonest landlords. Rent and deposits are between you and the landlord, so see the room before you pay them.",
   ],
 ] as const;
 
@@ -66,7 +67,7 @@ export function TenantProtectionLink({ className = "", children }: { className?:
 
 export function TenantProtectionSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const isMobile = useIsMobile();
-  const description = "What Instayhomes does for you if something goes wrong with your rental.";
+  const description = "What happens if a home you contacted is fake, already taken or not as shown.";
 
   if (isMobile) {
     return (

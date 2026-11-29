@@ -104,7 +104,7 @@ const faqs: Faq[] = [
     id: "refund",
     topic: "protection",
     q: "Can I get a refund?",
-    a: "Yes. If a listing is fake, already taken, or not as advertised, Tenant Protection makes you eligible for a full refund of your plan or free unlock credit, whichever you prefer. Tell us within your 30 days of access.",
+    a: "Yes, if a home you contacted turned out fake, already taken or not as shown. Tell us within your 30 days. We check it and message you on WhatsApp. If we confirm it, you choose: your full payment back to the number you paid from, or 30 free days.",
     popular: true,
     offerChat: true,
   },
@@ -112,7 +112,7 @@ const faqs: Faq[] = [
     id: "protection-cover",
     topic: "protection",
     q: "What does Tenant Protection cover?",
-    a: "Homes that aren't as shown or are no longer available, and bad experiences with a landlord. Report it and our team steps in. It comes with every plan.",
+    a: "Your plan payment, in three cases: the home you contacted is fake, already taken, or not as shown. It doesn't cover rent or deposits you pay a landlord, which is why we say see it first. Had a problem with a landlord that isn't one of these? Report it. We look into every report and remove landlords who break our rules. It comes with the Self-service and Assisted plans.",
   },
   {
     id: "payment-failed",
@@ -164,7 +164,7 @@ const faqs: Faq[] = [
     id: "checks",
     topic: "safety",
     q: "How do you check landlords?",
-    a: "Our team confirms who owns the home before the listing goes up. Checked landlords have a blue tick.",
+    a: "Before a home goes live, we check the landlord's NRC and proof they own or manage it, and review the photos. Checked landlords have a blue tick.",
   },
   {
     id: "list-property",

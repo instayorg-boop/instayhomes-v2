@@ -12,11 +12,11 @@ export function VerifiedIcon({ className = "size-4" }: { className?: string }) {
   );
 }
 
-/** "Tenant verified" as plain text with the blue tick: no background, no padding. */
+/** "Checked landlord" as plain text with the blue tick: no background, no padding. */
 export function VerifiedBadge({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-1 font-semibold ${className}`}>
-      <VerifiedIcon className="size-[1.15em] shrink-0" /> Tenant verified
+      <VerifiedIcon className="size-[1.15em] shrink-0" /> Checked landlord
     </span>
   );
 }

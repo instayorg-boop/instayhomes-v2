@@ -1,4 +1,4 @@
-// A Tenant Protection request and where it's up to: received → checking → refund or credit.
+// A Money-back Promise request and where it's up to: received → checking → refund or credit.
 import { Check, X } from "lucide-react";
 import { whatsappLink } from "@/components/contact-landlord";
 import { problemLabel, type Claim } from "@/lib/activity";
@@ -79,7 +79,7 @@ export function ClaimCard({ claim }: { claim: Claim }) {
         <p className="mt-4 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
           If you have more proof, like screenshots or receipts,{" "}
           <a
-            href={whatsappLink({ phone: teamWhatsApp, message: `Hi Instayhomes, about my Tenant Protection request ${claim.reference}.` })}
+            href={whatsappLink({ phone: teamWhatsApp, message: `Hi Instayhomes, about my Money-back Promise request ${claim.reference}.` })}
             target="_blank"
             rel="noreferrer"
             className="font-semibold text-foreground underline underline-offset-4"

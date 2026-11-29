@@ -104,7 +104,7 @@ export function PhotoBand({
   );
 }
 
-/** Light-red tick list, as in Tenant Protection. */
+/** Light-red tick list, as in Money-back Promise. */
 export function TickList({ items, className = "" }: { items: ReactNode[]; className?: string }) {
   return (
     <ul className={`flex flex-col gap-3.5 ${className}`}>

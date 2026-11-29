@@ -107,7 +107,7 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="rounded-lg px-2.5 py-2">
-          <Link to="/claim"><ShieldCheck className="size-4" /> Tenant Protection</Link>
+          <Link to="/claim"><ShieldCheck className="size-4" /> Money-back Promise</Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={signOut} className="rounded-lg px-2.5 py-2">
@@ -168,7 +168,7 @@ export function MenuAccount({ onNavigate }: { onNavigate: () => void }) {
       <Link to="/saved" onClick={onNavigate} className={row}>
         Saved homes {saved.length > 0 && <span className="ml-auto text-sm text-muted-foreground">{saved.length}</span>}
       </Link>
-      <Link to="/claim" onClick={onNavigate} className={row}>Tenant Protection</Link>
+      <Link to="/claim" onClick={onNavigate} className={row}>Money-back Promise</Link>
       <button type="button" onClick={() => { onNavigate(); signOut(); }} className={`${row} text-left`}>Sign out</button>
     </>
   );

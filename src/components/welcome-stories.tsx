@@ -50,7 +50,7 @@ const slides = [
   },
   {
     bg: "bg-[radial-gradient(120%_70%_at_85%_5%,#5fb4ff_0,transparent_60%),linear-gradient(170deg,#1d7fe0,#0b4a8f)]",
-    kicker: "Tenant Protection, on every 30-day plan",
+    kicker: "Money-back Promise, on every 30-day plan",
     title: ["FAKE OR TAKEN?", "YOUR MONEY BACK."],
     lead: "If a home you contacted turns out fake, already taken or not as shown, tell us within your 30 days. Once we've checked, you choose: your money back or 30 free days.",
   },

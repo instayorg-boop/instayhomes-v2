@@ -58,7 +58,7 @@ function AccountPage() {
         <SiteHeader />
         <main className="mx-auto flex min-h-[60svh] max-w-md flex-col items-center justify-center px-5 py-16 text-center">
           <h1 className="text-[30px] font-extrabold leading-[1.02] tracking-[-0.05em]">Log in to see your account</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">Your Plus, receipts, saved homes and Tenant Protection requests are all here.</p>
+          <p className="mt-2 text-[15px] text-muted-foreground">Your Plus, receipts, saved homes and money-back requests are all here.</p>
           <Link to="/login" search={{ from: "/account" }} className={`mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground ${press}`}>
             <LogIn className="size-4" /> Log in
           </Link>
@@ -100,7 +100,7 @@ function AccountPage() {
         </Section>
 
         <Section
-          title="Tenant Protection"
+          title="Money-back Promise"
           action={covered && claims.length > 0 ? <Link to="/claim" className="text-sm font-semibold underline underline-offset-4">New request</Link> : undefined}
         >
           {claims.length > 0 ? (
@@ -115,7 +115,7 @@ function AccountPage() {
               <span className="min-w-0 flex-1">
                 <span className="block font-bold">{status.state !== "none" && covered ? `Covered until ${shortDate(status.endsAt)}` : "Not covered right now"}</span>
                 <span className="block text-sm text-muted-foreground">
-                  {covered ? "Home fake, taken or not as advertised? Ask for a refund or credit." : "Tenant Protection comes with Plus."}
+                  {covered ? "Home fake, taken or not as advertised? Ask for a refund or credit." : "The Money-back Promise comes with Plus."}
                 </span>
               </span>
               <ChevronRight className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />

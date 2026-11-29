@@ -1,3 +1,4 @@
+import { registrationLine } from "@/lib/company";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, animate, motion } from "motion/react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -44,7 +45,8 @@ const faqs = [
   ["How does it work?", "Search near your university and browse for free. When you find a room you like, get Instayhomes Plus to message the landlord and book a viewing."],
   ["What is Instayhomes Plus?", "A one-time payment by mobile money, from K199, that lets you message landlords for 30 days. It doesn't renew automatically."],
   ["Do I pay rent through Instayhomes?", "No. Rent and deposit are agreed between you and the landlord. Always view the room before you pay anything."],
-  ["What if the listing is fake or not as shown?", "Tell us within your 30 days. Once we've checked, you choose: your money back or 30 free days."],
+  ["Why do I pay to chat with landlords?", "Landlords list for free, so more of them list and you get more rooms to choose from. Your payment goes to Instay Homes Limited, a company registered with PACRA, never to a person's number. It pays for the team that checks every landlord before they list, takes down homes that break our rules, and answers you on WhatsApp."],
+  ["What if the listing is fake or not as shown?", "Tell us within your 30 days. We usually check within 24 hours. If we confirm it, you choose: your money back or 30 free days."],
 ] as const;
 
 const sectionTitle = "text-[26px] font-extrabold leading-tight tracking-[-0.045em] md:text-[38px]";
@@ -135,7 +137,7 @@ function Index() {
           <UniversitySearch />
           <ContinueSearch />
           <a href="#tenant-protection" onClick={scrollToProtection} className="inline-flex items-center gap-1.5 self-start text-[13px] font-semibold underline-offset-4 [text-shadow:0_1px_8px_rgba(0,0,0,0.45)] hover:underline md:text-[15px]">
-            <ShieldCheck className="size-4" /> Covered by Tenant Protection
+            <ShieldCheck className="size-4" /> Covered by our Money-back Promise
           </a>
         </div>
       </section>
@@ -167,7 +169,7 @@ function Index() {
         <section id="tenant-protection" aria-labelledby="tp-h" className="-mx-5 grid scroll-mt-6 items-center bg-muted sm:-mx-12 md:mx-0 md:grid-cols-2 md:gap-16 md:rounded-[28px] md:p-8">
           <img src={protectionPhoto} alt="A student smiling while chatting at a table" loading="lazy" className="aspect-[4/3] w-full object-cover object-[center_35%] md:aspect-[5/4] md:rounded-[20px]" />
           <div className="px-5 pb-8 pt-6 sm:px-12 md:p-0">
-            <h2 id="tp-h" className={`text-primary ${sectionTitle}`}>Tenant Protection</h2>
+            <h2 id="tp-h" className={`text-primary ${sectionTitle}`}>Money-back Promise</h2>
             <ul className="mt-4 space-y-4 md:mt-6 md:space-y-5">
               {protectionPerks.map(([title, body]) => (
                 <li key={title} className="flex gap-3.5">
@@ -250,7 +252,7 @@ function Index() {
             ))}
           </div>
           <div className="mt-8 flex flex-wrap justify-between gap-3 border-t pt-5 text-[13px] text-muted-foreground md:mt-10 md:pt-6 md:text-sm">
-            <span>© {new Date().getFullYear()} Instayhomes · Made in Lusaka</span>
+            <span>© {new Date().getFullYear()} {registrationLine} · Made in Lusaka</span>
             <span className="inline-flex items-center gap-1.5"><Globe className="size-4" /> English</span>
           </div>
         </div>
@@ -259,7 +261,7 @@ function Index() {
   );
 }
 
-/** Glides down to the Tenant Protection section with Motion (instantly for reduced-motion
+/** Glides down to the Money-back Promise section with Motion (instantly for reduced-motion
  *  users). Any wheel, touch or key input hands control straight back to the user. */
 function scrollToProtection(event: React.MouseEvent<HTMLAnchorElement>) {
   const target = document.getElementById("tenant-protection");

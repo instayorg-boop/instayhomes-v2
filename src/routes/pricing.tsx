@@ -31,7 +31,7 @@ const free = [
 const withPlus = [
   "Chat with every verified landlord on WhatsApp",
   "Book viewings directly with landlords",
-  "Covered by Tenant Protection",
+  "Covered by our Money-back Promise",
 ];
 
 const questions = [
@@ -48,8 +48,12 @@ const questions = [
     "Both let you chat with every landlord. With Assisted, an Instayhomes helper also shortlists rooms and arranges viewings for you.",
   ],
   [
+    "Why do students pay and not landlords?",
+    "Landlords list for free, so more of them list and you get more rooms to choose from. Your payment goes to Instay Homes Limited, a company registered with PACRA, never to a person's number. It pays for the team that checks every landlord before they list, takes down homes that break our rules, and answers you on WhatsApp.",
+  ],
+  [
     "What if a listing is fake or not as shown?",
-    "Tell us within your 30 days. Once we've checked, you choose: your money back or 30 free days.",
+    "Tell us within your 30 days. We usually check within 24 hours. If we confirm it, you choose: your money back or 30 free days.",
   ],
   [
     "Do I pay rent through Instayhomes?",
@@ -124,7 +128,7 @@ function PricingPage() {
                   </Link>
                   <div className="my-6 h-px bg-border" />
                   <ul className="flex flex-col gap-3.5">
-                    {[...plan.features, ...(intl ? [] : ["Covered by Tenant Protection"])].map((feature) => (
+                    {[...plan.features, ...(intl ? [] : ["Covered by our Money-back Promise"])].map((feature) => (
                       <li key={feature} className="flex gap-3 text-[15px] leading-snug">
                         <Check className="mt-0.5 size-[18px] shrink-0 text-primary" strokeWidth={2.4} />
                         {feature}

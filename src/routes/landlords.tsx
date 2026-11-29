@@ -42,7 +42,7 @@ const steps = [
     title: "We check it's yours",
     text: "We check your NRC and proof you own or manage the home, and review the photos. You get a verified badge.",
   },
-  { title: "We put up your listing", text: "Photos, rooms, prices and move-in dates." },
+  { title: "We put up your listing, free", text: "Photos, rooms, prices and move-in dates. Listing costs you nothing." },
   { title: "Students message you", text: "On WhatsApp, ready to book a viewing." },
 ];
 
@@ -59,14 +59,15 @@ const reasons = [
   },
   {
     icon: MessageCircle,
-    title: "Direct on WhatsApp",
-    text: "No middle-man between you and your tenant.",
+    title: "Free, and direct on WhatsApp",
+    text: "Listing costs nothing, and students message you directly.",
   },
 ];
 
 const needs = [
   "Your NRC",
   "Proof you own or manage the property",
+  "To honour the rent, deposit and move-in date you list. Homes confirmed fake or not as shown come down, and dishonest landlords are removed",
   <>
     Photos of each room <span className="text-muted-foreground">(we can help you take good ones)</span>
   </>,

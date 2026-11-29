@@ -349,7 +349,7 @@ export const guides: Guide[] = [
     inShort: [
       "Browsing is always free.",
       "One payment lets you chat with every checked landlord for 30 days.",
-      "Tenant Protection comes with every plan.",
+      "The Money-back Promise comes with Self-service and Assisted.",
     ],
     body: [
       {

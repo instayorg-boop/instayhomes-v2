@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { registrationLine } from "@/lib/company";
 import { TenantProtectionLink } from "@/components/tenant-protection";
 import { openHowItWorks } from "@/components/welcome-stories";
 
@@ -40,7 +41,7 @@ export function FooterLink({
       </Link>
     );
   }
-  if (label === "Tenant Protection") {
+  if (label === "Money-back Promise") {
     return <TenantProtectionLink className={className ?? ""}>{text}</TenantProtectionLink>;
   }
   if (label === "How it works") {
@@ -77,7 +78,7 @@ export function SiteFooter() {
   return (
     <footer className="mt-16 border-t">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted-foreground sm:px-12">
-        <span>© {new Date().getFullYear()} Instayhomes</span>
+        <span>© {new Date().getFullYear()} {registrationLine}</span>
         {["About", "Help", "Guides", "Terms", "Privacy"].map((label) => (
           <FooterLink key={label} label={label} className="hover:text-foreground hover:underline" />
         ))}

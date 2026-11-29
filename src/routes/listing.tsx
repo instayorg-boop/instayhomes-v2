@@ -76,7 +76,7 @@ export const Route = createFileRoute("/listing")({
     return {
       meta: [
         { title: `${home.title}${near} | Instayhomes` },
-        { name: "description", content: `${home.type} in ${placeName(home)}${near}, from ${formatKwacha(homeFromPrice(home))} a month. Verified landlord, covered by Tenant Protection.` },
+        { name: "description", content: `${home.type} in ${placeName(home)}${near}, from ${formatKwacha(homeFromPrice(home))} a month. Verified landlord, covered by our Money-back Promise.` },
         { property: "og:title", content: `${home.title} | Instayhomes` },
         { property: "og:description", content: `Rooms from ${formatKwacha(homeFromPrice(home))} a month in ${placeName(home)}.` },
         { property: "og:type", content: "website" },
@@ -427,7 +427,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
               <VerifiedIcon className="size-7 shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">Checked landlord</span>
-                <span className="block text-xs text-muted-foreground">Covered by Tenant Protection</span>
+                <span className="block text-xs text-muted-foreground">Covered by our Money-back Promise</span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
             </TenantProtectionLink>
@@ -530,7 +530,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                 <VerifiedIcon className="size-6 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold">Checked landlord</span>
-                  <span className="block text-xs text-muted-foreground">Covered by Tenant Protection</span>
+                  <span className="block text-xs text-muted-foreground">Covered by our Money-back Promise</span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
               </TenantProtectionLink>

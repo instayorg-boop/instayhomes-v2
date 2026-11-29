@@ -1,11 +1,12 @@
 // Terms of use and privacy policy wording.
 // DRAFT: written to describe how Instayhomes works today. A lawyer must review it before launch;
 // set `legalIsDraft` to false once they have, and update `legalUpdated`.
+import { company } from "@/lib/company";
 import { plans } from "@/lib/plus";
 
 export const legalIsDraft = true;
 export const legalUpdated = "24 November 2026";
-// PLACEHOLDER: the company's registered name and support email.
+// PLACEHOLDER: the support email.
 export const companyName = "Instayhomes";
 export const legalEmail = "hello@instayhomes.com";
 
@@ -26,7 +27,7 @@ export const terms: LegalDoc = {
       id: "using-instayhomes",
       title: "Using Instayhomes",
       paragraphs: [
-        `${companyName} lists rooms and homes for rent near universities in Zambia and connects students with the landlords who rent them.`,
+        `${companyName} is run by ${company.legalName}, a private company registered in Zambia with ${company.registeredWith} (company no. ${company.registrationNumber}). We list rooms and homes for rent near universities in Zambia and connect students with the landlords who rent them. Landlords list for free.`,
         "You must be at least 16 to use Instayhomes, and the information you give us when you sign up must be true. Don't use Instayhomes to send spam, harass anyone, or advertise homes you don't have the right to rent.",
       ],
     },
@@ -43,8 +44,8 @@ export const terms: LegalDoc = {
       id: "refunds",
       title: "Refunds",
       paragraphs: [
-        "Under Tenant Protection, you're eligible for a full refund of your plan, or 30 free days instead, if a listing you contacted turns out to be fake, already taken, or not as advertised. Tell us within your 30 days.",
-        "You choose which you'd like. A refund goes back to the mobile money number you paid from. 30 free days gives you a new 30 days of chats at no cost.",
+        "Under our Money-back Promise, you're eligible for a full refund of your plan, or 30 free days instead, if a listing you contacted turns out to be fake, already taken, or not as advertised. Tell us within your 30 days.",
+        "We usually check a request within 24 hours. You choose which you'd like. A refund goes back to the mobile money number you paid from. 30 free days gives you a new 30 days of chats at no cost.",
         "To ask, message our team with the listing and what was wrong. We'll review it and reply on WhatsApp.",
       ],
     },

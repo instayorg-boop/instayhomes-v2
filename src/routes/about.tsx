@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BadgeCheck, CreditCard, MessageCircle, ShieldCheck } from "lucide-react";
+import { company } from "@/lib/company";
+import { ArrowRight, BadgeCheck, Building2, CreditCard, MessageCircle, ShieldCheck } from "lucide-react";
 import bandPhoto from "@/assets/cta-students.webp";
 import ctaPhoto from "@/assets/hero-house.webp";
 import { FindRoomButton, PageHero, PhotoBand, PhotoCta, sectionTitle } from "@/components/page-bits";
@@ -35,7 +36,7 @@ const promises = [
   },
   {
     icon: ShieldCheck,
-    title: "Tenant Protection",
+    title: "Money-back Promise",
     text: "Fake, taken or not as shown? Tell us within 30 days. Once we've checked, money back or 30 free days.",
   },
   {
@@ -91,6 +92,18 @@ function AboutPage() {
               </li>
             ))}
           </ul>
+          {/* The registration sits on its own line so students can check it for themselves. */}
+          <p className="mt-5 flex items-start gap-2.5 rounded-2xl border px-4 py-3.5 text-sm text-muted-foreground md:px-6 md:text-[15px]">
+            <Building2 className="mt-0.5 size-4 shrink-0 text-foreground" />
+            <span>
+              <span className="font-semibold text-foreground">{company.legalName}</span> is registered in Zambia with PACRA, company no.{" "}
+              {company.registrationNumber}. You can look us up yourself on the{" "}
+              <a href={company.registryUrl} target="_blank" rel="noreferrer" className="font-semibold text-foreground underline underline-offset-4">
+                PACRA website
+              </a>
+              .
+            </span>
+          </p>
         </section>
 
         <section className="mx-auto mt-14 max-w-6xl px-5 sm:px-12 md:mt-24">
@@ -105,7 +118,7 @@ function AboutPage() {
               <ArrowRight className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
             </Link>
             <TenantProtectionLink className={`${linkCard} w-full`}>
-              Tenant Protection
+              Money-back Promise
               <ArrowRight className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
             </TenantProtectionLink>
           </div>

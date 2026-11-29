@@ -25,7 +25,7 @@ export const Route = createFileRoute("/help")({
       {
         name: "description",
         content:
-          "Answers about contacting landlords, plans, payments and Tenant Protection, or chat with the Instayhomes team on WhatsApp.",
+          "Answers about contacting landlords, plans, payments and the Money-back Promise, or chat with the Instayhomes team on WhatsApp.",
       },
     ],
   }),
@@ -58,7 +58,7 @@ const topics: {
   },
   {
     id: "protection",
-    title: "Tenant Protection and refunds",
+    title: "Money-back Promise and refunds",
     text: "What's covered and how to claim",
     icon: ShieldCheck,
   },
@@ -104,14 +104,14 @@ const faqs: Faq[] = [
     id: "refund",
     topic: "protection",
     q: "Can I get a refund?",
-    a: "Yes, if a home you contacted turned out fake, already taken or not as shown. Tell us within your 30 days. We check it and message you on WhatsApp. If we confirm it, you choose: your full payment back to the number you paid from, or 30 free days.",
+    a: "Yes, if a home you contacted turned out fake, already taken or not as shown. Tell us within your 30 days. We usually check within 24 hours and message you on WhatsApp. If we confirm it, you choose: your full payment back to the number you paid from, or 30 free days.",
     popular: true,
     offerChat: true,
   },
   {
     id: "protection-cover",
     topic: "protection",
-    q: "What does Tenant Protection cover?",
+    q: "What does the Money-back Promise cover?",
     a: "Your plan payment, in three cases: the home you contacted is fake, already taken, or not as shown. It doesn't cover rent or deposits you pay a landlord, which is why we say see it first. Had a problem with a landlord that isn't one of these? Report it. We look into every report and remove landlords who break our rules. It comes with the Self-service and Assisted plans.",
   },
   {

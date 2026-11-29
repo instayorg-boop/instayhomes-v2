@@ -1,3 +1,4 @@
+import { company } from "@/lib/company";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, CalendarDays, Check, ChevronDown, CreditCard, Globe, Loader2, Lock, Mail, MessageSquareText, Phone, Plus, ShieldCheck, Smartphone, Users, WifiOff, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -296,7 +297,7 @@ function PayScreen({
       <h1 className="mt-7 text-2xl font-bold tracking-tight">{isIntl ? "Talk to our team" : status.state === "none" ? "Get Instayhomes Plus" : "Renew Instayhomes Plus"}</h1>
       <p className="mt-1 text-base text-muted-foreground">{isIntl ? intlPromise : plusPromise}</p>
       <TenantProtectionLink className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium underline decoration-dotted underline-offset-4 hover:decoration-solid">
-        <ShieldCheck className="size-4 text-emerald-600" /> Covered by Tenant Protection
+        <ShieldCheck className="size-4 text-emerald-600" /> Covered by our Money-back Promise
       </TenantProtectionLink>
 
       <fieldset disabled={pending} className="contents">
@@ -353,7 +354,7 @@ function PayScreen({
                   </li>
                 ))}
                 <li className="flex items-start gap-3 text-sm">
-                  <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" /> Covered by Tenant Protection
+                  <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" /> Covered by our Money-back Promise
                 </li>
               </ul>
             </div>
@@ -484,7 +485,7 @@ function PayScreen({
 
           <p className="mt-4 flex gap-2 rounded-lg bg-muted px-3 py-2.5 text-sm leading-6 text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-            You approve the payment on your own phone. Instayhomes never sees or asks for your PIN.
+            You're paying Instay Homes Limited, a company registered in Zambia with PACRA (no. {company.registrationNumber}). You approve the payment on your own phone, and we never see or ask for your PIN. We will never call or WhatsApp you asking to reverse a payment.
           </p>
         </>
       )}
@@ -582,7 +583,7 @@ function ComparePlans({
                   {/* International is invoiced in USD after choosing, so the mobile-money refund in the Terms doesn't apply yet. */}
                   {!intl && (
                     <li className="flex items-start gap-3 text-sm">
-                      <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" /> Covered by Tenant Protection
+                      <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" /> Covered by our Money-back Promise
                     </li>
                   )}
                 </ul>

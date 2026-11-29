@@ -1,4 +1,4 @@
-// What a student has done: saved homes, landlords messaged, reports and Tenant Protection
+// What a student has done: saved homes, landlords messaged, reports and Money-back Promise
 // requests. DEMO: kept in this browser. Each belongs in the database, tied to the account.
 import { readJson, useJson, writeJson } from "@/lib/store";
 
@@ -37,7 +37,7 @@ export function addReport(report: Omit<Report, "at">) {
   writeJson(REPORTS_KEY, [{ ...report, at: Date.now() }, ...readJson<Report[]>(REPORTS_KEY, [])]);
 }
 
-/* ── Tenant Protection requests ── */
+/* ── Money-back Promise requests ── */
 export type ClaimProblem = "fake" | "taken" | "not-as-advertised";
 export type ClaimOutcome = "refund" | "credit";
 export type ClaimStatus = "received" | "reviewing" | "refunded" | "credited" | "declined";

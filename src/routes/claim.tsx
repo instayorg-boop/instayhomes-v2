@@ -20,7 +20,7 @@ import {
 import { homeById } from "@/lib/homes";
 import { rememberedMomoNumber, shortDate, teamReplyTime, teamWhatsApp, usePlusStatus, usePlusUser } from "@/lib/plus";
 
-// Tenant Protection: within the 30 days of Plus, a student whose home was fake, already taken
+// Money-back Promise: within the 30 days of Plus, a student whose home was fake, already taken
 // or not as advertised chooses a full refund or 30 free days. DEMO: requests are kept in
 // this browser; the team reviews them in admin once that exists.
 type ClaimSearch = { home?: string | undefined };
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/claim")({
   }),
   head: () => ({
     meta: [
-      { title: "Ask for a refund or credit | Tenant Protection | Instayhomes" },
+      { title: "Ask for a refund or credit | Money-back Promise | Instayhomes" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -39,7 +39,7 @@ export const Route = createFileRoute("/claim")({
 });
 
 const press = "transition-[scale,background-color,border-color,color,opacity] duration-150 ease-out active:scale-[0.97]";
-const teamChat = whatsappLink({ phone: teamWhatsApp, message: "Hi Instayhomes, I need help with Tenant Protection." });
+const teamChat = whatsappLink({ phone: teamWhatsApp, message: "Hi Instayhomes, I need help with the Money-back Promise." });
 const OTHER = "__other";
 
 function ClaimPage() {
@@ -54,7 +54,7 @@ function ClaimPage() {
     content = (
       <Gate
         title="Log in to ask for a refund or credit"
-        text="Tenant Protection is tied to your Plus payment, so we need to know it's you."
+        text="The Money-back Promise is tied to your Plus payment, so we need to know it's you."
         action={
           <Link to="/login" search={{ from: `/claim${search.home ? `?home=${search.home}` : ""}` }} className={`inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground ${press}`}>
             <LogIn className="size-4" /> Log in
@@ -67,7 +67,7 @@ function ClaimPage() {
   } else if (status.state === "none") {
     content = (
       <Gate
-        title="Tenant Protection comes with Plus"
+        title="The Money-back Promise comes with Plus"
         text="It covers the homes you contact during your 30 days of Plus. You haven't paid for Plus, so there's nothing to refund. If a home looks wrong, report it from its page and our team will check it."
         action={<RenewButton status={status} from="/claim" />}
       />
@@ -76,7 +76,7 @@ function ClaimPage() {
     content = (
       <Gate
         title={`Your cover ended on ${shortDate(status.endsAt)}`}
-        text="Tenant Protection covers the 30 days of your Plus. If something went wrong during that time, our team can still look at it."
+        text="The Money-back Promise covers the 30 days of your Plus. If something went wrong during that time, our team can still look at it."
         action={
           <a href={teamChat} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-2 rounded-full bg-[#128C4A] px-6 py-3 font-semibold text-white ${press}`}>
             <WhatsAppIcon className="size-5" /> Chat with our team
@@ -106,7 +106,7 @@ function ClaimPage() {
       <SiteHeader />
       <main className="mx-auto max-w-xl px-5 pb-20 pt-8 md:pt-14">
         <p className="flex items-center gap-2 text-sm font-semibold text-primary">
-          <ShieldCheck className="size-4" /> Tenant Protection
+          <ShieldCheck className="size-4" /> Money-back Promise
         </p>
         {content}
       </main>
@@ -189,7 +189,7 @@ function ClaimForm({
   return (
     <form onSubmit={submit} className="mt-3">
       <h1 className="text-[30px] font-extrabold leading-[1.02] tracking-[-0.05em] md:text-[44px]">Ask for a refund or credit</h1>
-      <p className="mt-3 text-[15px] text-muted-foreground">You're covered until {shortDate(coverEnds)}. Tell us what happened and our team will check within 2 working days.</p>
+      <p className="mt-3 text-[15px] text-muted-foreground">You're covered until {shortDate(coverEnds)}. Tell us what happened and our team will usually check within 24 hours.</p>
 
       <fieldset className="mt-8 space-y-2">
         <legend className="mb-3 text-lg font-extrabold tracking-[-0.03em]">Which home?</legend>

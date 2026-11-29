@@ -33,7 +33,7 @@ export const Route = createFileRoute("/search")({
           content: `Hostels, boarding houses and student apartments ${place} from verified landlords. Browse for free, then chat with landlords on WhatsApp.`,
         },
         { property: "og:title", content: `Student accommodation ${place} | Instayhomes` },
-        { property: "og:description", content: `Rooms ${place} from verified landlords, covered by Tenant Protection.` },
+        { property: "og:description", content: `Rooms ${place} from verified landlords, covered by our Money-back Promise.` },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
       ],
@@ -193,7 +193,7 @@ function SearchPage() {
             <p className="text-sm text-muted-foreground">
               {visible.length} {visible.length === 1 ? "home" : "homes"} ·{" "}
               <TenantProtectionLink className="underline decoration-dotted underline-offset-4 hover:text-foreground">
-                Covered by Tenant Protection
+                Covered by our Money-back Promise
               </TenantProtectionLink>
             </p>
             {visible.length > 1 && (

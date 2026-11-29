@@ -1,4 +1,4 @@
-// Tenant Protection: the wording lives here once. The home page shows it as a section; every other
+// Money-back Promise: the wording lives here once. The home page shows it as a section; every other
 // page opens it in a red sheet (phones) or window (desktop) so nobody has to leave what they're doing.
 import { CheckCircle2, ShieldCheck, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -48,7 +48,7 @@ export function ProtectionPerks() {
   );
 }
 
-/** A "Covered by Tenant Protection" link that opens the red sheet in place. */
+/** A "Covered by our Money-back Promise" link that opens the red sheet in place. */
 export function TenantProtectionLink({ className = "", children }: { className?: string; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
@@ -56,7 +56,7 @@ export function TenantProtectionLink({ className = "", children }: { className?:
       <button type="button" onClick={() => setOpen(true)} className={className}>
         {children ?? (
           <>
-            <ShieldCheck className="size-4" /> Covered by Tenant Protection
+            <ShieldCheck className="size-4" /> Covered by our Money-back Promise
           </>
         )}
       </button>
@@ -84,9 +84,9 @@ export function TenantProtectionSheet({ open, onOpenChange }: { open: boolean; o
           <div className="overflow-y-auto overscroll-contain">
             <div className="px-5 pt-5">
               <DrawerTitle className="text-[44px] font-extrabold uppercase leading-[0.92] tracking-[-0.06em]">
-                TENANT
+                MONEY-BACK
                 <br />
-                PROTECTION
+                PROMISE
               </DrawerTitle>
               <DrawerDescription className="sr-only">{description}</DrawerDescription>
               <div className="mt-7">
@@ -111,9 +111,9 @@ export function TenantProtectionSheet({ open, onOpenChange }: { open: boolean; o
         <div className="grid md:grid-cols-2">
           <div className="p-8 md:py-10">
             <DialogTitle className="text-[60px] font-extrabold uppercase leading-[0.92] tracking-[-0.06em]">
-              TENANT
+              MONEY-BACK
               <br />
-              PROTECTION
+              PROMISE
             </DialogTitle>
             <DialogDescription className="sr-only">{description}</DialogDescription>
             <div className="mt-8">

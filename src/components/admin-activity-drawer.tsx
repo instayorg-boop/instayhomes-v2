@@ -2,7 +2,7 @@
 // whom, a link to the record, and every other change to that same record. Rows in the list are
 // cut short, so this is where the whole story is.
 import { ArrowUpRight, History } from "lucide-react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { StatusPill } from "@/components/admin-ui";
 import { DetailDrawer, secondaryButton } from "@/components/admin-overlay";
@@ -12,19 +12,23 @@ import { auditAreaLabel, relatedEntries, useAuditLog, type AuditEntry } from "@/
 import { fmtDateTime, fmtShortDateTime } from "@/lib/admin-users";
 import { cn } from "@/lib/utils";
 
+const linkable = new Set(["users", "reports", "team", "listings", "landlords", "universities", "partners", "blog"]);
+/** Whether `RecordLink` has somewhere to go for this entry. */
+export const hasRecordLink = (e: Pick<AuditEntry, "area">) => linkable.has(e.area);
+
 /** A link to the record an entry is about, where it can be opened. Null when there's nowhere to go. */
-export function RecordLink({ e, className, children }: { e: AuditEntry; className?: string; children?: ReactNode }) {
+export function RecordLink({ e, className, children, onClick }: { e: AuditEntry; className?: string; children?: ReactNode; onClick?: (ev: MouseEvent) => void }) {
   const body = children ?? e.entityLabel;
   const id = e.entityId;
   switch (e.area) {
-    case "users": return <Link to="/admin/users" search={{ user: id }} className={className}>{body}</Link>;
-    case "reports": return <Link to="/admin/reports" search={{ report: id }} className={className}>{body}</Link>;
-    case "team": return <Link to="/admin/team" search={{ member: id }} className={className}>{body}</Link>;
-    case "listings": return <Link to="/admin/listings/$id" params={{ id }} className={className}>{body}</Link>;
-    case "landlords": return <Link to="/admin/landlords/$id" params={{ id }} className={className}>{body}</Link>;
-    case "universities": return <Link to="/admin/universities/$id" params={{ id }} className={className}>{body}</Link>;
-    case "partners": return <Link to="/admin/partners/$id" params={{ id }} className={className}>{body}</Link>;
-    case "blog": return <Link to="/admin/blog/$slug" params={{ slug: id }} className={className}>{body}</Link>;
+    case "users": return <Link to="/admin/users" search={{ user: id }} className={className} onClick={onClick}>{body}</Link>;
+    case "reports": return <Link to="/admin/reports" search={{ report: id }} className={className} onClick={onClick}>{body}</Link>;
+    case "team": return <Link to="/admin/team" search={{ member: id }} className={className} onClick={onClick}>{body}</Link>;
+    case "listings": return <Link to="/admin/listings/$id" params={{ id }} className={className} onClick={onClick}>{body}</Link>;
+    case "landlords": return <Link to="/admin/landlords/$id" params={{ id }} className={className} onClick={onClick}>{body}</Link>;
+    case "universities": return <Link to="/admin/universities/$id" params={{ id }} className={className} onClick={onClick}>{body}</Link>;
+    case "partners": return <Link to="/admin/partners/$id" params={{ id }} className={className} onClick={onClick}>{body}</Link>;
+    case "blog": return <Link to="/admin/blog/$slug" params={{ slug: id }} className={className} onClick={onClick}>{body}</Link>;
     default: return null;
   }
 }
@@ -42,14 +46,14 @@ export function EntryDrawer({ entryId, open, onOpenChange, onPick }: {
     );
   }
   const others = relatedEntries(log, e);
-  const open_ = <RecordLink e={e} className={cn(secondaryButton, "h-11 text-sm")}>Open {e.entityLabel.length > 28 ? "the record" : e.entityLabel} <ArrowUpRight className="size-4" aria-hidden /></RecordLink>;
+  const open_ = hasRecordLink(e) && <RecordLink e={e} className={cn(secondaryButton, "h-11 text-sm")}>Open {e.entityLabel.length > 28 ? "the record" : e.entityLabel} <ArrowUpRight className="size-4" aria-hidden /></RecordLink>;
   return (
     <DetailDrawer
       open={open}
       onOpenChange={onOpenChange}
       title={e.summary}
       description={`${e.by} · ${fmtShortDateTime(e.at)}`}
-      footer={open_}
+      footer={open_ || undefined}
     >
       <div className="space-y-7">
         <div className="flex flex-wrap gap-2">
@@ -63,7 +67,7 @@ export function EntryDrawer({ entryId, open, onOpenChange, onPick }: {
         <Section title="Details">
           <dl className="space-y-2.5 text-sm">
             <Fact label="Record">
-              <RecordLink e={e} className={cn("rounded-sm font-medium underline-offset-4 hover:underline", ring)} /> ?? <span>{e.entityLabel}</span>
+              {hasRecordLink(e) ? <RecordLink e={e} className={cn("rounded-sm font-medium underline-offset-4 hover:underline", ring)} /> : e.entityLabel}
             </Fact>
             <Fact label="Done by">{e.by}</Fact>
             <Fact label="When">{fmtDateTime(e.at)}</Fact>

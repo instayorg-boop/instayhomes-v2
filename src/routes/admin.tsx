@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import {
-  LayoutDashboard, Home, Ticket, Users, PenLine, ArrowUpRight, Wallet, KeyRound, GraduationCap, Handshake,
+  LayoutDashboard, Home, Ticket, Users, PenLine, ArrowUpRight, Wallet, KeyRound, GraduationCap,
   Megaphone, Flag, ShieldCheck, History, ChevronsUpDown, Lock, Check, Menu as MenuIcon, X, type LucideIcon,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -34,8 +34,7 @@ export const adminNav: NavItem[] = [
   { to: "/admin/users", label: "Users", icon: Users, permission: "users.view", group: "People" },
   { to: "/admin/team", label: "Team", icon: ShieldCheck, permission: "team", group: "People" },
   { to: "/admin/finance", label: "Finance", icon: Wallet, permission: "finance.revenue", group: "Money" },
-  { to: "/admin/promos", label: "Promo codes", icon: Ticket, permission: "promos", group: "Money" },
-  { to: "/admin/partners", label: "Partners", icon: Handshake, permission: "promos", group: "Money" },
+  { to: "/admin/promos", label: "Promos & partners", icon: Ticket, permission: "promos", group: "Money" },
   { to: "/admin/traffic", label: "Traffic sources", icon: Megaphone, permission: "traffic", group: "Money" },
   { to: "/admin/listings", label: "Listings", icon: Home, permission: "listings", group: "Inventory" },
   { to: "/admin/landlords", label: "Landlords", icon: KeyRound, permission: "landlords", group: "Inventory" },

@@ -1,37 +1,46 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowDownLeft, Copy, Eye, Pause, Play, Plus } from "lucide-react";
+import { ArrowDownLeft, Copy, Eye, Pause, Play, Plus, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { adminHead, MoneyPair } from "@/components/admin-ui";
-import { ChipMenu, OptionPills, ring } from "@/components/admin-users-kit";
+import { ChipMenu, OptionPills, pillSoft, ring } from "@/components/admin-users-kit";
 import { DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import {
-  cardCls, cardList, EmptyBox, FiltersButton, FiltersModal, headPrimary, MenuItem, nameLink, onPlainClick, PageHead, RowMenu, rowCls,
-  SearchField, ShowingLine, stop, tableWrap, thCls, thRight, useCopy, useParamDrawer, useTask,
+  cardCls, cardList, EmptyBox, FiltersButton, FiltersModal, headPrimary, headSecondary, MenuItem, nameLink, onPlainClick, PageHead, quietLink,
+  RowMenu, rowCls, SearchField, ShowingLine, stop, tableWrap, thCls, thRight, useCopy, useParamDrawer, useTask,
 } from "@/components/admin-finance-kit";
 import { NewPromoModal, partnerOf, PauseModal, PromoDrawer, PromoPill } from "@/components/admin-promos-parts";
-import { fmtDay } from "@/lib/admin-finance";
-import { usePartners, type Partner } from "@/lib/admin-partners";
+import { owesUs, PartnerCard, PartnerDrawer, PartnerFormModal, PayoutModal } from "@/components/admin-partners-parts";
+import { fmtDay, moneyBoth, useExpenses, zero, type PerCurrency } from "@/lib/admin-finance";
+import { partnerBalance, usePartners, type Partner } from "@/lib/admin-partners";
+import { useAdminDb } from "@/lib/admin-users";
 import { planName, promoDiscount, promos as samplePromos, promoStats, promoStatus, type Promo, type PromoStatus } from "@/lib/admin-sample";
 import { useCan } from "@/lib/admin-team";
 import { plans, type PlanId } from "@/lib/plus";
 import { cn } from "@/lib/utils";
 
-type Search = { code?: string | undefined };
+type Search = { code?: string | undefined; partner?: string | undefined };
+const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 
+// Promo codes and the partners who share them, on one page. A code opens in a drawer (?code=),
+// a partner in another (?partner=); each links to the other.
 export const Route = createFileRoute("/admin/promos/")({
-  validateSearch: (s: Record<string, unknown>): Search => ({ code: typeof s["code"] === "string" && s["code"] ? s["code"].toUpperCase() : undefined }),
-  head: () => adminHead("Promo codes", "Create promo codes and see who subscribes with them."),
+  validateSearch: (s: Record<string, unknown>): Search => ({ code: str(s["code"])?.toUpperCase(), partner: str(s["partner"]) }),
+  head: () => adminHead("Promos & partners", "Promo codes, the partners who share them, and what we owe those partners."),
   component: Promos,
 });
 
 type StatusView = "all" | PromoStatus;
 type Sort = "ending" | "used" | "code";
-type Task = { kind: "new" } | { kind: "pause"; promo: Promo };
+type Task =
+  | { kind: "new" } | { kind: "pause"; promo: Promo }
+  | { kind: "add-partner" } | { kind: "edit-partner"; partner: Partner } | { kind: "payout"; partner: Partner };
 
 function Promos() {
   const [rows, setRows] = useState(samplePromos);
   const partners = usePartners();
+  const db = useAdminDb();
+  const expenses = useExpenses();
   const can = useCan();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -50,6 +59,11 @@ function Promos() {
     (code) => void navigate({ search: { code } }),
     () => void navigate({ search: {}, replace: true }),
   );
+  const partnerDrawer = useParamDrawer(
+    search.partner,
+    (partner) => void navigate({ search: { partner } }),
+    () => void navigate({ search: {}, replace: true }),
+  );
 
   const setActive = (code: string, active: boolean) => {
     setRows((r) => r.map((p) => (p.code === code ? { ...p, active } : p)));
@@ -59,6 +73,7 @@ function Promos() {
     partners,
     canPayments: can("finance.revenue"),
     onOpen: drawer.open,
+    onOpenPartner: partnerDrawer.open,
     onCopy: (p: Promo) => copy(p.code, p.code),
     onPause: (p: Promo) => task.start({ kind: "pause", promo: p }),
     onResume: (p: Promo) => setActive(p.code, true),
@@ -77,7 +92,18 @@ function Promos() {
     .sort((a, b) => (sort === "code" ? a.code.localeCompare(b.code) : sort === "used" ? b.uses.length - a.uses.length : statusRank(a) - statusRank(b) || a.ends.localeCompare(b.ends)));
   const count = (v: StatusView) => (v === "all" ? rows.length : rows.filter((p) => promoStatus(p) === v).length);
   const live = count("active");
-  const people = rows.reduce((t, p) => t + promoStats(p).subscribers, 0);
+
+  const partnerRows = partners
+    .map((p) => ({ p, b: partnerBalance(p, db.payments, expenses) }))
+    .sort((a, b) => (b.b.owed.ZMW - a.b.owed.ZMW) || (b.b.owed.USD - a.b.owed.USD) || a.p.name.localeCompare(b.p.name));
+  const owed = partnerRows.reduce<PerCurrency>((t, r) => ({ ZMW: t.ZMW + Math.max(0, r.b.owed.ZMW), USD: t.USD + Math.max(0, r.b.owed.USD) }), zero());
+  const partnerActions = {
+    canPay: can("finance.expenses"),
+    onOpen: partnerDrawer.open,
+    onOpenCode: drawer.open,
+    onEdit: (partner: Partner) => task.start({ kind: "edit-partner", partner }),
+    onPayout: (partner: Partner) => task.start({ kind: "payout", partner }),
+  };
 
   const filterCount = [partner !== "all", plan !== "all", sort !== "ending"].filter(Boolean).length;
   const clearFilters = () => { setPartner("all"); setPlan("all"); setSort("ending"); };
@@ -89,11 +115,36 @@ function Promos() {
   return (
     <>
       <PageHead
-        title="Promo codes"
-        sub={<><span className="tabular-nums">{live}</span> live · <span className="tabular-nums">{people}</span> {people === 1 ? "person" : "people"} subscribed with a code</>}
-        actions={<button type="button" onClick={() => task.start({ kind: "new" })} className={headPrimary}><Plus className="size-4" aria-hidden /> New promo code</button>}
+        title="Promos & partners"
+        sub={
+          <span className="tabular-nums">
+            {plural(rows.length, "code")} · {live} live · {plural(partners.length, "partner")} · {owed.ZMW || owed.USD ? <span className="font-semibold text-foreground">{moneyBoth(owed)} owed</span> : "nothing owed"}
+          </span>
+        }
+        actions={
+          <>
+            <button type="button" onClick={() => task.start({ kind: "new" })} className={headPrimary}><Plus className="size-4" aria-hidden /> New code</button>
+            <button type="button" onClick={() => task.start({ kind: "add-partner" })} className={headSecondary}><UserPlus className="size-4" aria-hidden /> Add partner</button>
+          </>
+        }
       />
 
+      <SectionHead title="Partners" count={partners.length} />
+      {partnerRows.length === 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-muted/60 px-5 py-4">
+          <p className="text-sm text-muted-foreground">No partners yet. Add one, then link their promo codes.</p>
+          <button type="button" onClick={() => task.start({ kind: "add-partner" })} className={cn(pillSoft, "bg-background hover:bg-background/70")}><UserPlus className="size-4" aria-hidden /> Add partner</button>
+        </div>
+      ) : (
+        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-label="Partners">
+          {partnerRows.map((r) => <PartnerCard key={r.p.id} p={r.p} b={r.b} {...partnerActions} />)}
+        </ul>
+      )}
+      {partnerRows.some((r) => owesUs(r.b)) && (
+        <p className="mt-3 text-[13px] text-muted-foreground">Owed is what their codes earned under the payout rule, minus payouts recorded in Money out. Kwacha and dollars are owed separately.</p>
+      )}
+
+      <SectionHead title="Codes" count={rows.length} className="mt-10 md:mt-12" />
       <div className="flex items-center gap-2">
         <SearchField value={q} onChange={setQ} label="Search codes or partners" />
         <ChipMenu
@@ -133,6 +184,7 @@ function Promos() {
               <thead>
                 <tr className="border-b">
                   <th scope="col" className={thCls}>Code</th>
+                  <th scope="col" className={thCls}>Partner</th>
                   <th scope="col" className={thCls}>Discount</th>
                   <th scope="col" className={thRight}>Used</th>
                   <th scope="col" className={thRight}>Revenue</th>
@@ -148,7 +200,7 @@ function Promos() {
           </div>
         </>
       )}
-      <p className="mt-6 text-[13px] text-muted-foreground">Sample data. New codes and pauses are kept until you reload the page.</p>
+      <p className="mt-6 text-[13px] text-muted-foreground">Sample codes. New codes and pauses are kept until you reload the page.</p>
 
       <PromoDrawer
         promo={open}
@@ -158,13 +210,40 @@ function Promos() {
         onPause={actions.onPause}
         onResume={actions.onResume}
       />
+      <PartnerDrawer
+        partnerId={partnerDrawer.shown}
+        open={Boolean(search.partner)}
+        onOpenChange={(o) => { if (!o) partnerDrawer.close(); }}
+        onEdit={partnerActions.onEdit}
+        onPayout={partnerActions.onPayout}
+      />
       {t?.kind === "new" && (
         <NewPromoModal key={task.key} open={task.open} onOpenChange={task.onOpenChange} existing={rows} onCreate={(p) => setRows((r) => [p, ...r])} />
       )}
       {t?.kind === "pause" && (
         <PauseModal key={task.key} promo={t.promo} open={task.open} onOpenChange={task.onOpenChange} onConfirm={() => setActive(t.promo.code, false)} />
       )}
+      {t?.kind === "payout" && <PayoutModal key={task.key} partner={t.partner} open={task.open} onOpenChange={task.onOpenChange} />}
+      {(t?.kind === "add-partner" || t?.kind === "edit-partner") && (
+        <PartnerFormModal
+          key={task.key}
+          partner={t.kind === "edit-partner" ? t.partner : null}
+          open={task.open}
+          onOpenChange={task.onOpenChange}
+          onSaved={(p) => partnerDrawer.open(p.id)}
+        />
+      )}
     </>
+  );
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function SectionHead({ title, count, className }: { title: string; count: number; className?: string }) {
+  return (
+    <h2 className={cn("mb-3 flex items-baseline gap-2 text-[20px] font-medium tracking-[-0.03em]", className)}>
+      {title} <span className="text-[15px] font-normal tabular-nums text-muted-foreground">{count}</span>
+    </h2>
   );
 }
 
@@ -174,8 +253,17 @@ const statusRank = (p: Promo) => ({ active: 0, scheduled: 1, paused: 2, ended: 3
 
 type RowProps = {
   p: Promo; partners: Partner[]; canPayments: boolean;
-  onOpen: (code: string) => void; onCopy: (p: Promo) => void; onPause: (p: Promo) => void; onResume: (p: Promo) => void; onPayments: (p: Promo) => void;
+  onOpen: (code: string) => void; onOpenPartner: (id: string) => void; onCopy: (p: Promo) => void; onPause: (p: Promo) => void; onResume: (p: Promo) => void; onPayments: (p: Promo) => void;
 };
+
+function PartnerName({ partner, onOpenPartner, className }: { partner: Partner | null; onOpenPartner: (id: string) => void; className?: string }): ReactNode {
+  if (!partner) return <span className="text-muted-foreground">No partner</span>;
+  return (
+    <Link to="/admin/promos" search={{ partner: partner.id }} onClick={onPlainClick(() => onOpenPartner(partner.id))} className={cn(quietLink, "font-medium", className)}>
+      {partner.name}
+    </Link>
+  );
+}
 
 function PromoMenu({ p, canPayments, onOpen, onCopy, onPause, onResume, onPayments }: RowProps) {
   const s = promoStatus(p);
@@ -208,8 +296,8 @@ function PromoRow(props: RowProps) {
     <tr onClick={() => onOpen(p.code)} className={rowCls}>
       <td>
         <Link to="/admin/promos" search={{ code: p.code }} onClick={onPlainClick(() => onOpen(p.code))} className={cn(nameLink, "font-mono")}>{p.code}</Link>
-        <span className="block truncate text-xs text-muted-foreground">{partner?.name ?? "No partner"}</span>
       </td>
+      <td className="max-w-48 truncate"><PartnerName partner={partner} onOpenPartner={props.onOpenPartner} /></td>
       <td>
         <span className="block whitespace-nowrap">{promoDiscount(p)}</span>
         <span className="block max-w-52 truncate text-xs text-muted-foreground">{p.plans.map(planName).join(", ")}</span>
@@ -236,7 +324,9 @@ function PromoCard(props: RowProps) {
         <button type="button" onClick={() => onOpen(p.code)} className={cn("rounded-sm text-left font-mono text-base font-semibold after:absolute after:inset-0 after:rounded-3xl", ring)}>{p.code}</button>
         <PromoPill p={p} />
       </div>
-      <p className="mt-0.5 text-[13px] text-muted-foreground">{promoDiscount(p)} · {partner?.name ?? "No partner"} · ends {fmtDay(p.ends)}</p>
+      <p className="mt-0.5 text-[13px] text-muted-foreground">
+        {promoDiscount(p)} · <PartnerName partner={partner} onOpenPartner={props.onOpenPartner} className="relative z-10 text-foreground" /> · ends {fmtDay(p.ends)}
+      </p>
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="text-sm tabular-nums">
           {p.uses.length} used{p.limit ? ` of ${p.limit}` : ""} · <MoneyPair zmw={s.revenueZMW} usd={s.revenueUSD} empty="K0" className="font-semibold" />

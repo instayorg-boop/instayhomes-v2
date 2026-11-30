@@ -83,7 +83,12 @@ export const weeklySubscribers = [
 
 export const adminPosts = guides.map((g, i) => ({ ...g, status: (i === 1 ? "draft" : "published") as "draft" | "published" }));
 
-export const formatMoney = (amount: number, currency: "ZMW" | "USD") => (currency === "ZMW" ? `K${amount.toLocaleString()}` : `$${amount}`);
+/** Whole amounts stay whole (K1,045); amounts with ngwee or cents always show two places (K104.50, $42.50). */
+export const formatMoney = (amount: number, currency: "ZMW" | "USD") => {
+  const whole = Number.isInteger(amount);
+  const n = amount.toLocaleString("en-US", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+  return currency === "ZMW" ? `K${n}` : `$${n}`;
+};
 export const planName = (id: PlanId) => plans.find((p) => p.id === id)?.name ?? id;
 
 /* ── Promo code helpers (list, drawer and the new-code window) ── */

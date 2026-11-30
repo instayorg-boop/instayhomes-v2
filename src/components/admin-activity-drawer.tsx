@@ -27,7 +27,7 @@ export function RecordLink({ e, className, children, onClick }: { e: AuditEntry;
     case "listings": return <Link to="/admin/listings/$id" params={{ id }} className={className} onClick={onClick}>{body}</Link>;
     case "landlords": return <Link to="/admin/landlords/$id" params={{ id }} className={className} onClick={onClick}>{body}</Link>;
     case "universities": return <Link to="/admin/universities/$id" params={{ id }} className={className} onClick={onClick}>{body}</Link>;
-    case "partners": return <Link to="/admin/partners/$id" params={{ id }} className={className} onClick={onClick}>{body}</Link>;
+    case "partners": return <Link to="/admin/promos" search={{ partner: id }} className={className} onClick={onClick}>{body}</Link>;
     case "blog": return <Link to="/admin/blog/$slug" params={{ slug: id }} className={className} onClick={onClick}>{body}</Link>;
     default: return null;
   }

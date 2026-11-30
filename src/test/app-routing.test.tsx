@@ -69,6 +69,7 @@ describe("App routing", () => {
 
   it.each([
     ["/admin/promos/", { code: "UNZA25" }, "code", "UNZA25"],
+    ["/admin/promos/", { partner: "partner-mwila" }, "partner", "partner-mwila"],
     ["/admin/partners/", { partner: "partner-mwila" }, "partner", "partner-mwila"],
     ["/admin/traffic/", { source: "instagram" }, "source", "instagram"],
     ["/admin/finance/payments", { payment: "pay-1" }, "payment", "pay-1"],

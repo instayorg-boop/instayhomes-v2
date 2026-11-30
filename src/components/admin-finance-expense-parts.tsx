@@ -60,7 +60,7 @@ export function ExpenseDrawer({ expenseId, open, onOpenChange, onEdit, onDelete 
               {e.campaign && <span className="block text-muted-foreground">{e.campaign}</span>}
             </Fact>
             <Fact label="Partner">
-              {e.partnerId ? <Link to="/admin/partners" search={{ partner: e.partnerId }} className={quietLink}>{partner?.name ?? "Removed partner"}</Link> : <span className="text-muted-foreground">None</span>}
+              {e.partnerId ? <Link to="/admin/promos" search={{ partner: e.partnerId }} className={quietLink}>{partner?.name ?? "Removed partner"}</Link> : <span className="text-muted-foreground">None</span>}
               {e.partnerId && e.category !== "partner-payout" && <span className="block text-[13px] text-muted-foreground">Not a payout, so it doesn't lower what we owe them.</span>}
             </Fact>
             <Fact label="Added by">{e.createdBy}, {fmtDateTime(e.createdAt)}</Fact>

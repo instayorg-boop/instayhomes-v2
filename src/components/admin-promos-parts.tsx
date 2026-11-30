@@ -87,7 +87,7 @@ export function PromoDrawer({ promo, code, open, onOpenChange, onPause, onResume
             <Fact label="Works on">{p.plans.map(planName).join(", ")}</Fact>
             <Fact label="Max uses">{p.limit ?? "No limit"}</Fact>
             <Fact label="Partner">
-              {partner ? <Link to="/admin/partners" search={{ partner: partner.id }} className={quietLink}>{partner.name}</Link> : <span className="text-muted-foreground">None. Link one from Partners.</span>}
+              {partner ? <Link to="/admin/promos" search={{ partner: partner.id }} className={quietLink}>{partner.name}</Link> : <span className="text-muted-foreground">None. Link one from a partner's Edit window.</span>}
             </Fact>
           </Facts>
         </Section>

@@ -1,16 +1,17 @@
-// Partners: one partner in a drawer (?partner=<id>), the add/edit window and the payout window.
-// Windows are landscape on desktop (two columns) and bottom drawers on phones.
+// Partners, shown on the Promos & partners page: a card per partner, one partner in a drawer
+// (?partner=<id>), the add/edit window and the payout window. Windows are landscape on desktop
+// (two columns) and bottom drawers on phones.
 import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowDownLeft, Banknote, CheckCircle2, Clock, Handshake, Pencil, Phone } from "lucide-react";
+import { ArrowDownLeft, Banknote, CheckCircle2, Clock, Eye, Handshake, Pencil, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { MoneyPair, StatusPill } from "@/components/admin-ui";
 import { DetailDrawer, primaryButton, ResponsiveModal, secondaryButton, softField } from "@/components/admin-overlay";
 import {
-  currencyOptions, DayField, ErrorNote, Fact, Facts, KeyNumbers, miniList, MoneyInput, parseAmount, quietLink, ReceiptPicker, RoundIcon,
-  Section, SignedMoneyPair, TogglePills,
+  currencyOptions, DayField, ErrorNote, Fact, Facts, KeyNumbers, MenuItem, miniList, MoneyInput, onPlainClick, parseAmount, quietLink,
+  ReceiptPicker, RoundIcon, RowMenu, Section, SignedMoneyPair, stop, TogglePills,
 } from "@/components/admin-finance-kit";
-import { Label, OptionPills, pillSoft, WhatsAppLink } from "@/components/admin-users-kit";
+import { iconPill, Label, OptionPills, pillSoft, ring, WhatsAppLink } from "@/components/admin-users-kit";
 import { entriesFor, useAuditLog } from "@/lib/admin-audit";
 import { fmtDay, money, moneyBoth, TODAY, useExpenses } from "@/lib/admin-finance";
 import {
@@ -178,6 +179,96 @@ export function PartnerDrawer({ partnerId, open, onOpenChange, onEdit, onPayout 
         </Section>
       </div>
     </DetailDrawer>
+  );
+}
+
+/* ── Card: one partner on the Promos & partners page ── */
+
+const codeTag = "inline-flex h-6 items-center rounded-md bg-muted px-2 font-mono text-[11px] font-semibold tracking-wide";
+
+export function PartnerCard({ p, b, canPay, onOpen, onEdit, onPayout, onOpenCode }: {
+  p: Partner; b: PartnerBalance; canPay: boolean;
+  onOpen: (id: string) => void; onEdit: (p: Partner) => void; onPayout: (p: Partner) => void; onOpenCode: (code: string) => void;
+}) {
+  const owe = owesUs(b);
+  const paidAhead = b.owed.ZMW < 0 || b.owed.USD < 0;
+  return (
+    <li className="relative flex flex-col rounded-3xl border bg-card p-5 transition-[border-color] duration-150 ease-out hover:border-foreground/25">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <Link
+            to="/admin/promos"
+            search={{ partner: p.id }}
+            onClick={onPlainClick(() => onOpen(p.id))}
+            className={cn("block rounded-sm text-[17px] font-semibold leading-snug tracking-[-0.02em] after:absolute after:inset-0 after:rounded-3xl", ring)}
+          >
+            {p.name}
+          </Link>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">{ruleShort(p.rule)}</p>
+        </div>
+        <div className="relative z-10 -mr-2 -mt-1.5">
+          <RowMenu label={`More for ${p.name}`}>
+            <MenuItem icon={Eye} onSelect={() => onOpen(p.id)}>Open details</MenuItem>
+            <MenuItem icon={Pencil} onSelect={() => onEdit(p)}>Edit</MenuItem>
+          </RowMenu>
+        </div>
+      </div>
+
+      <div className="mt-3 flex min-h-11 items-center justify-between gap-2 md:min-h-9">
+        <span className="min-w-0 truncate text-sm">{p.contactName || <span className="text-muted-foreground">No contact yet</span>}</span>
+        {p.phone && (
+          <span className="relative z-10 -mr-2 flex shrink-0 items-center">
+            <WhatsAppLink phone={p.phone} iconOnly label={`Message ${p.name} on WhatsApp`} onClick={stop} />
+            <a href={telUrl(p.phone)} onClick={stop} aria-label={`Call ${p.name}`} className={iconPill}><Phone className="size-4" aria-hidden /></a>
+          </span>
+        )}
+      </div>
+
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {p.promoCodes.length === 0 ? (
+          <span className="text-[13px] text-muted-foreground">No codes linked yet</span>
+        ) : p.promoCodes.map((c) => (
+          <Link
+            key={c}
+            to="/admin/promos"
+            search={{ code: c }}
+            onClick={onPlainClick(() => onOpenCode(c))}
+            aria-label={`Open code ${c}`}
+            className={cn(codeTag, "relative z-10 transition-colors duration-150 hover:bg-foreground/10", ring)}
+          >
+            {c}
+          </Link>
+        ))}
+      </div>
+
+      <dl className="mb-auto mt-4 grid grid-cols-2 gap-3 text-sm">
+        <div>
+          <dt className="text-[13px] text-muted-foreground">People</dt>
+          <dd className="mt-0.5 font-semibold tabular-nums">{b.payers}</dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-[13px] text-muted-foreground">Money in</dt>
+          <dd className="mt-0.5 font-semibold"><MoneyPair zmw={b.revenue.ZMW} usd={b.revenue.USD} empty={money(0, "ZMW")} /></dd>
+        </div>
+      </dl>
+
+      <div className="mt-4 flex min-h-11 items-center justify-between gap-3 border-t pt-4">
+        <div className="min-w-0 text-sm">
+          {owe ? (
+            <><span className="block text-[13px] text-muted-foreground">We owe</span><span className="font-semibold text-amber-800 dark:text-amber-300"><SignedMoneyPair value={{ ZMW: Math.max(0, b.owed.ZMW), USD: Math.max(0, b.owed.USD) }} /></span></>
+          ) : paidAhead ? (
+            <span className="text-muted-foreground">Paid ahead</span>
+          ) : (
+            <span className="text-muted-foreground">{p.rule.kind === "none" ? "No payout rule" : "All settled"}</span>
+          )}
+        </div>
+        {canPay && owe && (
+          <button type="button" onClick={() => onPayout(p)} className={cn(pillSoft, "relative z-10 shrink-0")}>
+            <Banknote className="size-4" aria-hidden /> Record payout
+          </button>
+        )}
+      </div>
+    </li>
   );
 }
 

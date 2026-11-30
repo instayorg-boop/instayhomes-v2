@@ -55,7 +55,7 @@ function Finance() {
   };
   const linkFor = (k: string, label: string): ReactNode =>
     split === "source" ? <Link to="/admin/traffic" search={{ source: k }} className={quietLink}>{label}</Link>
-      : split === "partner" && k !== "none" ? <Link to="/admin/partners" search={{ partner: k }} className={quietLink}>{label}</Link>
+      : split === "partner" && k !== "none" ? <Link to="/admin/promos" search={{ partner: k }} className={quietLink}>{label}</Link>
         : label;
   const rows = splitRows[split];
   const max = Math.max(1, ...rows.map((r) => r.count));

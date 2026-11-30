@@ -1,5 +1,5 @@
 // A thin strip at the very top of every student page: we're a registered company, and here's
-// how to check. It stays pinned to the top, even while scrolling. "Check us" opens the
+// how to check. It sticks to the top, even while scrolling. "Check us" opens the
 // registration details in place (a sheet on phones, a window on desktop) instead of a new page.
 import { useRouterState } from "@tanstack/react-router";
 import { ArrowLeft, Check, ChevronRight, Copy, ExternalLink, FileText, X } from "lucide-react";
@@ -16,14 +16,14 @@ export function RegisteredStrip() {
   if (path.startsWith("/admin")) return null;
   return (
     <>
-      {/* Pinned to the top on every page, whatever the scroll. The spacer keeps content from
-          starting underneath it; the site header sits just below it. */}
-      <div aria-hidden className="h-8" />
+      {/* Sticky, not fixed: it sits in the page's own flow, so at the top nothing can start
+          underneath it, even while an iPhone bounces the page. Once you scroll it stays pinned
+          to the top; the site header sits just below it. */}
       <button
         type="button"
         id="registered-strip"
         onClick={() => setOpen(true)}
-        className="group fixed inset-x-0 top-0 z-50 flex h-8 w-full items-center justify-center gap-1.5 bg-neutral-950 px-4 text-[12px] font-medium text-white/85 hover:text-white md:text-[13px]"
+        className="group sticky top-0 z-50 flex h-8 w-full items-center justify-center gap-1.5 bg-neutral-950 px-4 text-[12px] font-medium text-white/85 hover:text-white md:text-[13px]"
       >
         <VerifiedIcon className="size-3.5 shrink-0" />
         <span className="truncate">

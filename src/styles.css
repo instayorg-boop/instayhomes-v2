@@ -262,3 +262,17 @@
     transition: none;
   }
 }
+
+/* Admin phone cards whose name button stretches over the whole card: the card gives way a
+   little while it's pressed, like every other button, and springs back fast on release. */
+.admin-shell li:has([class~="after:inset-0"]) {
+  transition: scale 160ms var(--ease-out);
+}
+.admin-shell li:has([class~="after:inset-0"]:active) {
+  scale: 0.985;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell li:has([class~="after:inset-0"]:active) {
+    scale: none;
+  }
+}

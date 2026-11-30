@@ -166,3 +166,18 @@ export function addLandlordNote(id: string, body: string) {
   save(db);
   log(l, "note", "Added a note");
 }
+
+/* ── List page helpers ── */
+export type LandlordGroup = Verification | "deactivated";
+export const landlordGroup = (l: Pick<Landlord, "active" | "verification">): LandlordGroup => (l.active ? l.verification : "deactivated");
+
+export type LandlordsSearch = { status?: LandlordGroup; landlord?: string; add?: true };
+const groups: LandlordGroup[] = ["unverified", "pending", "verified", "deactivated"];
+/** Search params of /admin/landlords: ?status=, ?landlord=<id> (opens the drawer) and ?add=1 (opens "Add a landlord"). */
+export function landlordsSearch(s: Record<string, unknown>): LandlordsSearch {
+  const out: LandlordsSearch = {};
+  if (groups.includes(s["status"] as LandlordGroup)) out.status = s["status"] as LandlordGroup;
+  if (typeof s["landlord"] === "string" && s["landlord"]) out.landlord = s["landlord"];
+  if (s["add"] === true || s["add"] === "true" || s["add"] === "1" || s["add"] === 1) out.add = true;
+  return out;
+}

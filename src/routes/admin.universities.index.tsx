@@ -1,103 +1,241 @@
-import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Plus, SearchX } from "lucide-react";
+import { useRef, useState } from "react";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
+import { adminHead, StatusPill } from "@/components/admin-ui";
+import { primaryButton, ResponsiveModal, secondaryButton } from "@/components/admin-overlay";
 import {
-  ActionButton, adminHead, FilterBar, focusRing, PageHeader, SearchInput, StatusPill, TableCard, TableEmpty, Td, Th, THead, Tr,
-} from "@/components/admin-ui";
-import { cn } from "@/lib/utils";
-import {
-  campusesOf, resetUniversityDb, useUniversityDb, type AdminUniversity,
-} from "@/lib/admin-universities";
+  cardNameCls, EmptyList, FiltersButton, ListNote, ListTable, nameLinkCls, PageTop, plainClick, rowCls, SampleNote, SearchBox, stop,
+} from "@/components/admin-listings-kit";
+import { UniLogo, UniversityDrawer, UniversityMenu } from "@/components/admin-universities-drawer";
+import { UniversityTasks, type UniversityTask } from "@/components/admin-universities-tasks";
+import { ChipMenu, OptionPills, pillSoft } from "@/components/admin-users-kit";
 import { useListingDb } from "@/lib/admin-listings";
-import { fmtDate } from "@/lib/admin-users";
+import {
+  campusCities, campusesOf, resetUniversityDb, universitiesSearch, useUniversityDb, type AdminUniversity, type Campus, type UniversitiesSearch,
+} from "@/lib/admin-universities";
 import { useCan } from "@/lib/admin-team";
+import { fmtShortDate } from "@/lib/admin-users";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/universities/")({
+  validateSearch: universitiesSearch,
   head: () => adminHead("Universities", "Universities and their campuses, used to link listings and work out distances."),
   component: Universities,
 });
 
-/** The university's logo on a white tile, or its short name when there's no logo (or it fails to load). */
-function Logo({ u, className = "size-9" }: { u: Pick<AdminUniversity, "logo" | "short">; className?: string }) {
-  const [broken, setBroken] = useState(false);
-  if (!u.logo || broken) {
-    return <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-lg bg-muted text-[10px] font-semibold text-muted-foreground ring-1 ring-inset ring-foreground/10", className)}>{u.short}</span>;
-  }
-  return <img src={u.logo} alt="" onError={() => setBroken(true)} className={cn("shrink-0 rounded-lg border bg-white object-contain p-0.5", className)} />;
-}
+type Sort = "name" | "listings" | "updated";
+const sortOptions: { value: Sort; label: string }[] = [
+  { value: "name", label: "Name A–Z" },
+  { value: "listings", label: "Most listings nearby" },
+  { value: "updated", label: "Recently updated" },
+];
+
+type RowData = { u: AdminUniversity; campuses: Campus[]; listings: number };
 
 function Universities() {
   const db = useUniversityDb();
   const listings = useListingDb().listings;
   const can = useCan();
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const router = useRouter();
+
   const [q, setQ] = useState("");
+  const [city, setCity] = useState("all");
+  const [sort, setSort] = useState<Sort>("name");
+  const [hasCampus, setHasCampus] = useState<"any" | "yes" | "no">("any");
+  const [hasListings, setHasListings] = useState<"any" | "yes" | "no">("any");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [task, setTask] = useState<UniversityTask | null>(search.add && can("universities") ? { kind: "add" } : null);
+
+  // The drawer follows ?university=. Opening pushes a history entry, so Back closes it.
+  const openedHere = useRef(false);
+  const [shown, setShown] = useState(search.university ?? null);
+  if (search.university && search.university !== shown) setShown(search.university);
+  const openUni = (id: string) => {
+    openedHere.current = true;
+    void navigate({ search: ({ add: _a, ...prev }: UniversitiesSearch) => ({ ...prev, university: id }) });
+  };
+  const closeUni = () => {
+    if (openedHere.current) {
+      openedHere.current = false;
+      router.history.back();
+    } else {
+      void navigate({ search: ({ university: _u, ...rest }: UniversitiesSearch) => rest, replace: true });
+    }
+  };
+  const closeTask = () => {
+    setTask(null);
+    if (search.add) void navigate({ search: ({ add: _a, ...rest }: UniversitiesSearch) => rest, replace: true });
+  };
+
+  const all: RowData[] = db.universities.map((u) => {
+    const campuses = campusesOf(db, u.id);
+    const ids = new Set(campuses.map((c) => c.id));
+    return { u, campuses, listings: listings.filter((l) => l.campuses.some((c) => ids.has(c.campusId))).length };
+  });
+  const cities = campusCities(db);
+  const noCampus = all.filter((r) => r.campuses.length === 0).length;
+
   const needle = q.trim().toLowerCase();
-  const rows = db.universities
-    .map((u) => {
-      const campuses = campusesOf(db, u.id);
-      const ids = new Set(campuses.map((c) => c.id));
-      return { u, campuses, listings: listings.filter((l) => l.campuses.some((c) => ids.has(c.campusId))).length };
-    })
-    .filter(({ u, campuses }) => !needle || [u.name, u.short, ...campuses.map((c) => `${c.name} ${c.city}`)].some((f) => f.toLowerCase().includes(needle)))
-    .sort((a, b) => a.u.name.localeCompare(b.u.name));
+  const rows = all
+    .filter(
+      ({ u, campuses, listings: n }) =>
+        (city === "all" || campuses.some((c) => c.city === city)) &&
+        (hasCampus === "any" || (hasCampus === "yes" ? campuses.length > 0 : campuses.length === 0)) &&
+        (hasListings === "any" || (hasListings === "yes" ? n > 0 : n === 0)) &&
+        (!needle || [u.name, u.short, ...campuses.map((c) => `${c.name} ${c.city}`)].some((f) => f.toLowerCase().includes(needle))),
+    )
+    .sort((a, b) => (sort === "listings" ? b.listings - a.listings || a.u.name.localeCompare(b.u.name) : sort === "updated" ? b.u.updatedAt.localeCompare(a.u.updatedAt) : a.u.name.localeCompare(b.u.name)));
+  const filterCount = [sort !== "name", hasCampus !== "any", hasListings !== "any"].filter(Boolean).length;
+  const filtered = Boolean(needle) || filterCount > 0 || city !== "all";
+  const resetFilters = () => { setSort("name"); setHasCampus("any"); setHasListings("any"); };
+  const clearAll = () => { setQ(""); setCity("all"); resetFilters(); };
 
   return (
     <>
-      <PageHeader
+      <PageTop
         title="Universities"
-        sub={`${db.universities.length} universities, ${db.campuses.length} campuses`}
-        action={can("universities") && <ActionButton asChild><Link to="/admin/universities/$id" params={{ id: "new" }}><Plus /> Add university</Link></ActionButton>}
-      />
-
-      <TableCard
-        label="Universities"
-        minWidth={680}
-        toolbar={
-          <FilterBar className="mb-0">
-            <SearchInput value={q} onChange={setQ} placeholder="Name, short name, campus or city" label="Search universities" />
-            <span className="ml-auto text-xs tabular-nums text-muted-foreground">{rows.length} shown</span>
-          </FilterBar>
-        }
-        footer={
+        sub={
           <>
-            Sample data. Changes you make are kept in this browser only.{" "}
-            <button type="button" onClick={resetUniversityDb} className={cn("rounded-sm font-medium text-foreground underline underline-offset-4", focusRing)}>Reset sample data</button>
+            <span className="tabular-nums">{db.universities.length}</span> universities · <span className="tabular-nums">{db.campuses.length}</span> campuses
+            {noCampus > 0 && <> · <span className="font-semibold text-foreground"><span className="tabular-nums">{noCampus}</span> with no campus yet</span></>}
           </>
         }
       >
-        <THead>
-          <Th>University</Th><Th>Campuses</Th><Th align="right">Listings nearby</Th><Th>Updated</Th>
-        </THead>
-        <tbody>
-          {rows.length === 0 && (
-            <TableEmpty colSpan={4} icon={SearchX} title="No universities match that">
-              Try another name, campus or city.
-            </TableEmpty>
-          )}
-          {rows.map(({ u, campuses, listings: n }) => (
-            <Tr key={u.id} className="[&>td]:align-top">
-              <Td>
-                <div className="flex min-w-0 items-center gap-3">
-                  <Logo u={u} />
-                  <div className="min-w-0">
-                    <Link to="/admin/universities/$id" params={{ id: u.id }} className={cn("block truncate rounded-sm font-medium text-foreground hover:underline underline-offset-4", focusRing)}>{u.name}</Link>
-                    <span className="block truncate text-xs text-muted-foreground">{u.short}</span>
-                  </div>
-                </div>
-              </Td>
-              <Td>
-                {campuses.length === 0 ? <StatusPill status="danger" label="No campuses yet" /> : (
-                  <ul className="space-y-0.5">
-                    {campuses.map((c) => <li key={c.id}>{c.name} <span className="text-xs text-muted-foreground">· {c.city}</span></li>)}
-                  </ul>
-                )}
-              </Td>
-              <Td align="right">{n}</Td>
-              <Td className="whitespace-nowrap tabular-nums text-muted-foreground">{fmtDate(u.updatedAt)}</Td>
-            </Tr>
-          ))}
-        </tbody>
-      </TableCard>
+        {can("universities") && (
+          <button type="button" onClick={() => setTask({ kind: "add" })} className={primaryButton}>
+            <Plus className="size-4" aria-hidden /> Add university
+          </button>
+        )}
+      </PageTop>
+
+      <div className="flex items-center gap-2">
+        <SearchBox value={q} onChange={setQ} placeholder="Search universities" label="Search by name, campus or city" />
+        <ChipMenu
+          label="City"
+          value={city}
+          onChange={setCity}
+          options={[{ value: "all", label: "Any city" }, ...cities.map((c) => ({ value: c, label: `${c} · ${all.filter((r) => r.campuses.some((x) => x.city === c)).length}` }))]}
+          allValue="all"
+        />
+        <FiltersButton count={filterCount} onClick={() => setFiltersOpen(true)} />
+      </div>
+      <ListNote shown={rows.length} total={all.length} filtered={filtered} onClear={clearAll} hint="Listings link to campuses, and distances are worked out from each campus's map location." />
+
+      <ResponsiveModal
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        size="sm"
+        title="Filters"
+        description="Narrow the list down. Changes apply straight away."
+        footer={
+          <>
+            <button type="button" onClick={resetFilters} className={secondaryButton}>Clear</button>
+            <button type="button" onClick={() => setFiltersOpen(false)} className={primaryButton}>Show {rows.length} universit{rows.length === 1 ? "y" : "ies"}</button>
+          </>
+        }
+      >
+        <div className="grid gap-6 md:grid-cols-2 md:gap-x-10">
+          <OptionPills label="Sort by" value={sort} onChange={setSort} options={sortOptions} />
+          <OptionPills label="Campuses" value={hasCampus} onChange={setHasCampus} options={[{ value: "any", label: "Any" }, { value: "yes", label: "Has campuses" }, { value: "no", label: `No campus yet · ${noCampus}` }]} />
+          <OptionPills label="Listings nearby" value={hasListings} onChange={setHasListings} options={[{ value: "any", label: "Any" }, { value: "yes", label: "Has listings" }, { value: "no", label: "None yet" }]} />
+        </div>
+      </ResponsiveModal>
+
+      {rows.length === 0 ? (
+        <EmptyList filtered={filtered} onClear={clearAll}>{filtered ? "No universities match these filters." : "No universities yet."}</EmptyList>
+      ) : (
+        <>
+          <ul className="mt-4 space-y-3 md:hidden" aria-label="Universities">
+            {rows.map((r) => <UniCard key={r.u.id} row={r} onOpen={openUni} onTask={setTask} />)}
+          </ul>
+          <ListTable
+            label="Universities"
+            head={<><th scope="col">University</th><th scope="col">Campuses</th><th scope="col">Listings nearby</th><th scope="col">Updated</th><th scope="col"><span className="sr-only">Actions</span></th></>}
+          >
+            {rows.map((r) => <UniRow key={r.u.id} row={r} search={search} onOpen={openUni} onTask={setTask} />)}
+          </ListTable>
+        </>
+      )}
+
+      <SampleNote onReset={resetUniversityDb} />
+
+      <UniversityDrawer universityId={shown} open={Boolean(search.university)} onOpenChange={(o) => { if (!o) closeUni(); }} onTask={setTask} />
+      <UniversityTasks task={task} onClose={closeTask} onCreated={openUni} />
     </>
+  );
+}
+
+type RowProps = { row: RowData; onOpen: (id: string) => void; onTask: (t: UniversityTask) => void };
+
+function campusLine(campuses: Campus[]) {
+  if (campuses.length === 0) return null;
+  const names = campuses.slice(0, 2).map((c) => c.name).join(", ");
+  return campuses.length > 2 ? `${names} +${campuses.length - 2} more` : names;
+}
+
+function UniRow({ row: { u, campuses, listings: n }, onOpen, onTask, search }: RowProps & { search: UniversitiesSearch }) {
+  const cities = [...new Set(campuses.map((c) => c.city))].join(", ");
+  return (
+    <tr onClick={() => onOpen(u.id)} className={rowCls}>
+      <td>
+        <div className="flex min-w-0 items-center gap-3">
+          <UniLogo u={u} />
+          <div className="min-w-0">
+            <Link
+              to="/admin/universities"
+              search={{ ...search, university: u.id }}
+              onClick={(e) => { stop(e); if (plainClick(e)) { e.preventDefault(); onOpen(u.id); } }}
+              className={cn(nameLinkCls, "max-w-72")}
+            >
+              {u.name}
+            </Link>
+            <span className="block truncate text-xs text-muted-foreground">{u.short}</span>
+          </div>
+        </div>
+      </td>
+      <td>
+        {campuses.length === 0 ? <StatusPill status="danger" label="No campus yet" /> : (
+          <>
+            <span className="block max-w-72 truncate">{campusLine(campuses)}</span>
+            <span className="block text-xs text-muted-foreground">{cities}</span>
+          </>
+        )}
+      </td>
+      <td className="tabular-nums">{n === 0 ? <span className="text-muted-foreground">None</span> : n}</td>
+      <td className="whitespace-nowrap tabular-nums text-muted-foreground">{fmtShortDate(u.updatedAt)}</td>
+      <td>
+        <div className="flex items-center justify-end">
+          <UniversityMenu u={u} onOpen={() => onOpen(u.id)} onTask={onTask} />
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+function UniCard({ row: { u, campuses, listings: n }, onOpen, onTask }: RowProps) {
+  const edit = useCan()("universities");
+  return (
+    <li className="relative rounded-3xl border bg-card p-4">
+      <div className="flex items-center gap-3">
+        <UniLogo u={u} className="size-12" />
+        <div className="min-w-0 flex-1">
+          <button type="button" onClick={() => onOpen(u.id)} className={cardNameCls}>{u.name}</button>
+          <p className="truncate text-[13px] text-muted-foreground">{u.short} · {n === 0 ? "no listings nearby" : `${n} listing${n === 1 ? "" : "s"} nearby`}</p>
+        </div>
+      </div>
+      <div className="mt-3">
+        {campuses.length === 0 ? <StatusPill status="danger" label="No campus yet" /> : <p className="text-sm">{campuses.length} campus{campuses.length === 1 ? "" : "es"}: {campusLine(campuses)}</p>}
+      </div>
+      <div className="relative z-10 mt-4 flex gap-2">
+        {edit && (
+          <button type="button" onClick={() => onTask({ kind: "campus", universityId: u.id, campusId: null })} className={cn(pillSoft, "flex-1")}>
+            <Plus className="size-4" aria-hidden /> Add a campus
+          </button>
+        )}
+        <UniversityMenu u={u} onOpen={() => onOpen(u.id)} onTask={onTask} />
+      </div>
+    </li>
   );
 }

@@ -193,3 +193,16 @@ export const readFileAsDataUrl = (file: File) =>
 
 /** Data URLs over this size make localStorage fill up fast. */
 export const BIG_IMAGE_BYTES = 1024 * 1024;
+
+/* ── List page helpers ── */
+export type UniversitiesSearch = { university?: string; add?: true };
+/** Search params of /admin/universities: ?university=<id> (opens the drawer) and ?add=1 (opens "Add a university"). */
+export function universitiesSearch(s: Record<string, unknown>): UniversitiesSearch {
+  const out: UniversitiesSearch = {};
+  if (typeof s["university"] === "string" && s["university"]) out.university = s["university"];
+  if (s["add"] === true || s["add"] === "true" || s["add"] === "1" || s["add"] === 1) out.add = true;
+  return out;
+}
+
+/** Cities that have at least one campus, A–Z. */
+export const campusCities = (db: UniversityDb) => [...new Set(db.campuses.map((c) => c.city))].sort((a, b) => a.localeCompare(b));

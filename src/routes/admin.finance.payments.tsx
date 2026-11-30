@@ -1,22 +1,29 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { SearchX } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, Eye, Undo2, UserRound } from "lucide-react";
+import { adminHead, MoneyPair, StatusPill } from "@/components/admin-ui";
+import { OptionPills, ring } from "@/components/admin-users-kit";
+import { UserTasks, type UserTask } from "@/components/admin-users-tasks";
+import { DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import {
-  adminHead, BackLink, FilterBar, focusRing, KpiCard, KpiGrid, MoneyPair, PageHeader, selectCls, StatusPill, TableCard, TableEmpty,
-  Td, Th, THead, Tr,
-} from "@/components/admin-ui";
-import { Input } from "@/components/ui/input";
-import { methodLabel, sourceLabel, useAdminDb, type PaymentMethod, type Source } from "@/lib/admin-users";
-import {
-  ALL_TIME, discountOf, filterPayments, fmtDay, monthLabel, monthRange, monthsBetween, money, moneyBoth, moneyIn, TODAY,
-  type PaymentFilter, type Range,
-} from "@/lib/admin-finance";
-import { promos } from "@/lib/admin-sample";
+  cardCls, cardList, DateRangeMenu, EmptyBox, FiltersButton, FiltersModal, KeyNumbers, MenuItem, nameLink, onPlainClick, PageHead,
+  pickFromSearch, pickRange, RowMenu, SearchField, ShowingLine, stop, tableWrap, thCls, thRight, rowCls, allTime, useParamDrawer,
+  type DatePick,
+} from "@/components/admin-finance-kit";
+import { PaymentDrawer, paymentStatus, paymentStatusLabel } from "@/components/admin-finance-payment-drawer";
+import { ChipMenu } from "@/components/admin-users-kit";
+import { methodLabel, sourceLabel, useAdminDb, type AdminUser, type Payment, type PaymentMethod, type Source } from "@/lib/admin-users";
+import { discountOf, filterPayments, fmtDay, money, moneyBoth, moneyIn, type PaymentFilter } from "@/lib/admin-finance";
+import { planName, promos } from "@/lib/admin-sample";
 import { plans, type PlanId } from "@/lib/plus";
 import { isSource } from "@/lib/admin-traffic";
+import { useCan } from "@/lib/admin-team";
 import { cn } from "@/lib/utils";
 
-type Search = { from?: string | undefined; to?: string | undefined; source?: Source | undefined; promo?: string | undefined; plan?: PlanId | undefined };
+type Search = {
+  from?: string | undefined; to?: string | undefined; source?: Source | undefined; promo?: string | undefined; plan?: PlanId | undefined;
+  payment?: string | undefined;
+};
 const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 const isDate = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
 
@@ -27,169 +34,253 @@ export const Route = createFileRoute("/admin/finance/payments")({
     source: typeof s["source"] === "string" && isSource(s["source"]) ? s["source"] : undefined,
     promo: str(s["promo"]),
     plan: plans.some((p) => p.id === s["plan"]) ? (s["plan"] as PlanId) : undefined,
+    payment: str(s["payment"]),
   }),
   head: () => adminHead("Money in", "Every payment, online and manual, with filters and totals."),
   component: MoneyIn,
 });
 
-const resultLabel: Record<string, string> = { succeeded: "Paid", failed: "Failed", abandoned: "Abandoned", refunded: "Refunded" };
+// "succeeded" is the default view: everything that went through, refunded or not.
+type StatusView = "succeeded" | "kept" | "refunded" | "failed" | "abandoned" | "everything";
+const statusViews: { value: StatusView; label: string }[] = [
+  { value: "succeeded", label: "Went through" },
+  { value: "kept", label: "Paid, not refunded" },
+  { value: "refunded", label: "Refunded" },
+  { value: "failed", label: "Failed" },
+  { value: "abandoned", label: "Didn't finish" },
+  { value: "everything", label: "Every attempt" },
+];
+const matchesView = (p: Payment, v: StatusView) =>
+  v === "everything" ? true
+    : v === "succeeded" ? p.status === "succeeded"
+      : v === "kept" ? p.status === "succeeded" && !p.refundedAt
+        : v === "refunded" ? p.status === "succeeded" && !!p.refundedAt
+          : p.status === v;
 
 function MoneyIn() {
   const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const db = useAdminDb();
-  const hasDates = !!(search.from || search.to);
-  const [preset, setPreset] = useState<string>(hasDates ? "custom" : "all");
-  const [from, setFrom] = useState(search.from ?? "2026-11-01");
-  const [to, setTo] = useState(search.to ?? TODAY);
+  const can = useCan();
+
+  const [pick, setPick] = useState<DatePick>(() => pickFromSearch(search.from, search.to, allTime));
+  const [q, setQ] = useState("");
+  const [view, setView] = useState<StatusView>("succeeded");
   const [plan, setPlan] = useState<PaymentFilter["plan"]>(search.plan ?? "all");
   const [method, setMethod] = useState<PaymentFilter["method"]>("all");
   const [promo, setPromo] = useState(search.promo ?? "all");
   const [source, setSource] = useState<PaymentFilter["source"]>(search.source ?? "all");
   const [channel, setChannel] = useState<PaymentFilter["channel"]>("all");
-  const [includeFailed, setIncludeFailed] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [task, setTask] = useState<UserTask | null>(null);
 
-  const range: Range = preset === "all" ? ALL_TIME : preset === "custom" ? { from: from || null, to: to || null } : monthRange(preset);
+  const drawer = useParamDrawer(
+    search.payment,
+    (id) => void navigate({ search: (prev) => ({ ...prev, payment: id }) }),
+    () => void navigate({ search: ({ payment: _p, ...rest }) => rest, replace: true }),
+  );
+
+  const range = pickRange(pick);
   const filter = { range, plan, method, promo, source, channel };
-  const rows = filterPayments(db, { ...filter, includeFailed });
-  const t = moneyIn(filterPayments(db, { ...filter, includeFailed: true }));
+  const inDates = filterPayments(db, { range, includeFailed: true });
+  const narrowed = filterPayments(db, { ...filter, includeFailed: true });
+  const t = moneyIn(narrowed);
   const users = new Map(db.users.map((u) => [u.id, u]));
+  const needle = q.trim().toLowerCase().replace(/\s/g, "");
+  const rows = narrowed.filter((p) => {
+    if (!matchesView(p, view)) return false;
+    if (!needle) return true;
+    const u = users.get(p.userId);
+    return [u?.name ?? "", u?.phone ?? "", u?.email ?? "", p.reference ?? "", p.promoCode ?? ""].some((f) => f.toLowerCase().replace(/\s/g, "").includes(needle));
+  });
+  const count = (v: StatusView) => narrowed.filter((p) => matchesView(p, v)).length;
+
   const codes = [...new Set([...promos.map((p) => p.code), ...db.payments.map((p) => p.promoCode).filter((c): c is string => !!c)])].sort();
-  const months = monthsBetween("2026-06", TODAY).reverse();
+  const filterCount = [plan !== "all", method !== "all", promo !== "all", source !== "all", channel !== "all"].filter(Boolean).length;
+  const clearFilters = () => { setPlan("all"); setMethod("all"); setPromo("all"); setSource("all"); setChannel("all"); };
+  const clearAll = () => { clearFilters(); setQ(""); setView("succeeded"); };
+  const filtered = filterCount > 0 || Boolean(needle) || view !== "succeeded";
+
+  const goTo = useNavigate();
+  const rowProps = { users, canRefund: can("users.manage"), onOpen: drawer.open, onRefund: (id: string) => setTask({ kind: "refund", paymentId: id }),
+    onPerson: (userId: string) => void goTo({ to: "/admin/users", search: { user: userId } }),
+  };
 
   return (
     <>
-      <PageHeader
-        eyebrow={<BackLink to="/admin/finance">Finance</BackLink>}
+      <PageHead
+        back={<Link to="/admin/finance" className={cn("inline-flex min-h-10 items-center gap-1.5 rounded-full text-sm font-medium text-muted-foreground hover:text-foreground", ring)}><ArrowLeft className="size-4" aria-hidden /> Finance</Link>}
         title="Money in"
         sub="Every payment, online and manual. Kwacha and dollars are kept apart."
       />
 
-      <KpiGrid>
-        <KpiCard
-          label="Revenue"
-          value={<MoneyPair zmw={t.net.ZMW} usd={t.net.USD} empty={money(0, "ZMW")} />}
-          hint={`${moneyBoth(t.gross)} before refunds`}
-        />
-        <KpiCard
-          label="Refunds"
-          value={<MoneyPair zmw={t.refunds.ZMW} usd={t.refunds.USD} empty={money(0, "ZMW")} />}
-          hint={`${t.refunded} payment${t.refunded === 1 ? "" : "s"}`}
-        />
-        <KpiCard
-          label="Promo discounts given"
-          value={<MoneyPair zmw={t.discounts.ZMW} usd={t.discounts.USD} empty={money(0, "ZMW")} />}
-          hint={`${t.withPromo} payment${t.withPromo === 1 ? "" : "s"} with a code`}
-        />
-        <KpiCard label="Payments" value={t.paid} hint={`${t.failed} failed, ${t.abandoned} abandoned`} />
-      </KpiGrid>
+      <KeyNumbers
+        items={[
+          { label: "Revenue", value: <MoneyPair zmw={t.net.ZMW} usd={t.net.USD} empty={money(0, "ZMW")} />, hint: `${t.paid} payment${t.paid === 1 ? "" : "s"} · ${moneyBoth(t.gross)} before refunds` },
+          { label: "Refunds", value: <MoneyPair zmw={t.refunds.ZMW} usd={t.refunds.USD} empty={money(0, "ZMW")} />, hint: `${t.refunded} payment${t.refunded === 1 ? "" : "s"}` },
+          { label: "Promo discounts", value: <MoneyPair zmw={t.discounts.ZMW} usd={t.discounts.USD} empty={money(0, "ZMW")} />, hint: `${t.withPromo} payment${t.withPromo === 1 ? "" : "s"} with a code` },
+        ]}
+      />
 
-      <TableCard
-        className="mt-6"
-        label="Payments"
-        minWidth={1000}
-        toolbar={
-          <FilterBar className="mb-0">
-            <select className={selectCls} value={preset} onChange={(e) => setPreset(e.target.value)} aria-label="Dates">
-              <option value="all">All time</option>
-              {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
-              <option value="custom">Custom dates</option>
-            </select>
-            {preset === "custom" && (
-              <>
-                <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9 w-40" aria-label="From" />
-                <span className="text-sm text-muted-foreground">to</span>
-                <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-9 w-40" aria-label="To" />
-              </>
-            )}
-            <select className={selectCls} value={plan} onChange={(e) => setPlan(e.target.value as typeof plan)} aria-label="Plan">
-              <option value="all">Any plan</option>
-              {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-            <select className={selectCls} value={method} onChange={(e) => setMethod(e.target.value as typeof method)} aria-label="Payment method">
-              <option value="all">Any method</option>
-              {(Object.keys(methodLabel) as PaymentMethod[]).map((m) => <option key={m} value={m}>{methodLabel[m]}</option>)}
-            </select>
-            <select className={selectCls} value={promo} onChange={(e) => setPromo(e.target.value)} aria-label="Promo code">
-              <option value="all">Any promo code</option>
-              <option value="none">No promo code</option>
-              {codes.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-            <select className={selectCls} value={source} onChange={(e) => setSource(e.target.value as typeof source)} aria-label="Traffic source">
-              <option value="all">Any source</option>
-              {(Object.keys(sourceLabel) as Source[]).map((s) => <option key={s} value={s}>{sourceLabel[s]}</option>)}
-            </select>
-            <select className={selectCls} value={channel} onChange={(e) => setChannel(e.target.value as typeof channel)} aria-label="Online or manual">
-              <option value="all">Online and manual</option>
-              <option value="online">Online only</option>
-              <option value="manual">Manual only</option>
-            </select>
-            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 text-sm text-foreground shadow-xs hover:border-foreground/25">
-              <input type="checkbox" checked={includeFailed} onChange={(e) => setIncludeFailed(e.target.checked)} className={cn("size-4 accent-foreground", focusRing)} />
-              Show failed and abandoned <span className="tabular-nums text-muted-foreground">({t.failed + t.abandoned})</span>
-            </label>
-            <span className="ml-auto text-xs tabular-nums text-muted-foreground">{rows.length} shown</span>
-          </FilterBar>
-        }
-        footer={<span className="text-xs">Refunds count in the month the payment was made. Discounts are the plan price minus what was paid, for payments with a promo code that were not refunded.</span>}
-      >
-        <THead>
-          <Th>Date</Th><Th>Person</Th><Th>Plan</Th><Th align="right">Amount</Th><Th>Method</Th><Th>Promo</Th><Th>Source</Th><Th>Status</Th><Th>Reference</Th>
-        </THead>
-        <tbody>
-          {rows.length === 0 && (
-            <TableEmpty colSpan={9} icon={SearchX} title="No payments match these filters">
-              Try other dates, or set the filters back to Any.
-            </TableEmpty>
-          )}
-          {rows.map((p) => {
-            const u = users.get(p.userId);
-            const status = p.status === "succeeded" && p.refundedAt ? "refunded" : p.status;
-            return (
-              <Tr key={p.id} className="[&>td]:align-top">
-                <Td className="whitespace-nowrap tabular-nums text-muted-foreground">{fmtDay(p.createdAt)}</Td>
-                <Td>
-                  <Link to="/admin/users/$id" params={{ id: p.userId }} className={cn("rounded-sm font-medium text-foreground underline-offset-4 hover:underline", focusRing)}>{u?.name ?? p.userId}</Link>
-                  {p.recordedBy && <span className="block text-xs text-muted-foreground">Recorded by {p.recordedBy}</span>}
-                </Td>
-                <Td>{plans.find((x) => x.id === p.plan)?.name ?? p.plan}</Td>
-                <Td align="right" className="whitespace-nowrap">
-                  <span className={p.refundedAt || p.status !== "succeeded" ? "text-muted-foreground line-through" : "font-medium"}>{money(p.amount, p.currency)}</span>
-                </Td>
-                <Td>
-                  {methodLabel[p.method]}
-                  <span className="mt-1 block"><StatusPill status={p.channel} label={p.channel === "manual" ? "Manual" : "Online"} dot={false} /></span>
-                </Td>
-                <Td>
-                  {p.promoCode ? (
-                    <>
-                      <span className="font-mono text-[13px]">{p.promoCode}</span>
-                      <span className="block text-xs tabular-nums text-muted-foreground">{money(discountOf(p), p.currency)} off</span>
-                    </>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </Td>
-                <Td>{u ? sourceLabel[u.source] : <span className="text-muted-foreground">—</span>}</Td>
-                <Td>
-                  <StatusPill status={status} label={resultLabel[status] ?? status} />
-                  {p.failureReason && <span className="mt-1 block max-w-48 text-xs text-muted-foreground">{p.failureReason}</span>}
-                  {p.refundedAt && <span className="mt-1 block max-w-48 text-xs text-muted-foreground">{fmtDay(p.refundedAt)}{p.refundReason ? `: ${p.refundReason}` : ""}</span>}
-                </Td>
-                <Td><span className="font-mono text-xs text-muted-foreground">{p.reference ?? "—"}</span></Td>
-              </Tr>
-            );
-          })}
-        </tbody>
-        {rows.length > 0 && (
-          <tfoot className="border-t bg-muted/30">
-            <tr>
-              <Td colSpan={3} className="font-medium">Revenue after refunds <span className="font-normal text-muted-foreground">· {t.paid} payment{t.paid === 1 ? "" : "s"}</span></Td>
-              <Td align="right" className="font-medium"><MoneyPair zmw={t.net.ZMW} usd={t.net.USD} empty={money(0, "ZMW")} className="justify-end" /></Td>
-              <Td colSpan={5} />
-            </tr>
-          </tfoot>
-        )}
-      </TableCard>
+      <div className="mt-8 flex items-center gap-2">
+        <SearchField value={q} onChange={setQ} label="Search name, phone or reference" />
+        <ChipMenu label="Status" value={view} onChange={setView} options={statusViews.map((v) => ({ value: v.value, label: `${v.label} · ${count(v.value)}` }))} allValue="succeeded" />
+        <DateRangeMenu value={pick} onChange={setPick} />
+        <FiltersButton count={filterCount} onClick={() => setFiltersOpen(true)} />
+      </div>
+      <ShowingLine shown={rows.length} total={inDates.filter((p) => p.status === "succeeded").length} onClear={filtered ? clearAll : null}>
+        {t.failed + t.abandoned > 0 ? `${t.failed} failed and ${t.abandoned} unfinished attempts are hidden. Pick them under Status.` : null}
+      </ShowingLine>
+
+      <FiltersModal open={filtersOpen} onOpenChange={setFiltersOpen} onClear={clearFilters} shown={rows.length} noun={["payment", "payments"]}>
+        <OptionPills label="Plan" value={plan} onChange={setPlan} options={[{ value: "all", label: "Any plan" }, ...plans.map((p) => ({ value: p.id, label: p.name }))]} />
+        <OptionPills label="Online or manual" value={channel} onChange={setChannel} options={[{ value: "all", label: "Both" }, { value: "online", label: "Online" }, { value: "manual", label: "Manual" }]} />
+        <OptionPills
+          label="Paid with"
+          value={method}
+          onChange={setMethod}
+          options={[{ value: "all", label: "Any method" }, ...(Object.keys(methodLabel) as PaymentMethod[]).map((m) => ({ value: m, label: methodLabel[m] }))]}
+        />
+        <OptionPills
+          label="Came from"
+          value={source}
+          onChange={setSource}
+          options={[{ value: "all", label: "Anywhere" }, ...(Object.keys(sourceLabel) as Source[]).map((s) => ({ value: s, label: sourceLabel[s] }))]}
+        />
+        <OptionPills
+          label="Promo code"
+          className="md:col-span-2"
+          value={promo}
+          onChange={setPromo}
+          options={[{ value: "all", label: "Any" }, { value: "none", label: "No code" }, ...codes.map((c) => ({ value: c, label: <span className="font-mono">{c}</span> }))]}
+        />
+      </FiltersModal>
+
+      {rows.length === 0 ? (
+        <EmptyBox onClear={filtered ? clearAll : null}>{filtered ? "No payments match these filters." : "No payments in these dates."}</EmptyBox>
+      ) : (
+        <>
+          <ul className={cardList} aria-label="Payments">
+            {rows.map((p) => <PaymentCard key={p.id} p={p} {...rowProps} />)}
+          </ul>
+          <div className={tableWrap}>
+            <table className="w-full text-sm" aria-label="Payments">
+              <thead>
+                <tr className="border-b">
+                  <th scope="col" className={thCls}>Person</th>
+                  <th scope="col" className={thCls}>Plan</th>
+                  <th scope="col" className={thRight}>Amount</th>
+                  <th scope="col" className={thCls}>Paid with</th>
+                  <th scope="col" className={thCls}>Status</th>
+                  <th scope="col" className={thCls}>Date</th>
+                  <th scope="col" className={thCls}><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((p) => <PaymentRow key={p.id} p={p} search={search} {...rowProps} />)}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-4 text-[13px] text-pretty text-muted-foreground">
+            Revenue after refunds <span className="font-semibold text-foreground"><MoneyPair zmw={t.net.ZMW} usd={t.net.USD} empty={money(0, "ZMW")} /></span>.
+            Refunds count in the month the payment was made. Discounts are the plan price minus what was paid.
+          </p>
+        </>
+      )}
+
+      <PaymentDrawer paymentId={drawer.shown} open={Boolean(search.payment)} onOpenChange={(o) => { if (!o) drawer.close(); }} onRefund={(id) => setTask({ kind: "refund", paymentId: id })} />
+      <UserTasks task={task} onClose={() => setTask(null)} />
     </>
+  );
+}
+
+/* ── Rows and cards ── */
+
+type RowProps = {
+  p: Payment; users: Map<string, AdminUser>; canRefund: boolean; onOpen: (id: string) => void; onRefund: (id: string) => void; onPerson: (userId: string) => void;
+};
+
+function statusNote(p: Payment) {
+  if (p.refundedAt) return `Refunded ${fmtDay(p.refundedAt)}`;
+  if (p.status !== "succeeded") return p.failureReason;
+  return null;
+}
+
+function PaymentMenu({ p, users, canRefund, onOpen, onRefund, onPerson }: RowProps) {
+  const u = users.get(p.userId);
+  return (
+    <RowMenu label={`More for this payment${u ? ` from ${u.name}` : ""}`}>
+      <MenuItem icon={Eye} onSelect={() => onOpen(p.id)}>Open details</MenuItem>
+      {u && <MenuItem icon={UserRound} onSelect={() => onPerson(u.id)}>Open {u.name.split(" ")[0]}'s details</MenuItem>}
+      {canRefund && p.status === "succeeded" && !p.refundedAt && (
+        <>
+          <DropdownMenuSeparator />
+          <MenuItem icon={Undo2} danger onSelect={() => onRefund(p.id)}>Refund</MenuItem>
+        </>
+      )}
+    </RowMenu>
+  );
+}
+
+function Amount({ p }: { p: Payment }) {
+  const struck = p.refundedAt || p.status !== "succeeded";
+  return <span className={cn("whitespace-nowrap tabular-nums", struck ? "text-muted-foreground line-through" : "font-semibold")}>{money(p.amount, p.currency)}</span>;
+}
+
+function PaymentRow({ search, ...props }: RowProps & { search: Search }) {
+  const { p, users, onOpen } = props;
+  const u = users.get(p.userId);
+  const status = paymentStatus(p);
+  const note = statusNote(p);
+  return (
+    <tr onClick={() => onOpen(p.id)} className={rowCls}>
+      <td>
+        <Link to="/admin/finance/payments" search={{ ...search, payment: p.id }} onClick={onPlainClick(() => onOpen(p.id))} className={nameLink}>
+          {u?.name ?? p.userId}
+        </Link>
+        <span className="block truncate text-xs tabular-nums text-muted-foreground">{u?.phone}</span>
+      </td>
+      <td>
+        <span className="block whitespace-nowrap">{planName(p.plan)}</span>
+        {p.promoCode && <span className="mt-1 inline-block rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold">{p.promoCode}{discountOf(p) > 0 ? ` · ${money(discountOf(p), p.currency)} off` : ""}</span>}
+      </td>
+      <td className="text-right"><Amount p={p} /></td>
+      <td>
+        <span className="block whitespace-nowrap">{methodLabel[p.method]}</span>
+        <span className="block text-xs text-muted-foreground">{p.channel === "manual" ? `Manual${p.recordedBy ? `, ${p.recordedBy}` : ""}` : "Online"}</span>
+      </td>
+      <td>
+        <StatusPill status={status} label={paymentStatusLabel[status] ?? status} />
+        {note && <span className="mt-1 block max-w-44 truncate text-xs text-muted-foreground" title={note}>{note}</span>}
+      </td>
+      <td className="whitespace-nowrap tabular-nums text-muted-foreground">{fmtDay(p.createdAt)}</td>
+      <td className="text-right" onClick={stop}><PaymentMenu {...props} /></td>
+    </tr>
+  );
+}
+
+function PaymentCard(props: RowProps) {
+  const { p, users, onOpen } = props;
+  const u = users.get(p.userId);
+  const status = paymentStatus(p);
+  const note = statusNote(p);
+  return (
+    <li className={cardCls}>
+      <div className="flex items-start justify-between gap-3">
+        <button type="button" onClick={() => onOpen(p.id)} className={cn("min-w-0 break-words rounded-sm text-left text-base font-semibold after:absolute after:inset-0 after:rounded-3xl", ring)}>
+          {u?.name ?? p.userId}
+        </button>
+        <span className="shrink-0 text-base"><Amount p={p} /></span>
+      </div>
+      <p className="mt-0.5 text-[13px] text-muted-foreground">{planName(p.plan)} · {methodLabel[p.method]} · {fmtDay(p.createdAt)}</p>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <StatusPill status={status} label={paymentStatusLabel[status] ?? status} />
+          {p.promoCode && <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold">{p.promoCode}</span>}
+          {note && <span className="min-w-0 truncate text-xs text-muted-foreground">{note}</span>}
+        </div>
+        <div className="relative z-10"><PaymentMenu {...props} /></div>
+      </div>
+    </li>
   );
 }

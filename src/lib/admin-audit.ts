@@ -81,3 +81,28 @@ export function auditToCsv(entries: AuditEntry[]) {
   const rows = entries.map((e) => [e.at, auditAreaLabel[e.area] ?? e.area, e.entityLabel, e.entityId, e.action, e.summary, e.reason, e.by]);
   return [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
 }
+
+/* ── More helpers for the Activity log page ── */
+export type AuditPeriod = "any" | "today" | "7" | "30" | "custom";
+export const auditPeriodLabel: Record<AuditPeriod, string> = { any: "Any time", today: "Today", "7": "Last 7 days", "30": "Last 30 days", custom: "Pick dates" };
+
+/** The from/to dates (YYYY-MM-DD, UTC, inclusive) for a period. `custom` passes the given dates through. */
+export function auditPeriodDates(period: AuditPeriod, today: string, custom: { from?: string; to?: string } = {}): { from: string; to: string } {
+  const back = (days: number) => new Date(Date.parse(`${today}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+  if (period === "today") return { from: today, to: today };
+  if (period === "7") return { from: back(6), to: today };
+  if (period === "30") return { from: back(29), to: today };
+  if (period === "custom") return { from: custom.from ?? "", to: custom.to ?? "" };
+  return { from: "", to: "" };
+}
+
+/** Everyone who appears in the log, even if they've since left the team, by name. */
+export function auditPeople(log: AuditEntry[], members: { id: string; name: string }[] = []) {
+  const people = new Map<string, string>(members.map((m) => [m.id, m.name]));
+  log.forEach((e) => { if (!people.has(e.byId)) people.set(e.byId, e.by); });
+  return [...people].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The other changes to the same record, newest first. */
+export const relatedEntries = (log: AuditEntry[], entry: Pick<AuditEntry, "id" | "area" | "entityId">) =>
+  entriesFor(log, entry.area, entry.entityId).filter((e) => e.id !== entry.id);

@@ -326,3 +326,35 @@ export function hideListingsOfLandlord(landlordId: string, reason: string): numb
   if (hit.length) save(db);
   return hit.length;
 }
+
+/* ── List page helpers (search params, filters, messages) ── */
+const flag = (v: unknown) => v === true || v === "true" || v === "1" || v === 1;
+
+export type ListingsSearch = { status?: ListingStatus; listing?: string; add?: true };
+/** Search params of /admin/listings: ?status=, ?listing=<id> (opens the drawer) and ?add=1 (opens "Add a listing"). */
+export function listingsSearch(s: Record<string, unknown>): ListingsSearch {
+  const out: ListingsSearch = {};
+  if (s["status"] === "live" || s["status"] === "hidden" || s["status"] === "draft") out.status = s["status"];
+  if (typeof s["listing"] === "string" && s["listing"]) out.listing = s["listing"];
+  if (flag(s["add"])) out.add = true;
+  return out;
+}
+
+export type ListingSort = "oldest-update" | "newest-update" | "name" | "most-free";
+export function sortListings(rows: Listing[], sort: ListingSort): Listing[] {
+  return [...rows].sort((a, b) => {
+    if (sort === "newest-update") return b.updatedAt.localeCompare(a.updatedAt);
+    if (sort === "name") return a.title.localeCompare(b.title);
+    if (sort === "most-free") return totalAvailable(b) - totalAvailable(a) || a.title.localeCompare(b.title);
+    return a.updatedAt.localeCompare(b.updatedAt); // oldest update first: those need checking
+  });
+}
+
+/** Rooms whose free count differs between the listing and `counts` (room id → count). */
+export const availabilityChanges = (l: Pick<Listing, "rooms">, counts: Record<string, number>) =>
+  l.rooms.filter((r) => counts[r.id] !== undefined && Math.max(0, Math.floor(counts[r.id]!)) !== r.available).map((r) => ({ roomId: r.id, available: Math.max(0, Math.floor(counts[r.id]!)) }));
+
+/** A friendly WhatsApp message to check a listing is still right. */
+export function checkInText(landlordName: string, listingTitle: string, from: string) {
+  return `Hi ${landlordName.split(" ")[0]}, it's ${from.split(" ")[0]} from Instayhomes. Quick check on ${listingTitle}: are the prices and free rooms on the site still right? Reply here with any changes and we'll update it.`;
+}

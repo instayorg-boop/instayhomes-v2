@@ -187,3 +187,39 @@ export function addReportNote(id: string, body: string): ReportResult {
   log(r, "note", "Added an internal note");
   return { ok: true };
 }
+
+/* ── Helpers for the Reports list ── */
+/** Open first, then being looked at, then the closed ones. */
+export const statusOrder: ReportStatus[] = ["open", "investigating", "resolved", "dismissed"];
+
+export type ReportSort = "newest" | "oldest";
+export type ReportFilter = {
+  status?: ReportStatus | "all";
+  kind?: ReportKind | "all";
+  /** "me" needs `meId`. */
+  assigned?: "anyone" | "me" | "nobody";
+  meId?: string;
+  q?: string;
+  sort?: ReportSort;
+  /** Who reported it, so search finds reports by the student's name. */
+  nameOf?: (userId: string) => string;
+};
+
+/** Filters and sorts the list: open and investigating reports first, then newest (or oldest) first. */
+export function filterReports(reports: AdminReport[], f: ReportFilter = {}): AdminReport[] {
+  const needle = f.q?.trim().toLowerCase() ?? "";
+  const dir = f.sort === "oldest" ? 1 : -1;
+  return reports
+    .filter((r) =>
+      (!f.status || f.status === "all" || r.status === f.status) &&
+      (!f.kind || f.kind === "all" || r.kind === f.kind) &&
+      (!f.assigned || f.assigned === "anyone" || (f.assigned === "nobody" ? !r.assignedTo : r.assignedTo === f.meId)) &&
+      (!needle || [r.homeName, r.details, r.reference ?? "", problemOf(r), f.nameOf?.(r.userId) ?? ""].some((x) => x.toLowerCase().includes(needle))))
+    .sort((a, b) => {
+      const open = Number(isOpen(b.status)) - Number(isOpen(a.status));
+      return open || dir * a.createdAt.localeCompare(b.createdAt);
+    });
+}
+
+/** The phone number to reach whoever sent it: the one on the claim, else none (the page looks up the user's). */
+export const reportPhone = (r: Pick<AdminReport, "phone">, userPhone: string | null | undefined) => r.phone ?? userPhone ?? null;

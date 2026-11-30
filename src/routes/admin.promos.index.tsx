@@ -1,186 +1,248 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Copy, Plus, Shuffle, Ticket } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowDownLeft, Copy, Eye, Pause, Play, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { adminHead, MoneyPair } from "@/components/admin-ui";
+import { ChipMenu, OptionPills, ring } from "@/components/admin-users-kit";
+import { DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import {
-  ActionButton, adminHead, EmptyState, Field, fieldSelectCls, focusRing, MoneyPair, PageHeader, StatusPill, TableCard, TableEmpty,
-  Td, Th, THead, Tr, cardCls,
-} from "@/components/admin-ui";
-import { planName, promos as samplePromos, promoStats, type Promo } from "@/lib/admin-sample";
-import { plans, type PlanId } from "@/lib/plus";
-import { partnerForCode, usePartners, type Partner } from "@/lib/admin-partners";
+  cardCls, cardList, EmptyBox, FiltersButton, FiltersModal, headPrimary, MenuItem, nameLink, onPlainClick, PageHead, RowMenu, rowCls,
+  SearchField, ShowingLine, stop, tableWrap, thCls, thRight, useCopy, useParamDrawer, useTask,
+} from "@/components/admin-finance-kit";
+import { NewPromoModal, partnerOf, PauseModal, PromoDrawer, PromoPill } from "@/components/admin-promos-parts";
 import { fmtDay } from "@/lib/admin-finance";
+import { usePartners, type Partner } from "@/lib/admin-partners";
+import { planName, promoDiscount, promos as samplePromos, promoStats, promoStatus, type Promo, type PromoStatus } from "@/lib/admin-sample";
+import { useCan } from "@/lib/admin-team";
+import { plans, type PlanId } from "@/lib/plus";
 import { cn } from "@/lib/utils";
 
+type Search = { code?: string | undefined };
+
 export const Route = createFileRoute("/admin/promos/")({
+  validateSearch: (s: Record<string, unknown>): Search => ({ code: typeof s["code"] === "string" && s["code"] ? s["code"].toUpperCase() : undefined }),
   head: () => adminHead("Promo codes", "Create promo codes and see who subscribes with them."),
   component: Promos,
 });
 
-const discount = (p: Promo) => (p.type === "percent" ? `${p.value}% off` : `K${p.value} off`);
-const status = (p: Promo) => (p.active && p.ends >= "2026-11-26" ? "active" : "ended");
-const copy = (code: string) => { void navigator.clipboard?.writeText(code); toast.success(`${code} copied`); };
-const codeLink = cn("rounded-sm font-mono font-semibold text-foreground underline-offset-4 hover:underline", focusRing);
-
-function NewPromo({ onCreate, partners }: { onCreate: (p: Promo) => void; partners: Partner[] }) {
-  const [open, setOpen] = useState(false);
-  const [code, setCode] = useState("");
-  const [type, setType] = useState<Promo["type"]>("percent");
-  const [value, setValue] = useState(10);
-  const [picked, setPicked] = useState<PlanId[]>(["self-service"]);
-  const [limit, setLimit] = useState("");
-  const [starts, setStarts] = useState("2026-11-26");
-  const [ends, setEnds] = useState("2026-12-31");
-  const [partnerId, setPartnerId] = useState("");
-  const gen = () => setCode(Math.random().toString(36).slice(2, 8).toUpperCase());
-  const submit = () => {
-    if (!code) {
-      toast.error("Give the code a name");
-      return;
-    }
-    onCreate({ code, type, value, plans: picked, limit: limit ? Number(limit) : null, starts, ends, partner: partners.find((x) => x.id === partnerId)?.name ?? null, partnerId: partnerId || null, active: true, uses: [] });
-    toast.success(`${code} is ready to share`);
-    setOpen(false); setCode("");
-  };
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><ActionButton><Plus /> New promo code</ActionButton></DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader><DialogTitle>New promo code</DialogTitle></DialogHeader>
-        <div className="space-y-4">
-          <Field label="Code" id="np-code">
-            <div className="flex gap-2">
-              <Input id="np-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ""))} placeholder="e.g. UNZA25" className="h-10 font-mono" />
-              <ActionButton type="button" variant="outline" className="h-10" onClick={gen}><Shuffle /> Generate</ActionButton>
-            </div>
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <p id="np-type" className="text-[13px] font-medium leading-none text-foreground">Discount type</p>
-              <div role="group" aria-labelledby="np-type" className="flex h-10 gap-1 rounded-lg border bg-muted/40 p-1">
-                {(["percent", "fixed"] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    aria-pressed={type === t}
-                    onClick={() => setType(t)}
-                    className={cn(
-                      "flex-1 rounded-md text-sm font-medium transition-colors",
-                      focusRing,
-                      type === t ? "bg-background text-foreground shadow-xs ring-1 ring-foreground/10" : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {t === "percent" ? "%" : "Kwacha"}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <Field label={type === "percent" ? "Percent off" : "Amount off (K)"} id="np-value">
-              <Input id="np-value" type="number" value={value} onChange={(e) => setValue(Number(e.target.value))} className="h-10" />
-            </Field>
-          </div>
-          <fieldset className="space-y-2">
-            <legend className="text-[13px] font-medium text-foreground">Works on</legend>
-            <div className="space-y-2 rounded-lg border p-3">
-              {plans.map((p) => (
-                <label key={p.id} className="flex items-center gap-2 text-sm text-foreground">
-                  <Checkbox checked={picked.includes(p.id)} onCheckedChange={(c) => setPicked((x) => (c ? [...x, p.id] : x.filter((i) => i !== p.id)))} /> {p.name} <span className="text-muted-foreground">({p.price})</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Max uses" id="np-limit"><Input id="np-limit" type="number" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="No limit" className="h-10" /></Field>
-            <Field label="Starts" id="np-starts"><Input id="np-starts" type="date" value={starts} onChange={(e) => setStarts(e.target.value)} className="h-10" /></Field>
-            <Field label="Ends" id="np-ends"><Input id="np-ends" type="date" value={ends} onChange={(e) => setEnds(e.target.value)} className="h-10" /></Field>
-          </div>
-          <Field
-            label="Belongs to a partner (optional)"
-            id="np-partner"
-            hint="Add new partners on the Partners page. The demo doesn't save new codes, so link them for real from the partner's page once saved."
-          >
-            <select id="np-partner" className={fieldSelectCls} value={partnerId} onChange={(e) => setPartnerId(e.target.value)}>
-              <option value="">No partner</option>
-              {partners.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-            </select>
-          </Field>
-        </div>
-        <DialogFooter className="gap-2 border-t pt-4">
-          <ActionButton type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</ActionButton>
-          <ActionButton type="button" onClick={submit}>Create code</ActionButton>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
+type StatusView = "all" | PromoStatus;
+type Sort = "ending" | "used" | "code";
+type Task = { kind: "new" } | { kind: "pause"; promo: Promo };
 
 function Promos() {
   const [rows, setRows] = useState(samplePromos);
   const partners = usePartners();
-  const partnerOf = (p: Promo) => partnerForCode(partners, p.code) ?? partners.find((x) => x.id === p.partnerId) ?? null;
+  const can = useCan();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const goTo = useNavigate();
+  const copy = useCopy();
+  const [q, setQ] = useState("");
+  const [view, setView] = useState<StatusView>("all");
+  const [partner, setPartner] = useState("all");
+  const [plan, setPlan] = useState<"all" | PlanId>("all");
+  const [sort, setSort] = useState<Sort>("ending");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const task = useTask<Task>();
+
+  const drawer = useParamDrawer(
+    search.code,
+    (code) => void navigate({ search: { code } }),
+    () => void navigate({ search: {}, replace: true }),
+  );
+
+  const setActive = (code: string, active: boolean) => {
+    setRows((r) => r.map((p) => (p.code === code ? { ...p, active } : p)));
+    toast.success(active ? `${code} is back on` : `${code} is paused`);
+  };
+  const actions = {
+    partners,
+    canPayments: can("finance.revenue"),
+    onOpen: drawer.open,
+    onCopy: (p: Promo) => copy(p.code, p.code),
+    onPause: (p: Promo) => task.start({ kind: "pause", promo: p }),
+    onResume: (p: Promo) => setActive(p.code, true),
+    onPayments: (p: Promo) => void goTo({ to: "/admin/finance/payments", search: { promo: p.code } }),
+  };
+
+  const needle = q.trim().toLowerCase();
+  const shown = rows
+    .filter((p) => {
+      const pt = partnerOf(partners, p);
+      return (view === "all" || promoStatus(p) === view) &&
+        (partner === "all" || (partner === "none" ? !pt : pt?.id === partner)) &&
+        (plan === "all" || p.plans.includes(plan)) &&
+        (!needle || [p.code, pt?.name ?? ""].some((f) => f.toLowerCase().includes(needle)));
+    })
+    .sort((a, b) => (sort === "code" ? a.code.localeCompare(b.code) : sort === "used" ? b.uses.length - a.uses.length : statusRank(a) - statusRank(b) || a.ends.localeCompare(b.ends)));
+  const count = (v: StatusView) => (v === "all" ? rows.length : rows.filter((p) => promoStatus(p) === v).length);
+  const live = count("active");
+  const people = rows.reduce((t, p) => t + promoStats(p).subscribers, 0);
+
+  const filterCount = [partner !== "all", plan !== "all", sort !== "ending"].filter(Boolean).length;
+  const clearFilters = () => { setPartner("all"); setPlan("all"); setSort("ending"); };
+  const clearAll = () => { clearFilters(); setQ(""); setView("all"); };
+  const filtered = filterCount > 0 || Boolean(needle) || view !== "all";
+  const open = rows.find((p) => p.code === drawer.shown) ?? null;
+  const t = task.task;
+
   return (
     <>
-      <PageHeader title="Promo codes" sub="Share a code, then see who subscribed with it." action={<NewPromo partners={partners} onCreate={(p) => setRows((r) => [p, ...r])} />} />
+      <PageHead
+        title="Promo codes"
+        sub={<><span className="tabular-nums">{live}</span> live · <span className="tabular-nums">{people}</span> {people === 1 ? "person" : "people"} subscribed with a code</>}
+        actions={<button type="button" onClick={() => task.start({ kind: "new" })} className={headPrimary}><Plus className="size-4" aria-hidden /> New promo code</button>}
+      />
 
-      <TableCard label="Promo codes" minWidth={900} className="hidden md:block">
-        <THead>
-          <Th>Code</Th><Th>Discount</Th><Th>Plans</Th><Th align="right">Used</Th><Th align="right">Subscribers</Th><Th align="right">Revenue</Th><Th>Ends</Th><Th>Status</Th><Th><span className="sr-only">Actions</span></Th>
-        </THead>
-        <tbody>
-          {rows.length === 0 && (
-            <TableEmpty colSpan={9} icon={Ticket} title="No promo codes yet">Create a code to share with a partner or on social media.</TableEmpty>
-          )}
-          {rows.map((p) => {
-            const s = promoStats(p);
-            const partner = partnerOf(p);
-            return (
-              <Tr key={p.code}>
-                <Td>
-                  <Link to="/admin/promos/$code" params={{ code: p.code }} className={codeLink}>{p.code}</Link>
-                  <span className="block text-xs text-muted-foreground">
-                    {partner ? (
-                      <Link to="/admin/partners/$id" params={{ id: partner.id }} className={cn("rounded-sm hover:text-foreground hover:underline underline-offset-4", focusRing)}>{partner.name}</Link>
-                    ) : "—"}
-                  </span>
-                </Td>
-                <Td className="whitespace-nowrap">{discount(p)}</Td>
-                <Td><span className="text-xs text-muted-foreground">{p.plans.map(planName).join(", ")}</span></Td>
-                <Td align="right">{p.uses.length}{p.limit ? <span className="text-muted-foreground"> / {p.limit}</span> : ""}</Td>
-                <Td align="right">{s.subscribers}</Td>
-                <Td align="right"><MoneyPair zmw={s.revenueZMW} usd={s.revenueUSD} empty="K0" className="justify-end" /></Td>
-                <Td className="whitespace-nowrap tabular-nums text-muted-foreground">{fmtDay(p.ends)}</Td>
-                <Td><StatusPill status={status(p)} /></Td>
-                <Td align="right">
-                  <Button size="icon" variant="ghost" className="size-8" onClick={() => copy(p.code)} aria-label={`Copy ${p.code}`}><Copy /></Button>
-                </Td>
-              </Tr>
-            );
-          })}
-        </tbody>
-      </TableCard>
-
-      <div className={cn(cardCls, "overflow-hidden md:hidden")}>
-        {rows.length === 0 ? (
-          <EmptyState icon={Ticket} title="No promo codes yet">Create a code to share with a partner or on social media.</EmptyState>
-        ) : (
-          <ul className="divide-y">
-            {rows.map((p) => (
-              <li key={p.code} className="flex items-center gap-3 px-4 py-3">
-                <Link to="/admin/promos/$code" params={{ code: p.code }} className={cn("min-w-0 flex-1 rounded-sm", focusRing)}>
-                  <span className="block truncate font-mono font-semibold text-foreground">{p.code}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{discount(p)} · {partnerOf(p)?.name ?? "No partner"} · {promoStats(p).subscribers} subscribers</span>
-                </Link>
-                <StatusPill status={status(p)} />
-                <Button size="icon" variant="ghost" className="size-8 shrink-0" onClick={() => copy(p.code)} aria-label={`Copy ${p.code}`}><Copy /></Button>
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="flex items-center gap-2">
+        <SearchField value={q} onChange={setQ} label="Search codes or partners" />
+        <ChipMenu
+          label="Status"
+          value={view}
+          onChange={setView}
+          allValue="all"
+          options={([["all", "Every code"], ["active", "Live"], ["paused", "Paused"], ["scheduled", "Starts later"], ["ended", "Ended"]] as const)
+            .filter(([v]) => v === "all" || count(v) > 0 || v === view)
+            .map(([v, l]) => ({ value: v, label: `${l} · ${count(v)}` }))}
+        />
+        <FiltersButton count={filterCount} onClick={() => setFiltersOpen(true)} />
       </div>
+      {filtered && <ShowingLine shown={shown.length} total={rows.length} onClear={clearAll} />}
+
+      <FiltersModal open={filtersOpen} onOpenChange={setFiltersOpen} onClear={clearFilters} shown={shown.length} noun={["code", "codes"]}>
+        <OptionPills label="Sort by" value={sort} onChange={setSort} options={[{ value: "ending", label: "Ending soonest" }, { value: "used", label: "Most used" }, { value: "code", label: "Code A–Z" }]} />
+        <OptionPills label="Works on" value={plan} onChange={setPlan} options={[{ value: "all", label: "Any plan" }, ...plans.map((p) => ({ value: p.id, label: p.name }))]} />
+        <OptionPills
+          label="Partner"
+          className="md:col-span-2"
+          value={partner}
+          onChange={setPartner}
+          options={[{ value: "all", label: "Any" }, { value: "none", label: "No partner" }, ...partners.map((p) => ({ value: p.id, label: p.name }))]}
+        />
+      </FiltersModal>
+
+      {shown.length === 0 ? (
+        <EmptyBox onClear={filtered ? clearAll : null}>{filtered ? "No codes match these filters." : "No promo codes yet. Create one to share."}</EmptyBox>
+      ) : (
+        <>
+          <ul className={cardList} aria-label="Promo codes">
+            {shown.map((p) => <PromoCard key={p.code} p={p} {...actions} />)}
+          </ul>
+          <div className={tableWrap}>
+            <table className="w-full text-sm" aria-label="Promo codes">
+              <thead>
+                <tr className="border-b">
+                  <th scope="col" className={thCls}>Code</th>
+                  <th scope="col" className={thCls}>Discount</th>
+                  <th scope="col" className={thRight}>Used</th>
+                  <th scope="col" className={thRight}>Revenue</th>
+                  <th scope="col" className={thCls}>Status</th>
+                  <th scope="col" className={thCls}>Ends</th>
+                  <th scope="col" className={thCls}><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((p) => <PromoRow key={p.code} p={p} {...actions} />)}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      <p className="mt-6 text-[13px] text-muted-foreground">Sample data. New codes and pauses are kept until you reload the page.</p>
+
+      <PromoDrawer
+        promo={open}
+        code={drawer.shown}
+        open={Boolean(search.code)}
+        onOpenChange={(o) => { if (!o) drawer.close(); }}
+        onPause={actions.onPause}
+        onResume={actions.onResume}
+      />
+      {t?.kind === "new" && (
+        <NewPromoModal key={task.key} open={task.open} onOpenChange={task.onOpenChange} existing={rows} onCreate={(p) => setRows((r) => [p, ...r])} />
+      )}
+      {t?.kind === "pause" && (
+        <PauseModal key={task.key} promo={t.promo} open={task.open} onOpenChange={task.onOpenChange} onConfirm={() => setActive(t.promo.code, false)} />
+      )}
     </>
+  );
+}
+
+const statusRank = (p: Promo) => ({ active: 0, scheduled: 1, paused: 2, ended: 3 })[promoStatus(p)];
+
+/* ── Rows and cards ── */
+
+type RowProps = {
+  p: Promo; partners: Partner[]; canPayments: boolean;
+  onOpen: (code: string) => void; onCopy: (p: Promo) => void; onPause: (p: Promo) => void; onResume: (p: Promo) => void; onPayments: (p: Promo) => void;
+};
+
+function PromoMenu({ p, canPayments, onOpen, onCopy, onPause, onResume, onPayments }: RowProps) {
+  const s = promoStatus(p);
+  return (
+    <RowMenu label={`More for ${p.code}`}>
+      <MenuItem icon={Eye} onSelect={() => onOpen(p.code)}>Open details</MenuItem>
+      <MenuItem icon={Copy} onSelect={() => onCopy(p)}>Copy code</MenuItem>
+      {canPayments && <MenuItem icon={ArrowDownLeft} onSelect={() => onPayments(p)}>See payments</MenuItem>}
+      {(s === "active" || s === "scheduled") && (
+        <>
+          <DropdownMenuSeparator />
+          <MenuItem icon={Pause} onSelect={() => onPause(p)}>Pause code</MenuItem>
+        </>
+      )}
+      {s === "paused" && (
+        <>
+          <DropdownMenuSeparator />
+          <MenuItem icon={Play} onSelect={() => onResume(p)}>Turn back on</MenuItem>
+        </>
+      )}
+    </RowMenu>
+  );
+}
+
+function PromoRow(props: RowProps) {
+  const { p, partners, onOpen } = props;
+  const s = promoStats(p);
+  const partner = partnerOf(partners, p);
+  return (
+    <tr onClick={() => onOpen(p.code)} className={rowCls}>
+      <td>
+        <Link to="/admin/promos" search={{ code: p.code }} onClick={onPlainClick(() => onOpen(p.code))} className={cn(nameLink, "font-mono")}>{p.code}</Link>
+        <span className="block truncate text-xs text-muted-foreground">{partner?.name ?? "No partner"}</span>
+      </td>
+      <td>
+        <span className="block whitespace-nowrap">{promoDiscount(p)}</span>
+        <span className="block max-w-52 truncate text-xs text-muted-foreground">{p.plans.map(planName).join(", ")}</span>
+      </td>
+      <td className="whitespace-nowrap text-right tabular-nums">
+        {p.uses.length}{p.limit ? <span className="text-muted-foreground"> / {p.limit}</span> : ""}
+        <span className="block text-xs text-muted-foreground">{s.subscribers} {s.subscribers === 1 ? "person" : "people"}</span>
+      </td>
+      <td className="text-right"><MoneyPair zmw={s.revenueZMW} usd={s.revenueUSD} empty="K0" className="justify-end font-semibold" /></td>
+      <td><PromoPill p={p} /></td>
+      <td className="whitespace-nowrap tabular-nums text-muted-foreground">{fmtDay(p.ends)}</td>
+      <td className="text-right" onClick={stop}><PromoMenu {...props} /></td>
+    </tr>
+  );
+}
+
+function PromoCard(props: RowProps) {
+  const { p, partners, onOpen } = props;
+  const s = promoStats(p);
+  const partner = partnerOf(partners, p);
+  return (
+    <li className={cardCls}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <button type="button" onClick={() => onOpen(p.code)} className={cn("rounded-sm text-left font-mono text-base font-semibold after:absolute after:inset-0 after:rounded-3xl", ring)}>{p.code}</button>
+        <PromoPill p={p} />
+      </div>
+      <p className="mt-0.5 text-[13px] text-muted-foreground">{promoDiscount(p)} · {partner?.name ?? "No partner"} · ends {fmtDay(p.ends)}</p>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <span className="text-sm tabular-nums">
+          {p.uses.length} used{p.limit ? ` of ${p.limit}` : ""} · <MoneyPair zmw={s.revenueZMW} usd={s.revenueUSD} empty="K0" className="font-semibold" />
+        </span>
+        <div className="relative z-10"><PromoMenu {...props} /></div>
+      </div>
+    </li>
   );
 }

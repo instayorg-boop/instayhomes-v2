@@ -1,181 +1,310 @@
-import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ImageOff, Minus, Plus, SearchX } from "lucide-react";
-import { toast } from "sonner";
+import { useRef, useState } from "react";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { BedDouble, ImageOff, Plus } from "lucide-react";
+import { adminHead, StatusPill } from "@/components/admin-ui";
+import { primaryButton, ResponsiveModal, secondaryButton } from "@/components/admin-overlay";
 import {
-  ActionButton, adminHead, FilterBar, focusRing, PageHeader, PillTabs, SearchInput, StatusPill, TableCard, TableEmpty, Td, textLink,
-  Th, THead, Tr,
-} from "@/components/admin-ui";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { cn } from "@/lib/utils";
+  cardNameCls, EmptyList, FiltersButton, ListNote, ListTable, nameLinkCls, PageTop, plainClick, rowCls, SampleNote, SearchBox, stop,
+} from "@/components/admin-listings-kit";
+import { ListingDrawer, ListingMenu } from "@/components/admin-listings-drawer";
+import { ListingTasks, type ListingTask } from "@/components/admin-listings-tasks";
+import { ChipMenu, OptionPills, pillSoft, WhatsAppLink } from "@/components/admin-users-kit";
 import {
-  confirmUpToDate, coverPhoto, daysSinceUpdate, isStale, resetListingDb, setListingStatus, STALE_DAYS, statusLabel, totalAvailable,
-  updateAvailability, useListingDb, type Listing, type ListingRoom, type ListingStatus,
+  checkInText, coverPhoto, daysSinceUpdate, genderLabel, homeTypes, isStale, listingsSearch, resetListingDb, sortListings, STALE_DAYS,
+  statusLabel, totalAvailable, useListingDb, type Listing, type ListingGender, type ListingSort, type ListingsSearch, type ListingStatus,
 } from "@/lib/admin-listings";
 import { campusLabel, useUniversityDb } from "@/lib/admin-universities";
-import { landlordById, useLandlordDb } from "@/lib/admin-landlords";
-import { fmtDate } from "@/lib/admin-users";
+import { landlordById, useLandlordDb, type Landlord } from "@/lib/admin-landlords";
+import { useCurrentAdmin } from "@/lib/admin-team";
+import { fmtShortDate } from "@/lib/admin-users";
+import type { HomeType } from "@/lib/homes";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/listings/")({
+  validateSearch: listingsSearch,
   head: () => adminHead("Listings", "Every home on Instayhomes, with rooms and availability."),
   component: Listings,
 });
 
-const filters: ("all" | ListingStatus)[] = ["all", "live", "hidden", "draft"];
+type StatusId = "all" | ListingStatus;
+const statusIds: StatusId[] = ["all", "live", "hidden", "draft"];
+
+const sortOptions: { value: ListingSort; label: string }[] = [
+  { value: "oldest-update", label: "Oldest update first" },
+  { value: "newest-update", label: "Newest update first" },
+  { value: "most-free", label: "Most rooms free" },
+  { value: "name", label: "Name A–Z" },
+];
 
 function Listings() {
   const db = useListingDb();
   const uniDb = useUniversityDb();
   const landlordDb = useLandlordDb();
-  const [q, setQ] = useState("");
-  const [f, setF] = useState<(typeof filters)[number]>("all");
-  const [staleOnly, setStaleOnly] = useState(false);
-  const needle = q.trim().toLowerCase();
-  const staleCount = db.listings.filter((l) => isStale(l)).length;
-  const rows = db.listings
-    .filter((l) => (f === "all" || l.status === f) && (!staleOnly || isStale(l)))
-    .filter((l) => !needle || [l.title, l.area, l.city, landlordById(landlordDb, l.landlordId)?.name ?? "", ...l.campuses.map((c) => campusLabel(uniDb, c.campusId))].some((x) => x.toLowerCase().includes(needle)))
-    .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)); // oldest update first: those need checking
+  const me = useCurrentAdmin();
+  const search = Route.useSearch();
+  const status: StatusId = search.status ?? "all";
+  const navigate = useNavigate({ from: Route.fullPath });
+  const router = useRouter();
 
-  const toggle = (l: Listing) => {
-    const to: ListingStatus = l.status === "live" ? "hidden" : "live";
-    const problems = setListingStatus(l.id, to, uniDb.campuses);
-    if (problems.length) toast.error(`${l.title} can't go live yet: ${problems.join("; ")}`);
-    else toast.success(`${l.title} is now ${statusLabel[to].toLowerCase()}`);
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState<ListingSort>("oldest-update");
+  const [updated, setUpdated] = useState<"any" | "stale">("any");
+  const [landlord, setLandlord] = useState("all");
+  const [uni, setUni] = useState("all");
+  const [gender, setGender] = useState<"all" | ListingGender>("all");
+  const [homeType, setHomeType] = useState<"all" | HomeType>("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [task, setTask] = useState<ListingTask | null>(search.add ? { kind: "add" } : null);
+
+  // The drawer follows ?listing=. Opening pushes a history entry, so Back closes it.
+  const openedHere = useRef(false);
+  const [shown, setShown] = useState(search.listing ?? null);
+  if (search.listing && search.listing !== shown) setShown(search.listing);
+  const openListing = (id: string) => {
+    openedHere.current = true;
+    void navigate({ search: (prev: ListingsSearch) => ({ ...prev, listing: id }) });
   };
+  const closeListing = () => {
+    if (openedHere.current) {
+      openedHere.current = false;
+      router.history.back();
+    } else {
+      void navigate({ search: ({ listing: _l, ...rest }: ListingsSearch) => rest, replace: true });
+    }
+  };
+  const setStatus = (id: StatusId) =>
+    void navigate({ search: ({ status: _s, ...prev }: ListingsSearch) => (id === "all" ? prev : { ...prev, status: id }), replace: true });
+  const closeTask = () => {
+    setTask(null);
+    if (search.add) void navigate({ search: ({ add: _a, ...rest }: ListingsSearch) => rest, replace: true });
+  };
+
+  const all = db.listings;
+  const count = (id: StatusId) => (id === "all" ? all.length : all.filter((l) => l.status === id).length);
+  const staleCount = all.filter((l) => isStale(l)).length;
+  const llName = (l: Listing) => landlordById(landlordDb, l.landlordId)?.name ?? "";
+
+  const needle = q.trim().toLowerCase();
+  const uniCampuses = (id: string) => new Set(uniDb.campuses.filter((c) => c.universityId === id).map((c) => c.id));
+  const uniSet = uni === "all" ? null : uniCampuses(uni);
+  const rows = sortListings(
+    all.filter(
+      (l) =>
+        (status === "all" || l.status === status) &&
+        (updated === "any" || isStale(l)) &&
+        (landlord === "all" || (landlord === "none" ? !l.landlordId : l.landlordId === landlord)) &&
+        (!uniSet || l.campuses.some((c) => uniSet.has(c.campusId))) &&
+        (gender === "all" || l.gender === gender) &&
+        (homeType === "all" || l.homeType === homeType) &&
+        (!needle || [l.title, l.area, l.city, llName(l), ...l.campuses.map((c) => campusLabel(uniDb, c.campusId))].some((x) => x.toLowerCase().includes(needle))),
+    ),
+    sort,
+  );
+  const filterCount = [sort !== "oldest-update", updated !== "any", landlord !== "all", uni !== "all", gender !== "all", homeType !== "all"].filter(Boolean).length;
+  const filtered = Boolean(needle) || filterCount > 0 || status !== "all";
+  const resetFilters = () => { setSort("oldest-update"); setUpdated("any"); setLandlord("all"); setUni("all"); setGender("all"); setHomeType("all"); };
+  const clearAll = () => { setQ(""); resetFilters(); setStatus("all"); };
+
+  const landlordOptions = [
+    { value: "all", label: "Anyone" },
+    ...[...landlordDb.landlords].sort((a, b) => a.name.localeCompare(b.name)).map((l) => ({ value: l.id, label: l.name })),
+    { value: "none", label: "No landlord yet" },
+  ];
+  const uniOptions = [
+    { value: "all", label: "Any university" },
+    ...[...uniDb.universities].filter((u) => all.some((l) => l.campuses.some((c) => uniCampuses(u.id).has(c.campusId)))).sort((a, b) => a.short.localeCompare(b.short)).map((u) => ({ value: u.id, label: u.short })),
+  ];
+
+  const rowProps = { uniDb, campuses: uniDb.campuses, from: me.name, onOpen: openListing, onTask: setTask };
 
   return (
     <>
-      <PageHeader
+      <PageTop
         title="Listings"
-        sub={`${db.listings.length} homes, ${db.listings.filter((l) => l.status === "live").length} live`}
-        action={<ActionButton asChild><Link to="/admin/listings/new"><Plus /> Add listing</Link></ActionButton>}
-      />
-
-      <PillTabs
-        label="Status"
-        items={filters.map((x) => ({
-          id: x,
-          label: x === "all" ? "All" : statusLabel[x],
-          count: x === "all" ? db.listings.length : db.listings.filter((l) => l.status === x).length,
-        }))}
-        value={f}
-        onChange={setF}
-        className="mb-3"
-      />
-      <p className="mb-3 text-sm text-muted-foreground">Change "free" numbers right here; each change saves straight away. Oldest updates are at the top.</p>
-
-      <TableCard
-        label="Listings"
-        minWidth={900}
-        toolbar={
-          <FilterBar className="mb-0">
-            <SearchInput value={q} onChange={setQ} placeholder="Name, area, landlord or campus" label="Search listings" />
-            <label className="inline-flex h-9 items-center gap-2 rounded-lg border bg-background px-3 text-sm text-foreground shadow-xs">
-              <Checkbox checked={staleOnly} onCheckedChange={(c) => setStaleOnly(c === true)} />
-              Not updated for {STALE_DAYS}+ days
-              <span className="min-w-5 rounded-full bg-muted px-1.5 text-center text-[11px] font-semibold leading-[18px] tabular-nums text-muted-foreground">{staleCount}</span>
-            </label>
-            <span className="ml-auto text-xs tabular-nums text-muted-foreground">{rows.length} shown</span>
-          </FilterBar>
-        }
-        footer={
+        sub={
           <>
-            Sample data. Changes you make are kept in this browser only.{" "}
-            <button type="button" onClick={resetListingDb} className={cn("rounded-sm font-medium text-foreground underline underline-offset-4", focusRing)}>Reset sample data</button>
+            <span className="tabular-nums">{all.length}</span> homes · <span className="tabular-nums">{count("live")}</span> live ·{" "}
+            {staleCount > 0 ? <span className="font-semibold text-foreground"><span className="tabular-nums">{staleCount}</span> not updated for {STALE_DAYS}+ days</span> : "all up to date"}
           </>
         }
       >
-        <THead>
-          <Th>Home</Th><Th>Nearby campus</Th><Th>Rooms free</Th><Th>Last updated</Th><Th>Status</Th><Th>On site</Th>
-        </THead>
-        <tbody>
-          {rows.length === 0 && (
-            <TableEmpty colSpan={6} icon={SearchX} title="No homes match that">
-              {needle || staleOnly ? "Try another name, area or campus, or untick the not-updated filter." : "There are no homes with this status right now."}
-            </TableEmpty>
-          )}
-          {rows.map((l) => {
-            const cover = coverPhoto(l);
-            const nearest = [...l.campuses].sort((a, b) => a.distanceKm - b.distanceKm);
-            const stale = isStale(l);
-            return (
-              <Tr key={l.id} className="[&>td]:align-top">
-                <Td>
-                  <Link to="/admin/listings/$id" params={{ id: l.id }} className={cn("group flex min-w-0 items-center gap-3 rounded-lg", focusRing)}>
-                    {cover ? (
-                      <img src={cover.src} alt="" className="size-12 shrink-0 rounded-lg object-cover ring-1 ring-inset ring-foreground/10" />
-                    ) : (
-                      <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><ImageOff className="size-4" aria-hidden /></span>
-                    )}
-                    <span className="min-w-0">
-                      <span className="block max-w-64 truncate font-medium text-foreground underline-offset-4 group-hover:underline">{l.title}</span>
-                      <span className="block max-w-64 truncate text-xs text-muted-foreground">{l.area}, {l.city} · {landlordById(landlordDb, l.landlordId)?.name ?? "No landlord"}</span>
-                    </span>
-                  </Link>
-                </Td>
-                <Td>
-                  {nearest[0] ? (
-                    <>
-                      {campusLabel(uniDb, nearest[0].campusId)}
-                      <span className="block text-xs tabular-nums text-muted-foreground">{nearest[0].distanceKm} km{nearest.length > 1 ? ` · +${nearest.length - 1} more` : ""}</span>
-                    </>
-                  ) : <span className="text-muted-foreground">None</span>}
-                </Td>
-                <Td>
-                  {l.rooms.length === 0 ? <span className="text-muted-foreground">No rooms</span> : (
-                    <ul className="space-y-1">
-                      {l.rooms.map((r) => <li key={r.id}><AvailabilityCell listingId={l.id} room={r} /></li>)}
-                      {l.rooms.length > 1 && <li className="text-xs tabular-nums text-muted-foreground">{totalAvailable(l)} in total</li>}
-                    </ul>
-                  )}
-                </Td>
-                <Td className="whitespace-nowrap">
-                  <span className="tabular-nums text-muted-foreground">{fmtDate(l.updatedAt)}</span>
-                  {stale && (
-                    <span className="mt-1.5 flex flex-wrap items-center gap-2">
-                      <StatusPill status="expiring" label={`${daysSinceUpdate(l)} days old`} />
-                      <button type="button" className={cn(textLink, "text-xs underline")} onClick={() => { confirmUpToDate(l.id); toast.success(`${l.title} marked as checked today`); }}>Still correct</button>
-                    </span>
-                  )}
-                </Td>
-                <Td><StatusPill status={l.status} label={statusLabel[l.status]} /></Td>
-                <Td>
-                  {l.status === "draft"
-                    ? <Link to="/admin/listings/$id" params={{ id: l.id }} search={{ step: "review" }} className={cn(textLink, "text-sm underline")}>Finish</Link>
-                    : <Switch checked={l.status === "live"} onCheckedChange={() => toggle(l)} aria-label={`Show ${l.title} on the site`} />}
-                </Td>
-              </Tr>
-            );
-          })}
-        </tbody>
-      </TableCard>
+        <button type="button" onClick={() => setTask({ kind: "add" })} className={primaryButton}>
+          <Plus className="size-4" aria-hidden /> Add listing
+        </button>
+      </PageTop>
+
+      {/* One row: search, status, and everything else behind Filters */}
+      <div className="flex items-center gap-2">
+        <SearchBox value={q} onChange={setQ} placeholder="Search listings" label="Search by name, area, landlord or campus" />
+        <ChipMenu label="Status" value={status} onChange={setStatus} options={statusIds.map((s) => ({ value: s, label: `${s === "all" ? "All" : statusLabel[s]} · ${count(s)}` }))} allValue="all" />
+        <FiltersButton count={filterCount} onClick={() => setFiltersOpen(true)} />
+      </div>
+      <ListNote shown={rows.length} total={all.length} filtered={filtered} onClear={clearAll} hint="Oldest updates are at the top: those need checking with the landlord." />
+
+      <ResponsiveModal
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        size="lg"
+        title="Filters"
+        description="Narrow the list down. Changes apply straight away."
+        footer={
+          <>
+            <button type="button" onClick={resetFilters} className={secondaryButton}>Clear</button>
+            <button type="button" onClick={() => setFiltersOpen(false)} className={primaryButton}>Show {rows.length} listing{rows.length === 1 ? "" : "s"}</button>
+          </>
+        }
+      >
+        <div className="grid gap-6 md:grid-cols-2 md:gap-x-10">
+          <OptionPills label="Sort by" value={sort} onChange={setSort} options={sortOptions} />
+          <OptionPills label="Last updated" value={updated} onChange={setUpdated} options={[{ value: "any", label: "Any time" }, { value: "stale", label: `Not for ${STALE_DAYS}+ days · ${staleCount}` }]} />
+          <OptionPills label="Landlord" value={landlord} onChange={setLandlord} options={landlordOptions} />
+          <OptionPills label="Near" value={uni} onChange={setUni} options={uniOptions} />
+          <OptionPills label="Who can live here" value={gender} onChange={setGender} options={[{ value: "all", label: "Anyone" }, ...(Object.keys(genderLabel) as ListingGender[]).map((g) => ({ value: g, label: genderLabel[g] }))]} />
+          <OptionPills label="Home type" value={homeType} onChange={setHomeType} options={[{ value: "all", label: "Any type" }, ...homeTypes.map((t) => ({ value: t, label: t }))]} />
+        </div>
+      </ResponsiveModal>
+
+      {rows.length === 0 ? (
+        <EmptyList filtered={filtered} onClear={clearAll}>{filtered ? "No listings match these filters." : "No listings yet."}</EmptyList>
+      ) : (
+        <>
+          <ul className="mt-4 space-y-3 md:hidden" aria-label="Listings">
+            {rows.map((l) => <ListingCard key={l.id} l={l} landlord={landlordById(landlordDb, l.landlordId)} {...rowProps} />)}
+          </ul>
+          <ListTable
+            label="Listings"
+            head={<><th scope="col">Home</th><th scope="col">Nearby campus</th><th scope="col">Rooms free</th><th scope="col">Last updated</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Actions</span></th></>}
+          >
+            {rows.map((l) => <ListingRow key={l.id} l={l} landlord={landlordById(landlordDb, l.landlordId)} search={search} {...rowProps} />)}
+          </ListTable>
+        </>
+      )}
+
+      <SampleNote onReset={resetListingDb} />
+
+      <ListingDrawer listingId={shown} open={Boolean(search.listing)} onOpenChange={(o) => { if (!o) closeListing(); }} onTask={setTask} />
+      <ListingTasks task={task} onClose={closeTask} />
     </>
   );
 }
 
-/** "Aurora [-] 3 [+]": saves on +/-, Enter or leaving the box. */
-function AvailabilityCell({ listingId, room }: { listingId: string; room: ListingRoom }) {
-  const [text, setText] = useState(String(room.available));
-  useEffect(() => setText(String(room.available)), [room.available]);
-  const commit = (n: number) => {
-    const v = Math.max(0, Math.floor(Number.isFinite(n) ? n : room.available));
-    setText(String(v));
-    if (v !== room.available) { updateAvailability(listingId, room.id, v); toast.success(`${room.name}: ${v} free`); }
-  };
+/* ── Rows and cards ── */
+
+type RowProps = {
+  l: Listing; landlord: Landlord | null; uniDb: ReturnType<typeof useUniversityDb>; campuses: ReturnType<typeof useUniversityDb>["campuses"];
+  from: string; onOpen: (id: string) => void; onTask: (t: ListingTask) => void;
+};
+
+function Thumb({ l, className }: { l: Listing; className?: string }) {
+  const cover = coverPhoto(l);
+  return cover ? (
+    <img src={cover.src} alt="" className={cn("shrink-0 rounded-xl object-cover", className)} loading="lazy" />
+  ) : (
+    <span className={cn("flex shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground", className)}><ImageOff className="size-4" aria-hidden /></span>
+  );
+}
+
+function nearest(l: Listing) {
+  return [...l.campuses].sort((a, b) => a.distanceKm - b.distanceKm);
+}
+
+function QuickWhatsApp({ l, landlord, from, label }: { l: Listing; landlord: Landlord | null; from: string; label?: boolean }) {
+  if (!landlord?.whatsapp) return null;
+  const text = checkInText(landlord.name, l.title, from);
+  return label ? (
+    <WhatsAppLink phone={landlord.whatsapp} text={text} className="flex-1">{landlord.name.split(" ")[0]}</WhatsAppLink>
+  ) : (
+    <WhatsAppLink phone={landlord.whatsapp} text={text} iconOnly label={`Message ${landlord.name} on WhatsApp about ${l.title}`} onClick={stop} />
+  );
+}
+
+function ListingRow({ l, landlord, uniDb, campuses, from, onOpen, onTask, search }: RowProps & { search: ListingsSearch }) {
+  const near = nearest(l);
+  const stale = isStale(l);
   return (
-    <span className="flex items-center gap-1.5">
-      <span className="w-24 truncate text-xs text-foreground" title={room.name}>{room.name}</span>
-      <Button size="icon" variant="outline" className="size-7 rounded-md shadow-xs" onClick={() => commit(room.available - 1)} disabled={room.available === 0} aria-label={`One fewer ${room.name} free`}><Minus /></Button>
-      <Input
-        type="number" min={0} step={1} inputMode="numeric" value={text} aria-label={`${room.name} rooms free`} className="h-7 w-14 rounded-md px-2 text-center text-sm tabular-nums"
-        onChange={(e) => setText(e.target.value)} onBlur={() => commit(Number(text))}
-        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setText(String(room.available)); }}
-      />
-      <Button size="icon" variant="outline" className="size-7 rounded-md shadow-xs" onClick={() => commit(room.available + 1)} aria-label={`One more ${room.name} free`}><Plus /></Button>
-    </span>
+    <tr onClick={() => onOpen(l.id)} className={rowCls}>
+      <td>
+        <div className="flex min-w-0 items-center gap-3">
+          <Thumb l={l} className="size-12" />
+          <div className="min-w-0">
+            <Link
+              to="/admin/listings"
+              search={{ ...search, listing: l.id }}
+              onClick={(e) => { stop(e); if (plainClick(e)) { e.preventDefault(); onOpen(l.id); } }}
+              className={cn(nameLinkCls, "max-w-64")}
+            >
+              {l.title}
+            </Link>
+            <span className="block max-w-64 truncate text-xs text-muted-foreground">{l.area}, {l.city} · {landlord?.name ?? "No landlord"}</span>
+          </div>
+        </div>
+      </td>
+      <td>
+        {near[0] ? (
+          <>
+            <span className="block max-w-48 truncate">{campusLabel(uniDb, near[0].campusId)}</span>
+            <span className="block text-xs tabular-nums text-muted-foreground">{near[0].distanceKm} km{near.length > 1 ? ` · +${near.length - 1} more` : ""}</span>
+          </>
+        ) : <span className="text-muted-foreground">None</span>}
+      </td>
+      <td>
+        {l.rooms.length === 0 ? <span className="text-muted-foreground">No rooms</span> : (
+          <button
+            type="button"
+            onClick={(e) => { stop(e); onTask({ kind: "availability", listingId: l.id }); }}
+            aria-label={`${totalAvailable(l)} free at ${l.title}. Update rooms free`}
+            className="group -mx-2 inline-flex min-h-9 flex-col items-start rounded-xl px-2 py-1 text-left transition-colors hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <span className="font-semibold tabular-nums">{totalAvailable(l)} free</span>
+            <span className="text-xs text-muted-foreground underline-offset-4 group-hover:underline">{l.rooms.length} room type{l.rooms.length === 1 ? "" : "s"} · update</span>
+          </button>
+        )}
+      </td>
+      <td className="whitespace-nowrap">
+        <span className="block tabular-nums text-muted-foreground">{fmtShortDate(l.updatedAt)}</span>
+        {stale && <StatusPill status="expiring" label={`${daysSinceUpdate(l)} days old`} className="mt-1" />}
+      </td>
+      <td><StatusPill status={l.status} label={statusLabel[l.status]} /></td>
+      <td>
+        <div className="flex items-center justify-end gap-1">
+          <QuickWhatsApp l={l} landlord={landlord} from={from} />
+          <ListingMenu l={l} landlord={landlord} campuses={campuses} onOpen={() => onOpen(l.id)} onTask={onTask} />
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+function ListingCard({ l, landlord, uniDb, campuses, from, onOpen, onTask }: RowProps) {
+  const near = nearest(l)[0];
+  const stale = isStale(l);
+  return (
+    <li className="relative rounded-3xl border bg-card p-4">
+      <div className="flex gap-3">
+        <Thumb l={l} className="size-16" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <button type="button" onClick={() => onOpen(l.id)} className={cardNameCls}>{l.title}</button>
+            <StatusPill status={l.status} label={statusLabel[l.status]} className="shrink-0" />
+          </div>
+          <p className="mt-0.5 truncate text-[13px] text-muted-foreground">{l.area}, {l.city} · {landlord?.name ?? "No landlord"}</p>
+          {near && <p className="truncate text-[13px] text-muted-foreground">{near.distanceKm} km from {campusLabel(uniDb, near.campusId)}</p>}
+        </div>
+      </div>
+      <p className="mt-3 text-sm">
+        <span className="font-semibold tabular-nums">{totalAvailable(l)} free</span>
+        <span className="text-muted-foreground"> · updated {fmtShortDate(l.updatedAt)}</span>
+      </p>
+      {stale && <StatusPill status="expiring" label={`${daysSinceUpdate(l)} days since update`} className="mt-1.5" />}
+      <div className="relative z-10 mt-4 flex gap-2">
+        {l.rooms.length > 0 && (
+          <button type="button" onClick={() => onTask({ kind: "availability", listingId: l.id })} className={cn(pillSoft, "flex-1")}>
+            <BedDouble className="size-4" aria-hidden /> Rooms free
+          </button>
+        )}
+        <QuickWhatsApp l={l} landlord={landlord} from={from} label />
+        <ListingMenu l={l} landlord={landlord} campuses={campuses} onOpen={() => onOpen(l.id)} onTask={onTask} />
+      </div>
+    </li>
   );
 }

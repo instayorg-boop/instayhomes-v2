@@ -1,284 +1,241 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, Pencil, Plus, ReceiptText, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowLeft, Eye, Paperclip, Pencil, Plus, Trash2 } from "lucide-react";
+import { adminHead, MoneyPair } from "@/components/admin-ui";
+import { ChipMenu, OptionPills, ring } from "@/components/admin-users-kit";
+import { DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import {
-  ActionButton, adminHead, BackLink, Field, fieldSelectCls, FilterBar, KpiCard, MoneyPair, Notice, PageHeader, Panel, PillTabs,
-  selectCls, TableCard, TableEmpty, Td, textLink, Th, THead, Tr,
-} from "@/components/admin-ui";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { sourceLabel, useAdminDb, type Currency, type Source } from "@/lib/admin-users";
-import {
-  addExpense, ALL_TIME, categoryLabel, deleteExpense, expensesByCategory, expensesIn, expenseTotals, fmtDay, monthLabel, monthRange,
-  monthsBetween, money, readFileAsDataUrl, RECEIPT_WARN_BYTES, TODAY, updateExpense, useExpenses, validateExpense,
-  type Expense, type ExpenseCategory, type ExpenseInput, type Range,
-} from "@/lib/admin-finance";
+  allTime, cardCls, cardList, DateRangeMenu, EmptyBox, FiltersButton, FiltersModal, headPrimary, MenuItem, nameLink, onPlainClick,
+  PageHead, pickRange, RowMenu, rowCls, SearchField, ShowingLine, stop, tableWrap, thCls, thRight, useParamDrawer, useTask,
+  type DatePick,
+} from "@/components/admin-finance-kit";
+import { categories, DeleteExpenseModal, ExpenseDrawer, ExpenseModal } from "@/components/admin-finance-expense-parts";
+import { categoryLabel, expensesByCategory, expensesIn, expenseTotals, fmtDay, money, useExpenses, type Expense, type ExpenseCategory } from "@/lib/admin-finance";
 import { usePartners } from "@/lib/admin-partners";
-import { sources, useCampaigns } from "@/lib/admin-traffic";
+import { sources } from "@/lib/admin-traffic";
+import { sourceLabel, type Source } from "@/lib/admin-users";
+import { cn } from "@/lib/utils";
+
+type Search = { expense?: string | undefined };
 
 export const Route = createFileRoute("/admin/finance/expenses")({
+  validateSearch: (s: Record<string, unknown>): Search => ({ expense: typeof s["expense"] === "string" && s["expense"] ? s["expense"] : undefined }),
   head: () => adminHead("Money out", "The expense log: ads, payouts, staff, hosting and more."),
   component: MoneyOut,
 });
 
-const sel = fieldSelectCls;
-const categories = Object.keys(categoryLabel) as ExpenseCategory[];
+type Sort = "newest" | "oldest" | "biggest";
+type Task = { kind: "add" } | { kind: "edit"; expense: Expense } | { kind: "delete"; expense: Expense };
 
 function MoneyOut() {
   const expenses = useExpenses();
   const partners = usePartners();
-  const [preset, setPreset] = useState<string>("all");
-  const [from, setFrom] = useState("2026-11-01");
-  const [to, setTo] = useState(TODAY);
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const [pick, setPick] = useState<DatePick>(allTime);
+  const [q, setQ] = useState("");
   const [category, setCategory] = useState<"all" | ExpenseCategory>("all");
-  const [editing, setEditing] = useState<Expense | "new" | null>(null);
-  const [deleting, setDeleting] = useState<Expense | null>(null);
-  const [viewing, setViewing] = useState<Expense | null>(null);
+  const [source, setSource] = useState<"all" | "none" | Source>("all");
+  const [partner, setPartner] = useState("all");
+  const [receipt, setReceipt] = useState<"all" | "yes" | "no">("all");
+  const [sort, setSort] = useState<Sort>("newest");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const task = useTask<Task>();
 
-  const range: Range = preset === "all" ? ALL_TIME : preset === "custom" ? { from: from || null, to: to || null } : monthRange(preset);
-  const inRange = expensesIn(expenses, range);
-  const rows = inRange.filter((e) => category === "all" || e.category === category);
-  const total = expenseTotals(rows);
+  const drawer = useParamDrawer(
+    search.expense,
+    (id) => void navigate({ search: { expense: id } }),
+    () => void navigate({ search: {}, replace: true }),
+  );
+
+  const inRange = expensesIn(expenses, pickRange(pick));
   const partnerName = (id: string) => partners.find((p) => p.id === id)?.name ?? "Removed partner";
-  const months = monthsBetween("2026-06", TODAY).reverse();
+  const needle = q.trim().toLowerCase();
+  const rows = inRange
+    .filter((e) =>
+      (category === "all" || e.category === category) &&
+      (source === "all" || (source === "none" ? !e.source : e.source === source)) &&
+      (partner === "all" || (partner === "none" ? !e.partnerId : e.partnerId === partner)) &&
+      (receipt === "all" || (receipt === "yes") === Boolean(e.receipt)) &&
+      (!needle || [e.note, e.campaign ?? "", e.createdBy, categoryLabel[e.category]].some((f) => f.toLowerCase().includes(needle))))
+    .sort((a, b) => (sort === "oldest" ? a.date.localeCompare(b.date) : sort === "biggest" ? (a.currency !== b.currency ? (a.currency === "ZMW" ? -1 : 1) : b.amount - a.amount) : 0));
+  const total = expenseTotals(rows);
   const byCategory = expensesByCategory(inRange);
-  const tabs = [
-    { id: "all" as const, label: "Every category", count: inRange.length },
-    ...categories.map((c) => ({ id: c, label: categoryLabel[c], count: inRange.filter((e) => e.category === c).length })),
-  ];
+
+  const filterCount = [source !== "all", partner !== "all", receipt !== "all", sort !== "newest"].filter(Boolean).length;
+  const clearFilters = () => { setSource("all"); setPartner("all"); setReceipt("all"); setSort("newest"); };
+  const clearAll = () => { clearFilters(); setQ(""); setCategory("all"); };
+  const filtered = filterCount > 0 || Boolean(needle) || category !== "all";
+
+  const t = task.task;
+  const rowProps = {
+    partnerName,
+    onOpen: drawer.open,
+    onEdit: (expense: Expense) => task.start({ kind: "edit", expense }),
+    onDelete: (expense: Expense) => task.start({ kind: "delete", expense }),
+  };
 
   return (
     <>
-      <PageHeader
-        eyebrow={<BackLink to="/admin/finance">Finance</BackLink>}
+      <PageHead
+        back={<Link to="/admin/finance" className={cn("inline-flex min-h-10 items-center gap-1.5 rounded-full text-sm font-medium text-muted-foreground hover:text-foreground", ring)}><ArrowLeft className="size-4" aria-hidden /> Finance</Link>}
         title="Money out"
         sub="Everything we spend, entered by hand."
-        action={<ActionButton onClick={() => setEditing("new")}><Plus /> Add expense</ActionButton>}
+        actions={<button type="button" onClick={() => task.start({ kind: "add" })} className={headPrimary}><Plus className="size-4" aria-hidden /> Add expense</button>}
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-3">
-        <KpiCard
-          label="Spent"
-          value={<MoneyPair zmw={total.ZMW} usd={total.USD} empty={money(0, "ZMW")} />}
-          hint={`${rows.length} expense${rows.length === 1 ? "" : "s"}`}
-        />
-        <Panel title="By category" className="lg:col-span-2">
-          {inRange.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing in these dates.</p>
+      <div className="grid gap-3 lg:grid-cols-3">
+        <div className="rounded-3xl bg-muted/60 px-5 py-5 md:px-6 md:py-6">
+          <p className="text-[13px] font-medium text-muted-foreground">Spent{filtered ? " (filtered)" : ""}</p>
+          <p className="mt-1.5 text-[28px] font-medium leading-tight tracking-[-0.04em] tabular-nums"><MoneyPair zmw={total.ZMW} usd={total.USD} empty={money(0, "ZMW")} /></p>
+          <p className="mt-1 text-[13px] text-muted-foreground">{rows.length} expense{rows.length === 1 ? "" : "s"} · Kwacha and dollars kept apart</p>
+        </div>
+        <section className="rounded-3xl border px-5 py-5 md:px-6 lg:col-span-2" aria-labelledby="by-cat">
+          <h2 id="by-cat" className="text-[13px] font-medium text-muted-foreground">By category, in these dates</h2>
+          {byCategory.length === 0 ? (
+            <p className="mt-2 text-sm text-muted-foreground">Nothing in these dates.</p>
           ) : (
-            <ul className="divide-y text-sm">
+            <ul className="mt-2 grid gap-x-8 text-sm sm:grid-cols-2">
               {byCategory.map((c) => (
-                <li key={c.key} className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
-                  <span className="text-foreground">{c.label}</span>
-                  <MoneyPair zmw={c.total.ZMW} usd={c.total.USD} className="justify-end font-medium" />
+                <li key={c.key} className="flex items-baseline justify-between gap-3 border-b py-2 last:border-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-0">
+                  <button type="button" onClick={() => setCategory(c.key)} className={cn("rounded-sm text-left underline-offset-4 hover:underline", ring)}>{c.label}</button>
+                  <MoneyPair zmw={c.total.ZMW} usd={c.total.USD} className="justify-end font-semibold" />
                 </li>
               ))}
             </ul>
           )}
-        </Panel>
+        </section>
       </div>
 
-      <PillTabs label="Category" items={tabs} value={category} onChange={setCategory} className="mb-3 mt-6" />
+      <div className="mt-8 flex items-center gap-2">
+        <SearchField value={q} onChange={setQ} label="Search expenses" />
+        <ChipMenu
+          label="Category"
+          value={category}
+          onChange={setCategory}
+          allValue="all"
+          options={[
+            { value: "all", label: `Every category · ${inRange.length}` },
+            ...categories.map((c) => ({ value: c, label: `${categoryLabel[c]} · ${inRange.filter((e) => e.category === c).length}` })),
+          ]}
+        />
+        <DateRangeMenu value={pick} onChange={setPick} />
+        <FiltersButton count={filterCount} onClick={() => setFiltersOpen(true)} />
+      </div>
+      {filtered && <ShowingLine shown={rows.length} total={inRange.length} onClear={clearAll} />}
 
-      <TableCard
-        label="Expenses"
-        minWidth={900}
-        toolbar={
-          <FilterBar className="mb-0">
-            <select className={selectCls} value={preset} onChange={(e) => setPreset(e.target.value)} aria-label="Dates">
-              <option value="all">All time</option>
-              {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
-              <option value="custom">Custom dates</option>
-            </select>
-            {preset === "custom" && (
-              <>
-                <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9 w-40" aria-label="From" />
-                <span className="text-sm text-muted-foreground">to</span>
-                <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-9 w-40" aria-label="To" />
-              </>
-            )}
-            <span className="ml-auto text-xs tabular-nums text-muted-foreground">{rows.length} shown</span>
-          </FilterBar>
-        }
-      >
-        <THead>
-          <Th>Date</Th><Th>Category</Th><Th>Note</Th><Th align="right">Amount</Th><Th>For</Th><Th>Receipt</Th><Th>Added by</Th><Th><span className="sr-only">Actions</span></Th>
-        </THead>
-        <tbody>
-          {rows.length === 0 && (
-            <TableEmpty colSpan={8} icon={ReceiptText} title="No expenses match">
-              Try other dates or another category.
-            </TableEmpty>
-          )}
-          {rows.map((e) => (
-            <Tr key={e.id} className="[&>td]:align-top">
-              <Td className="whitespace-nowrap tabular-nums text-muted-foreground">{fmtDay(e.date)}</Td>
-              <Td>{categoryLabel[e.category]}</Td>
-              <Td><span className="line-clamp-2 max-w-xs break-words">{e.note}</span></Td>
-              <Td align="right" className="whitespace-nowrap font-medium">{money(e.amount, e.currency)}</Td>
-              <Td>
-                {e.source && <Link to="/admin/traffic/$id" params={{ id: e.source }} className={`${textLink} block w-fit font-normal`}>{sourceLabel[e.source]}{e.campaign ? `: ${e.campaign}` : ""}</Link>}
-                {e.partnerId && <Link to="/admin/partners/$id" params={{ id: e.partnerId }} className={`${textLink} block w-fit font-normal`}>{partnerName(e.partnerId)}</Link>}
-                {!e.source && !e.partnerId && <span className="text-muted-foreground">—</span>}
-              </Td>
-              <Td>{e.receipt ? <button type="button" className={`${textLink} underline`} onClick={() => setViewing(e)}>View</button> : <span className="text-muted-foreground">—</span>}</Td>
-              <Td>{e.createdBy}{e.updatedAt && <span className="block text-xs text-muted-foreground">Edited</span>}</Td>
-              <Td align="right">
-                <div className="flex justify-end gap-1">
-                  <Button size="icon" variant="ghost" className="size-8" onClick={() => setEditing(e)} aria-label="Edit expense"><Pencil /></Button>
-                  <Button size="icon" variant="ghost" className="size-8 text-muted-foreground hover:text-destructive" onClick={() => setDeleting(e)} aria-label="Delete expense"><Trash2 /></Button>
-                </div>
-              </Td>
-            </Tr>
-          ))}
-        </tbody>
-        {rows.length > 0 && (
-          <tfoot className="border-t bg-muted/30">
-            <tr>
-              <Td colSpan={3} className="font-medium">Total <span className="font-normal text-muted-foreground">· {rows.length} expense{rows.length === 1 ? "" : "s"}</span></Td>
-              <Td align="right" className="font-medium"><MoneyPair zmw={total.ZMW} usd={total.USD} empty={money(0, "ZMW")} className="justify-end" /></Td>
-              <Td colSpan={4} />
-            </tr>
-          </tfoot>
-        )}
-      </TableCard>
+      <FiltersModal open={filtersOpen} onOpenChange={setFiltersOpen} onClear={clearFilters} shown={rows.length} noun={["expense", "expenses"]}>
+        <OptionPills label="Sort by" value={sort} onChange={setSort} options={[{ value: "newest", label: "Newest first" }, { value: "oldest", label: "Oldest first" }, { value: "biggest", label: "Biggest first, Kwacha then dollars" }]} />
+        <OptionPills label="Receipt photo" value={receipt} onChange={setReceipt} options={[{ value: "all", label: "Either" }, { value: "yes", label: "Has a photo" }, { value: "no", label: "No photo" }]} />
+        <OptionPills
+          label="Traffic source"
+          value={source}
+          onChange={setSource}
+          options={[{ value: "all", label: "Any" }, { value: "none", label: "Not linked" }, ...sources.map((s) => ({ value: s, label: sourceLabel[s] }))]}
+        />
+        <OptionPills
+          label="Partner"
+          value={partner}
+          onChange={setPartner}
+          options={[{ value: "all", label: "Any" }, { value: "none", label: "Not linked" }, ...partners.map((p) => ({ value: p.id, label: p.name }))]}
+        />
+      </FiltersModal>
 
-      {editing && <ExpenseDialog key={editing === "new" ? "new" : editing.id} expense={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
-      <DeleteDialog expense={deleting} onClose={() => setDeleting(null)} />
-      <Dialog open={!!viewing} onOpenChange={(o) => { if (!o) setViewing(null); }}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader><DialogTitle>Receipt</DialogTitle><DialogDescription>{viewing?.note}</DialogDescription></DialogHeader>
-          {viewing?.receipt && <img src={viewing.receipt} alt="Receipt" className="max-h-[70vh] w-full rounded-lg border object-contain" />}
-        </DialogContent>
-      </Dialog>
+      {rows.length === 0 ? (
+        <EmptyBox onClear={filtered ? clearAll : null}>{filtered ? "No expenses match these filters." : "No expenses in these dates."}</EmptyBox>
+      ) : (
+        <>
+          <ul className={cardList} aria-label="Expenses">
+            {rows.map((e) => <ExpenseCard key={e.id} e={e} {...rowProps} />)}
+          </ul>
+          <div className={tableWrap}>
+            <table className="w-full text-sm" aria-label="Expenses">
+              <thead>
+                <tr className="border-b">
+                  <th scope="col" className={thCls}>What</th>
+                  <th scope="col" className={thRight}>Amount</th>
+                  <th scope="col" className={thCls}>Linked to</th>
+                  <th scope="col" className={thCls}>Date</th>
+                  <th scope="col" className={thCls}>Added by</th>
+                  <th scope="col" className={thCls}><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((e) => <ExpenseRow key={e.id} e={e} {...rowProps} />)}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      <ExpenseDrawer
+        expenseId={drawer.shown}
+        open={Boolean(search.expense)}
+        onOpenChange={(o) => { if (!o) drawer.close(); }}
+        onEdit={rowProps.onEdit}
+        onDelete={rowProps.onDelete}
+      />
+      {t && (t.kind === "delete"
+        ? <DeleteExpenseModal key={task.key} expense={t.expense} open={task.open} onOpenChange={(o) => { task.onOpenChange(o); }} />
+        : <ExpenseModal key={task.key} expense={t.kind === "edit" ? t.expense : null} open={task.open} onOpenChange={task.onOpenChange} />)}
     </>
   );
 }
 
-const blank: ExpenseInput = { date: TODAY, category: "ads", amount: 0, currency: "ZMW", note: "", receipt: null, source: null, campaign: null, partnerId: null };
+/* ── Rows and cards ── */
 
-function ExpenseDialog({ expense, onClose }: { expense: Expense | null; onClose: () => void }) {
-  const db = useAdminDb();
-  const partners = usePartners();
-  const campaigns = useCampaigns();
-  const [v, setV] = useState<ExpenseInput>(expense ?? blank);
-  const [amount, setAmount] = useState(expense ? String(expense.amount) : "");
-  const [error, setError] = useState("");
-  const [warning, setWarning] = useState("");
-  const set = <K extends keyof ExpenseInput>(k: K, val: ExpenseInput[K]) => setV((x) => ({ ...x, [k]: val }));
-  const campaignNames = [...new Set([
-    ...campaigns.filter((c) => c.source === v.source).map((c) => c.name),
-    ...db.users.filter((u) => u.source === v.source && u.sourceDetail).map((u) => u.sourceDetail!),
-  ])];
+type RowProps = { e: Expense; partnerName: (id: string) => string; onOpen: (id: string) => void; onEdit: (e: Expense) => void; onDelete: (e: Expense) => void };
 
-  const pickFile = async (file: File | undefined) => {
-    setWarning("");
-    if (!file) return;
-    if (!file.type.startsWith("image/")) return setWarning("Pick a photo (JPG or PNG).");
-    if (file.size > RECEIPT_WARN_BYTES) setWarning(`This photo is ${(file.size / 1024 / 1024).toFixed(1)} MB. The demo keeps receipts in this browser, which only holds a few MB in total, so it may not save. A smaller photo or a screenshot works better.`);
-    try { set("receipt", await readFileAsDataUrl(file)); } catch { setWarning("Couldn't read that file."); }
-  };
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const input = { ...v, amount: Number(amount) };
-    const problem = validateExpense(input);
-    if (problem) return setError(problem);
-    const ok = expense ? updateExpense(expense.id, input) : !!addExpense(input);
-    if (!ok) return setError("Couldn't save. The receipt photo is probably too big for this browser; remove it or pick a smaller one.");
-    toast.success(expense ? "Expense updated" : "Expense added");
-    onClose();
-  };
+function linkedTo(e: Expense, partnerName: (id: string) => string) {
+  return [e.source && `${sourceLabel[e.source]}${e.campaign ? `: ${e.campaign}` : ""}`, e.partnerId && partnerName(e.partnerId)].filter(Boolean).join(" · ");
+}
 
+function ExpenseMenu({ e, onOpen, onEdit, onDelete }: RowProps) {
   return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader><DialogTitle>{expense ? "Edit expense" : "Add expense"}</DialogTitle></DialogHeader>
-        <form onSubmit={submit} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Date" id="ex-date"><Input id="ex-date" type="date" value={v.date} max={TODAY} onChange={(e) => set("date", e.target.value)} className="h-10" /></Field>
-            <Field label="Category" id="ex-cat">
-              <select id="ex-cat" className={sel} value={v.category} onChange={(e) => set("category", e.target.value as ExpenseCategory)}>
-                {categories.map((c) => <option key={c} value={c}>{categoryLabel[c]}</option>)}
-              </select>
-            </Field>
-            <Field label="Amount" id="ex-amount"><Input id="ex-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" className="h-10" /></Field>
-            <Field label="Currency" id="ex-cur">
-              <select id="ex-cur" className={sel} value={v.currency} onChange={(e) => set("currency", e.target.value as Currency)}>
-                <option value="ZMW">Kwacha (K)</option><option value="USD">Dollars ($)</option>
-              </select>
-            </Field>
-          </div>
-          <Field label="Note" id="ex-note"><Textarea id="ex-note" rows={2} value={v.note} onChange={(e) => set("note", e.target.value)} placeholder="e.g. Instagram story ads, first week of December" /></Field>
-          <Field label="Receipt photo (optional)" id="ex-receipt">
-            <Input id="ex-receipt" type="file" accept="image/*" onChange={(e) => void pickFile(e.target.files?.[0])} className="h-10" />
-            {warning && <Notice tone="warning" icon={AlertTriangle} className="p-3">{warning}</Notice>}
-            {v.receipt && (
-              <div className="flex items-center gap-3">
-                <img src={v.receipt} alt="Receipt preview" className="size-16 rounded-lg border object-cover" />
-                <ActionButton type="button" size="sm" variant="outline" onClick={() => set("receipt", null)}>Remove photo</ActionButton>
-              </div>
-            )}
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="For a traffic source (optional)" id="ex-source">
-              <select id="ex-source" className={sel} value={v.source ?? ""} onChange={(e) => setV((x) => ({ ...x, source: (e.target.value || null) as Source | null, campaign: null }))}>
-                <option value="">None</option>
-                {sources.map((s) => <option key={s} value={s}>{sourceLabel[s]}</option>)}
-              </select>
-            </Field>
-            <Field label="Campaign (optional)" id="ex-campaign">
-              <Input id="ex-campaign" list="ex-campaigns" disabled={!v.source} value={v.campaign ?? ""} onChange={(e) => set("campaign", e.target.value || null)} placeholder={v.source ? "e.g. Story ad, November" : "Pick a source first"} className="h-10" />
-              <datalist id="ex-campaigns">{campaignNames.map((c) => <option key={c} value={c} />)}</datalist>
-            </Field>
-          </div>
-          <Field label="Paid to a partner (optional)" id="ex-partner" hint={v.partnerId && v.category !== "partner-payout" ? "Only the category \"Influencer or partner payout\" lowers what we owe them." : undefined}>
-            <select id="ex-partner" className={sel} value={v.partnerId ?? ""} onChange={(e) => set("partnerId", e.target.value || null)}>
-              <option value="">None</option>
-              {partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </Field>
-          {error && <Notice tone="danger" icon={AlertTriangle} className="p-3"><span role="alert">{error}</span></Notice>}
-          <DialogFooter className="gap-2 border-t pt-4">
-            <ActionButton type="button" variant="outline" onClick={onClose}>Cancel</ActionButton>
-            <ActionButton type="submit">{expense ? "Save changes" : "Add expense"}</ActionButton>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <RowMenu label={`More for ${e.note}`}>
+      <MenuItem icon={Eye} onSelect={() => onOpen(e.id)}>Open details</MenuItem>
+      <MenuItem icon={Pencil} onSelect={() => onEdit(e)}>Edit</MenuItem>
+      <DropdownMenuSeparator />
+      <MenuItem icon={Trash2} danger onSelect={() => onDelete(e)}>Delete</MenuItem>
+    </RowMenu>
   );
 }
 
-function DeleteDialog({ expense, onClose }: { expense: Expense | null; onClose: () => void }) {
-  const [reason, setReason] = useState("");
-  const [error, setError] = useState("");
-  const done = () => { setReason(""); setError(""); onClose(); };
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!expense) return;
-    if (!reason.trim()) return setError("Add a reason. It goes in the log so the team knows why.");
-    deleteExpense(expense.id, reason.trim());
-    toast.success("Expense deleted");
-    done();
-  };
+function ExpenseRow(props: RowProps) {
+  const { e, partnerName, onOpen } = props;
+  const linked = linkedTo(e, partnerName);
   return (
-    <Dialog open={!!expense} onOpenChange={(o) => { if (!o) done(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Delete this expense?</DialogTitle>
-          {expense && <DialogDescription>{categoryLabel[expense.category]}, {money(expense.amount, expense.currency)} on {fmtDay(expense.date)}: {expense.note}</DialogDescription>}
-        </DialogHeader>
-        <form onSubmit={submit} className="space-y-4">
-          <Field label="Reason" id="del-reason"><Textarea id="del-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Entered twice" /></Field>
-          {error && <Notice tone="danger" icon={AlertTriangle} className="p-3"><span role="alert">{error}</span></Notice>}
-          <DialogFooter className="gap-2 border-t pt-4">
-            <ActionButton type="button" variant="outline" onClick={done}>Cancel</ActionButton>
-            <ActionButton type="submit" variant="destructive">Delete</ActionButton>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <tr onClick={() => onOpen(e.id)} className={rowCls}>
+      <td className="max-w-80">
+        <Link to="/admin/finance/expenses" search={{ expense: e.id }} onClick={onPlainClick(() => onOpen(e.id))} className={nameLink}>{e.note}</Link>
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          {categoryLabel[e.category]}
+          {e.receipt && <><span aria-hidden>·</span><Paperclip className="size-3" aria-hidden /><span>Receipt</span></>}
+        </span>
+      </td>
+      <td className="whitespace-nowrap text-right font-semibold tabular-nums">{money(e.amount, e.currency)}</td>
+      <td className="max-w-56">{linked ? <span className="line-clamp-2">{linked}</span> : <span className="text-muted-foreground">—</span>}</td>
+      <td className="whitespace-nowrap tabular-nums text-muted-foreground">{fmtDay(e.date)}</td>
+      <td className="whitespace-nowrap text-muted-foreground">{e.createdBy}{e.updatedAt && <span className="block text-xs">Edited</span>}</td>
+      <td className="text-right" onClick={stop}><ExpenseMenu {...props} /></td>
+    </tr>
+  );
+}
+
+function ExpenseCard(props: RowProps) {
+  const { e, partnerName, onOpen } = props;
+  const linked = linkedTo(e, partnerName);
+  return (
+    <li className={cardCls}>
+      <div className="flex items-start justify-between gap-3">
+        <button type="button" onClick={() => onOpen(e.id)} className={cn("min-w-0 break-words rounded-sm text-left text-base font-semibold after:absolute after:inset-0 after:rounded-3xl", ring)}>{e.note}</button>
+        <span className="shrink-0 text-base font-semibold tabular-nums">{money(e.amount, e.currency)}</span>
+      </div>
+      <p className="mt-0.5 text-[13px] text-muted-foreground">{categoryLabel[e.category]} · {fmtDay(e.date)}{e.receipt ? " · Receipt" : ""}</p>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <span className="min-w-0 truncate text-sm">{linked || <span className="text-muted-foreground">Not linked</span>}</span>
+        <div className="relative z-10"><ExpenseMenu {...props} /></div>
+      </div>
+    </li>
   );
 }

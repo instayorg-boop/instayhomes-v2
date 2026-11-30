@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { haversineKm, isValidLatLng, osmEmbedUrl, roundKm, seedUniversityDb, type Campus } from "@/lib/admin-universities";
+import { campusCities, haversineKm, isValidLatLng, osmEmbedUrl, roundKm, seedUniversityDb, universitiesSearch, type Campus } from "@/lib/admin-universities";
 import {
   computedDistance, goLiveProblems, isStale, moveItem, readListingDb, resetListingDb, setListingStatus, setRoomAvailability,
   unlinkCampus, updateAvailability, withComputedDistances, type Listing,
 } from "@/lib/admin-listings";
-import { setVerification, readLandlordDb, resetLandlordDb, verificationMissing } from "@/lib/admin-landlords";
+import { availabilityChanges, checkInText, listingsSearch, sortListings } from "@/lib/admin-listings";
+import { landlordGroup, landlordsSearch, setVerification, readLandlordDb, resetLandlordDb, verificationMissing } from "@/lib/admin-landlords";
 import { readJson } from "@/lib/store";
 import type { AuditEntry } from "@/lib/admin-audit";
 
@@ -127,5 +128,44 @@ describe("store actions (kept in this browser)", () => {
     expect(setVerification("ll-ruth", "verified", { id: true, ownership: false, visited: false })).toHaveLength(1);
     expect(setVerification("ll-ruth", "verified", { id: true, ownership: true, visited: false })).toEqual([]);
     expect(readLandlordDb().landlords.find((l) => l.id === "ll-ruth")!.verification).toBe("verified");
+  });
+});
+
+describe("list pages: search params, sorting and quick edits", () => {
+  it("reads the Listings search params and drops unknown values", () => {
+    expect(listingsSearch({ status: "live", listing: "kabulonga-house", add: "1", other: "x" })).toEqual({ status: "live", listing: "kabulonga-house", add: true });
+    expect(listingsSearch({ status: "nope", listing: "", add: "0" })).toEqual({});
+  });
+  it("reads the Landlords and Universities search params", () => {
+    expect(landlordsSearch({ status: "deactivated", landlord: "ll-ruth" })).toEqual({ status: "deactivated", landlord: "ll-ruth" });
+    expect(landlordsSearch({ status: "all", add: true })).toEqual({ add: true });
+    expect(universitiesSearch({ university: "unza", add: 1 })).toEqual({ university: "unza", add: true });
+    expect(universitiesSearch({ university: 3 })).toEqual({});
+  });
+  it("groups landlords: deactivated wins over verification", () => {
+    expect(landlordGroup({ active: true, verification: "pending" })).toBe("pending");
+    expect(landlordGroup({ active: false, verification: "verified" })).toBe("deactivated");
+  });
+  it("sorts listings by oldest update first by default, or by rooms free", () => {
+    const a = listing({ id: "a", title: "B", updatedAt: "2026-10-01T00:00:00Z" });
+    const b = listing({ id: "b", title: "A", updatedAt: "2026-11-01T00:00:00Z", rooms: [{ id: "r", name: "x", price: 1, available: 5, availableFrom: "", photos: [] }] });
+    expect(sortListings([b, a], "oldest-update").map((l) => l.id)).toEqual(["a", "b"]);
+    expect(sortListings([a, b], "newest-update").map((l) => l.id)).toEqual(["b", "a"]);
+    expect(sortListings([a, b], "name").map((l) => l.id)).toEqual(["b", "a"]);
+    expect(sortListings([a, b], "most-free").map((l) => l.id)).toEqual(["b", "a"]);
+  });
+  it("lists only the rooms whose free count changed, as whole numbers of 0 or more", () => {
+    const l = listing({ rooms: [
+      { id: "r1", name: "Single", price: 1, available: 2, availableFrom: "", photos: [] },
+      { id: "r2", name: "Double", price: 1, available: 0, availableFrom: "", photos: [] },
+    ] });
+    expect(availabilityChanges(l, { r1: 2, r2: 0 })).toEqual([]);
+    expect(availabilityChanges(l, { r1: 3, r2: -4 })).toEqual([{ roomId: "r1", available: 3 }]);
+  });
+  it("lists campus cities once, A–Z", () => {
+    expect(campusCities(seedUniversityDb)).toEqual(["Kabwe", "Kitwe", "Lusaka", "Ndola"]);
+  });
+  it("writes a friendly check-in message with first names", () => {
+    expect(checkInText("Grace Banda", "Rhodes Park flat", "Bupe Sakala")).toMatch(/^Hi Grace, it's Bupe from Instayhomes\. Quick check on Rhodes Park flat/);
   });
 });

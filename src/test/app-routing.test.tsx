@@ -23,4 +23,47 @@ describe("App routing", () => {
     expect(match?.routeId).toBe("/admin/team");
     expect(match?.search).toMatchObject({ member: "t-bupe" });
   });
+
+  it.each(["/admin/listings", "/admin/listings/kabulonga-house", "/admin/listings/new", "/admin/landlords", "/admin/landlords/ll-daniel", "/admin/universities", "/admin/universities/unza"])(
+    "matches an Inventory page for %s",
+    (path) => {
+      const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+      expect(router.matchRoutes(path).at(-1)?.routeId).not.toBe(rootRouteId);
+    },
+  );
+
+  it.each([
+    ["/admin/listings/", { listing: "kabulonga-house" }, { listing: "kabulonga-house" }],
+    ["/admin/landlords/", { landlord: "ll-daniel", status: "verified" }, { landlord: "ll-daniel", status: "verified" }],
+    ["/admin/universities/", { university: "unza", add: "1" }, { university: "unza", add: true }],
+  ] as const)("opens the Inventory drawer from the search params on %s", (path, search, expected) => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    const match = router.matchRoutes(path, search).at(-1);
+
+    expect(match?.routeId).toBe(path);
+    expect(match?.search).toMatchObject(expected);
+  });
+
+  it.each([
+    ["/admin/promos/", { code: "UNZA25" }, "code", "UNZA25"],
+    ["/admin/partners/", { partner: "partner-mwila" }, "partner", "partner-mwila"],
+    ["/admin/traffic/", { source: "instagram" }, "source", "instagram"],
+    ["/admin/finance/payments", { payment: "pay-1" }, "payment", "pay-1"],
+    ["/admin/finance/expenses", { expense: "exp-1" }, "expense", "exp-1"],
+  ])("opens a Money drawer from the search on %s", (path, search, key, value) => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    const match = router.matchRoutes(path, search).at(-1);
+
+    expect(match?.routeId).toBe(path);
+    expect(match?.search).toMatchObject({ [key]: value });
+  });
+
+  it.each(["/admin/promos/UNZA25", "/admin/partners/partner-mwila", "/admin/traffic/instagram"])("still matches the old record link %s", (path) => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes(path).at(-1)?.routeId).not.toBe(rootRouteId);
+  });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import {
   AlertCircle, AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Building2, Check, CheckCircle2, ChevronLeft, Clock, ExternalLink,
@@ -304,6 +304,9 @@ function SaveBar({ parts, onSave, onDiscard }: { parts: string[]; onSave: () => 
 
 /** The steps as round pills. Each saves and jumps. */
 function Stepper({ current, onSelect }: { current: number; onSelect: (id: ListingStep) => void }) {
+  const currentRef = useRef<HTMLButtonElement>(null);
+  // On narrow screens the steps scroll sideways: keep the current one in view.
+  useEffect(() => { currentRef.current?.scrollIntoView({ block: "nearest", inline: "center" }); }, [current]);
   return (
     <nav aria-label="Steps" className="-mx-4 mb-6 overflow-x-auto px-4 md:mx-0 md:px-0">
       <ol className="flex w-max items-center gap-1.5">
@@ -312,6 +315,7 @@ function Stepper({ current, onSelect }: { current: number; onSelect: (id: Listin
           return (
             <li key={s.id}>
               <button
+                ref={i === current ? currentRef : undefined}
                 type="button"
                 onClick={() => onSelect(s.id)}
                 aria-current={state === "current" ? "step" : undefined}

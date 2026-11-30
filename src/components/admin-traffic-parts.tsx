@@ -13,7 +13,7 @@ import { Label, OptionPills, pillInk, pillSoft } from "@/components/admin-users-
 import { entriesFor, useAuditLog } from "@/lib/admin-audit";
 import { inRange, money, rangeLabel, useExpenses, type Range } from "@/lib/admin-finance";
 import {
-  addCampaign, campaignStats, costLabel, deleteCampaign, isSource, pct, slugify, sources, sourceStats, trackingLink, useCampaigns,
+  addCampaign, campaignStats, SITE, costLabel, deleteCampaign, isSource, pct, slugify, sources, sourceStats, trackingLink, useCampaigns,
   validateCampaign, type Campaign,
 } from "@/lib/admin-traffic";
 import { useCan } from "@/lib/admin-team";
@@ -208,7 +208,7 @@ export function TrackedLinkModal({ source: start, open, onOpenChange }: { source
         <div className="flex flex-col gap-4">
           <div className="rounded-3xl bg-muted/70 p-5">
             <p className="text-[13px] font-medium text-muted-foreground">Your link</p>
-            <p className="mt-2 break-all font-mono text-[15px] font-semibold">{trackingLink(shown || "…")}</p>
+            <p className="mt-2 break-all font-mono text-[15px] font-semibold">{shown ? trackingLink(shown) : `${SITE}/?src=…`}</p>
             <p className="mt-4 text-[13px] text-muted-foreground">People who arrive through it will show under <span className="font-semibold text-foreground">{sourceLabel[source]}</span>{name.trim() ? <>, campaign <span className="font-semibold text-foreground">{name.trim()}</span></> : null}.</p>
           </div>
           {error && <ErrorNote>{error}</ErrorNote>}

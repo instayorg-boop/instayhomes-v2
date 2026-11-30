@@ -24,6 +24,27 @@ describe("App routing", () => {
     expect(match?.search).toMatchObject({ member: "t-bupe" });
   });
 
+  it.each(["/admin", "/admin/reports", "/admin/reports/rep-1", "/admin/blog", "/admin/blog/new", "/admin/activity"])("matches the admin page %s", (path) => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes(path).at(-1)?.routeId).not.toBe(rootRouteId);
+  });
+
+  it("opens a report's drawer from ?report=, and keeps old ?mine=true links working", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    const match = router.matchRoutes("/admin/reports", { report: "rep-2", mine: "true", status: "nope" }).at(-1);
+
+    expect(match?.routeId).toBe("/admin/reports/");
+    expect(match?.search).toMatchObject({ report: "rep-2", assigned: "me" });
+  });
+
+  it("opens an activity log entry from ?entry=", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/admin/activity", { entry: "log-seed-1" }).at(-1)?.search).toMatchObject({ entry: "log-seed-1" });
+  });
+
   it.each(["/admin/listings", "/admin/listings/kabulonga-house", "/admin/listings/new", "/admin/landlords", "/admin/landlords/ll-daniel", "/admin/universities", "/admin/universities/unza"])(
     "matches an Inventory page for %s",
     (path) => {

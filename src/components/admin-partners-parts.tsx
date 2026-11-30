@@ -331,6 +331,7 @@ export function PayoutModal({ partner, open, onOpenChange }: { partner: Partner;
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
+      size="lg"
       icon={<RoundIcon icon={Banknote} />}
       title={`Pay ${partner.name}`}
       description={`We owe ${moneyBoth(balance.owed)}. Send the money first, then record it here. It's saved in Money out and lowers the balance.`}

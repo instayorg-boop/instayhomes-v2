@@ -40,7 +40,7 @@ export function PageHead({ title, sub, back, actions }: { title: ReactNode; sub?
         <h1 className="text-[30px] font-medium leading-tight tracking-[-0.045em] md:text-[36px]">{title}</h1>
         {sub && <p className="mt-1 text-pretty text-[15px] text-muted-foreground">{sub}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2 [&>*]:flex-1 md:[&>*]:flex-none">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-2 [&>*]:min-w-36 [&>*]:flex-1 [&>*]:whitespace-nowrap md:[&>*]:min-w-0 md:[&>*]:flex-none">{actions}</div>}
     </div>
   );
 }
@@ -165,7 +165,7 @@ export function RowMenu({ label, children, soft }: { label: string; children: Re
 
 export type KeyNumber = { label: string; value: ReactNode; hint?: ReactNode; attention?: boolean };
 export function KeyNumbers({ items, className, compact }: { items: KeyNumber[]; className?: string; compact?: boolean }) {
-  const cols = compact ? (items.length >= 3 ? "grid-cols-3" : "grid-cols-2") : items.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : items.length === 3 ? "sm:grid-cols-3" : items.length === 2 ? "sm:grid-cols-2" : "";
+  const cols = compact ? (items.length >= 3 ? "grid-cols-3" : "grid-cols-2") : items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : items.length === 3 ? "sm:grid-cols-3" : items.length === 2 ? "sm:grid-cols-2" : "";
   return (
     <dl className={cn("grid", compact ? "gap-2" : "gap-px overflow-hidden rounded-3xl bg-border/70", cols, className)}>
       {items.map((k) => (
@@ -418,7 +418,7 @@ export function DayField({ id, value, onChange, allowFuture }: { id: string; val
         )}
       >
         <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
-        <span className="flex-1 tabular-nums">{value ? fmtDay(value) : "Pick a date"}</span>
+        <span className="min-w-0 flex-1 truncate whitespace-nowrap tabular-nums">{value ? fmtDay(value) : "Pick a date"}</span>
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto rounded-2xl border-0 p-2 shadow-soft">

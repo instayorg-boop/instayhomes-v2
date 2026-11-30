@@ -176,7 +176,7 @@ export function NewPromoModal({ open, onOpenChange, existing, onCreate }: {
                 onChange={(e) => { setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")); clear(); }}
                 placeholder="e.g. UNZA25"
                 autoComplete="off"
-                className={cn(softField, "h-12 min-w-0 font-mono uppercase")}
+                className={cn(softField, "h-12 min-w-0 font-mono placeholder:font-sans")}
               />
               <button type="button" onClick={() => { setCode(generatePromoCode()); clear(); }} aria-label="Make up a code" className={cn("inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-muted hover:bg-foreground/10", press)}>
                 <Shuffle className="size-4" aria-hidden />

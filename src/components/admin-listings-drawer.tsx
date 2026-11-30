@@ -111,11 +111,11 @@ function ListingDetails({ l, open, onOpenChange, onTask }: { l: Listing; open: b
             {stale && <StatusPill status="expiring" label={`${daysSinceUpdate(l)} days since update`} />}
             {range && <span className="text-sm tabular-nums text-muted-foreground">From K{range.min.toLocaleString()} a month</span>}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link to="/admin/listings/$id" params={{ id: l.id }} search={{ edit: true }} className={cn(pillInk, "flex-1 md:flex-none")}>
+          <div className="flex items-center gap-2">
+            <Link to="/admin/listings/$id" params={{ id: l.id }} search={{ edit: true }} className={cn(pillInk, "min-w-0 flex-1 md:flex-none")}>
               <Pencil className="size-4" aria-hidden /> Edit listing
             </Link>
-            {wa && landlord && <WhatsAppLink phone={wa} text={checkInText(landlord.name, l.title, me.name)} className="flex-1 md:flex-none">WhatsApp {landlord.name.split(" ")[0]}</WhatsAppLink>}
+            {wa && landlord && <WhatsAppLink phone={wa} text={checkInText(landlord.name, l.title, me.name)} className="min-w-0 flex-1 md:flex-none"><span className="truncate">{landlord.name.split(" ")[0]}</span></WhatsAppLink>}
             <ListingMenu l={l} landlord={landlord} campuses={uniDb.campuses} onTask={onTask} className="bg-muted hover:bg-foreground/10" />
           </div>
         </div>

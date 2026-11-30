@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  addReportNote, applyMove, assignReport, canMove, countOpen, moveError, moveReport, notesFor, readReportsDb, reportById,
-  type AdminReport,
+  addReportNote, applyMove, assignReport, canMove, countOpen, filterReports, moveError, moveReport, notesFor, readReportsDb, reportById,
+  reportPhone, type AdminReport,
 } from "@/lib/admin-reports";
+import { auditPeople, auditPeriodDates, relatedEntries, type AuditEntry } from "@/lib/admin-audit";
 import { readJson } from "@/lib/store";
 import { switchCurrentAdmin } from "@/lib/admin-team";
 
@@ -79,5 +80,46 @@ describe("report actions", () => {
     expect(addReportNote("rep-8", "Asked her for the number she was given").ok).toBe(true);
     expect(notesFor(readReportsDb(), "rep-8")).toHaveLength(1);
     expect(auditOf("rep-8").map((e) => e.action)).toEqual(["note", "assign"]);
+  });
+});
+
+describe("reports list helpers", () => {
+  it("puts open and investigating first, newest first within each", () => {
+    const ids = filterReports(readReportsDb().reports).map((r) => r.id);
+    expect(ids.slice(0, 5)).toEqual(["rep-5", "rep-8", "rep-2", "rep-6", "rep-1"]);
+    expect(filterReports(readReportsDb().reports, { sort: "oldest" }).map((r) => r.id).slice(0, 2)).toEqual(["rep-1", "rep-6"]);
+  });
+  it("filters by status, kind, who's on it and search (including the student's name)", () => {
+    const all = readReportsDb().reports;
+    expect(filterReports(all, { status: "open" }).every((r) => r.status === "open")).toBe(true);
+    expect(filterReports(all, { kind: "claim" }).map((r) => r.id).sort()).toEqual(["rep-2", "rep-4", "rep-8"]);
+    expect(filterReports(all, { assigned: "me", meId: "t-bupe" }).every((r) => r.assignedTo === "t-bupe")).toBe(true);
+    expect(filterReports(all, { assigned: "nobody" }).every((r) => r.assignedTo === null)).toBe(true);
+    expect(filterReports(all, { q: "tp-9mw" }).map((r) => r.id)).toEqual(["rep-8"]);
+    expect(filterReports(all, { q: "mutale", nameOf: (id) => (id === "u-3" ? "Mutale Zulu" : "") }).map((r) => r.id)).toEqual(["rep-1"]);
+  });
+  it("reaches the claim's phone first, then the user's", () => {
+    expect(reportPhone({ phone: "+260 1" }, "+260 2")).toBe("+260 1");
+    expect(reportPhone({ phone: null }, "+260 2")).toBe("+260 2");
+    expect(reportPhone({ phone: null }, undefined)).toBeNull();
+  });
+});
+
+describe("activity log helpers", () => {
+  it("turns a period into UTC dates", () => {
+    expect(auditPeriodDates("any", "2026-11-29")).toEqual({ from: "", to: "" });
+    expect(auditPeriodDates("today", "2026-11-29")).toEqual({ from: "2026-11-29", to: "2026-11-29" });
+    expect(auditPeriodDates("7", "2026-11-29")).toEqual({ from: "2026-11-23", to: "2026-11-29" });
+    expect(auditPeriodDates("30", "2026-03-01")).toEqual({ from: "2026-01-31", to: "2026-03-01" });
+    expect(auditPeriodDates("custom", "2026-11-29", { from: "2026-11-01" })).toEqual({ from: "2026-11-01", to: "" });
+  });
+  it("lists people, keeps those who left, and finds the other changes to a record", () => {
+    const entries = [
+      { id: "a", area: "reports", entityId: "rep-1", by: "Bupe S.", byId: "t-bupe", at: "2026-11-12T10:00:00Z" },
+      { id: "b", area: "reports", entityId: "rep-1", by: "Old Person", byId: "t-old", at: "2026-11-13T10:00:00Z" },
+      { id: "c", area: "users", entityId: "rep-1", by: "Bupe S.", byId: "t-bupe", at: "2026-11-14T10:00:00Z" },
+    ] as AuditEntry[];
+    expect(auditPeople(entries, [{ id: "t-bupe", name: "Bupe S." }])).toEqual([{ id: "t-bupe", name: "Bupe S." }, { id: "t-old", name: "Old Person" }]);
+    expect(relatedEntries(entries, entries[0]!).map((e) => e.id)).toEqual(["b"]);
   });
 });

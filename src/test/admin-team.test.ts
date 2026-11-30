@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  can, changeRole, deactivateError, deactivateMember, getCurrentAdmin, inviteError, inviteMember, acceptInvite, memberOf,
+  ago, can, changeRole, deactivateError, memberActions, resendInvite, roleLockReason, sortMembers, teamSearch, teamSummary, deactivateMember, getCurrentAdmin, inviteError, inviteMember, acceptInvite, memberOf,
   reactivateMember, readTeam, roleChangeError, rolePermissions, saveTeam, switchCurrentAdmin,
   type Permission, type TeamMember, type TeamState,
 } from "@/lib/admin-team";
@@ -114,5 +114,56 @@ describe("team actions", () => {
     saveTeam({ ...readTeam(), currentId: "m" });
     expect(getCurrentAdmin().id).toBe("o");
     expect(memberOf({ ...readTeam(), currentId: "gone" }).id).toBe("o");
+  });
+});
+
+describe("team page helpers", () => {
+  it("reads ?member= from the URL and ignores anything else", () => {
+    expect(teamSearch({ member: "t-bupe" })).toEqual({ member: "t-bupe" });
+    expect(teamSearch({ member: "  " })).toEqual({});
+    expect(teamSearch({ member: 3 })).toEqual({});
+    expect(teamSearch({})).toEqual({});
+  });
+
+  it("sums up the team in one line", () => {
+    expect(teamSummary(state(member("a", "owner")))).toBe("1 person");
+    expect(teamSummary(state(member("a", "owner"), member("b", "support"), member("i", "editor", "invited"), member("d", "editor", "deactivated"))))
+      .toBe("2 people · 1 invite waiting · 1 deactivated");
+  });
+
+  it("sorts active, then invited, then deactivated, by name", () => {
+    const sorted = sortMembers([member("z", "owner", "deactivated"), member("b", "owner", "invited"), member("y", "owner"), member("a", "owner")]);
+    expect(sorted.map((m) => m.id)).toEqual(["a", "y", "b", "z"]);
+  });
+
+  it("locks the role picker for yourself, the last owner and deactivated people", () => {
+    const s = state(member("o", "owner"), member("m", "manager"), member("d", "support", "deactivated"));
+    expect(roleLockReason(s, "o", "o")).toMatch(/own role/);
+    expect(roleLockReason(s, "m", "o")).toMatch(/at least one active owner/);
+    expect(roleLockReason(s, "o", "d")).toMatch(/Reactivate/);
+    expect(roleLockReason(s, "o", "m")).toBeNull();
+  });
+
+  it("offers only the actions that apply to each person", () => {
+    const s = state(member("o", "owner"), member("m", "manager"), member("i", "support", "invited"), member("d", "support", "deactivated"));
+    expect(memberActions(s, "o", "o")).toEqual({ changeRole: false, resendInvite: false, acceptInvite: false, cancelInvite: false, deactivate: false, reactivate: false });
+    expect(memberActions(s, "o", "m")).toMatchObject({ changeRole: true, deactivate: true, reactivate: false, resendInvite: false });
+    expect(memberActions(s, "o", "i")).toMatchObject({ changeRole: true, resendInvite: true, acceptInvite: true, cancelInvite: true, deactivate: false });
+    expect(memberActions(s, "o", "d")).toMatchObject({ changeRole: false, reactivate: true, deactivate: false });
+  });
+
+  it("resending an invite is logged, and only works for waiting invites", () => {
+    expect(resendInvite("t-lubasi").ok).toBe(true);
+    expect(resendInvite("t-bupe").ok).toBe(false);
+    const log = readJson<{ action: string; entityId: string }[]>(auditKey, []);
+    expect(log[0]).toMatchObject({ action: "resend-invite", entityId: "t-lubasi" });
+  });
+
+  it("says when someone was last active in plain words", () => {
+    const now = new Date("2026-11-30T12:00:00Z");
+    expect(ago("2026-11-30T08:00:00Z", now)).toBe("Today");
+    expect(ago("2026-11-29T08:00:00Z", now)).toBe("Yesterday");
+    expect(ago("2026-11-27T08:00:00Z", now)).toBe("3 days ago");
+    expect(ago("2026-11-01T08:00:00Z", now)).toBe("1 Nov 2026");
   });
 });

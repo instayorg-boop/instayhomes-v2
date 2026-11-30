@@ -248,3 +248,77 @@ export function reactivateMember(id: string, reason?: string): TeamResult {
   log(member, "reactivate", member.status === "active" ? `Reactivated ${member.name}` : `Restored ${member.name}'s invite`, reason);
   return { ok: true, member };
 }
+
+/* ── Helpers for the Team page ── */
+
+/** The Team page's URL search: `?member=<id>` opens that person's details. */
+export type TeamSearch = { member?: string };
+export const teamSearch = (s: Record<string, unknown>): TeamSearch =>
+  typeof s["member"] === "string" && s["member"].trim() ? { member: s["member"].trim() } : {};
+
+/** One line for the top of the page, e.g. "3 people · 1 invite waiting · 1 deactivated". */
+export function teamSummary(state: TeamState): string {
+  const count = (status: MemberStatus) => state.members.filter((m) => m.status === status).length;
+  const active = count("active");
+  const invited = count("invited");
+  const off = count("deactivated");
+  const parts = [`${active} ${active === 1 ? "person" : "people"}`];
+  if (invited) parts.push(`${invited} ${invited === 1 ? "invite" : "invites"} waiting`);
+  if (off) parts.push(`${off} deactivated`);
+  return parts.join(" · ");
+}
+
+/** Active first, then invites, then deactivated; by name within each. */
+export function sortMembers(members: TeamMember[]): TeamMember[] {
+  const order: Record<MemberStatus, number> = { active: 0, invited: 1, deactivated: 2 };
+  return [...members].sort((a, b) => order[a.status] - order[b.status] || a.name.localeCompare(b.name));
+}
+
+/** Why `actorId` can't change this person's role at all right now, or null if they can. */
+export function roleLockReason(state: TeamState, actorId: string, targetId: string): string | null {
+  const target = state.members.find((m) => m.id === targetId);
+  if (!target) return "We couldn't find this person.";
+  if (targetId === actorId) return "You can't change your own role. Ask another owner.";
+  if (target.status === "deactivated") return "Reactivate them first to change their role.";
+  return roleChangeError(state, actorId, targetId, roles.find((r) => r !== target.role)!);
+}
+
+/** What the signed-in admin can do to one person, for menus and buttons. */
+export function memberActions(state: TeamState, actorId: string, targetId: string) {
+  const target = state.members.find((m) => m.id === targetId);
+  const status = target?.status;
+  return {
+    changeRole: !!target && !roleLockReason(state, actorId, targetId),
+    resendInvite: status === "invited",
+    acceptInvite: status === "invited",
+    cancelInvite: status === "invited" && !deactivateError(state, actorId, targetId),
+    deactivate: status === "active" && !deactivateError(state, actorId, targetId),
+    reactivate: status === "deactivated",
+  };
+}
+
+/** DEMO: there's no email yet, so this only records that the invite was sent again. */
+export function resendInvite(id: string): TeamResult {
+  const state = readTeam();
+  if (!can(memberOf(state), "team")) return notAllowed();
+  const error = acceptInviteError(state, id);
+  if (error) return { ok: false, error };
+  const member = state.members.find((m) => m.id === id)!;
+  log(member, "resend-invite", `Sent ${member.name}'s invite again to ${member.email}`);
+  return { ok: true, member };
+}
+
+/* ── Dates on the Team page ── */
+export const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+export const dateTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** "Today", "Yesterday", "3 days ago", then the date. */
+export function ago(iso: string, now = new Date()) {
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.round((day(now) - day(new Date(iso))) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  return shortDate(iso);
+}

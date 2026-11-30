@@ -309,3 +309,103 @@ export function addNote(userId: string, body: string) {
   log(db, userId, "note", "Added a note");
   save(db);
 }
+
+/* ── Helpers for the Users list and the user drawer ── */
+
+/** "29 Nov" this year, "2 Aug 2025" otherwise. */
+export function fmtShortDate(iso: string, now = Date.now()) {
+  const d = new Date(iso);
+  const sameYear = d.getFullYear() === new Date(now).getFullYear();
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) });
+}
+
+/** Same as fmtShortDate, with the time. */
+export function fmtShortDateTime(iso: string, now = Date.now()) {
+  const time = new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return `${fmtShortDate(iso, now)}, ${time}`;
+}
+
+export const formatAmount = money;
+
+/** The one thing to do next for someone in this state, or null when nothing is needed. */
+export type UserAction = "give" | "extend" | "renew";
+export function primaryAction(kind: UserStatusKind): UserAction | null {
+  if (kind === "payment-failed" || kind === "signed-up") return "give";
+  if (kind === "expiring") return "extend";
+  if (kind === "expired") return "renew";
+  return null;
+}
+
+/** Statuses the team should chase: they wanted to pay, or are about to run out. */
+export const needsFollowUp = (kind: UserStatusKind) => kind === "payment-failed" || kind === "expiring";
+
+/**
+ * The plan that matters for the list: the one they have now, else the one their latest failed
+ * attempt was for ("K399 tried"), else the last one they had.
+ */
+export function userPlan(db: AdminDb, userId: string, status: UserStatus = userStatus(db, userId)) {
+  const pays = db.payments.filter((p) => p.userId === userId);
+  if (status.current) {
+    const p = pays.find((x) => x.id === status.current!.paymentId);
+    return { plan: status.current.plan, amount: p?.amount ?? null, currency: p?.currency ?? planOf(status.current.plan).currency, tried: false };
+  }
+  if (status.kind === "payment-failed" && status.lastFailed) {
+    const f = status.lastFailed;
+    return { plan: f.plan, amount: f.amount, currency: f.currency, tried: true };
+  }
+  const last = pays.filter((p) => p.status === "succeeded").sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  return last ? { plan: last.plan, amount: last.amount, currency: last.currency, tried: false } : null;
+}
+
+/** WhatsApp link from a phone number, with an optional message filled in. */
+export const whatsappUrl = (phone: string, text?: string) =>
+  `https://wa.me/${phone.replace(/\D/g, "")}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+export const telUrl = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
+
+/** One timeline for a person: payments (and refunds), what they did on the site, notes and team changes. */
+export type HistoryGroup = "payments" | "homes" | "team";
+export type HistoryItem =
+  | { id: string; at: string; group: "payments"; type: "payment"; payment: Payment }
+  | { id: string; at: string; group: "payments"; type: "refund"; payment: Payment }
+  | { id: string; at: string; group: "homes"; type: UserActivity["kind"]; activity: UserActivity }
+  | { id: string; at: string; group: "team"; type: "note"; note: AdminNote }
+  | { id: string; at: string; group: "team"; type: "change"; summary: string; reason: string | null; by: string };
+
+type ChangeEntry = { id: string; at: string; summary: string; reason: string | null; by: string; action: string; area: string; entityId: string };
+
+export function userHistory(db: AdminDb, changes: ChangeEntry[], userId: string): HistoryItem[] {
+  const items: HistoryItem[] = [];
+  for (const p of db.payments.filter((x) => x.userId === userId)) {
+    items.push({ id: p.id, at: p.createdAt, group: "payments", type: "payment", payment: p });
+    if (p.refundedAt) items.push({ id: `${p.id}-refund`, at: p.refundedAt, group: "payments", type: "refund", payment: p });
+  }
+  for (const a of db.activity.filter((x) => x.userId === userId)) items.push({ id: a.id, at: a.at, group: "homes", type: a.kind, activity: a });
+  for (const n of db.notes.filter((x) => x.userId === userId)) items.push({ id: n.id, at: n.at, group: "team", type: "note", note: n });
+  // Notes and refunds already show in full above; the log line for them would only repeat it.
+  for (const e of changes.filter((x) => x.area === "users" && x.entityId === userId && x.action !== "note" && x.action !== "refund")) {
+    items.push({ id: e.id, at: e.at, group: "team", type: "change", summary: e.summary, reason: e.reason, by: e.by });
+  }
+  return items.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+const csvCell = (v: string | number | null | undefined) => {
+  const s = v === null || v === undefined ? "" : String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/** The rows of the Users list as CSV, for a spreadsheet. */
+export function usersToCsv(db: AdminDb, userIds: string[], universityName: (id: string | null) => string = (id) => id ?? "") {
+  const head = ["Name", "Phone", "Email", "University", "Status", "Days left", "Access ends", "Plan", "Paid ZMW", "Paid USD", "Came from", "Source detail", "Promo code", "Signed up"];
+  const lines = userIds.flatMap((id) => {
+    const u = db.users.find((x) => x.id === id);
+    if (!u) return [];
+    const s = userStatus(db, id);
+    const t = userTotals(db, id);
+    const plan = userPlan(db, id, s);
+    return [[
+      u.name, u.phone, u.email, universityName(u.universityId), statusLabel[s.kind], s.current ? s.daysLeft : "", s.current?.endsAt ?? "",
+      plan ? planOf(plan.plan).name : "", t.ZMW, t.USD, sourceLabel[u.source], u.sourceDetail, u.promoCode, u.signedUpAt.slice(0, 10),
+    ].map(csvCell).join(",")];
+  });
+  return [head.join(","), ...lines].join("\n");
+}

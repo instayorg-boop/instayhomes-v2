@@ -487,7 +487,7 @@ const toneCls: Record<Tone, { chip: string; dot: string }> = {
   danger: { chip: "bg-red-50 text-red-700 ring-red-600/15 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-400/20", dot: "bg-red-500" },
   info: { chip: "bg-sky-50 text-sky-800 ring-sky-600/15 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-400/20", dot: "bg-sky-500" },
   neutral: { chip: "bg-muted text-muted-foreground ring-foreground/10", dot: "bg-muted-foreground/60" },
-  outline: { chip: "bg-background text-foreground ring-foreground/15", dot: "bg-foreground/40" },
+  outline: { chip: "bg-foreground/[0.06] text-foreground", dot: "bg-foreground/40" },
   brand: { chip: "bg-primary/10 text-foreground ring-primary/20", dot: "bg-primary" },
 };
 
@@ -505,19 +505,19 @@ const statusTone: Record<string, Tone> = {
  * or a tone name (success, warning, danger, info, neutral, outline, brand). Without `label` the
  * status is shown capitalised.
  */
-export function StatusPill({ status, label, dot = true, className }: { status: string; label?: string; dot?: boolean; className?: string }) {
+// Flat badges: a tinted fill and text, no dot or outline. `dot` is kept so existing callers still compile.
+export function StatusPill({ status, label, className }: { status: string; label?: string; dot?: boolean; className?: string }) {
   const tone: Tone = (status in toneCls ? (status as Tone) : statusTone[status]) ?? "neutral";
   const t = toneCls[tone];
   return (
     <span
       className={cn(
-        "inline-flex h-6 max-w-full items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium ring-1 ring-inset",
+        "inline-flex h-6 max-w-full items-center whitespace-nowrap rounded-md px-2 text-xs font-semibold",
         !label && "capitalize",
         t.chip,
         className,
       )}
     >
-      {dot && <span className={cn("size-1.5 shrink-0 rounded-full", t.dot)} aria-hidden />}
       <span className="truncate">{label ?? status.replace(/-/g, " ")}</span>
     </span>
   );

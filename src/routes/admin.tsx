@@ -1,8 +1,10 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, Home, Ticket, Users, PenLine, ArrowUpRight, Wallet, KeyRound, GraduationCap, Handshake,
-  Megaphone, Flag, ShieldCheck, History, ChevronsUpDown, Lock, Check, type LucideIcon,
+  Megaphone, Flag, ShieldCheck, History, ChevronsUpDown, Lock, Check, Menu as MenuIcon, X, type LucideIcon,
 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader,
   SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar,
@@ -63,6 +65,7 @@ function AdminLayout() {
   const me = useCurrentAdmin();
   const allowed = can(me, permissionFor(path));
   const current = navFor(path);
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <SidebarProvider className="admin-shell">
       <Sidebar className="border-r">
@@ -82,9 +85,10 @@ function AdminLayout() {
       </Sidebar>
       <SidebarInset className="min-w-0">
         {/* Like the public header: white with a light blur, a round grey menu button, pill links. */}
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur-md md:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur-md md:px-6">
           <SidebarTrigger
             className={cn(
+              "hidden md:inline-flex",
               "size-10 rounded-full bg-muted transition-[scale,background-color] duration-150 ease-out active:scale-95 motion-reduce:active:scale-100",
               "md:size-9 md:bg-transparent [@media(hover:hover)]:hover:bg-muted",
               focusRing,
@@ -113,8 +117,20 @@ function AdminLayout() {
             >
               View website <ArrowUpRight className="size-4" aria-hidden />
             </Link>
+            {/* Phones: the public site's menu button, on the right like there. */}
+            <button
+              type="button"
+              aria-label="Open menu"
+              aria-haspopup="dialog"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+              className={cn("ml-1 flex size-10 items-center justify-center rounded-full bg-muted transition-[scale] duration-150 ease-out active:scale-95 motion-reduce:active:scale-100 md:hidden", focusRing)}
+            >
+              <MenuIcon className="size-5" aria-hidden />
+            </button>
           </div>
         </header>
+        <AdminMobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} path={path} />
         <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-8 md:py-8">
           {allowed ? <Outlet /> : (
             <div className="rounded-xl border bg-card shadow-xs">
@@ -198,8 +214,6 @@ function SidebarNav({ path }: { path: string }) {
                               <span className="sr-only">: {count.label}</span>
                             </span>
                           )}
-                          {/* The public phone menu's "you are here" dot. */}
-                          {active && !showCount && <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />}
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -285,5 +299,121 @@ function AccountMenu() {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/* ── Phones: a full-screen menu, the same as the public site's ── */
+
+const menuEase = [0.23, 1, 0.32, 1] as const;
+
+function AdminMobileMenu({ open, onClose, path }: { open: boolean; onClose: () => void; path: string }) {
+  const reduce = useReducedMotion();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const me = useCurrentAdmin();
+  const counts = useNavCounts();
+  const visible = adminNav.filter((item) => can(me, item.permission));
+
+  // While open: no page scroll behind it, Escape closes, focus starts on the close button.
+  useEffect(() => {
+    if (!open) return;
+    const { overflow } = document.body.style;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    closeRef.current?.focus();
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+
+  // Groups rise in one after another, quickly; with reduced motion they only fade.
+  const rise = (i: number) => ({
+    initial: { opacity: 0, y: reduce ? 0 : 10 },
+    animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease: menuEase, delay: 0.04 + i * 0.035 } },
+  });
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+          className="fixed inset-0 z-50 flex flex-col bg-background text-foreground md:hidden"
+          initial={{ opacity: 0, y: reduce ? 0 : -8 }}
+          animate={{ opacity: 1, y: 0, transition: { duration: 0.22, ease: menuEase } }}
+          exit={{ opacity: 0, y: reduce ? 0 : -6, transition: { duration: 0.15, ease: menuEase } }}
+        >
+          <div className="flex h-16 shrink-0 items-center justify-between px-4">
+            <Link to="/admin" onClick={onClose} className={cn("flex items-center gap-2 rounded-md", focusRing)}>
+              <span className="font-display text-[22px] leading-none tracking-wide text-primary">INSTAYHOMES</span>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Admin</span>
+            </Link>
+            {/* Exactly where the menu button was, so opening and closing is one spot. */}
+            <button
+              ref={closeRef}
+              type="button"
+              aria-label="Close menu"
+              onClick={onClose}
+              className={cn("flex size-10 items-center justify-center rounded-full bg-muted transition-[scale] duration-150 ease-out active:scale-95", focusRing)}
+            >
+              <X className="size-5" />
+            </button>
+          </div>
+
+          <nav aria-label="Admin" className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-4">
+            {groupOrder.map((group, gi) => {
+              const items = visible.filter((i) => i.group === group);
+              if (items.length === 0) return null;
+              return (
+                <motion.section key={group} {...rise(gi)} className="mb-5">
+                  {group !== "Overview" && <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{group}</p>}
+                  <ul>
+                    {items.map((item) => {
+                      const here = item.exact ? path === item.to || path === "/admin/" : path.startsWith(item.to);
+                      const count = counts[item.to];
+                      return (
+                        <li key={item.to}>
+                          <Link
+                            to={item.to}
+                            onClick={onClose}
+                            aria-current={here ? "page" : undefined}
+                            className={cn(
+                              "flex items-center justify-between gap-3 rounded-sm py-2 text-[24px] font-medium leading-tight tracking-[-0.04em] transition-colors active:text-primary",
+                              here && "text-primary",
+                              focusRing,
+                            )}
+                          >
+                            {item.label}
+                            {count && count.n > 0 && (
+                              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold tracking-normal tabular-nums text-muted-foreground">
+                                {count.n}
+                                <span className="sr-only">: {count.label}</span>
+                              </span>
+                            )}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </motion.section>
+              );
+            })}
+          </nav>
+
+          <motion.div {...rise(groupOrder.length)} className="flex shrink-0 items-center gap-3 border-t px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
+            <Avatar name={me.name} seed={me.email} className="size-10 text-sm" />
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-[15px] font-semibold">{me.name}</span>
+              <span className="block truncate text-[13px] text-muted-foreground">{roleLabel[me.role]}</span>
+            </span>
+            <Link to="/" onClick={onClose} className={cn("inline-flex h-11 items-center gap-1 rounded-full bg-muted px-4 text-sm font-semibold transition-[scale] duration-150 ease-out active:scale-[0.97]", focusRing)}>
+              View website <ArrowUpRight className="size-4" aria-hidden />
+            </Link>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

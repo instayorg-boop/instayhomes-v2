@@ -54,7 +54,7 @@ export function MobileMenu({
           role="dialog"
           aria-modal="true"
           aria-label="Menu"
-          className="fixed inset-0 z-50 flex flex-col bg-background text-foreground md:hidden"
+          className="fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-background text-foreground md:hidden"
           initial={{ opacity: 0, y: reduce ? 0 : -8 }}
           animate={{ opacity: 1, y: 0, transition: { duration: 0.22, ease } }}
           exit={{ opacity: 0, y: reduce ? 0 : -6, transition: { duration: 0.15, ease } }}

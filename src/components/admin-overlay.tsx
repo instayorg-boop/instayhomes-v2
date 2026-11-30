@@ -1,12 +1,13 @@
-// Admin overlays in the public site's style (see report-home.tsx): a centred window on desktop that
-// becomes a bottom drawer on phones, and a side panel for looking at one record (a user, a team member)
-// without leaving the list. Use these instead of separate detail pages.
+// Admin overlays in the public site's style (see report-home.tsx), animated with Framer Motion:
+// - ResponsiveModal: a task window. Desktop: a wide window that fades and grows in. Phones: a bottom
+//   drawer that slides up and can be dragged down by its handle to close.
+// - DetailDrawer: looking at one record. Desktop: a panel from the right. Phones: a tall bottom drawer.
+// Radix Dialog gives focus trapping, Escape, outside-click and scroll locking; Motion does the movement.
+// With reduced motion they fade instead of sliding (the global CSS rule can't stop JS animation).
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from "motion/react";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const ring = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -35,14 +36,141 @@ export const softField =
 const titleCls = "text-[22px] font-medium leading-tight tracking-[-0.045em] text-foreground";
 const descCls = "mt-1 text-pretty text-sm text-muted-foreground";
 
-function CloseButton({ as: Close }: { as: typeof DialogClose | typeof SheetClose | typeof DrawerClose }) {
+/* ── Motion ── */
+
+const easeOut = [0.23, 1, 0.32, 1] as const;
+/** iOS-like sheet curve: fast start, long soft landing. */
+const easeDrawer = [0.32, 0.72, 0, 1] as const;
+
+/** Phone or not, known on the very first render on the client, so a window never opens as the wrong kind. */
+const phoneQuery = "(max-width: 767px)";
+function useIsPhone() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const mql = window.matchMedia(phoneQuery);
+      mql.addEventListener("change", onChange);
+      return () => mql.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(phoneQuery).matches,
+    () => false,
+  );
+}
+
+type Kind = "sheet" | "panel" | "window";
+type DragHandle = { onPointerDown: (e: ReactPointerEvent) => void; style: { touchAction: "none" } };
+
+function motionFor(kind: Kind, reduce: boolean) {
+  if (reduce) {
+    return { initial: { opacity: 0 }, animate: { opacity: 1, transition: { duration: 0.2 } }, exit: { opacity: 0, transition: { duration: 0.15 } } };
+  }
+  if (kind === "sheet") {
+    return {
+      initial: { y: "100%" },
+      animate: { y: 0, transition: { duration: 0.45, ease: easeDrawer } },
+      exit: { y: "100%", transition: { duration: 0.28, ease: easeDrawer } },
+    };
+  }
+  if (kind === "panel") {
+    return {
+      initial: { x: "100%" },
+      animate: { x: 0, transition: { duration: 0.42, ease: easeDrawer } },
+      exit: { x: "100%", transition: { duration: 0.26, ease: easeDrawer } },
+    };
+  }
+  return {
+    initial: { opacity: 0, scale: 0.96, y: 8 },
+    animate: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.24, ease: easeOut } },
+    exit: { opacity: 0, scale: 0.97, y: 4, transition: { duration: 0.16, ease: easeOut } },
+  };
+}
+
+/** Radix Dialog with Motion doing the enter and exit. */
+function MotionDialog({
+  open, onOpenChange, kind, className, children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  kind: Kind;
+  className: string;
+  children: (drag: DragHandle | null) => ReactNode;
+}) {
+  const reduce = Boolean(useReducedMotion());
+  const controls = useDragControls();
+  const m = motionFor(kind, reduce);
+
+  // Phones: drag the handle or header down to close. A quick flick closes too, however short.
+  const onDragEnd = (_: unknown, info: PanInfo) => {
+    if (info.offset.y > 120 || info.velocity.y > 500) onOpenChange(false);
+  };
+  const drag: DragHandle | null =
+    kind === "sheet" && !reduce ? { onPointerDown: (e) => controls.start(e), style: { touchAction: "none" } } : null;
+  const dragProps = drag
+    ? { drag: "y" as const, dragControls: controls, dragListener: false, dragConstraints: { top: 0, bottom: 0 }, dragElastic: { top: 0, bottom: 0.7 }, onDragEnd }
+    : {};
+
+  const content = (
+    <motion.div {...m} {...dragProps} className={className}>
+      {children(drag)}
+    </motion.div>
+  );
+
   return (
-    <Close
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <AnimatePresence>
+        {open && (
+          <DialogPrimitive.Portal forceMount>
+            <DialogPrimitive.Overlay asChild forceMount>
+              <motion.div
+                className="fixed inset-0 z-50 bg-black/40"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: { duration: 0.3, ease: easeOut } }}
+                exit={{ opacity: 0, transition: { duration: 0.2, ease: easeOut } }}
+              />
+            </DialogPrimitive.Overlay>
+            {kind === "window" ? (
+              // Centred by a wrapper, so Motion owns the window's own transform.
+              <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-6">
+                <DialogPrimitive.Content asChild forceMount>{content}</DialogPrimitive.Content>
+              </div>
+            ) : (
+              <DialogPrimitive.Content asChild forceMount>{content}</DialogPrimitive.Content>
+            )}
+          </DialogPrimitive.Portal>
+        )}
+      </AnimatePresence>
+    </DialogPrimitive.Root>
+  );
+}
+
+function Handle({ drag }: { drag: DragHandle | null }) {
+  return (
+    <div {...(drag ?? {})} className="flex shrink-0 cursor-grab justify-center pb-1 pt-3 active:cursor-grabbing" aria-hidden>
+      <span className="h-1.5 w-12 rounded-full bg-muted-foreground/25" />
+    </div>
+  );
+}
+
+function CloseButton() {
+  return (
+    <DialogPrimitive.Close
       aria-label="Close"
       className={cn("flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground hover:bg-foreground/10", press)}
     >
       <X className="size-5" />
-    </Close>
+    </DialogPrimitive.Close>
+  );
+}
+
+function Heading({ title, description }: { title: ReactNode; description?: ReactNode }) {
+  return (
+    <div className="min-w-0 flex-1">
+      <DialogPrimitive.Title className={titleCls}>{title}</DialogPrimitive.Title>
+      {description ? (
+        <DialogPrimitive.Description className={descCls}>{description}</DialogPrimitive.Description>
+      ) : (
+        <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
+      )}
+    </div>
   );
 }
 
@@ -51,89 +179,99 @@ type OverlayProps = {
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
   description?: ReactNode;
-  /** Shown left of the title on desktop, e.g. a round icon or an avatar. */
+  /** Shown left of the title, e.g. a round icon. */
   icon?: ReactNode;
   children: ReactNode;
   /** Buttons. Stacked full width on phones, right-aligned on desktop. */
   footer?: ReactNode;
 };
 
-/** A task window (give access, invite someone, confirm): a centred window on desktop, a bottom drawer on phones. */
+const sheetCls = "fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-3xl bg-background shadow-soft outline-none";
+
+/** A task window (give access, invite someone, confirm): a wide window on desktop, a bottom drawer on phones. */
 export function ResponsiveModal({ open, onOpenChange, title, description, icon, children, footer, size = "md" }: OverlayProps & { size?: "sm" | "md" | "lg" }) {
-  const isMobile = useIsMobile();
-  if (isMobile) {
+  const isPhone = useIsPhone();
+  if (isPhone) {
     return (
-      <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
-        <DrawerContent className="max-h-[92svh] rounded-t-3xl border-0">
-          <div className="overflow-y-auto px-5 pt-4">
-            <DrawerTitle className={titleCls}>{title}</DrawerTitle>
-            {description ? <DrawerDescription className={descCls}>{description}</DrawerDescription> : <DrawerDescription className="sr-only">{title}</DrawerDescription>}
-            <div className="mt-5">{children}</div>
-          </div>
-          {footer && <div className="flex flex-col-reverse gap-2 border-t px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 [&>*]:w-full">{footer}</div>}
-        </DrawerContent>
-      </Drawer>
+      <MotionDialog open={open} onOpenChange={onOpenChange} kind="sheet" className={cn(sheetCls, "max-h-[92svh]")}>
+        {(drag) => (
+          <>
+            <Handle drag={drag} />
+            <div {...(drag ?? {})} className="flex items-start gap-3 px-5 pb-1 pt-2">
+              <Heading title={title} description={description} />
+            </div>
+            <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-5 pt-4">{children}</div>
+            {footer && <div className="flex shrink-0 flex-col-reverse gap-2 border-t px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 [&>*]:w-full">{footer}</div>}
+          </>
+        )}
+      </MotionDialog>
     );
   }
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className={cn(
-          "flex max-h-[85svh] flex-col gap-0 rounded-3xl border-0 p-0 shadow-soft ease-out data-[state=closed]:duration-150 [&>button:last-child]:hidden",
-          // Desktop windows are landscape rectangles: wide, and content laid out side by side.
-          size === "sm" ? "max-w-2xl" : size === "lg" ? "max-w-4xl" : "max-w-3xl",
-        )}
-      >
-        <div className="flex items-start gap-4 px-8 pt-8">
-          {icon}
-          <div className="min-w-0 flex-1">
-            <DialogTitle className={titleCls}>{title}</DialogTitle>
-            {description ? <DialogDescription className={descCls}>{description}</DialogDescription> : <DialogDescription className="sr-only">{title}</DialogDescription>}
+    <MotionDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      kind="window"
+      className={cn(
+        // Desktop windows are landscape rectangles: wide, and content laid out side by side.
+        "pointer-events-auto flex max-h-[85svh] w-full flex-col rounded-3xl bg-background shadow-soft outline-none",
+        size === "sm" ? "max-w-2xl" : size === "lg" ? "max-w-4xl" : "max-w-3xl",
+      )}
+    >
+      {() => (
+        <>
+          <div className="flex items-start gap-4 px-8 pt-8">
+            {icon}
+            <Heading title={title} description={description} />
+            <CloseButton />
           </div>
-          <CloseButton as={DialogClose} />
-        </div>
-        <div className="min-h-0 overflow-y-auto px-8 py-6">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t px-8 py-5">{footer}</div>}
-      </DialogContent>
-    </Dialog>
+          <div className="min-h-0 overflow-y-auto px-8 py-6">{children}</div>
+          {footer && <div className="flex shrink-0 justify-end gap-2 border-t px-8 py-5">{footer}</div>}
+        </>
+      )}
+    </MotionDialog>
   );
 }
 
 /** Looking at one record from a list: a panel from the right on desktop, a tall bottom drawer on phones. */
 export function DetailDrawer({ open, onOpenChange, title, description, icon, children, footer }: OverlayProps) {
-  const isMobile = useIsMobile();
-  if (isMobile) {
+  const isPhone = useIsPhone();
+  if (isPhone) {
     return (
-      <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
-        <DrawerContent className="h-[94svh] rounded-t-3xl border-0">
-          <div className="flex items-start gap-3 px-5 pb-4 pt-4">
-            {icon}
-            <div className="min-w-0 flex-1">
-              <DrawerTitle className={titleCls}>{title}</DrawerTitle>
-              {description ? <DrawerDescription className={descCls}>{description}</DrawerDescription> : <DrawerDescription className="sr-only">{title}</DrawerDescription>}
+      <MotionDialog open={open} onOpenChange={onOpenChange} kind="sheet" className={cn(sheetCls, "h-[94svh]")}>
+        {(drag) => (
+          <>
+            <Handle drag={drag} />
+            <div {...(drag ?? {})} className="flex items-start gap-3 px-5 pb-4 pt-2">
+              {icon}
+              <Heading title={title} description={description} />
+              <CloseButton />
             </div>
-            <CloseButton as={DrawerClose} />
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">{children}</div>
-          {footer && <div className="flex flex-wrap gap-2 border-t px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 [&>*]:flex-1">{footer}</div>}
-        </DrawerContent>
-      </Drawer>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">{children}</div>
+            {footer && <div className="flex shrink-0 flex-wrap gap-2 border-t px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 [&>*]:flex-1">{footer}</div>}
+          </>
+        )}
+      </MotionDialog>
     );
   }
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="flex w-full flex-col gap-0 border-0 p-0 shadow-soft ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=closed]:duration-200 data-[state=open]:duration-300 motion-reduce:data-[state=closed]:slide-out-to-right-0 motion-reduce:data-[state=open]:slide-in-from-right-0 sm:max-w-xl [&>button:first-child]:hidden">
-        <div className="flex items-start gap-4 border-b px-7 pb-5 pt-7">
-          {icon}
-          <div className="min-w-0 flex-1">
-            <SheetTitle className={titleCls}>{title}</SheetTitle>
-            {description ? <SheetDescription className={descCls}>{description}</SheetDescription> : <SheetDescription className="sr-only">{title}</SheetDescription>}
+    <MotionDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      kind="panel"
+      className="fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-xl flex-col bg-background shadow-soft outline-none"
+    >
+      {() => (
+        <>
+          <div className="flex items-start gap-4 border-b px-7 pb-5 pt-7">
+            {icon}
+            <Heading title={title} description={description} />
+            <CloseButton />
           </div>
-          <CloseButton as={SheetClose} />
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-7 py-6">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t px-7 py-4">{footer}</div>}
-      </SheetContent>
-    </Sheet>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-7 py-6">{children}</div>
+          {footer && <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t px-7 py-4">{footer}</div>}
+        </>
+      )}
+    </MotionDialog>
   );
 }

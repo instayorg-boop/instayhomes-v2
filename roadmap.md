@@ -1,5 +1,9 @@
 # Current tasks
 
+- [ ] Clarify campus discovery, shared-room prices and contact costs without changing the current page designs.
+- [ ] Make room selection prominent and show approximate walking times next to university distances.
+- [ ] Default contact checkout to Self-service and add mobile-money approval guidance; verify the flows.
+
 - [x] Build the search results page with property cards, a promotional badge card, city guide text, useful links, and footer.
 - [x] Build a simplified property details page with a photo gallery, amenities, host information, booking summary, and selectable room types.
 - [x] Connect the home page search and listing cards to the new pages.

@@ -25,7 +25,7 @@ const steps: { title: string; text: string; picture: ReactNode; tint: string }[]
   },
   {
     title: "One payment. Every checked landlord. 30 days.",
-    text: "Get Instay Plus with MTN MoMo or Airtel Money, from K199, and chat with every verified landlord for 30 days.",
+    text: "Pay K199 with MTN MoMo or Airtel Money to unlock WhatsApp contact for 30 days. Approve the payment on your own phone.",
     picture: <PlusPicture />,
     tint: "bg-muted",
   },
@@ -324,9 +324,9 @@ function PlusPicture() {
       <div className="px-3.5 pb-1 pt-3">
         <div className="flex items-end justify-between gap-2">
           <span>
-            <span className="block text-[13px] font-medium">Assisted</span>
+            <span className="block text-[13px] font-medium">Self-service</span>
             <span className="block text-[26px] font-semibold leading-tight tracking-tight text-primary">
-              K399
+              K199
               <span className="ml-1 align-middle text-[9.5px] font-semibold text-muted-foreground">
                 ZMW
               </span>

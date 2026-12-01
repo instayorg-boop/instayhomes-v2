@@ -41,6 +41,8 @@ import {
 import { recordContact } from "@/lib/activity";
 import { contactMessage, defaultHome, formatKwacha, homeById, placeName, type Home, type Room } from "@/lib/homes";
 import { useOnline } from "@/components/offline-banner";
+import { PaymentGuidance } from "@/components/payment-guidance";
+import { contactPlan } from "@/lib/rental-clarity";
 
 // One screen: what you're unlocking, the plan (Self-service unless changed), sign-in the first
 // time, the mobile money number, Pay. Everything lives in the URL, so returning from Google
@@ -81,7 +83,6 @@ const morph = "transition-[opacity,filter] duration-200 ease-out starting:opacit
 // Text-sized links and buttons: a taller hit area without moving the layout.
 const textButton = "-my-2 rounded-sm py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 const darkButton = `inline-flex w-full items-center justify-center gap-2 rounded-md bg-foreground px-5 py-3.5 text-base font-semibold text-background hover:bg-foreground/90 ${press}`;
-const DEFAULT_PLAN = "assisted";
 
 type Contact = { phone: string; message: string };
 type Receipt = { reference: string; plan: Plan; email: string; phone: string };
@@ -99,7 +100,7 @@ function PlansPage() {
   const returnTo = safeReturnPath(search.from);
   const home = homeById(search.home) ?? defaultHome;
   const room = home.rooms.find((item) => item.id === search.room) ?? null;
-  const basePlan = planById(search.plan) ?? planById(DEFAULT_PLAN)!;
+  const basePlan = contactPlan(search.plan);
   // An applied promo code lowers the price everywhere on the payment screen.
   const promo = promoPercent(search.promo);
   const plan = { ...basePlan, price: discountedPrice(basePlan, basePlan.id === "international" ? null : promo) } as Plan;
@@ -447,6 +448,7 @@ function PayScreen({
 
       {user && !isIntl && (
         <>
+          <PaymentGuidance pending={pending} price={plan.price} phone={phone} />
           <div className="mt-6">
             {/* The button is the waiting state: no separate "check your phone" page. */}
             <button

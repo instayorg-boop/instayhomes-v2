@@ -6,6 +6,7 @@ import { Availability } from "@/components/availability";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { toggleSaved, useSavedIds } from "@/lib/activity";
 import { formatKwacha, type HomeCard as Card } from "@/lib/homes";
+import { cardPriceBasis } from "@/lib/rental-clarity";
 
 export function SaveHeart({
   homeId,
@@ -110,8 +111,8 @@ export function HomeCard({ card, footer }: { card: Card; footer?: ReactNode }) {
           <>
             <p className="mt-2 text-base tabular-nums">
               <span className="font-semibold">From {formatKwacha(card.price)}</span>
-              <span className="text-sm text-muted-foreground"> / month</span>
             </p>
+            <p className="text-xs text-muted-foreground">{cardPriceBasis(card.rooms, card.price)}</p>
             <Availability
               available={card.available}
               left={card.availableRooms}

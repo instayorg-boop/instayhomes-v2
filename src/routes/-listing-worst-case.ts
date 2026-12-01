@@ -1,7 +1,7 @@
 // Dev-only stress-test data for /listing (the leading "-" keeps this file out of the route tree).
 // /listing?data=worst | empty (everything booked out) | one (a single room type).
 import type { DataMode } from "./-search-worst-case";
-import type { Room } from "@/lib/homes";
+import type { Home, Room } from "@/lib/homes";
 
 const image = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=85`;
 

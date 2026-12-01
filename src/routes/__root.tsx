@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { RegisteredStrip } from "@/components/registered-strip";
 import { OfflineBanner } from "@/components/offline-banner";
 import { NotFoundPage } from "@/components/not-found";
+import { SalesAgentWidget } from "@/components/SalesAgentWidget";
 
 function NotFoundComponent() {
   return <NotFoundPage />;
@@ -112,6 +113,7 @@ function RootComponent() {
       <RegisteredStrip />
       <Outlet />
       <OfflineBanner />
+      <SalesAgentWidget />
     </QueryClientProvider>
   );
 }

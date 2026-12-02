@@ -8,8 +8,7 @@ import { goToHowItWorks } from "@/lib/how-it-works";
 const navItems = ["How it works", "Pricing", "Blog", "Help"];
 
 /**
- * The site header, the same on every page. It is fixed to the top, slides away when you scroll
- * down and comes back as soon as you scroll up.
+ * The site header stays fixed and visible at the top on every page.
  *
  * `overlay` is for pages that open on a photo (the home page): at the very top the header is
  * see-through with white text, and turns solid once you scroll. Other pages get a spacer so the
@@ -17,12 +16,10 @@ const navItems = ["How it works", "Pricing", "Blog", "Help"];
  */
 export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [atTop, setAtTop] = useState(true);
   // The registration strip is pinned above the header on every page (none on admin pages), so
-  // the header always sits just below it and slides up behind it when it hides.
+  // the header always sits just below it.
   const [stripOffset, setStripOffset] = useState(0);
-  const lastY = useRef(0);
   const headerRef = useRef<HTMLElement>(null);
   const navigate = useNavigate();
 
@@ -31,12 +28,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
       const y = Math.max(0, window.scrollY);
       setStripOffset(document.getElementById("registered-strip")?.offsetHeight ?? 0);
       setAtTop(y < 10);
-      // Only react to real movement, so a small jitter doesn't flicker the header.
-      if (y > lastY.current + 6 && y > 80) setHidden(true);
-      else if (y < lastY.current - 6 || y <= 80) setHidden(false);
-      if (Math.abs(y - lastY.current) > 6) lastY.current = y;
     };
-    lastY.current = window.scrollY;
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
@@ -46,21 +38,19 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
     };
   }, []);
 
-  // Sticky parts of a page (like a sidebar) sit below the header while it shows, and move up
-  // into its place when it slides away: they use top: var(--site-header-h).
-  const showing = !hidden || menuOpen;
+  // Sticky page elements always sit below the fixed header and registration strip.
   useEffect(() => {
     const root = document.documentElement;
     const update = () =>
       root.style.setProperty(
         "--site-header-h",
         // The strip never hides, so sticky parts always stay below it.
-        `${(showing ? (headerRef.current?.offsetHeight ?? 0) : 0) + stripOffset}px`,
+        `${(headerRef.current?.offsetHeight ?? 0) + stripOffset}px`,
       );
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [showing, stripOffset]);
+  }, [stripOffset]);
   useEffect(
     () => () => {
       document.documentElement.style.removeProperty("--site-header-h");
@@ -86,9 +76,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
       <header
         ref={headerRef}
         style={{ top: stripOffset }}
-        className={`fixed inset-x-0 top-0 z-40 transition-[translate,background-color,color,border-color] duration-300 ease-out motion-reduce:transition-none ${
-          !showing ? "-translate-y-full" : "translate-y-0"
-        } ${clear ? "bg-transparent text-white" : "bg-background/95 text-foreground backdrop-blur-md"}`}
+        className={`fixed inset-x-0 top-0 z-40 transition-[background-color,color,border-color] duration-300 ease-out motion-reduce:transition-none ${clear ? "bg-transparent text-white" : "bg-background/95 text-foreground backdrop-blur-md"}`}
       >
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-5 sm:px-12 md:h-20">
           <Link

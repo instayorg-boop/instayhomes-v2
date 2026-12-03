@@ -30,3 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Keep access-fee reassurance and the agent comparison in shared browser-safe components so pricing, checkout, and listing pages present the same terms without changing payment or authentication behavior.
+- Show stress-test controls only in explicitly selected non-default development data modes so they cannot cover public contact actions in the normal preview.

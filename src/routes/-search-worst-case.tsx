@@ -103,7 +103,7 @@ function hrefFor(mode: DataMode) {
 }
 
 export function DataToggle({ mode }: { mode: DataMode }) {
-  if (!import.meta.env.DEV) return null;
+  if (!import.meta.env.DEV || mode === "demo") return null;
   return (
     <div className="fixed bottom-4 left-1/2 z-50 flex max-w-[calc(100vw-16px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-full bg-neutral-200 p-1 font-[system-ui] text-xs shadow">
       {modes.map((m) => (

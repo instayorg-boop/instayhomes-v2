@@ -26,6 +26,10 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: "Log in or sign up | Instayhomes" },
+      { property: "og:title", content: "Log in or sign up | Instayhomes" },
+      { property: "og:description", content: "Log in or sign up to Instayhomes with Google or your email. No password needed." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "description", content: "Log in or sign up to Instayhomes with Google or your email. No password needed." },
       { name: "robots", content: "noindex" },
     ],

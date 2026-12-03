@@ -602,7 +602,7 @@ export function PlusHint({
       className={`flex items-center gap-1 text-xs text-muted-foreground ${short ? "whitespace-nowrap" : ""} ${className}`}
     >
       <MessageCircle className="size-3 shrink-0" />{" "}
-      {short ? "With Instay Plus" : "K199 · 30 days of chats with every checked landlord"}
+      {short ? "Access plan required" : "Choose Self-service, Assisted or International access"}
     </p>
   );
 }

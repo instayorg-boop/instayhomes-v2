@@ -23,6 +23,10 @@ export const Route = createFileRoute("/help")({
   head: () => ({
     meta: [
       { title: "Help & contact | Instayhomes" },
+      { property: "og:title", content: "Help & contact | Instayhomes" },
+      { property: "og:description", content: "Answers about contacting landlords, plans, payments and the Money-back Promise, or chat with the Instayhomes team on WhatsApp." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       {
         name: "description",
         content:

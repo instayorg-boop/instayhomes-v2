@@ -23,6 +23,11 @@ export const Route = createFileRoute("/account")({
   head: () => ({
     meta: [
       { title: "Your account | Instayhomes" },
+      { name: "description", content: "Manage your Instayhomes account, access plan and saved homes." },
+      { property: "og:title", content: "Your account | Instayhomes" },
+      { property: "og:description", content: "Manage your Instayhomes account, access plan and saved homes." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
     ],
   }),

@@ -6,6 +6,10 @@ export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
       { title: "Terms of use | Instayhomes" },
+      { property: "og:title", content: "Terms of use | Instayhomes" },
+      { property: "og:description", content: "The terms for using Instayhomes and Instay Plus." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "description", content: "The terms for using Instayhomes and Instay Plus." },
     ],
   }),

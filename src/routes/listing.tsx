@@ -35,6 +35,7 @@ import { TenantProtectionLink } from "@/components/tenant-protection";
 import { SiteHeader } from "@/components/site-header";
 import { Availability } from "@/components/availability";
 import { PlusHint, useContactLandlord, whatsappButton } from "@/components/contact-landlord";
+import { AccessReassurance, ViewingSteps } from "@/components/access-explainer";
 import { VideoPlayer, VideoTile, VideoTourButton } from "@/components/video-tour";
 import { HomeCard } from "@/components/home-card";
 import { LoadError } from "@/components/load-error";
@@ -347,7 +348,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
   const offers = tidy(home.offers ?? Object.keys(offerIcons));
   const rules = tidy(home.rules ?? Object.keys(ruleIcons));
 
-  const contactLabel = plan ? (home.landlord.whatsapp ? "Chat with landlord" : "Contact landlord") : "Unlock WhatsApp contact · K199";
+  const contactLabel = plan ? (home.landlord.whatsapp ? "Chat with landlord" : "Contact landlord") : "Choose access to contact";
   const scrollToRooms = () => document.getElementById("room-heading")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const contactAbout = (room: Room | null) => {
@@ -645,6 +646,8 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
               )}
             </section>
 
+            <ViewingSteps />
+
             {home.universities.length > 0 && (
               <section aria-labelledby="universities-heading" className="border-b py-10">
                 <h2
@@ -808,6 +811,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                 {home.landlord.whatsapp || !plan ? <WhatsAppIcon /> : <Phone className="size-4" />} {contactLabel}
               </button>
               <PlusHint home={home} className="mt-2.5 justify-center text-center" />
+              <AccessReassurance className="mt-3 text-center" />
               <p className="mt-4 text-pretty text-center text-xs leading-5 text-muted-foreground">
                 Move-in date, length of stay and viewing are agreed with the landlord in the chat.
               </p>
@@ -838,6 +842,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
 
       {/* Phone bar: starting price and the one action. */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 backdrop-blur lg:hidden">
+        <p className="mx-auto mb-2 max-w-lg text-pretty text-center text-[11px] leading-4 text-muted-foreground">Pay once for access. Free viewings and landlord chats for every property. No agent or viewing fees.</p>
         <div className="mx-auto flex max-w-lg items-center gap-3">
           <div className="min-w-0 flex-1 space-y-0.5">
             <button type="button" onClick={scrollToRooms} className={`block max-w-full rounded-sm text-left ${focusRing}`}>
@@ -850,7 +855,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
             onClick={() => contactAbout(null)}
             className={cn("shrink-0", whatsappButton, "h-12 rounded-full px-5 min-[400px]:px-6")}
           >
-            {plan ? (home.landlord.whatsapp ? <><WhatsAppIcon /> Chat</> : <><Phone className="size-4" /> Contact</>) : <><WhatsAppIcon /> Unlock · K199</>}
+            {plan ? (home.landlord.whatsapp ? <><WhatsAppIcon /> Chat</> : <><Phone className="size-4" /> Contact</>) : <><WhatsAppIcon /> Choose access</>}
           </button>
         </div>
       </div>
@@ -897,7 +902,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                 className={`w-full ${whatsappButton}`}
               >
                 <WhatsAppIcon />
-                <span className="min-w-0 truncate">{plan ? `Ask about ${roomGallery.shortName}` : "Unlock WhatsApp · K199"}</span>
+                <span className="min-w-0 truncate">{plan ? `Ask about ${roomGallery.shortName}` : "Choose access"}</span>
                 <span className="shrink-0 tabular-nums">
                   · {formatKwacha(roomGallery.price)} / month
                 </span>
@@ -1013,7 +1018,7 @@ function RoomCard({
             "Fully booked"
           ) : (
             <>
-              <WhatsAppIcon /> {hasPlus ? "Ask about this room" : "Unlock WhatsApp · K199"}
+              <WhatsAppIcon /> {hasPlus ? "Ask about this room" : "Choose access"}
             </>
           )}
         </button>

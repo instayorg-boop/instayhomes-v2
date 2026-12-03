@@ -15,6 +15,10 @@ export const Route = createFileRoute("/blog/")({
   head: () => ({
     meta: [
       { title: "Blog: student renting guides | Instayhomes" },
+      { property: "og:title", content: "Blog: student renting guides | Instayhomes" },
+      { property: "og:description", content: "Practical guides to finding, renting and living near campus in Zambia." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       {
         name: "description",
         content: "Practical guides to finding, renting and living near campus in Zambia.",

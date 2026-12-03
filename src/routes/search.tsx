@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { LoadError } from "@/components/load-error";
+import { Button } from "@/components/ui/button";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { AccountMenu } from "@/components/account-menu";
 import { SiteFooter } from "@/components/site-footer";
@@ -188,12 +189,12 @@ function SearchPage() {
   } else if (visible.length === 0) {
     body = (
       <EmptyState
-        title="No homes match your filters"
+        title={filters.max ? `No rooms${university ? ` near ${university.short}` : ""} under K${filters.max.toLocaleString("en")}` : "No homes match your filters"}
         text={`There ${dataset.length === 1 ? "is 1 home" : `are ${dataset.length} homes`} here without them. Try a wider price range or another room type.`}
         action={
-          <button type="button" onClick={clearFilters} className={`mt-5 ${chip} hover:bg-muted`}>
-            Clear filters
-          </button>
+          <Button type="button" variant="outline" onClick={clearFilters} className="mt-5 h-11 px-5">
+            Reset filters
+          </Button>
         }
       />
     );

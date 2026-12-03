@@ -12,6 +12,11 @@ export const Route = createFileRoute("/saved")({
   head: () => ({
     meta: [
       { title: "Saved homes | Instayhomes" },
+      { name: "description", content: "Keep your favourite student homes together and compare room prices and availability before arranging a viewing." },
+      { property: "og:title", content: "Saved homes | Instayhomes" },
+      { property: "og:description", content: "Your shortlist of student homes, with room prices and availability in one place." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -37,16 +42,16 @@ function SavedPage() {
         <h1 className="text-balance text-[34px] font-medium uppercase leading-[0.95] tracking-[-0.06em] md:text-6xl">Saved homes</h1>
 
         {homes.length === 0 ? (
-          <div className="mt-10 flex flex-col items-center rounded-3xl bg-muted px-6 py-14 text-center md:py-20">
+          <div className="mt-10 flex flex-col items-center border-y px-6 py-14 text-center md:py-20">
             <span className="flex size-16 items-center justify-center rounded-full bg-background shadow-sm animate-in fade-in zoom-in-90 duration-250 ease-out">
               <Heart className="size-7 fill-primary/15 text-primary" aria-hidden />
             </span>
             <h2 className="mt-5 text-balance text-xl font-medium tracking-[-0.035em] md:text-2xl">No saved homes yet</h2>
             <p className="mt-1.5 max-w-sm text-pretty text-[15px] leading-6 text-muted-foreground">
-              Tap the heart on any home to keep it here, so you can compare and come back to it later.
+              Your shortlist is empty. Find a room near your campus and come back to compare your favourites.
             </p>
             <div className="mt-6">
-              <FindRoomButton label="Find homes" />
+              <FindRoomButton label="Browse verified homes" />
             </div>
           </div>
         ) : (

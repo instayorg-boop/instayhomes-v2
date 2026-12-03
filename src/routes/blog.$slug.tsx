@@ -22,10 +22,22 @@ export const Route = createFileRoute("/blog/$slug")({
         ? [
             { title: `${guide.title} | Instayhomes` },
             { name: "description", content: guide.dek },
-            { property: "og:image", content: guide.image },
+            { property: "og:title", content: `${guide.title} | Instayhomes` },
+            { property: "og:description", content: guide.dek },
+            { property: "og:type", content: "article" },
+            { name: "twitter:card", content: "summary_large_image" },
+            ...(guide.image.startsWith("https://") ? [
+              { property: "og:image", content: guide.image },
+              { name: "twitter:image", content: guide.image },
+            ] : []),
           ]
         : [
             { title: `${guideTitle(params.slug) ?? "Guide"} | Instayhomes` },
+            { name: "description", content: "This student renting guide is not available yet. Browse the other Instayhomes guides." },
+            { property: "og:title", content: `${guideTitle(params.slug) ?? "Guide"} | Instayhomes` },
+            { property: "og:description", content: "Find practical advice for renting student accommodation in Zambia." },
+            { property: "og:type", content: "article" },
+            { name: "twitter:card", content: "summary" },
             { name: "robots", content: "noindex" },
           ],
     };

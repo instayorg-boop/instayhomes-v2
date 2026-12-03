@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
+import { AccessComparison, AccessReassurance } from "@/components/access-explainer";
 import bandPhoto from "@/assets/protection-student.webp";
 import ctaPhoto from "@/assets/hero-house.webp";
 import { FaqList, FindRoomButton, PhotoCta, sectionTitle } from "@/components/page-bits";
@@ -17,6 +18,12 @@ export const Route = createFileRoute("/pricing")({
         content:
           "Browse student accommodation for free. One mobile money payment, from K199, lets you chat with every checked landlord on WhatsApp for 30 days. Nothing renews.",
       },
+      { property: "og:title", content: "Pricing | Instay Plus" },
+      { property: "og:description", content: "Compare Self-service, Assisted and International access. Viewings and direct landlord chats cost nothing extra after access is paid." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:image", content: "https://images.unsplash.com/photo-1779896412124-9d2711feda0c?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" },
+      { name: "twitter:image", content: "https://images.unsplash.com/photo-1779896412124-9d2711feda0c?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" },
     ],
   }),
   component: PricingPage,
@@ -146,6 +153,11 @@ function PricingPage() {
             Prices in Zambian kwacha. International in US dollars.
           </p>
         </section>
+
+        <div className="mx-auto mt-8 max-w-6xl px-5 sm:px-12">
+          <AccessReassurance className="max-w-2xl text-sm" />
+          <AccessComparison />
+        </div>
 
         <section className="mx-auto mt-14 max-w-7xl sm:px-12 md:mt-28">
           <div className="relative flex min-h-[420px] items-end overflow-hidden text-white md:min-h-[520px] md:rounded-[28px]">

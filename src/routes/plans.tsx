@@ -1,4 +1,5 @@
 import { company } from "@/lib/company";
+import { AccessComparison, AccessReassurance } from "@/components/access-explainer";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, CalendarDays, Check, ChevronDown, CreditCard, Globe, Loader2, Lock, Mail, MessageSquareText, Phone, Plus, ShieldCheck, Smartphone, Users, WifiOff, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -71,6 +72,10 @@ export const Route = createFileRoute("/plans")({
     meta: [
       { title: "Instay Plus | Chat with landlords on WhatsApp" },
       { name: "description", content: "Pay with mobile money to contact landlords directly on WhatsApp." },
+      { property: "og:title", content: "Choose your access | Instay Plus" },
+      { property: "og:description", content: "Choose your access plan. Direct landlord chats and in-person viewings have no extra agent or viewing fees." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -369,6 +374,9 @@ function PayScreen({
 
         {!isIntl && <PayPromo applied={promo} onApply={onPromo} />}
 
+        <AccessReassurance className="mt-5 text-sm" />
+        <AccessComparison />
+
         {!user ? (
           <div className="mt-6">
             <button type="button" onClick={signIn} disabled={signingIn} className={`inline-flex w-full items-center justify-center rounded-md border-2 bg-background px-5 py-3.5 text-base font-semibold hover:bg-muted disabled:opacity-60 ${press}`}>
@@ -604,6 +612,7 @@ function ComparePlans({
           );
         })}
       </div>
+      <AccessComparison className="mx-auto mt-6 max-w-4xl" />
     </div>
   );
 }

@@ -32,6 +32,11 @@ export const Route = createFileRoute("/claim")({
   head: () => ({
     meta: [
       { title: "Ask for a refund or credit | Money-back Promise | Instayhomes" },
+      { name: "description", content: "Ask Instayhomes to review a listing and request a refund or credit under the Money-back Promise." },
+      { property: "og:title", content: "Ask for a refund or credit | Money-back Promise | Instayhomes" },
+      { property: "og:description", content: "Ask Instayhomes to review a listing and request a refund or credit under the Money-back Promise." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
     ],
   }),

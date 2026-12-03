@@ -19,6 +19,10 @@ export const Route = createFileRoute("/landlords")({
   head: () => ({
     meta: [
       { title: "List your property | Instayhomes" },
+      { property: "og:title", content: "List your property | Instayhomes" },
+      { property: "og:description", content: "List your hostel, boarding house or student apartment on Instayhomes and students near the university message you directly on WhatsApp." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       {
         name: "description",
         content:

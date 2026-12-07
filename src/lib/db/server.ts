@@ -14,14 +14,13 @@ export function serviceClient() {
 }
 
 /**
- * Service-role client for ADMIN writes/reads. Until real admin authentication exists (phase 4),
- * these functions have no way to tell who is calling, so they refuse to run unless
- * ALLOW_UNAUTHENTICATED_ADMIN=true is set. Keep that flag OFF in production. Phase 4 replaces
- * this check with a real admin-role check.
+ * Service-role client for ADMIN writes/reads. Verifies from the current request (Authorization:
+ * Bearer token, attached by the function middleware in src/start.ts) that the caller has the
+ * 'admin' role; throws a 401/403 error otherwise. Must be called inside a server function.
  */
-export function adminClient() {
-  if (process.env["ALLOW_UNAUTHENTICATED_ADMIN"] !== "true") {
-    throw new Error("Admin actions are disabled until admin authentication is set up.");
-  }
+export async function adminClient() {
+  const { getRequest } = await import("@tanstack/react-start/server");
+  const { requireAdmin } = await import("@/lib/db/auth-server");
+  await requireAdmin(getRequest());
   return serviceClient();
 }

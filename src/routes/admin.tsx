@@ -1,4 +1,11 @@
-import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  redirect,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
 import {
   LayoutDashboard,
   Home,
@@ -22,6 +29,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { useAuth, whenAuthReady } from "@/lib/auth";
 import {
   Sidebar,
   SidebarContent,
@@ -67,8 +75,27 @@ import { isStale, useListingDb } from "@/lib/admin-listings";
 export const Route = createFileRoute("/admin")({
   head: () =>
     adminHead("Admin", "Manage users, finances, listings, universities, promos and the team."),
-  component: AdminLayout,
+  // Client navigation guard (the real security is requireAdmin + RLS on the server). On the
+  // server the session is unknown, so SSR renders nothing until the client confirms admin.
+  beforeLoad: async ({ location }) => {
+    if (typeof window === "undefined") return;
+    const auth = await whenAuthReady();
+    if (!auth.isAdmin) throw redirect({ to: "/login", search: { from: location.pathname } });
+  },
+  component: AdminGate,
 });
+
+function AdminGate() {
+  const auth = useAuth();
+  const navigate = useNavigate();
+  const denied = auth.status === "signedOut" || (auth.status === "signedIn" && !auth.isAdmin);
+  useEffect(() => {
+    if (denied)
+      void navigate({ to: "/login", search: { from: window.location.pathname }, replace: true });
+  }, [denied, navigate]);
+  if (auth.status !== "signedIn" || !auth.isAdmin) return null;
+  return <AdminLayout />;
+}
 
 export type NavGroup =
   "Overview" | "People" | "Money" | "Inventory" | "Trust" | "Content" | "System";

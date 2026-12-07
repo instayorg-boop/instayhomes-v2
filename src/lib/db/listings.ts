@@ -141,9 +141,7 @@ export const roomToRow = (
 });
 
 /* ── Server helpers ── */
-// TODO(phase 4): reject non-admins here. Until auth lands the UI is the only gate, so these
-// handlers must not be exposed beyond a trusted preview.
-const assertAdmin = () => {};
+// Admin checks happen in adminClient() (src/lib/db/server.ts), which verifies the caller's token.
 
 const MEDIA = MEDIA_BUCKET;
 
@@ -159,7 +157,7 @@ const EXT: Record<string, string> = {
   "image/avif": "avif",
 };
 async function ensureHosted(
-  db: ReturnType<typeof adminClient>,
+  db: Awaited<ReturnType<typeof adminClient>>,
   src: string,
   folder: string,
   id: string,
@@ -188,13 +186,13 @@ type AuditTarget = { id: string; title: string };
 const labelOf = (title: string | null | undefined) => title?.trim() || "Untitled listing";
 
 async function audit(
-  db: ReturnType<typeof adminClient>,
+  db: Awaited<ReturnType<typeof adminClient>>,
   target: AuditTarget,
   action: string,
   summary: string,
   reason: string | null = null,
 ) {
-  // actor stays null until auth (phase 4). The audit log is best effort: it never blocks the change.
+  // actor stays null for now (could be the admin's user id). The audit log is best effort: it never blocks the change.
   const { error } = await db.from("audit_log").insert({
     area: "listings",
     entity_id: target.id,
@@ -209,19 +207,25 @@ async function audit(
 
 /** id -> title for audit labels. Best effort: a failed lookup just yields an "Untitled listing" label. */
 async function titlesOf(
-  db: ReturnType<typeof adminClient>,
+  db: Awaited<ReturnType<typeof adminClient>>,
   ids: string[],
 ): Promise<Map<string, string>> {
   if (!ids.length) return new Map();
   const { data } = await db.from("listings").select("id, title").in("id", ids);
   return new Map((data ?? []).map((r) => [r.id, r.title]));
 }
-const targetOf = async (db: ReturnType<typeof adminClient>, id: string): Promise<AuditTarget> => ({
+const targetOf = async (
+  db: Awaited<ReturnType<typeof adminClient>>,
+  id: string,
+): Promise<AuditTarget> => ({
   id,
   title: (await titlesOf(db, [id])).get(id) ?? "",
 });
 
-async function loadRows(db: ReturnType<typeof adminClient>, ids?: string[]): Promise<Listing[]> {
+async function loadRows(
+  db: Awaited<ReturnType<typeof adminClient>>,
+  ids?: string[],
+): Promise<Listing[]> {
   const q = db.from("listings").select("*").order("updated_at", { ascending: false });
   const listings = must(await (ids ? q.in("id", ids) : q));
   if (!listings.length) return [];
@@ -253,16 +257,14 @@ async function loadRows(db: ReturnType<typeof adminClient>, ids?: string[]): Pro
 /** Every listing in every status, with photos, rooms and campus links. */
 export const fetchAdminListings = createServerFn({ method: "GET" }).handler(
   async (): Promise<Listing[]> => {
-    assertAdmin();
-    return loadRows(adminClient());
+    return loadRows(await adminClient());
   },
 );
 
 export const createListingFn = createServerFn({ method: "POST" })
   .inputValidator((d: { listing: Listing }) => d)
   .handler(async ({ data }): Promise<Listing> => {
-    assertAdmin();
-    const db = adminClient();
+    const db = await adminClient();
     ok(await db.from("listings").insert({ ...listingToRow(data.listing), status: "draft" }));
     await audit(db, data.listing, "create", "Created as a draft");
     return (await loadRows(db, [data.listing.id]))[0]!;
@@ -276,8 +278,7 @@ export const createListingFn = createServerFn({ method: "POST" })
 export const saveListingFn = createServerFn({ method: "POST" })
   .inputValidator((d: { listing: Listing; changed: string[] }) => d)
   .handler(async ({ data }): Promise<Listing> => {
-    assertAdmin();
-    const db = adminClient();
+    const db = await adminClient();
     const l = data.listing;
     ok(await db.from("listings").update(listingToRow(l)).eq("id", l.id));
 
@@ -358,8 +359,7 @@ export const saveListingFn = createServerFn({ method: "POST" })
 export const setListingStatusFn = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string; status: ListingStatus; reason: string | null }) => d)
   .handler(async ({ data }): Promise<{ problems: string[]; listing: Listing | null }> => {
-    assertAdmin();
-    const db = adminClient();
+    const db = await adminClient();
     const current = (await loadRows(db, [data.id]))[0];
     if (!current) return { problems: ["Listing not found"], listing: null };
     if (current.status === data.status) return { problems: [], listing: current };
@@ -385,8 +385,7 @@ export const setListingStatusFn = createServerFn({ method: "POST" })
 export const updateAvailabilityFn = createServerFn({ method: "POST" })
   .inputValidator((d: { listingId: string; roomId: string; available: number }) => d)
   .handler(async ({ data }) => {
-    assertAdmin();
-    const db = adminClient();
+    const db = await adminClient();
     const available = Math.max(0, Math.floor(data.available));
     ok(
       await db
@@ -413,8 +412,7 @@ export const updateAvailabilityFn = createServerFn({ method: "POST" })
 export const confirmListingFn = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => d)
   .handler(async ({ data }) => {
-    assertAdmin();
-    const db = adminClient();
+    const db = await adminClient();
     ok(
       await db.from("listings").update({ updated_at: new Date().toISOString() }).eq("id", data.id),
     );
@@ -430,8 +428,7 @@ export const confirmListingFn = createServerFn({ method: "POST" })
 export const unlinkCampusFn = createServerFn({ method: "POST" })
   .inputValidator((d: { campusId: string; reason: string | null }) => d)
   .handler(async ({ data }) => {
-    assertAdmin();
-    const db = adminClient();
+    const db = await adminClient();
     const links = must(
       await db
         .from("listing_campuses")
@@ -461,8 +458,7 @@ export const unlinkCampusFn = createServerFn({ method: "POST" })
 export const hideLandlordListingsFn = createServerFn({ method: "POST" })
   .inputValidator((d: { landlordId: string; reason: string }) => d)
   .handler(async ({ data }) => {
-    assertAdmin();
-    const db = adminClient();
+    const db = await adminClient();
     const hit = must(
       await db
         .from("listings")
@@ -488,8 +484,7 @@ export const hideLandlordListingsFn = createServerFn({ method: "POST" })
 export const deleteListingFn = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string; reason: string | null }) => d)
   .handler(async ({ data }) => {
-    assertAdmin();
-    const db = adminClient();
+    const db = await adminClient();
     const target = await targetOf(db, data.id);
     ok(await db.from("listings").delete().eq("id", data.id)); // photos, rooms, links cascade
     const { data: files } = await db.storage

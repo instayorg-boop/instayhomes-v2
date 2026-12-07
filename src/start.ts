@@ -24,6 +24,15 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 
+// Attaches the browser's Supabase access token to every server function call so server code
+// (src/lib/db/auth-server.ts) can tell who is calling. Client side only; the token is verified
+// server side with supabase.auth.getUser, never trusted as sendContext.
+const attachAuthToken = createMiddleware({ type: "function" }).client(async ({ next }) => {
+  const { getAccessToken } = await import("./lib/auth");
+  const token = await getAccessToken();
+  return next({ headers: token ? { Authorization: `Bearer ${token}` } : {} });
+});
+
 // requestMiddleware runs on every request; functionMiddleware only on server functions, where
 // client sendContext is unvalidated input. Append to these arrays, never replace them.
 // Enabling Lovable Cloud adds functionMiddleware: [attachSupabaseAuth], the bearer token that
@@ -32,4 +41,5 @@ const csrfMiddleware = createCsrfMiddleware({
 // project did not intentionally replace it.
 export const startInstance = createStart(() => ({
   requestMiddleware: [errorMiddleware, csrfMiddleware],
+  functionMiddleware: [attachAuthToken],
 }));

@@ -374,6 +374,63 @@ export type Database = {
           },
         ];
       };
+      profiles: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          phone: string;
+          university_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id: string;
+          name?: string;
+          phone?: string;
+          university_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          phone?: string;
+          university_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      saved_homes: {
+        Row: { created_at: string; listing_id: string; user_id: string };
+        ComputedFields: never;
+        Insert: { created_at?: string; listing_id: string; user_id: string };
+        Update: { created_at?: string; listing_id?: string; user_id?: string };
+        Relationships: [];
+      };
+      user_roles: {
+        Row: {
+          created_at: string;
+          id: string;
+          role: Database["public"]["Enums"]["app_role"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          role: Database["public"]["Enums"]["app_role"];
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          role?: Database["public"]["Enums"]["app_role"];
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       universities: {
         Row: {
           city: string;
@@ -413,7 +470,7 @@ export type Database = {
       [_ in never]: never;
     };
     Enums: {
-      [_ in never]: never;
+      app_role: "student" | "landlord" | "admin";
     };
     CompositeTypes: {
       [_ in never]: never;

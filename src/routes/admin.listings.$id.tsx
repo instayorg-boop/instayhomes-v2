@@ -17,11 +17,11 @@ import { VerifiedBadge } from "@/components/verified-badge";
 import { cn } from "@/lib/utils";
 import {
   availableFromLabel, changedParts, computedDistance, confirmUpToDate, coverPhoto, daysSinceUpdate, genderLabel, goLiveProblems,
-  homeTypes, isListingStep, isStale, listingById, listingSteps, moveItem, newId, nextStatuses, priceRange, saveListing,
+  addPhotoFiles, homeTypes, isListingStep, isStale, listingById, listingSteps, moveItem, newId, nextStatuses, priceRange, saveListing,
   statusLabel, suggestedAmenities, suggestedRules, totalAvailable, useListingDb,
   type Listing, type ListingGender, type ListingPhoto, type ListingRoom, type ListingStatus, type ListingStep,
 } from "@/lib/admin-listings";
-import { BIG_IMAGE_BYTES, campusLabel, googleMapsUrl, isValidLatLng, osmEmbedUrl, readFileAsDataUrl, useUniversityDb, type UniversityDb } from "@/lib/admin-universities";
+import { campusLabel, googleMapsUrl, isValidLatLng, osmEmbedUrl, useUniversityDb, type UniversityDb } from "@/lib/admin-universities";
 import { landlordById, useLandlordDb, type LandlordDb } from "@/lib/admin-landlords";
 import { entriesFor, useAuditLog } from "@/lib/admin-audit";
 import { fmtDate, fmtDateTime, fmtShortDateTime } from "@/lib/admin-users";
@@ -110,8 +110,8 @@ function Editor({ stored }: { stored: Listing }) {
   const sections: Record<Exclude<ListingStep, "review">, { title: string; description?: string; body: ReactNode }> = {
     basics: { title: "Basics", description: "Where the home is, who it's for, and who lets it.", body: <Basics d={d} set={set} landlordDb={landlordDb} /> },
     location: { title: "Map location", description: "Distances to campuses are worked out from this.", body: <Location d={d} set={set} /> },
-    photos: { title: "Photos", description: "The first photo is the cover unless you pick another.", body: <PhotosEditor photos={d.photos} onChange={(v) => set("photos", v)} coverId={coverPhoto(d)?.id ?? null} onCover={(pid) => set("coverPhotoId", pid)} /> },
-    rooms: { title: "Rooms", description: "Each type of room, its price and how many are free.", body: <Rooms rooms={d.rooms} onChange={(v) => set("rooms", v)} /> },
+    photos: { title: "Photos", description: "The first photo is the cover unless you pick another.", body: <PhotosEditor listingId={d.id} photos={d.photos} onChange={(v) => set("photos", v)} coverId={coverPhoto(d)?.id ?? null} onCover={(pid) => set("coverPhotoId", pid)} /> },
+    rooms: { title: "Rooms", description: "Each type of room, its price and how many are free.", body: <Rooms listingId={d.id} rooms={d.rooms} onChange={(v) => set("rooms", v)} /> },
     details: { title: "Amenities and house rules", body: <Details d={d} set={set} /> },
     campuses: { title: "Nearby campuses", description: "Students search by campus, so link every one that's close.", body: <Campuses d={d} set={set} uniDb={uniDb} /> },
   };
@@ -419,18 +419,26 @@ function Location({ d, set }: { d: Listing; set: SetFn }) {
 const smallIcon = cn(iconPill, "size-11 md:size-8 text-muted-foreground hover:text-foreground");
 
 /** Photos as tiles with drag-and-drop reordering, earlier/later buttons, descriptions, and an optional cover choice. */
-function PhotosEditor({ photos, onChange, coverId, onCover, compact }: { photos: ListingPhoto[]; onChange: (v: ListingPhoto[]) => void; coverId?: string | null; onCover?: (id: string) => void; compact?: boolean }) {
+function PhotosEditor({ listingId, photos, onChange, coverId, onCover, compact }: { listingId: string; photos: ListingPhoto[]; onChange: (v: ListingPhoto[]) => void; coverId?: string | null; onCover?: (id: string) => void; compact?: boolean }) {
   const reduce = useReducedMotion();
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const [url, setUrl] = useState("");
   const [warn, setWarn] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
   const add = (src: string, alt = "") => onChange([...photos, { id: newId("ph"), src, alt }]);
   const addFiles = async (files: FileList) => {
-    const big = [...files].filter((f) => f.size > BIG_IMAGE_BYTES);
-    setWarn(big.length ? `${big.map((f) => `${f.name} (${(f.size / 1024 / 1024).toFixed(1)} MB)`).join(", ")}: over 1 MB. Large photos upload slowly. Smaller files or image links are better.` : "");
-    const added = await Promise.all([...files].filter((f) => f.type.startsWith("image/")).map(async (f) => ({ id: newId("ph"), src: await readFileAsDataUrl(f), alt: f.name.replace(/\.[^.]+$/, "") })));
-    onChange([...photos, ...added]);
+    setWarn("");
+    setUploading(true);
+    try {
+      const { photos: added, errors } = await addPhotoFiles([...files], listingId);
+      setWarn(errors.join(" "));
+      if (added.length) onChange([...photosRef.current, ...added]);
+    } finally {
+      setUploading(false);
+    }
   };
   return (
     <div className="space-y-3">
@@ -501,9 +509,9 @@ function PhotosEditor({ photos, onChange, coverId, onCover, compact }: { photos:
       {photos.length > 1 && <p className="text-[13px] text-muted-foreground">Drag to reorder, or use the arrows.</p>}
       <div className="flex flex-col gap-2 rounded-2xl border border-dashed p-2 sm:flex-row sm:items-center">
         <FileButton multiple onFiles={(f) => void addFiles(f)} className={cn(pillSoft, "shrink-0")}>
-          <ImagePlus className="size-4" aria-hidden /> Add photos
+          <ImagePlus className="size-4" aria-hidden /> {uploading ? "Uploading..." : "Add photos"}
         </FileButton>
-        <form className="flex min-w-0 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (/^(https?:|data:image\/)/.test(url.trim())) { add(url.trim()); setUrl(""); } else toast.error("Paste a link that starts with http"); }}>
+        <form className="flex min-w-0 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (/^https?:\/\//i.test(url.trim())) { add(url.trim()); setUrl(""); } else toast.error("Paste a link that starts with http"); }}>
           <div className="relative min-w-0 flex-1">
             <Link2 className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Or paste an image link" aria-label="Image link" className={cn(softField, "h-11 rounded-full py-2 pl-10 text-sm md:h-9")} />
@@ -516,7 +524,7 @@ function PhotosEditor({ photos, onChange, coverId, onCover, compact }: { photos:
   );
 }
 
-function Rooms({ rooms, onChange }: { rooms: ListingRoom[]; onChange: (v: ListingRoom[]) => void }) {
+function Rooms({ listingId, rooms, onChange }: { listingId: string; rooms: ListingRoom[]; onChange: (v: ListingRoom[]) => void }) {
   const reduce = useReducedMotion();
   const setRoom = (rid: string, patch: Partial<ListingRoom>) => onChange(rooms.map((r) => (r.id === rid ? { ...r, ...patch } : r)));
   return (
@@ -584,7 +592,7 @@ function Rooms({ rooms, onChange }: { rooms: ListingRoom[]; onChange: (v: Listin
               </div>
               <div className="mt-5">
                 <p className="mb-2 text-sm font-semibold">Photos of this room</p>
-                <PhotosEditor compact photos={r.photos} onChange={(v) => setRoom(r.id, { photos: v })} />
+                <PhotosEditor compact listingId={listingId} photos={r.photos} onChange={(v) => setRoom(r.id, { photos: v })} />
               </div>
             </div>
           </motion.div>

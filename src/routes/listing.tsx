@@ -50,6 +50,7 @@ import {
   isCatalogReady,
   openRooms as homeOpenRooms,
   placeName,
+  seedHome,
   similarHomes,
   useCatalog,
   type Gender,
@@ -58,6 +59,8 @@ import {
   type Room,
 } from "@/lib/homes";
 import { universityById } from "@/lib/universities";
+import { dbConfigured } from "@/lib/db/client";
+import { fetchLiveHome } from "@/lib/db/homes";
 import { UniversityMark } from "@/components/university-mark";
 import { cn } from "@/lib/utils";
 import { pickListing } from "./-listing-worst-case";
@@ -76,9 +79,23 @@ export const Route = createFileRoute("/listing")({
   validateSearch: (search: Record<string, unknown>): ListingSearch => ({
     home: typeof search["home"] === "string" ? search["home"] : undefined,
   }),
-  head: ({ match }) => {
-    const home = match.search.home ? homeById(match.search.home) : currentDefaultHome();
-    // Homes load in the browser, so there is nothing to describe yet on the server.
+  // The home is read on the server (anon read of a live listing) so the first HTML has its meta
+  // and content. The landlord's contact is never part of this: it loads in the browser.
+  loaderDeps: ({ search }) => ({ home: search.home }),
+  loader: async ({ deps }): Promise<{ home: Home | null }> => {
+    if (!deps.home || !dbConfigured) return { home: null };
+    try {
+      return { home: await fetchLiveHome(deps.home) };
+    } catch (error) {
+      console.warn("Could not load this home on the server.", error);
+      return { home: null };
+    }
+  },
+  head: ({ match, loaderData }) => {
+    const home =
+      loaderData?.home ??
+      (match.search.home ? homeById(match.search.home) : currentDefaultHome());
+    // Not in the database and not in the catalog yet: nothing to describe.
     if (!home && match.search.home && !isCatalogReady()) {
       return { meta: [{ title: "Student home | Instayhomes" }] };
     }
@@ -186,10 +203,17 @@ const photoZoom = "transition-transform duration-250 ease-out hover:scale-[1.02]
 /** Picks the home from ?home=, then shows it, or the state for a missing or removed home. */
 function ListingPage() {
   const { home: homeId } = Route.useSearch();
+  const loaded = Route.useLoaderData()?.home ?? null;
   const devMode = useDataMode();
+  // Declared before useCatalog so its effect finds the loaded home when it asks for the landlord.
+  useEffect(() => {
+    if (loaded) seedHome(loaded);
+  }, [loaded]);
   const catalog = useCatalog(homeId ? [homeId] : [currentDefaultHome().id]);
-  const dataMode = devMode === "demo" && catalog.loading ? "loading" : devMode;
-  const home = homeId ? homeById(homeId) : currentDefaultHome();
+  // With a loaded home there is nothing to wait for: the landlord's details fill in afterwards.
+  const dataMode = devMode === "demo" && catalog.loading && !loaded ? "loading" : devMode;
+  const inCatalog = homeId ? homeById(homeId) : currentDefaultHome();
+  const home = loaded ? (inCatalog?.fromDb ? inCatalog : loaded) : inCatalog;
 
   if (dataMode === "loading")
     return (

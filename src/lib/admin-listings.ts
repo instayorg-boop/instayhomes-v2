@@ -7,6 +7,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { dbConfigured } from "@/lib/db/client";
+import { uploadImage, validateImageFile } from "@/lib/db/uploads";
 import {
   confirmListingFn,
   createListingFn,
@@ -521,7 +522,7 @@ export function saveListing(next: Listing, campuses: Campus[]): boolean {
   if (!parts.length) return false;
   const saved = { ...merged, updatedAt: new Date().toISOString() };
   putListing(saved);
-  // The server uploads new (data: URL) photos and returns the listing with their Storage URLs.
+  // Photos are already in Storage (see `addPhotoFiles`), so only URLs reach the server.
   persist(() => saveListingFn({ data: { listing: saved, changed: parts } }), putListing);
   log(merged, "update", `Changed ${parts.join(", ")}`);
   return true;
@@ -664,4 +665,39 @@ export const availabilityChanges = (l: Pick<Listing, "rooms">, counts: Record<st
 /** A friendly WhatsApp message to check a listing is still right. */
 export function checkInText(landlordName: string, listingTitle: string, from: string) {
   return `Hi ${landlordName.split(" ")[0]}, it's ${from.split(" ")[0]} from Instayhomes. Quick check on ${listingTitle}: are the prices and free rooms on the site still right? Reply here with any changes and we'll update it.`;
+}
+
+/** Reads a file as a data URL. Only used when no database is configured (the demo store); never sent to a server. */
+const toDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
+
+/**
+ * Validates, downscales and uploads picked image files straight to Storage, one by one.
+ * Returns the photos that worked and a readable message per file that did not.
+ */
+export async function addPhotoFiles(
+  files: File[],
+  listingId: string | null,
+): Promise<{ photos: ListingPhoto[]; errors: string[] }> {
+  const photos: ListingPhoto[] = [];
+  const errors: string[] = [];
+  for (const f of files) {
+    const alt = f.name.replace(/\.[^.]+$/, "");
+    try {
+      const problem = validateImageFile(f, "photo");
+      if (problem) throw new Error(problem);
+      const src = dbConfigured
+        ? await uploadImage(f, "photo", { kind: "listing", listingId })
+        : await toDataUrl(f);
+      photos.push({ id: newId("ph"), src, alt });
+    } catch (e) {
+      errors.push(e instanceof Error ? e.message : `${f.name}: could not upload.`);
+    }
+  }
+  return { photos, errors };
 }

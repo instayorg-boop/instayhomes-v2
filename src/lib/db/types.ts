@@ -23,6 +23,8 @@ export type Database = {
           entity_id: string
           id: number
           reason: string | null
+          summary: string | null
+          entity_label: string | null
         }
         ComputedFields: never
         Insert: {
@@ -33,6 +35,8 @@ export type Database = {
           entity_id: string
           id?: never
           reason?: string | null
+          summary?: string | null
+          entity_label?: string | null
         }
         Update: {
           action?: string
@@ -42,6 +46,8 @@ export type Database = {
           entity_id?: string
           id?: never
           reason?: string | null
+          summary?: string | null
+          entity_label?: string | null
         }
         Relationships: []
       }

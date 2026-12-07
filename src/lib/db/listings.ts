@@ -14,6 +14,7 @@ import {
   type ListingStatus,
 } from "@/lib/admin-listings";
 import type { HomeType } from "@/lib/homes";
+import { assertSavableImageSrc, MEDIA_BUCKET } from "@/lib/db/uploads";
 
 /* ── Row <-> Listing mapping (pure) ── */
 type ListingRow = Tables<"listings">;
@@ -144,22 +145,20 @@ export const roomToRow = (
 // handlers must not be exposed beyond a trusted preview.
 const assertAdmin = () => {};
 
-const MEDIA = "media";
-const EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/gif": "gif",
-  "image/avif": "avif",
-};
+const MEDIA = MEDIA_BUCKET;
 
-/** Uploads a `data:` URL to Storage and returns its public URL; other values (http links) pass through. */
+/**
+ * Photos are uploaded straight to Storage by the browser (src/lib/db/uploads.ts), so only URLs are
+ * saved. Safety net: a small `data:` URL (e.g. a tiny icon) is still hosted; a large one is refused.
+ */
+const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
 async function ensureHosted(
   db: ReturnType<typeof adminClient>,
   src: string,
   folder: string,
   id: string,
 ): Promise<string> {
+  assertSavableImageSrc(src);
   const m = /^data:([^;,]+);base64,(.*)$/s.exec(src);
   if (!m) return src;
   const [, type = "image/jpeg", b64 = ""] = m;
@@ -179,18 +178,39 @@ const ok = (r: { error: { message: string } | null }) => {
   if (r.error) throw new Error(r.error.message);
 };
 
+type AuditTarget = { id: string; title: string };
+const labelOf = (title: string | null | undefined) => title?.trim() || "Untitled listing";
+
 async function audit(
   db: ReturnType<typeof adminClient>,
-  entityId: string,
+  target: AuditTarget,
   action: string,
+  summary: string,
   reason: string | null = null,
 ) {
   // actor stays null until auth (phase 4). The audit log is best effort: it never blocks the change.
-  const { error } = await db
-    .from("audit_log")
-    .insert({ area: "listings", entity_id: entityId, action, reason, actor: null });
+  const { error } = await db.from("audit_log").insert({
+    area: "listings",
+    entity_id: target.id,
+    entity_label: labelOf(target.title),
+    action,
+    summary,
+    reason,
+    actor: null,
+  });
   if (error) console.error("audit_log insert failed", error.message);
 }
+
+/** id -> title for audit labels. Best effort: a failed lookup just yields an "Untitled listing" label. */
+async function titlesOf(db: ReturnType<typeof adminClient>, ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const { data } = await db.from("listings").select("id, title").in("id", ids);
+  return new Map((data ?? []).map((r) => [r.id, r.title]));
+}
+const targetOf = async (db: ReturnType<typeof adminClient>, id: string): Promise<AuditTarget> => ({
+  id,
+  title: (await titlesOf(db, [id])).get(id) ?? "",
+});
 
 async function loadRows(db: ReturnType<typeof adminClient>, ids?: string[]): Promise<Listing[]> {
   const q = db.from("listings").select("*").order("updated_at", { ascending: false });
@@ -235,13 +255,13 @@ export const createListingFn = createServerFn({ method: "POST" })
     assertAdmin();
     const db = adminClient();
     ok(await db.from("listings").insert({ ...listingToRow(data.listing), status: "draft" }));
-    await audit(db, data.listing.id, "create");
+    await audit(db, data.listing, "create", "Created as a draft");
     return (await loadRows(db, [data.listing.id]))[0]!;
   });
 
 /**
- * Saves the whole edited listing: the listing row, photos (order = array order, data: URLs are
- * uploaded to Storage), rooms and room photos, and campus links. Rows missing from `listing` are
+ * Saves the whole edited listing: the listing row, photos (order = array order; only URLs are
+ * saved, tiny data: URLs are hosted and large ones refused), rooms and room photos, and campus links. Rows missing from `listing` are
  * deleted. Status and published_at are never changed here (see `setListingStatusFn`).
  */
 export const saveListingFn = createServerFn({ method: "POST" })
@@ -318,9 +338,9 @@ export const saveListingFn = createServerFn({ method: "POST" })
 
     await audit(
       db,
-      l.id,
+      l,
       "update",
-      data.changed.length ? `Changed ${data.changed.join(", ")}` : null,
+      data.changed.length ? `Changed ${data.changed.join(", ")}` : "Saved the listing",
     );
     return (await loadRows(db, [l.id]))[0]!;
   });
@@ -345,9 +365,10 @@ export const setListingStatusFn = createServerFn({ method: "POST" })
     ok(await db.from("listings").update(patch).eq("id", data.id));
     await audit(
       db,
-      data.id,
+      current,
       "status",
-      `${current.status} -> ${data.status}${data.reason ? `: ${data.reason}` : ""}`,
+      `Changed status from ${current.status} to ${data.status}`,
+      data.reason || null,
     );
     return { problems: [], listing: (await loadRows(db, [data.id]))[0]! };
   });
@@ -371,7 +392,12 @@ export const updateAvailabilityFn = createServerFn({ method: "POST" })
         .update({ updated_at: new Date().toISOString() })
         .eq("id", data.listingId),
     ); // trigger bumps updated_at
-    await audit(db, data.listingId, "availability", `${data.roomId}: ${available} free`);
+    await audit(
+      db,
+      await targetOf(db, data.listingId),
+      "availability",
+      `Set ${data.roomId} to ${available} room${available === 1 ? "" : "s"} free`,
+    );
   });
 
 /** "Still correct": bumps updated_at without changing anything else. */
@@ -383,7 +409,7 @@ export const confirmListingFn = createServerFn({ method: "POST" })
     ok(
       await db.from("listings").update({ updated_at: new Date().toISOString() }).eq("id", data.id),
     );
-    await audit(db, data.id, "confirm");
+    await audit(db, await targetOf(db, data.id), "confirm", "Confirmed the listing is still correct");
   });
 
 /** Before a campus is deleted: removes its links from every listing. */
@@ -402,7 +428,12 @@ export const unlinkCampusFn = createServerFn({ method: "POST" })
     const ids = [...new Set(links.map((x) => x.listing_id))];
     if (ids.length)
       ok(await db.from("listings").update({ updated_at: new Date().toISOString() }).in("id", ids));
-    await Promise.all(ids.map((id) => audit(db, id, "campus-unlink", data.reason)));
+    const titles = await titlesOf(db, ids);
+    await Promise.all(
+      ids.map((id) =>
+        audit(db, { id, title: titles.get(id) ?? "" }, "campus-unlink", `Removed campus ${data.campusId} from the listing`, data.reason),
+      ),
+    );
     return ids.length;
   });
 
@@ -418,11 +449,11 @@ export const hideLandlordListingsFn = createServerFn({ method: "POST" })
         .update({ status: "hidden" })
         .eq("landlord_id", data.landlordId)
         .eq("status", "live")
-        .select("id"),
+        .select("id, title"),
     );
     await Promise.all(
       hit.map((x) =>
-        audit(db, x.id, "status", `live -> hidden (landlord deactivated): ${data.reason}`),
+        audit(db, x, "status", "Changed status from live to hidden (landlord deactivated)", data.reason || null),
       ),
     );
     return hit.length;
@@ -433,6 +464,7 @@ export const deleteListingFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     assertAdmin();
     const db = adminClient();
+    const target = await targetOf(db, data.id);
     ok(await db.from("listings").delete().eq("id", data.id)); // photos, rooms, links cascade
     const { data: files } = await db.storage
       .from(MEDIA)
@@ -445,5 +477,5 @@ export const deleteListingFn = createServerFn({ method: "POST" })
       ...(roomFiles ?? []).map((f) => `listings/${data.id}/rooms/${f.name}`),
     ];
     if (paths.length) await db.storage.from(MEDIA).remove(paths);
-    await audit(db, data.id, "delete", data.reason);
+    await audit(db, target, "delete", `Deleted ${labelOf(target.title)}`, data.reason);
   });

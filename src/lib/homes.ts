@@ -561,6 +561,18 @@ export function loadCatalog(force = false): Promise<void> {
   return inflight;
 }
 
+/**
+ * Browser only: puts a home the route loader already fetched into the catalog, so its landlord
+ * contact can be loaded for it and the page need not wait for the full catalog. Never called on
+ * the server (the catalog is module state shared by every request there).
+ */
+export function seedHome(home: Home) {
+  if (typeof window === "undefined" || !home.fromDb) return;
+  const existing = catalog.find((h) => h.id === home.id);
+  if (existing?.fromDb) return;
+  catalog = existing ? catalog.map((h) => (h.id === home.id ? home : h)) : [...catalog, home];
+}
+
 /** Fetches the landlord's contact for one database home (server function) and stores it. */
 function ensureLandlord(id: string): Promise<void> {
   const home = catalog.find((h) => h.id === id);

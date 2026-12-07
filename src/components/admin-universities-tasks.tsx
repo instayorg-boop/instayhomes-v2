@@ -10,8 +10,8 @@ import { UniLogo } from "@/components/admin-universities-drawer";
 import { pillSoft, ring } from "@/components/admin-users-kit";
 import { listingsUsingCampus, unlinkCampus, useListingDb } from "@/lib/admin-listings";
 import {
-  BIG_IMAGE_BYTES, createCampus, createUniversity, deleteCampus, googleMapsUrl, isValidLatLng, osmEmbedUrl, readFileAsDataUrl,
-  updateCampus, updateUniversity, useUniversityDb, type AdminUniversity, type Campus,
+  createCampus, createUniversity, deleteCampus, googleMapsUrl, isValidLatLng, osmEmbedUrl,
+  updateCampus, uploadLogo, updateUniversity, useUniversityDb, type AdminUniversity, type Campus,
 } from "@/lib/admin-universities";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +50,7 @@ function UniversityModal({ u, open, onOpenChange, onCreated }: { u?: AdminUniver
   const [short, setShort] = useState(u?.short ?? "");
   const [logo, setLogo] = useState(u?.logo ?? "");
   const [warn, setWarn] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const dirty = !u || name !== u.name || short !== u.short || logo !== u.logo;
   const formId = "university-form";
@@ -76,9 +77,15 @@ function UniversityModal({ u, open, onOpenChange, onCreated }: { u?: AdminUniver
     }
   };
   const upload = async (f: File) => {
-    if (f.size > BIG_IMAGE_BYTES) return setWarn(`This image is ${(f.size / 1024 / 1024).toFixed(1)} MB. Logos can be up to ${BIG_IMAGE_BYTES / 1024 / 1024} MB; use a smaller file.`);
     setWarn("");
-    setLogo(await readFileAsDataUrl(f));
+    setUploading(true);
+    try {
+      setLogo(await uploadLogo(f));
+    } catch (err) {
+      setWarn(err instanceof Error ? err.message : "Couldn't upload that image.");
+    } finally {
+      setUploading(false);
+    }
   };
   return (
     <ResponsiveModal
@@ -90,7 +97,7 @@ function UniversityModal({ u, open, onOpenChange, onCreated }: { u?: AdminUniver
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={secondaryButton}>Cancel</button>
-          <button type="submit" form={formId} disabled={!dirty || busy} className={primaryButton}>{u ? "Save details" : "Add university"}</button>
+          <button type="submit" form={formId} disabled={!dirty || busy || uploading} className={primaryButton}>{u ? "Save details" : "Add university"}</button>
         </>
       }
     >
@@ -105,13 +112,13 @@ function UniversityModal({ u, open, onOpenChange, onCreated }: { u?: AdminUniver
             <UniLogo u={{ logo, short: short || "?" }} className="size-20" />
             <div className="min-w-0 flex-1 space-y-2">
               <FileButton onFiles={(f) => { if (f[0]) void upload(f[0]); }} className={cn(pillSoft, "w-full")}>
-                <ImagePlus className="size-4" aria-hidden /> Upload a logo
+                <ImagePlus className="size-4" aria-hidden /> {uploading ? "Uploading..." : "Upload a logo"}
               </FileButton>
               <input
                 id="u-logo"
-                value={logo.startsWith("data:") ? "" : logo}
+                value={logo}
                 onChange={(e) => setLogo(e.target.value.trim())}
-                placeholder={logo.startsWith("data:") ? "Uploaded. Paste a link to replace" : "Or paste an image link"}
+                placeholder="Or paste an image link"
                 className="block h-11 w-full rounded-full border border-transparent bg-muted px-4 text-sm outline-none transition-[background-color,border-color] duration-150 placeholder:text-muted-foreground/80 focus:border-foreground/20 focus:bg-background md:h-10"
               />
               {logo && <button type="button" onClick={() => setLogo("")} className={cn("min-h-11 rounded-full px-1 text-[13px] font-semibold text-muted-foreground underline underline-offset-4 hover:text-foreground md:min-h-8", ring)}>Remove logo</button>}

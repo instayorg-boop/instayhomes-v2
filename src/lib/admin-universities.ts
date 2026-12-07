@@ -6,9 +6,9 @@ import { universities as publicUniversities } from "@/lib/universities";
 import { logChange } from "@/lib/admin-audit";
 import { getCurrentAdmin } from "@/lib/admin-team";
 import {
-  createCampusFn, createUniversityFn, deleteCampusFn, LOGO_MAX_BYTES, universityDbKey, universityDbQuery, updateCampusFn, updateUniversityFn,
-  uploadUniversityLogoFn,
+  createCampusFn, createUniversityFn, deleteCampusFn, universityDbKey, universityDbQuery, updateCampusFn, updateUniversityFn,
 } from "@/lib/db/universities";
+import { uploadImage } from "@/lib/db/uploads";
 
 /* ── Table shapes ── */
 export type AdminUniversity = {
@@ -124,16 +124,17 @@ export type UniversityInput = { name: string; short: string; logo: string; city?
 
 const readCache = () => activeClient?.getQueryData<UniversityDb>(universityDbKey) ?? null;
 
-/** A logo picked from disk is a data URL: upload it to Storage and use the public link instead. */
-async function resolveLogo(logo: string, key: string) {
-  const m = /^data:([^;,]+);base64,(.*)$/s.exec(logo);
-  if (!m) return logo;
-  const { url } = await uploadUniversityLogoFn({ data: { universityKey: key, contentType: m[1]!, base64: m[2]! } });
-  return url;
+/** Logos are uploaded straight to Storage when picked (see `uploadLogo`), so only a link is ever sent. */
+function resolveLogo(logo: string) {
+  if (logo.startsWith("data:")) throw new Error("The logo has not finished uploading. Pick it again.");
+  return logo;
 }
 
+/** Validates (2 MB, images only), downscales and uploads a logo file; resolves to its public URL. */
+export const uploadLogo = (file: File) => uploadImage(file, "logo", { kind: "university" });
+
 export async function createUniversity(input: UniversityInput): Promise<string> {
-  const logo = await resolveLogo(input.logo, input.short || input.name);
+  const logo = resolveLogo(input.logo);
   const { id } = await createUniversityFn({ data: { name: input.name, short: input.short, city: input.city ?? "", logo, actor: actor() } });
   await refresh();
   logChange({ area: "universities", entityId: id, entityLabel: input.name.trim(), action: "create", summary: `Added ${input.name.trim()} (${input.short.trim()})` });
@@ -142,7 +143,7 @@ export async function createUniversity(input: UniversityInput): Promise<string> 
 
 export async function updateUniversity(id: string, input: UniversityInput) {
   const u = readCache()?.universities.find((x) => x.id === id);
-  const logo = await resolveLogo(input.logo, id);
+  const logo = resolveLogo(input.logo);
   const changed: string[] = [];
   if (!u || u.name !== input.name.trim()) changed.push(`name to "${input.name.trim()}"`);
   if (!u || u.short !== input.short.trim()) changed.push(`short name to "${input.short.trim()}"`);
@@ -185,18 +186,6 @@ export async function deleteCampus(campusId: string, reason: string | null = nul
   const u = readCache()?.universities.find((x) => x.id === c.universityId);
   logChange({ area: "universities", entityId: c.universityId, entityLabel: u?.name ?? c.universityId, action: "campus-delete", summary: `Deleted campus ${c.name}`, reason });
 }
-
-/** Reads an image file as a data URL (for logos and photos kept in this browser). */
-export const readFileAsDataUrl = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result));
-    r.onerror = () => reject(r.error);
-    r.readAsDataURL(file);
-  });
-
-/** Logo uploads over this size are refused by the server. */
-export const BIG_IMAGE_BYTES = LOGO_MAX_BYTES;
 
 /* ── List page helpers ── */
 export type UniversitiesSearch = { university?: string; add?: true };

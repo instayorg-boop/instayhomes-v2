@@ -15,6 +15,7 @@ export const FORBIDDEN = [
   "adminClient",
   "asAdmin",
   "SUPABASE_SERVICE_ROLE_KEY",
+  "DB_SERVICE_ROLE_KEY",
 ];
 
 export function findLeaks(root = ".output/public") {

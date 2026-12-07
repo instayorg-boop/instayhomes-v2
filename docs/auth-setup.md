@@ -80,7 +80,7 @@ New users get a profile and the `student` role automatically. Admin access comes
 
 ## 5. Server env
 
-`SUPABASE_SERVICE_ROLE_KEY` (server only). Optional `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY`
+`SUPABASE_SERVICE_ROLE_KEY` (server only; if your host refuses names starting with `SUPABASE_`, name it `SERVICE_ROLE_KEY` or `DB_SERVICE_ROLE_KEY`; the URL can then be `DB_URL`, and falls back to the public `VITE_SUPABASE_URL`). Do NOT use the Supabase Edge Functions secrets page: this app's server runs on your web host, not on Edge Functions. Optional `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY`
 override the `VITE_` values on the server. Admin server functions verify the Bearer token with
 `auth.getUser` and check `user_roles` for `admin`; the old `ALLOW_UNAUTHENTICATED_ADMIN` flag is gone.
 

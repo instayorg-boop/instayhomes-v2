@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/db/types";
 import { parseBearer } from "@/lib/auth-core";
 import { can, isRole, type Permission, type Role, type MemberStatus } from "@/lib/team-core";
+import { supabaseUrl } from "@/lib/db/env.server";
 
 export type AuthedUser = { id: string; email: string | null };
 
@@ -16,7 +17,7 @@ export class AuthError extends Error {
 }
 
 function anonClient() {
-  const url = process.env["SUPABASE_URL"] ?? process.env["VITE_SUPABASE_URL"];
+  const url = supabaseUrl();
   const key =
     process.env["SUPABASE_PUBLISHABLE_KEY"] ?? process.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key) throw new Error("Supabase URL and publishable key must be set on the server");

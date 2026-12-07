@@ -43,9 +43,10 @@ New users get a profile and the `student` role automatically. Admin access comes
   values ('Your Name', 'you@example.com', 'owner', 'invited');
   ```
 
-  Then sign in with that email. (If that person already signed in before, run the same insert with
-  `status = 'invited'` and have them sign out and in again, or set `user_id` to their auth user id and
-  `status = 'active'`, and add `insert into public.user_roles (user_id, role) values ('<uuid>', 'admin');`.)
+  Then sign in with that email. The link happens when the email is confirmed, so it only works for
+  someone who has not confirmed an account yet. If that person already has a confirmed account, insert
+  the row as `status = 'active'` with their `user_id`, and grant the role:
+  `insert into public.user_roles (user_id, role) values ('<uuid>', 'admin');`.
 
 - **Roles:** owner, manager, editor, support (`src/lib/team-core.ts`). Deactivating a member removes
   their `admin` role (trigger `sync_team_admin_role`); reactivating restores it.

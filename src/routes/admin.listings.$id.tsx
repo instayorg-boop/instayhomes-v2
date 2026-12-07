@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
-import { adminHead, StatusPill } from "@/components/admin-ui";
+import { adminHead, SegmentedControl, StatusPill } from "@/components/admin-ui";
 import { press, primaryButton, secondaryButton, softField } from "@/components/admin-overlay";
 import {
   Chips as ChipList, Counter, DateChoice, easeOut, FieldLabel, FileButton, NumberText, Section, TextField,
@@ -562,6 +562,27 @@ function Rooms({ rooms, onChange }: { rooms: ListingRoom[]; onChange: (v: Listin
                 </div>
               </div>
               <div className="mt-5">
+                <p className="mb-2 text-sm font-semibold">Deposit for this room</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <SegmentedControl
+                    label={`Deposit for ${r.name || "room"}`}
+                    items={[
+                      { id: "unset", label: "Not set" },
+                      { id: "month", label: "1 month's rent" },
+                      { id: "amount", label: "Set amount" },
+                    ]}
+                    value={r.deposit === undefined ? "unset" : r.deposit === "month" ? "month" : "amount"}
+                    onChange={(v) => setRoom(r.id, { deposit: v === "unset" ? undefined : v === "month" ? "month" : r.price })}
+                  />
+                  {typeof r.deposit === "number" && (
+                    <div className="flex items-center gap-2">
+                      <label htmlFor={`r-deposit-${r.id}`} className="text-sm text-muted-foreground">K</label>
+                      <NumberText id={`r-deposit-${r.id}`} allowNegative={false} value={r.deposit} onChange={(v) => setRoom(r.id, { deposit: v ?? 0 })} />
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="mt-5">
                 <p className="mb-2 text-sm font-semibold">Photos of this room</p>
                 <PhotosEditor compact photos={r.photos} onChange={(v) => setRoom(r.id, { photos: v })} />
               </div>
@@ -720,6 +741,7 @@ function Preview({ l, uniDb, landlordDb }: { l: Listing; uniDb: UniversityDb; la
                   {r.photos[0] && <img src={r.photos[0].src} alt={r.photos[0].alt} className="mb-2.5 aspect-video w-full rounded-xl object-cover" />}
                   <p className="font-semibold">{r.name || "Unnamed room"}</p>
                   <p className="text-sm tabular-nums">K{r.price.toLocaleString()} / month</p>
+                  {r.deposit !== undefined && <p className="text-xs tabular-nums text-muted-foreground">Deposit: {r.deposit === "month" ? "1 month's rent" : r.deposit > 0 ? `K${r.deposit.toLocaleString()}` : "None"}</p>}
                   <p className="text-xs text-muted-foreground">{r.available === 0 ? "Fully booked" : `${r.available} free`} · {availableFromLabel(r.availableFrom)}</p>
                 </li>
               ))}

@@ -17,7 +17,21 @@ export function walkingMinutes(distance: string): number | null {
 }
 
 export function roomPriceBasis(room: Pick<Room, "sharing">) {
-  return (room.sharing ?? 1) > 1 ? "per person / month" : "per private room / month";
+  return (room.sharing ?? 1) > 1 ? "per person / month" : "per month";
+}
+
+/** The deposit to show for a room; "" when neither the room nor the home says. */
+export function roomDeposit(room: Pick<Room, "deposit">, homeDeposit: string) {
+  if (room.deposit === undefined) return homeDeposit.trim();
+  if (room.deposit === "month") return "1 month's rent";
+  return room.deposit > 0 ? `K${room.deposit.toLocaleString("en")}` : "No deposit";
+}
+
+/** One line for the whole home, so it never contradicts the room cards. */
+export function homeDepositSummary(rooms: Pick<Room, "deposit">[], homeDeposit: string) {
+  const all = new Set(rooms.map((room) => roomDeposit(room, homeDeposit)));
+  if (all.size > 1) return "Varies by room";
+  return [...all][0] ?? homeDeposit.trim();
 }
 
 export function cardPriceBasis(rooms: { price: number; sharing: number }[] | undefined, price: number) {

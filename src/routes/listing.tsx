@@ -12,7 +12,7 @@ import {
   Home as HomeIcon,
   KeyRound,
   Phone,
-  MessageCircle,
+  Lock,
   LogIn,
   LogOut,
   MapPin,
@@ -61,7 +61,12 @@ import { cn } from "@/lib/utils";
 import { pickListing } from "./-listing-worst-case";
 import { DataToggle, useDataMode } from "./-search-worst-case";
 import { rememberListing } from "@/lib/recent";
-import { roomPriceBasis, walkingMinutes } from "@/lib/rental-clarity";
+import {
+  homeDepositSummary,
+  roomDeposit,
+  roomPriceBasis,
+  walkingMinutes,
+} from "@/lib/rental-clarity";
 
 type ListingSearch = { home?: string | undefined };
 
@@ -291,6 +296,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
   const listing = pickListing(dataMode, baseHome);
   const home = listing;
   const listingRooms = listing.rooms;
+  const depositSummary = homeDepositSummary(listingRooms, home.deposit);
   const openRooms = listingRooms.filter((room) => room.availableRooms > 0);
   const roomsLeft = openRooms.reduce((total, room) => total + room.availableRooms, 0);
   const soonest =
@@ -348,8 +354,13 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
   const offers = tidy(home.offers ?? Object.keys(offerIcons));
   const rules = tidy(home.rules ?? Object.keys(ruleIcons));
 
-  const contactLabel = plan ? (home.landlord.whatsapp ? "Chat with landlord" : "Contact landlord") : "Choose access to contact";
-  const scrollToRooms = () => document.getElementById("room-heading")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const contactLabel = plan
+    ? home.landlord.whatsapp
+      ? "Chat with landlord"
+      : "Contact landlord"
+    : "Choose access to contact";
+  const scrollToRooms = () =>
+    document.getElementById("room-heading")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const contactAbout = (room: Room | null) => {
     setRoomGalleryId(null);
@@ -592,9 +603,26 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                 </div>
               </div>
               {listingRooms.length > 1 && (
-                <button type="button" onClick={scrollToRooms} className={`mx-auto mt-5 flex w-full max-w-sm items-center justify-between gap-3 rounded-2xl border-2 border-foreground px-4 py-3 text-left lg:mx-0 ${press}`}>
-                  <span><span className="block text-sm font-semibold">{listingRooms.length} room options in this home</span><span className="block text-xs text-muted-foreground">Compare photos, prices and spaces left</span></span>
-                  <span className="shrink-0 text-sm font-semibold">View rooms <ChevronRight className="inline size-4" /></span>
+                <button
+                  type="button"
+                  onClick={scrollToRooms}
+                  className={`group mx-auto mt-5 flex w-full max-w-sm items-center gap-3 rounded-2xl border p-3.5 text-left hover:border-foreground/25 hover:bg-muted/40 lg:mx-0 ${press}`}
+                >
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
+                    <BedDouble className="size-5" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">
+                      {listingRooms.length} room options in this home
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      Compare photos, prices and spaces left
+                    </span>
+                  </span>
+                  <ChevronRight
+                    className="size-4 shrink-0 text-muted-foreground transition-[translate] duration-150 ease-out group-hover:translate-x-0.5"
+                    aria-hidden
+                  />
                 </button>
               )}
               <TenantProtectionLink
@@ -637,6 +665,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                     <RoomCard
                       key={room.id}
                       room={room}
+                      deposit={roomDeposit(room, home.deposit)}
                       onAsk={() => contactAbout(room)}
                       hasPlus={Boolean(plan)}
                       onOpenPhotos={() => setRoomGalleryId(room.id)}
@@ -681,7 +710,8 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                           </span>
                           {distance && (
                             <span className="max-w-[45%] shrink-0 truncate rounded-full bg-muted px-2.5 py-1 text-xs font-semibold tabular-nums">
-                              {distance}{walk ? ` · ~${walk} min walk` : ""}
+                              {distance}
+                              {walk ? ` · ~${walk} min walk` : ""}
                             </span>
                           )}
                         </Link>
@@ -751,17 +781,17 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
 
               {/* The key facts in one bordered block, read at a glance. */}
               <dl className="mt-5 overflow-hidden rounded-2xl border text-sm">
-                {(home.deposit.trim() || home.minStay.trim()) && (
+                {(depositSummary || home.minStay.trim()) && (
                   <div
-                    className={`grid divide-x border-b ${home.deposit.trim() && home.minStay.trim() ? "grid-cols-2" : "grid-cols-1"}`}
+                    className={`grid divide-x border-b ${depositSummary && home.minStay.trim() ? "grid-cols-2" : "grid-cols-1"}`}
                   >
-                    {home.deposit.trim() && (
+                    {depositSummary && (
                       <div className="min-w-0 px-4 py-3">
                         <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                           Deposit
                         </dt>
                         <dd className="mt-0.5 line-clamp-3 font-medium tabular-nums wrap-anywhere">
-                          {home.deposit}
+                          {depositSummary}
                         </dd>
                       </div>
                     )}
@@ -808,13 +838,11 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                 onClick={() => contactAbout(null)}
                 className={cn(whatsappButton, "mt-5 h-13 w-full rounded-full text-base")}
               >
-                {home.landlord.whatsapp || !plan ? <WhatsAppIcon /> : <Phone className="size-4" />} {contactLabel}
+                {home.landlord.whatsapp || !plan ? <WhatsAppIcon /> : <Phone className="size-4" />}{" "}
+                {contactLabel}
               </button>
               <PlusHint home={home} className="mt-2.5 justify-center text-center" />
               <AccessReassurance className="mt-3 text-center" />
-              <p className="mt-4 text-pretty text-center text-xs leading-5 text-muted-foreground">
-                Move-in date, length of stay and viewing are agreed with the landlord in the chat.
-              </p>
 
               <TenantProtectionLink
                 className={`group -mx-2 mt-5 flex w-[calc(100%+1rem)] items-center gap-3 rounded-xl border-t-0 px-2 py-2.5 text-left transition-colors hover:bg-muted ${press}`}
@@ -842,12 +870,25 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
 
       {/* Phone bar: starting price and the one action. */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 backdrop-blur lg:hidden">
-        <p className="mx-auto mb-2 max-w-lg text-pretty text-center text-[11px] leading-4 text-muted-foreground">Pay once for access. Free viewings and landlord chats for every property. No agent or viewing fees.</p>
+        <p className="mx-auto mb-2 max-w-lg text-pretty text-center text-[11px] leading-4 text-muted-foreground">
+          Pay once for access. Free viewings and landlord chats for every property. No agent or
+          viewing fees.
+        </p>
         <div className="mx-auto flex max-w-lg items-center gap-3">
           <div className="min-w-0 flex-1 space-y-0.5">
-            <button type="button" onClick={scrollToRooms} className={`block max-w-full rounded-sm text-left ${focusRing}`}>
-              <span className="block truncate text-lg font-semibold tabular-nums"><span className="text-xs font-normal text-muted-foreground">From </span>K{fromPrice.toLocaleString("en")}<span className="text-xs font-normal text-muted-foreground"> / month</span></span>
-              <span className="block truncate text-xs font-semibold underline underline-offset-2">{listingRooms.length > 1 ? `Compare ${listingRooms.length} rooms` : "View room"}</span>
+            <button
+              type="button"
+              onClick={scrollToRooms}
+              className={`block max-w-full rounded-sm text-left ${focusRing}`}
+            >
+              <span className="block truncate text-lg font-semibold tabular-nums">
+                <span className="text-xs font-normal text-muted-foreground">From </span>K
+                {fromPrice.toLocaleString("en")}
+                <span className="text-xs font-normal text-muted-foreground"> / month</span>
+              </span>
+              <span className="block truncate text-xs font-semibold underline underline-offset-2">
+                {listingRooms.length > 1 ? `Compare ${listingRooms.length} rooms` : "View room"}
+              </span>
             </button>
           </div>
           <button
@@ -855,7 +896,21 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
             onClick={() => contactAbout(null)}
             className={cn("shrink-0", whatsappButton, "h-12 rounded-full px-5 min-[400px]:px-6")}
           >
-            {plan ? (home.landlord.whatsapp ? <><WhatsAppIcon /> Chat</> : <><Phone className="size-4" /> Contact</>) : <><WhatsAppIcon /> Choose access</>}
+            {plan ? (
+              home.landlord.whatsapp ? (
+                <>
+                  <WhatsAppIcon /> Chat
+                </>
+              ) : (
+                <>
+                  <Phone className="size-4" /> Contact
+                </>
+              )
+            ) : (
+              <>
+                <WhatsAppIcon /> Choose access
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -902,7 +957,9 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                 className={`w-full ${whatsappButton}`}
               >
                 <WhatsAppIcon />
-                <span className="min-w-0 truncate">{plan ? `Ask about ${roomGallery.shortName}` : "Choose access"}</span>
+                <span className="min-w-0 truncate">
+                  {plan ? `Ask about ${roomGallery.shortName}` : "Choose access"}
+                </span>
                 <span className="shrink-0 tabular-nums">
                   · {formatKwacha(roomGallery.price)} / month
                 </span>
@@ -953,11 +1010,13 @@ function RoomPhoto({ room, className = "" }: { room: Room; className?: string })
 
 function RoomCard({
   room,
+  deposit,
   onAsk,
   onOpenPhotos,
   hasPlus,
 }: {
   room: Room;
+  deposit: string;
   onAsk: () => void;
   onOpenPhotos: () => void;
   hasPlus: boolean;
@@ -966,7 +1025,7 @@ function RoomCard({
   const photoCount = room.images.length;
   return (
     <article
-      className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border transition-shadow duration-200 ease-out hover:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.2)] ${bookedOut ? "opacity-60" : ""}`}
+      className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border transition-shadow duration-200 ease-out hover:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.2)]`}
     >
       <button
         type="button"
@@ -981,38 +1040,37 @@ function RoomCard({
       >
         <RoomPhoto
           room={room}
-          className="aspect-[16/10] w-full transition-transform duration-250 ease-out group-hover:scale-[1.02] sm:aspect-[4/3] lg:aspect-[16/10]"
+          className={`aspect-[16/10] w-full transition-transform duration-250 ease-out group-hover:scale-[1.02] sm:aspect-[4/3] lg:aspect-[16/10] ${bookedOut ? "opacity-60" : ""}`}
         />
-        <span className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-background/95 px-3 py-1.5 backdrop-blur-sm text-xs font-semibold tabular-nums shadow-sm">
-          <Expand className="size-3.5" />{" "}
-          {photoCount === 0 ? "Photos soon" : photoCount === 1 ? "View 1 photo" : `View ${photoCount} photos`}
+        <span className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-background/95 px-2.5 py-1 text-xs font-semibold tabular-nums shadow-sm backdrop-blur-sm">
+          {photoCount > 0 && <Expand className="size-3.5" aria-hidden />}
+          {photoCount === 0 ? "Photos soon" : photoCount === 1 ? "1 photo" : `${photoCount} photos`}
         </span>
       </button>
-      <div className="flex flex-1 flex-col p-4 lg:p-3">
+      <div className="flex flex-1 flex-col p-4">
         <h3 className="line-clamp-2 font-semibold wrap-anywhere" title={room.name}>
           {room.shortName || room.name || "Room"}
         </h3>
-        {/* Only the facts the landlord filled in, so a missing one leaves no stray "·". */}
-        {[room.bed, room.size, room.floor].some((fact) => fact?.trim()) && (
-          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground wrap-anywhere">
-            {[room.bed, room.size, room.floor].filter((fact) => fact?.trim()).join(" · ")}
-          </p>
-        )}
-        <p className="mt-3 text-xl font-semibold tabular-nums lg:mt-2 lg:text-lg">
+        <p className="mt-1.5 text-xl font-semibold tracking-[-0.02em] tabular-nums">
           K{room.price.toLocaleString("en")}
           <span className="text-xs font-normal text-muted-foreground"> {roomPriceBasis(room)}</span>
         </p>
+        {deposit && (
+          <p className="text-[13px] text-muted-foreground wrap-anywhere">
+            Deposit: <span className="font-medium text-foreground">{deposit}</span>
+          </p>
+        )}
         <Availability
           available={room.available}
           left={room.availableRooms}
           leftLabel={(count) => `${count} left`}
-          className="mb-4 mt-1 lg:mb-3"
+          className="mb-4 mt-2"
         />
         <button
           type="button"
           disabled={bookedOut}
           onClick={onAsk}
-          className={`mt-auto flex min-h-11 w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 lg:py-2 text-sm font-semibold text-[#128C4A] hover:bg-[#128C4A]/5 disabled:cursor-not-allowed disabled:text-muted-foreground ${press}`}
+          className={`mt-auto flex min-h-11 w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold text-[#128C4A] hover:bg-[#128C4A]/5 disabled:cursor-not-allowed disabled:text-muted-foreground ${press}`}
         >
           {bookedOut ? (
             "Fully booked"
@@ -1252,7 +1310,7 @@ function LandlordRow({
     <section aria-labelledby="landlord-heading" className="border-b py-8">
       <div className="flex flex-col gap-4 rounded-3xl border p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">
-          <span className="relative size-14 shrink-0">
+          <span className="size-14 shrink-0">
             {photoFailed || !landlord.photo ? (
               <span className="flex size-14 items-center justify-center rounded-full bg-muted text-lg font-semibold">
                 {landlord.firstName.trim().charAt(0).toUpperCase() || "?"}
@@ -1265,9 +1323,6 @@ function LandlordRow({
                 className="size-14 rounded-full object-cover"
               />
             )}
-            <span className="absolute -bottom-1 -right-1 flex size-6 items-center justify-center rounded-full bg-background">
-              <VerifiedIcon className="size-5" />
-            </span>
           </span>
           <div className="min-w-0">
             <h2
@@ -1277,7 +1332,7 @@ function LandlordRow({
             >
               {landlord.firstName.trim() ? `Listed by ${landlord.firstName}` : "Verified landlord"}
             </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="mt-0.5 text-sm text-muted-foreground">
               {/* Tap the badge to see what "verified" means for this landlord. */}
               <Popover>
                 <PopoverTrigger className="inline-flex items-center gap-1 font-medium text-foreground underline decoration-dotted underline-offset-4">
@@ -1304,29 +1359,32 @@ function LandlordRow({
             </p>
             {/* One number for WhatsApp and calls. With Plus it's tappable to call. */}
             {number && (
-            <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm">
-              {landlord.whatsapp && <WhatsAppIcon className="size-3.5 text-[#128C4A]" />}
-              <Phone className="size-3.5 text-muted-foreground" aria-hidden />
-              <span className="sr-only">
-                {landlord.whatsapp ? "WhatsApp or call:" : "Calls only:"}
-              </span>
-              {hasPlus ? (
-                <a
-                  href={`tel:${number.replace(/\s/g, "")}`}
-                  className={`-my-2 min-w-0 truncate rounded-sm py-2 font-medium tabular-nums underline-offset-4 hover:underline ${focusRing}`}
-                >
-                  {number}
-                </a>
-              ) : (
-                <>
-                  <span className="font-medium tabular-nums">{maskNumber(number)}</span>
-                  <MessageCircle
-                    className="size-3.5 text-muted-foreground"
-                    aria-label="Shown when you have Plus"
-                  />
-                </>
-              )}
-            </p>
+              <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm">
+                {landlord.whatsapp ? (
+                  <WhatsAppIcon className="size-4 shrink-0 text-[#128C4A]" />
+                ) : (
+                  <Phone className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                )}
+                <span className="sr-only">
+                  {landlord.whatsapp ? "WhatsApp or call:" : "Calls only:"}
+                </span>
+                {hasPlus ? (
+                  <a
+                    href={`tel:${number.replace(/\s/g, "")}`}
+                    className={`-my-2 min-w-0 truncate rounded-sm py-2 font-medium tabular-nums underline-offset-4 hover:underline ${focusRing}`}
+                  >
+                    {number}
+                  </a>
+                ) : (
+                  <>
+                    <span className="font-medium tabular-nums">{maskNumber(number)}</span>
+                    <Lock
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                      aria-label="Full number shown when you have Plus"
+                    />
+                  </>
+                )}
+              </p>
             )}
           </div>
         </div>

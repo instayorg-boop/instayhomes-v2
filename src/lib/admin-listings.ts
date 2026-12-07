@@ -19,6 +19,7 @@ export type ListingRoom = {
   id: string;
   name: string;
   price: number; // K per month
+  deposit?: "month" | number | undefined; // one month's rent, or K (0 = none); unset = not given
   available: number; // how many of this room type are free
   availableFrom: string; // YYYY-MM-DD, or "" for "available now"
   photos: ListingPhoto[];

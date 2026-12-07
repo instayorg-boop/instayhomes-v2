@@ -597,12 +597,6 @@ export function PlusHint({
       </p>
     );
   }
-  return (
-    <p
-      className={`flex items-center gap-1 text-xs text-muted-foreground ${short ? "whitespace-nowrap" : ""} ${className}`}
-    >
-      <MessageCircle className="size-3 shrink-0" />{" "}
-      {short ? "Access plan required" : "Choose Self-service, Assisted or International access"}
-    </p>
-  );
+  // No plan yet: the button itself already says to choose access.
+  return null;
 }

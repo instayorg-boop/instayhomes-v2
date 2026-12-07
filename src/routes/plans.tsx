@@ -1,5 +1,5 @@
 import { company } from "@/lib/company";
-import { AccessComparison, AccessReassurance } from "@/components/access-explainer";
+import { AccessReassurance } from "@/components/access-explainer";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, CalendarDays, Check, ChevronDown, CreditCard, Globe, Loader2, Lock, Mail, MessageSquareText, Phone, Plus, ShieldCheck, Smartphone, Users, WifiOff, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -375,7 +375,6 @@ function PayScreen({
         {!isIntl && <PayPromo applied={promo} onApply={onPromo} />}
 
         <AccessReassurance className="mt-5 text-sm" />
-        <AccessComparison />
 
         {!user ? (
           <div className="mt-6">
@@ -612,7 +611,6 @@ function ComparePlans({
           );
         })}
       </div>
-      <AccessComparison className="mx-auto mt-6 max-w-4xl" />
     </div>
   );
 }

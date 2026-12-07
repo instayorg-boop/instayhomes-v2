@@ -6,6 +6,8 @@ import type { VideoTour } from "@/lib/video";
 
 export type Photo = { src: string; alt: string };
 
+export type RoomDeposit = "month" | number;
+
 export type Room = {
   id: string;
   name: string;
@@ -13,6 +15,9 @@ export type Room = {
   price: number;
   /** How many students share the room. Missing or 1 means the student has it to themselves. */
   sharing?: number;
+  /** This room's deposit: "month" for one month's rent, a kwacha amount, or 0 for none.
+   *  Missing: the home's deposit applies. */
+  deposit?: RoomDeposit;
   size: string;
   bed: string;
   floor: string;
@@ -76,6 +81,7 @@ const kalunduRooms: Room[] = [
     name: "Room 1 · Aurora",
     shortName: "Aurora",
     price: 2500,
+    deposit: "month",
     size: "18 m²",
     bed: "Double bed",
     floor: "Ground floor",
@@ -94,6 +100,7 @@ const kalunduRooms: Room[] = [
     name: "Room 2 · Linden",
     shortName: "Linden",
     price: 2800,
+    deposit: 1500,
     size: "20 m²",
     bed: "Queen bed",
     floor: "First floor",
@@ -112,6 +119,7 @@ const kalunduRooms: Room[] = [
     name: "Room 3 · Willow",
     shortName: "Willow",
     price: 2200,
+    deposit: 500,
     size: "15 m²",
     bed: "Double bed",
     floor: "First floor",

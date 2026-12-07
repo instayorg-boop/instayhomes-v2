@@ -12,9 +12,16 @@ export const Route = createFileRoute("/saved")({
   head: () => ({
     meta: [
       { title: "Saved homes | Instayhomes" },
-      { name: "description", content: "Keep your favourite student homes together and compare room prices and availability before arranging a viewing." },
+      {
+        name: "description",
+        content:
+          "Keep your favourite student homes together and compare room prices and availability before arranging a viewing.",
+      },
       { property: "og:title", content: "Saved homes | Instayhomes" },
-      { property: "og:description", content: "Your shortlist of student homes, with room prices and availability in one place." },
+      {
+        property: "og:description",
+        content: "Your shortlist of student homes, with room prices and availability in one place.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
@@ -23,8 +30,10 @@ export const Route = createFileRoute("/saved")({
   component: SavedPage,
 });
 
-const press = "transition-[scale,background-color,text-decoration-color] duration-150 ease-out active:scale-[0.97]";
-const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const press =
+  "transition-[scale,background-color,text-decoration-color] duration-150 ease-out active:scale-[0.97]";
+const focusRing =
+  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 function SavedPage() {
   const ids = useSavedIds();
@@ -40,10 +49,16 @@ function SavedPage() {
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader />
       <main className="mx-auto min-h-[60svh] max-w-7xl px-4 pb-10 pt-8 sm:px-12 md:pt-12">
-        <h1 className="text-balance text-[34px] font-medium uppercase leading-[0.95] tracking-[-0.06em] md:text-6xl">Saved homes</h1>
+        <h1 className="text-balance text-[34px] font-medium uppercase leading-[0.95] tracking-[-0.06em] md:text-6xl">
+          Saved homes
+        </h1>
 
         {catalog.loading && ids.length > 0 ? (
-          <div className="mt-8 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading saved homes">
+          <div
+            className="mt-8 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3"
+            aria-busy="true"
+            aria-label="Loading saved homes"
+          >
             {ids.slice(0, 6).map((id) => (
               <HomeCardSkeleton key={id} />
             ))}
@@ -53,9 +68,12 @@ function SavedPage() {
             <span className="flex size-16 items-center justify-center rounded-full bg-background shadow-sm animate-in fade-in zoom-in-90 duration-250 ease-out">
               <Heart className="size-7 fill-primary/15 text-primary" aria-hidden />
             </span>
-            <h2 className="mt-5 text-balance text-xl font-medium tracking-[-0.035em] md:text-2xl">No saved homes yet</h2>
+            <h2 className="mt-5 text-balance text-xl font-medium tracking-[-0.035em] md:text-2xl">
+              No saved homes yet
+            </h2>
             <p className="mt-1.5 max-w-sm text-pretty text-[15px] leading-6 text-muted-foreground">
-              Your shortlist is empty. Find a room near your campus and come back to compare your favourites.
+              Your shortlist is empty. Find a room near your campus and come back to compare your
+              favourites.
             </p>
             <div className="mt-6">
               <FindRoomButton label="Browse verified homes" />

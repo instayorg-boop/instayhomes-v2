@@ -5,7 +5,12 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, CornerDownLeft, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { UniversityMark } from "@/components/university-mark";
-import { listingCount, matchUniversities, useUniversities, type University } from "@/lib/universities";
+import {
+  listingCount,
+  matchUniversities,
+  useUniversities,
+  type University,
+} from "@/lib/universities";
 
 export function UniversityPicker({
   open,

@@ -11,7 +11,9 @@ export function GuideRow({ guide }: { guide: Guide }) {
     >
       <div className="min-w-0 flex-1">
         <span className="text-xs font-semibold text-primary">{guide.category}</span>
-        <h3 className="mt-0.5 line-clamp-2 font-semibold leading-snug wrap-anywhere group-hover:underline">{guide.title}</h3>
+        <h3 className="mt-0.5 line-clamp-2 font-semibold leading-snug wrap-anywhere group-hover:underline">
+          {guide.title}
+        </h3>
         <p className="mt-1 text-sm text-muted-foreground">{guide.minutes} min read</p>
       </div>
       <img

@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { University } from "@/lib/universities";
 
-const fallbackColors = ["bg-primary text-primary-foreground", "bg-foreground text-background", "bg-stat text-foreground"];
+const fallbackColors = [
+  "bg-primary text-primary-foreground",
+  "bg-foreground text-background",
+  "bg-stat text-foreground",
+];
 
 /** A university's logo from its own site, or its short name when there's no logo or it fails to load. */
 export function UniversityMark({
@@ -27,7 +31,14 @@ export function UniversityMark({
   if (size === "chip") {
     return showLogo ? (
       <span className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-white p-1">
-        <img ref={img} src={university.logo!} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="max-h-full max-w-full object-contain" />
+        <img
+          ref={img}
+          src={university.logo!}
+          alt=""
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="max-h-full max-w-full object-contain"
+        />
       </span>
     ) : (
       <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-primary/10 px-0.5 text-[10px] font-semibold leading-none text-primary">

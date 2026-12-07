@@ -15,7 +15,11 @@ function subscribe(listener: () => void) {
 
 /** True while the browser reports a connection (always true on the server). */
 export function useOnline() {
-  return useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
+  return useSyncExternalStore(
+    subscribe,
+    () => navigator.onLine,
+    () => true,
+  );
 }
 
 export function OfflineBanner() {
@@ -41,7 +45,10 @@ export function OfflineBanner() {
   const visible = !online || showBack;
   // On phones the listing page has a fixed price bar at the bottom, so sit above it there.
   const path = useRouterState({ select: (state) => state.location.pathname });
-  const lift = path === "/listing" ? "bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+5.5rem)] lg:bottom-6" : "bottom-[max(1.5rem,env(safe-area-inset-bottom))]";
+  const lift =
+    path === "/listing"
+      ? "bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+5.5rem)] lg:bottom-6"
+      : "bottom-[max(1.5rem,env(safe-area-inset-bottom))]";
   return (
     <div className={`pointer-events-none fixed inset-x-0 z-[80] flex justify-center px-4 ${lift}`}>
       <AnimatePresence>

@@ -1,6 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { company } from "@/lib/company";
-import { ArrowRight, BadgeCheck, Building2, CreditCard, MessageCircle, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Building2,
+  CreditCard,
+  MessageCircle,
+  ShieldCheck,
+} from "lucide-react";
 import bandPhoto from "@/assets/cta-students.webp";
 import ctaPhoto from "@/assets/hero-house.webp";
 import {
@@ -20,7 +27,11 @@ export const Route = createFileRoute("/about")({
     meta: [
       { title: "About us | Instayhomes" },
       { property: "og:title", content: "About us | Instayhomes" },
-      { property: "og:description", content: "Instayhomes helps students in Zambia find student accommodation near campus, from verified landlords, with real people on WhatsApp." },
+      {
+        property: "og:description",
+        content:
+          "Instayhomes helps students in Zambia find student accommodation near campus, from verified landlords, with real people on WhatsApp.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       {
@@ -105,16 +116,30 @@ function AboutPage() {
             ))}
           </ul>
           {/* The registration sits on its own line so students can check it for themselves. */}
-          <p id="registration" className="mt-5 flex scroll-mt-6 items-start gap-2.5 rounded-2xl border px-4 py-3.5 text-sm text-muted-foreground md:px-6 md:text-[15px]">
+          <p
+            id="registration"
+            className="mt-5 flex scroll-mt-6 items-start gap-2.5 rounded-2xl border px-4 py-3.5 text-sm text-muted-foreground md:px-6 md:text-[15px]"
+          >
             <Building2 className="mt-0.5 size-4 shrink-0 text-foreground" />
             <span>
-              <span className="font-semibold text-foreground">{company.legalName}</span> is registered in Zambia with PACRA, company no.{" "}
-              {company.registrationNumber}, since {company.incorporated}. Registered address: {company.registeredAddress}.{" "}
-              <a href={company.certificateImage} target="_blank" rel="noreferrer" className="font-semibold text-foreground underline underline-offset-4">
+              <span className="font-semibold text-foreground">{company.legalName}</span> is
+              registered in Zambia with PACRA, company no. {company.registrationNumber}, since{" "}
+              {company.incorporated}. Registered address: {company.registeredAddress}.{" "}
+              <a
+                href={company.certificateImage}
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-foreground underline underline-offset-4"
+              >
                 See our certificate
               </a>
               , scan its QR code, or search our company number on the{" "}
-              <a href={company.registryUrl} target="_blank" rel="noreferrer" className="font-semibold text-foreground underline underline-offset-4">
+              <a
+                href={company.registryUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-foreground underline underline-offset-4"
+              >
                 PACRA website
               </a>
               .

@@ -41,11 +41,16 @@ export function readJson<T>(key: string, fallback: T): T {
   }
 }
 
-export const writeJson = (key: string, value: unknown) => writeRaw(key, value === null ? null : JSON.stringify(value));
+export const writeJson = (key: string, value: unknown) =>
+  writeRaw(key, value === null ? null : JSON.stringify(value));
 
 /** Re-renders when the stored value changes, in this tab or another. Null on the server. */
 export function useRaw(key: string) {
-  return useSyncExternalStore(subscribe, () => readRaw(key), () => null);
+  return useSyncExternalStore(
+    subscribe,
+    () => readRaw(key),
+    () => null,
+  );
 }
 
 export function useJson<T>(key: string, fallback: T): T {

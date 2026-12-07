@@ -23,7 +23,8 @@ const EXT: Record<string, string> = {
 export const extForType = (type: string) => EXT[type.toLowerCase()];
 
 export type UploadKind = "photo" | "logo";
-export type UploadTarget = { kind: "listing"; listingId?: string | null | undefined } | { kind: "university" };
+export type UploadTarget =
+  { kind: "listing"; listingId?: string | null | undefined } | { kind: "university" };
 
 /** Storage folder for a target: listings/<id or "draft"> or universities. */
 export function uploadFolder(t: UploadTarget): string {
@@ -35,18 +36,27 @@ export const buildUploadPath = (t: UploadTarget, type: string, uuid: string) =>
   `${uploadFolder(t)}/${uuid}.${extForType(type) ?? "jpg"}`;
 
 /** Clear error text for a file that should not be uploaded, or null when it is fine. */
-export function validateImageFile(file: { name?: string; type: string; size: number }, kind: UploadKind): string | null {
+export function validateImageFile(
+  file: { name?: string; type: string; size: number },
+  kind: UploadKind,
+): string | null {
   const name = file.name ? `${file.name}: ` : "";
   if (!file.type.startsWith("image/") || !extForType(file.type))
     return `${name}that is not a supported image. Use a JPG, PNG, WebP, GIF${kind === "logo" ? " or SVG" : ""} file.`;
-  if (kind === "photo" && file.type === "image/svg+xml") return `${name}SVG is not allowed for photos. Use a JPG, PNG or WebP file.`;
+  if (kind === "photo" && file.type === "image/svg+xml")
+    return `${name}SVG is not allowed for photos. Use a JPG, PNG or WebP file.`;
   const max = kind === "logo" ? LOGO_MAX_BYTES : PHOTO_MAX_BYTES;
-  if (file.size > max) return `${name}this image is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is ${max / 1024 / 1024} MB; use a smaller file.`;
+  if (file.size > max)
+    return `${name}this image is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is ${max / 1024 / 1024} MB; use a smaller file.`;
   return null;
 }
 
 /** Size after fitting the longest side into `max`; never enlarges. */
-export function targetDimensions(w: number, h: number, max = MAX_IMAGE_SIDE): { width: number; height: number } {
+export function targetDimensions(
+  w: number,
+  h: number,
+  max = MAX_IMAGE_SIDE,
+): { width: number; height: number } {
   if (!(w > 0) || !(h > 0)) return { width: 0, height: 0 };
   const longest = Math.max(w, h);
   if (longest <= max) return { width: Math.round(w), height: Math.round(h) };
@@ -59,7 +69,9 @@ export const shouldCompress = (type: string) => /^image\/(jpeg|png|webp|avif)$/i
 /** Safety net used by the save functions: only http(s) links and small data: URLs may be stored. */
 export function assertSavableImageSrc(src: string): void {
   if (src.startsWith("data:") && src.length > MAX_DATA_URL_CHARS)
-    throw new Error("A photo was sent as raw image data. Upload photos first so only links are saved.");
+    throw new Error(
+      "A photo was sent as raw image data. Upload photos first so only links are saved.",
+    );
 }
 
 /* ── Server: signed upload token (admin only) ── */
@@ -81,13 +93,22 @@ export const createSignedUploadFn = createServerFn({ method: "POST" })
     const path = buildUploadPath(data.target, data.contentType, crypto.randomUUID());
     const { data: signed, error } = await sb.storage.from(MEDIA_BUCKET).createSignedUploadUrl(path);
     if (error || !signed) throw new Error(error?.message ?? "Could not start the upload.");
-    return { path, token: signed.token, publicUrl: sb.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl };
+    return {
+      path,
+      token: signed.token,
+      publicUrl: sb.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl,
+    };
   });
 
 /* ── Browser: compress then upload straight to Storage ── */
 async function compress(file: File): Promise<{ blob: Blob; type: string }> {
   const keep = { blob: file as Blob, type: file.type };
-  if (!shouldCompress(file.type) || typeof document === "undefined" || typeof createImageBitmap !== "function") return keep;
+  if (
+    !shouldCompress(file.type) ||
+    typeof document === "undefined" ||
+    typeof createImageBitmap !== "function"
+  )
+    return keep;
   try {
     const bmp = await createImageBitmap(file);
     const { width, height } = targetDimensions(bmp.width, bmp.height);
@@ -99,11 +120,15 @@ async function compress(file: File): Promise<{ blob: Blob; type: string }> {
     if (!ctx) return keep;
     // PNG/WebP may have transparency: WebP keeps it. JPEG sources stay JPEG.
     const wantType = file.type === "image/jpeg" ? "image/jpeg" : "image/webp";
-    if (wantType === "image/jpeg") { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, width, height); }
+    if (wantType === "image/jpeg") {
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, width, height);
+    }
     ctx.drawImage(bmp, 0, 0, width, height);
     bmp.close?.();
     const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, wantType, IMAGE_QUALITY));
-    if (!blob || !blob.type.startsWith("image/") || (!resized && blob.size >= file.size)) return keep;
+    if (!blob || !blob.type.startsWith("image/") || (!resized && blob.size >= file.size))
+      return keep;
     return { blob, type: blob.type };
   } catch {
     return keep;
@@ -111,13 +136,21 @@ async function compress(file: File): Promise<{ blob: Blob; type: string }> {
 }
 
 /** Validates, compresses and uploads one image; resolves to its public URL. Throws an Error with a user-readable message. */
-export async function uploadImage(file: File, kind: UploadKind, target: UploadTarget): Promise<string> {
+export async function uploadImage(
+  file: File,
+  kind: UploadKind,
+  target: UploadTarget,
+): Promise<string> {
   const problem = validateImageFile(file, kind);
   if (problem) throw new Error(problem);
   const { blob, type } = await compress(file);
-  const { path, token, publicUrl } = await createSignedUploadFn({ data: { target, contentType: type } });
+  const { path, token, publicUrl } = await createSignedUploadFn({
+    data: { target, contentType: type },
+  });
   const { supabase } = await import("@/lib/db/client");
-  const { error } = await supabase.storage.from(MEDIA_BUCKET).uploadToSignedUrl(path, token, blob, { contentType: type });
+  const { error } = await supabase.storage
+    .from(MEDIA_BUCKET)
+    .uploadToSignedUrl(path, token, blob, { contentType: type });
   if (error) throw new Error(`Upload failed: ${error.message}`);
   return publicUrl;
 }

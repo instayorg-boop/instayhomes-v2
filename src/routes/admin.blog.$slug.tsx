@@ -8,10 +8,23 @@ import { MenuItem } from "@/components/admin-users-drawer";
 import { iconPill, Label, OptionPills, ring } from "@/components/admin-users-kit";
 import { EmptyBox, menuContentCls } from "@/components/admin-reports-kit";
 import {
-  categories, postBySlug, postError, readingMinutes, savePost, usePosts, wordCount, type AdminPost, type PostInput,
+  categories,
+  postBySlug,
+  postError,
+  readingMinutes,
+  savePost,
+  usePosts,
+  wordCount,
+  type AdminPost,
+  type PostInput,
 } from "@/components/admin-blog-store";
 import { PostCardPreview, PostTasks, type PostTask } from "@/components/admin-blog-tasks";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { fmtShortDateTime } from "@/lib/admin-users";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +45,9 @@ function EditPostPage() {
     return (
       <>
         <BackLink />
-        <EmptyBox>We couldn't find this post. It may have been deleted, or the link is wrong.</EmptyBox>
+        <EmptyBox>
+          We couldn't find this post. It may have been deleted, or the link is wrong.
+        </EmptyBox>
       </>
     );
   }
@@ -42,15 +57,32 @@ function EditPostPage() {
 
 function BackLink() {
   return (
-    <Link to="/admin/blog" className={cn("-ml-2 mb-4 inline-flex min-h-10 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground", ring)}>
+    <Link
+      to="/admin/blog"
+      className={cn(
+        "-ml-2 mb-4 inline-flex min-h-10 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
+        ring,
+      )}
+    >
       <ArrowLeft className="size-4" aria-hidden /> All posts
     </Link>
   );
 }
 
-const fromPost = (p: AdminPost | null): PostInput => ({ title: p?.title ?? "", dek: p?.dek ?? "", category: p?.category ?? categories[0]!, body: p?.body ?? "" });
+const fromPost = (p: AdminPost | null): PostInput => ({
+  title: p?.title ?? "",
+  dek: p?.dek ?? "",
+  category: p?.category ?? categories[0]!,
+  body: p?.body ?? "",
+});
 
-function Editor({ post, onCreated }: { post: AdminPost | null; onCreated: (slug: string) => void }) {
+function Editor({
+  post,
+  onCreated,
+}: {
+  post: AdminPost | null;
+  onCreated: (slug: string) => void;
+}) {
   const navigate = useNavigate();
   const leaving = useRef(false);
   const [form, setForm] = useState<PostInput>(() => fromPost(post));
@@ -58,13 +90,19 @@ function Editor({ post, onCreated }: { post: AdminPost | null; onCreated: (slug:
   const [task, setTask] = useState<PostTask | null>(null);
   const saved = fromPost(post);
   const dirty = (Object.keys(form) as (keyof PostInput)[]).some((k) => form[k] !== saved[k]);
-  const set = <K extends keyof PostInput>(k: K, v: PostInput[K]) => { setForm((f) => ({ ...f, [k]: v })); setError(""); };
+  const set = <K extends keyof PostInput>(k: K, v: PostInput[K]) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setError("");
+  };
   const published = post?.status === "published";
 
   // Don't lose writing by leaving with unsaved changes.
   useBlocker({
     shouldBlockFn: () => {
-      if (leaving.current) { leaving.current = false; return false; }
+      if (leaving.current) {
+        leaving.current = false;
+        return false;
+      }
       return dirty && !window.confirm("Leave without saving? Your changes will be lost.");
     },
     enableBeforeUnload: () => dirty,
@@ -78,7 +116,10 @@ function Editor({ post, onCreated }: { post: AdminPost | null; onCreated: (slug:
   /** Saves; returns the slug, or null if it can't be saved yet. */
   const save = (publishing: boolean) => {
     const err = postError(form, publishing);
-    if (err) { setError(err); return null; }
+    if (err) {
+      setError(err);
+      return null;
+    }
     const slug = savePost(post?.slug ?? null, form);
     setForm((f) => ({ ...f, title: f.title.trim(), dek: f.dek.trim(), body: f.body.trim() }));
     return slug;
@@ -99,10 +140,19 @@ function Editor({ post, onCreated }: { post: AdminPost | null; onCreated: (slug:
   const words = wordCount(form.body);
   const actions = (
     <>
-      <button type="button" onClick={saveDraft} disabled={Boolean(post) && !dirty} className={cn(published ? primaryButton : secondaryButton, "h-11 px-5 text-sm")}>
+      <button
+        type="button"
+        onClick={saveDraft}
+        disabled={Boolean(post) && !dirty}
+        className={cn(published ? primaryButton : secondaryButton, "h-11 px-5 text-sm")}
+      >
         {published ? "Save changes" : "Save draft"}
       </button>
-      {!published && <button type="button" onClick={publish} className={cn(primaryButton, "h-11 px-5 text-sm")}>Publish…</button>}
+      {!published && (
+        <button type="button" onClick={publish} className={cn(primaryButton, "h-11 px-5 text-sm")}>
+          Publish…
+        </button>
+      )}
     </>
   );
 
@@ -111,38 +161,79 @@ function Editor({ post, onCreated }: { post: AdminPost | null; onCreated: (slug:
       <BackLink />
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4 md:mb-8">
         <div className="min-w-0">
-          <h1 className="text-[30px] font-medium leading-tight tracking-[-0.045em] md:text-[36px]">{post ? "Edit post" : "New post"}</h1>
+          <h1 className="text-[30px] font-medium leading-tight tracking-[-0.045em] md:text-[36px]">
+            {post ? "Edit post" : "New post"}
+          </h1>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-            <StatusPill status={post?.status ?? "draft"} label={published ? "Published" : "Draft"} />
+            <StatusPill
+              status={post?.status ?? "draft"}
+              label={published ? "Published" : "Draft"}
+            />
             {post && <span>Last saved {fmtShortDateTime(post.updatedAt)}</span>}
-            {dirty && <span className="font-semibold text-foreground" aria-live="polite">Unsaved changes</span>}
+            {dirty && (
+              <span className="font-semibold text-foreground" aria-live="polite">
+                Unsaved changes
+              </span>
+            )}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <div className="hidden gap-2 md:flex">{actions}</div>
           {post && (
             <DropdownMenu>
-              <DropdownMenuTrigger aria-label="More for this post" className={cn(iconPill, "bg-muted hover:bg-foreground/10 md:size-11")}>
+              <DropdownMenuTrigger
+                aria-label="More for this post"
+                className={cn(iconPill, "bg-muted hover:bg-foreground/10 md:size-11")}
+              >
                 <MoreHorizontal className="size-5" aria-hidden />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className={menuContentCls}>
-                {published && <MenuItem icon={ExternalLink} onSelect={() => window.open(`/blog/${post.slug}`, "_blank", "noopener")}>View on the blog</MenuItem>}
-                {published && <MenuItem icon={EyeOff} onSelect={() => setTask({ kind: "unpublish", slug: post.slug })}>Unpublish…</MenuItem>}
+                {published && (
+                  <MenuItem
+                    icon={ExternalLink}
+                    onSelect={() => window.open(`/blog/${post.slug}`, "_blank", "noopener")}
+                  >
+                    View on the blog
+                  </MenuItem>
+                )}
+                {published && (
+                  <MenuItem
+                    icon={EyeOff}
+                    onSelect={() => setTask({ kind: "unpublish", slug: post.slug })}
+                  >
+                    Unpublish…
+                  </MenuItem>
+                )}
                 {published && <DropdownMenuSeparator />}
-                <MenuItem icon={Trash2} danger onSelect={() => setTask({ kind: "delete", slug: post.slug })}>Delete…</MenuItem>
+                <MenuItem
+                  icon={Trash2}
+                  danger
+                  onSelect={() => setTask({ kind: "delete", slug: post.slug })}
+                >
+                  Delete…
+                </MenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           )}
         </div>
       </div>
 
-      {error && <p role="alert" className="mb-6 rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="mb-6 rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+        >
+          {error}
+        </p>
+      )}
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* The writing */}
         <div className="space-y-6">
           <div>
-            <label htmlFor="post-title" className="sr-only">Title</label>
+            <label htmlFor="post-title" className="sr-only">
+              Title
+            </label>
             <textarea
               id="post-title"
               rows={1}
@@ -153,7 +244,9 @@ function Editor({ post, onCreated }: { post: AdminPost | null; onCreated: (slug:
             />
           </div>
           <div>
-            <Label htmlFor="post-dek" hint={`${form.dek.length} / 160`}>Summary</Label>
+            <Label htmlFor="post-dek" hint={`${form.dek.length} / 160`}>
+              Summary
+            </Label>
             <textarea
               id="post-dek"
               rows={2}
@@ -165,18 +258,27 @@ function Editor({ post, onCreated }: { post: AdminPost | null; onCreated: (slug:
             />
           </div>
           <div>
-            <Label htmlFor="post-body" hint={`${words} words · ${readingMinutes(form.body)} min read`}>Text</Label>
+            <Label
+              htmlFor="post-body"
+              hint={`${words} words · ${readingMinutes(form.body)} min read`}
+            >
+              Text
+            </Label>
             <textarea
               id="post-body"
               rows={22}
               value={form.body}
               onChange={(e) => set("body", e.target.value)}
-              placeholder={"Write here.\n\nStart a line with ## for a heading, - for a list item and > for a quote. Leave an empty line between paragraphs."}
+              placeholder={
+                "Write here.\n\nStart a line with ## for a heading, - for a list item and > for a quote. Leave an empty line between paragraphs."
+              }
               aria-describedby="post-body-hint"
               className={cn(softField, "min-h-[28rem] text-[15px] leading-relaxed")}
             />
             <p id="post-body-hint" className="mt-2 text-[13px] text-muted-foreground">
-              <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">##</code> heading · <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">-</code> list item · <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">&gt;</code> quote
+              <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">##</code> heading ·{" "}
+              <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">-</code> list item ·{" "}
+              <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">&gt;</code> quote
             </p>
           </div>
         </div>
@@ -191,13 +293,22 @@ function Editor({ post, onCreated }: { post: AdminPost | null; onCreated: (slug:
               onClick={() => toast("Image upload comes with Lovable Cloud")}
               className={cn(secondaryButton, "mt-3 h-11 w-full text-sm")}
             >
-              <ImagePlus className="size-4" aria-hidden /> {post?.image ? "Change cover image" : "Add cover image"}
+              <ImagePlus className="size-4" aria-hidden />{" "}
+              {post?.image ? "Change cover image" : "Add cover image"}
             </button>
           </section>
-          <OptionPills label="Category" value={form.category} onChange={(c) => set("category", c)} options={categories.map((c) => ({ value: c, label: c }))} />
+          <OptionPills
+            label="Category"
+            value={form.category}
+            onChange={(c) => set("category", c)}
+            options={categories.map((c) => ({ value: c, label: c }))}
+          />
           <section>
             <h2 className="mb-1 text-sm font-semibold">Web address</h2>
-            <p className="break-all text-[13px] text-muted-foreground">instayhomes.com/blog/{post?.slug ?? <span className="italic">made from the title when saved</span>}</p>
+            <p className="break-all text-[13px] text-muted-foreground">
+              instayhomes.com/blog/
+              {post?.slug ?? <span className="italic">made from the title when saved</span>}
+            </p>
           </section>
         </aside>
       </div>
@@ -210,7 +321,12 @@ function Editor({ post, onCreated }: { post: AdminPost | null; onCreated: (slug:
       <PostTasks
         task={task}
         onClose={() => setTask(null)}
-        onDone={(t) => { if (t.kind === "delete") { leaving.current = true; void navigate({ to: "/admin/blog" }); } }}
+        onDone={(t) => {
+          if (t.kind === "delete") {
+            leaving.current = true;
+            void navigate({ to: "/admin/blog" });
+          }
+        }}
       />
     </div>
   );

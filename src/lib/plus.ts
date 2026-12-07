@@ -4,7 +4,8 @@ import { readRaw, useRaw, writeJson, writeRaw } from "@/lib/store";
 
 // Prices are real. One payment unlocks contact with every landlord. The rest of `features`
 // is PLACEHOLDER copy until each plan's contents are confirmed.
-export const plusPromise = "One payment gives you 30 days to contact every landlord on Instayhomes, as often as you like.";
+export const plusPromise =
+  "One payment gives you 30 days to contact every landlord on Instayhomes, as often as you like.";
 export const accessPeriod = "30 days of chats";
 export const plans = [
   {
@@ -13,7 +14,11 @@ export const plans = [
     price: "K199",
     amount: 199,
     currency: "ZMW",
-    features: ["Contact every landlord on Instayhomes", "Message as many as you like, whenever you like", "Chat directly on WhatsApp, with your first message written for you"],
+    features: [
+      "Contact every landlord on Instayhomes",
+      "Message as many as you like, whenever you like",
+      "Chat directly on WhatsApp, with your first message written for you",
+    ],
   },
   {
     id: "assisted",
@@ -21,7 +26,11 @@ export const plans = [
     price: "K399",
     amount: 399,
     currency: "ZMW",
-    features: ["Contact every landlord on Instayhomes, as often as you like", "An Instayhomes helper shortlists rooms for you", "Help arranging viewings with landlords"],
+    features: [
+      "Contact every landlord on Instayhomes, as often as you like",
+      "An Instayhomes helper shortlists rooms for you",
+      "Help arranging viewings with landlords",
+    ],
   },
   {
     id: "international",
@@ -29,14 +38,19 @@ export const plans = [
     price: "$50",
     amount: 50,
     currency: "USD",
-    features: ["A dedicated person helps you one-on-one", "We shortlist rooms and arrange viewings for you", "Nothing to pay until you've picked a place"],
+    features: [
+      "A dedicated person helps you one-on-one",
+      "We shortlist rooms and arrange viewings for you",
+      "Nothing to pay until you've picked a place",
+    ],
   },
 ] as const;
 
 export type Plan = (typeof plans)[number];
 export type PlanId = Plan["id"];
 
-export const planById = (id: string | null | undefined) => plans.find((plan) => plan.id === id) ?? null;
+export const planById = (id: string | null | undefined) =>
+  plans.find((plan) => plan.id === id) ?? null;
 
 // DEMO subscription store: remembers the payment in this browser only. Replace with the real
 // subscription from your auth/billing backend (the rest of the app only calls usePlus,
@@ -62,7 +76,15 @@ function parseRecord(raw: string | null): PlusRecord | null {
   // Older demo versions stored just the plan id.
   if (planById(raw)) {
     const now = Date.now();
-    return { plan: raw as PlanId, paidAt: now, endsAt: now + PLUS_DAYS * DAY, reference: "IH-DEMO", price: planById(raw)!.price, phone: "", email: "" };
+    return {
+      plan: raw as PlanId,
+      paidAt: now,
+      endsAt: now + PLUS_DAYS * DAY,
+      reference: "IH-DEMO",
+      price: planById(raw)!.price,
+      phone: "",
+      email: "",
+    };
   }
   try {
     const record = JSON.parse(raw) as PlusRecord;
@@ -74,7 +96,13 @@ function parseRecord(raw: string | null): PlusRecord | null {
 
 export type PlusStatus =
   | { state: "none" }
-  | { state: "active" | "ending" | "ended"; plan: Plan; record: PlusRecord; daysLeft: number; endsAt: Date };
+  | {
+      state: "active" | "ending" | "ended";
+      plan: Plan;
+      record: PlusRecord;
+      daysLeft: number;
+      endsAt: Date;
+    };
 
 function statusOf(record: PlusRecord | null, signedIn: boolean): PlusStatus {
   if (!record || !signedIn) return { state: "none" };
@@ -129,7 +157,8 @@ export function setPlusDaysLeft(days: number) {
 }
 
 /** "12 Dec" */
-export const shortDate = (date: Date | number) => new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+export const shortDate = (date: Date | number) =>
+  new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 /** Only allow returning to a path on this site (never an outside URL). */
 export function safeReturnPath(from: unknown) {
@@ -138,7 +167,12 @@ export function safeReturnPath(from: unknown) {
 
 // DEMO sign-in (stands in for "Continue with Google"). Replace with real auth; the payment
 // flow only needs usePlusUser() and to be sent back to the same /plans URL after sign-in.
-export type PlusUser = { name: string; email: string; university?: string | undefined; via?: "google" | "email" | undefined };
+export type PlusUser = {
+  name: string;
+  email: string;
+  university?: string | undefined;
+  via?: "google" | "email" | undefined;
+};
 const USER_KEY = "instayhomes-user-demo";
 
 export function usePlusUser(): PlusUser | null {
@@ -202,7 +236,8 @@ export function discountedPrice(plan: Plan, percent: number | null) {
 }
 
 // International: talk to the team first, invoiced once they've chosen a home.
-export const intlPromise = "Tell us a little about your move. A dedicated person helps you find a home, and you only pay once you've chosen one.";
+export const intlPromise =
+  "Tell us a little about your move. A dedicated person helps you find a home, and you only pay once you've chosen one.";
 export const intlBilling = "Invoiced once you've chosen a home";
 // PLACEHOLDER team WhatsApp number: replace with the real one.
 export const teamWhatsApp = "+260 970 000 123";

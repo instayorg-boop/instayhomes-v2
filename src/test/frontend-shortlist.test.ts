@@ -20,7 +20,11 @@ describe("Shared shortlist", () => {
 
   it("does not duplicate a saved home when toggled on again", () => {
     const reader = renderHook(() => useSavedIds());
-    act(() => { toggleSaved("kalundu-house"); toggleSaved("kalundu-house"); toggleSaved("kalundu-house"); });
+    act(() => {
+      toggleSaved("kalundu-house");
+      toggleSaved("kalundu-house");
+      toggleSaved("kalundu-house");
+    });
     expect(reader.result.current).toEqual(["kalundu-house"]);
   });
 });
@@ -30,6 +34,8 @@ describe("Search recovery", () => {
     const cards = homes.filter((home) => home.status === "listed").map(homeCard);
     expect(cards.length).toBeGreaterThan(0);
     expect(applyFilters(cards, readFilters({ max: 1 }))).toEqual([]);
-    expect(applyFilters(cards, readFilters({})).map((card) => card.id)).toEqual(cards.map((card) => card.id));
+    expect(applyFilters(cards, readFilters({})).map((card) => card.id)).toEqual(
+      cards.map((card) => card.id),
+    );
   });
 });

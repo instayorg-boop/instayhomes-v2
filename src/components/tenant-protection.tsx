@@ -49,7 +49,13 @@ export function ProtectionPerks() {
 }
 
 /** A "Covered by our Money-back Promise" link that opens the red sheet in place. */
-export function TenantProtectionLink({ className = "", children }: { className?: string; children?: ReactNode }) {
+export function TenantProtectionLink({
+  className = "",
+  children,
+}: {
+  className?: string;
+  children?: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -65,9 +71,16 @@ export function TenantProtectionLink({ className = "", children }: { className?:
   );
 }
 
-export function TenantProtectionSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function TenantProtectionSheet({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const isMobile = useIsMobile();
-  const description = "What happens if a home you contacted is fake, already taken or not as shown.";
+  const description =
+    "What happens if a home you contacted is fake, already taken or not as shown.";
 
   if (isMobile) {
     return (
@@ -95,9 +108,16 @@ export function TenantProtectionSheet({ open, onOpenChange }: { open: boolean; o
             </div>
             {/* Photo at the bottom, edge to edge, fading up into the red. */}
             <div className="relative mt-4 h-64">
-              <img src={protectionImage} alt="Happy tenants at home" className="absolute inset-0 size-full object-cover object-[center_25%]" />
+              <img
+                src={protectionImage}
+                alt="Happy tenants at home"
+                className="absolute inset-0 size-full object-cover object-[center_25%]"
+              />
               {/* Short fade: only the top edge melts into the red, so the people stay clear. */}
-              <div className="absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-primary to-transparent" aria-hidden />
+              <div
+                className="absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-primary to-transparent"
+                aria-hidden
+              />
             </div>
           </div>
         </DrawerContent>
@@ -122,8 +142,15 @@ export function TenantProtectionSheet({ open, onOpenChange }: { open: boolean; o
           </div>
           {/* Photo fills the right half top to bottom, fading into the red from the left. */}
           <div className="relative min-h-64">
-            <img src={protectionImage} alt="Happy tenants at home" className="absolute inset-0 size-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/30 to-transparent" aria-hidden />
+            <img
+              src={protectionImage}
+              alt="Happy tenants at home"
+              className="absolute inset-0 size-full object-cover"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-r from-primary via-primary/30 to-transparent"
+              aria-hidden
+            />
           </div>
         </div>
       </DialogContent>

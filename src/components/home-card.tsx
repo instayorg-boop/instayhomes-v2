@@ -112,7 +112,9 @@ export function HomeCard({ card, footer }: { card: Card; footer?: ReactNode }) {
             <p className="mt-2 text-base tabular-nums">
               <span className="font-semibold">From {formatKwacha(card.price)}</span>
             </p>
-            <p className="text-xs text-muted-foreground">{cardPriceBasis(card.rooms, card.price)}</p>
+            <p className="text-xs text-muted-foreground">
+              {cardPriceBasis(card.rooms, card.price)}
+            </p>
             <Availability
               available={card.available}
               left={card.availableRooms}

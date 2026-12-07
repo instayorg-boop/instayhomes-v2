@@ -126,7 +126,9 @@ export function HowItWorks({ titleClassName }: { titleClassName: string }) {
     const settle: AnimationPlaybackControls[] = [];
     fills.current.forEach((fill, i) => {
       if (fill && i !== active) {
-        settle.push(animate(fill, { scaleX: i < active ? 1 : 0 }, { duration: 0.22, ease: EASE_OUT }));
+        settle.push(
+          animate(fill, { scaleX: i < active ? 1 : 0 }, { duration: 0.22, ease: EASE_OUT }),
+        );
       }
     });
     const fill = fills.current[active];
@@ -198,7 +200,9 @@ export function HowItWorks({ titleClassName }: { titleClassName: string }) {
       <h2 id="how-h" className={titleClassName}>
         How it works
       </h2>
-      <p className="mt-1.5 text-pretty text-[15px] text-muted-foreground md:text-[17px]">From search to keys in three steps.</p>
+      <p className="mt-1.5 text-pretty text-[15px] text-muted-foreground md:text-[17px]">
+        From search to keys in three steps.
+      </p>
 
       <ol
         ref={row}
@@ -218,11 +222,15 @@ export function HowItWorks({ titleClassName }: { titleClassName: string }) {
               {step.picture}
             </div>
             <div className="px-1 pt-4 md:pt-5">
-              <p className="text-[13px] font-semibold tabular-nums text-primary md:text-sm">Step {i + 1}</p>
+              <p className="text-[13px] font-semibold tabular-nums text-primary md:text-sm">
+                Step {i + 1}
+              </p>
               <h3 className="mt-1 text-balance text-lg font-medium leading-tight tracking-[-0.035em] md:text-[22px]">
                 {step.title}
               </h3>
-              <p className="mt-1 text-pretty text-sm text-muted-foreground md:mt-1.5 md:text-[17px]">{step.text}</p>
+              <p className="mt-1 text-pretty text-sm text-muted-foreground md:mt-1.5 md:text-[17px]">
+                {step.text}
+              </p>
             </div>
           </li>
         ))}
@@ -260,7 +268,11 @@ export function HowItWorks({ titleClassName }: { titleClassName: string }) {
             aria-label={playing ? "Pause the steps" : "Play the steps"}
             className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-[scale,color] duration-150 ease-out hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.92]"
           >
-            {playing ? <Pause aria-hidden className="size-4" /> : <Play aria-hidden className="size-4" />}
+            {playing ? (
+              <Pause aria-hidden className="size-4" />
+            ) : (
+              <Play aria-hidden className="size-4" />
+            )}
           </button>
         )}
       </div>

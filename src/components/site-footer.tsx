@@ -116,7 +116,9 @@ export function SiteFooter() {
           ))}
         </div>
         <div className="mt-8 flex flex-wrap justify-between gap-3 border-t pt-5 text-[13px] text-muted-foreground md:mt-10 md:pt-6 md:text-sm">
-          <span>© {new Date().getFullYear()} {registrationLine} · Made in Lusaka</span>
+          <span>
+            © {new Date().getFullYear()} {registrationLine} · Made in Lusaka
+          </span>
           <span className="inline-flex items-center gap-1.5">
             <Globe className="size-4" /> English
           </span>

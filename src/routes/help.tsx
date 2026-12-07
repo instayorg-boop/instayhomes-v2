@@ -12,7 +12,14 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type KeyboardEvent,
+} from "react";
 import { whatsappLink } from "@/components/contact-landlord";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -24,7 +31,11 @@ export const Route = createFileRoute("/help")({
     meta: [
       { title: "Help & contact | Instayhomes" },
       { property: "og:title", content: "Help & contact | Instayhomes" },
-      { property: "og:description", content: "Answers about contacting landlords, plans, payments and the Money-back Promise, or chat with the Instayhomes team on WhatsApp." },
+      {
+        property: "og:description",
+        content:
+          "Answers about contacting landlords, plans, payments and the Money-back Promise, or chat with the Instayhomes team on WhatsApp.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       {
@@ -196,7 +207,12 @@ type TopicItem = {
 
 /** The sidebar list: "Popular questions" first, then every topic. */
 const sideItems: TopicItem[] = [
-  { id: null, title: "Popular questions", text: "The questions students ask most.", icon: Sparkles },
+  {
+    id: null,
+    title: "Popular questions",
+    text: "The questions students ask most.",
+    icon: Sparkles,
+  },
   ...topics,
 ];
 
@@ -216,7 +232,11 @@ const groupLabel: Record<Option["kind"], string> = {
 
 /** Bolds the parts of a question that match what was typed. */
 function MatchText({ text, query }: { text: string; query: string }) {
-  const words = query.trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const words = query
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   if (words.length === 0) return <>{text}</>;
   const parts = text.split(new RegExp(`(${words.join("|")})`, "gi"));
   return (
@@ -227,7 +247,9 @@ function MatchText({ text, query }: { text: string; query: string }) {
             {part}
           </mark>
         ) : (
-          <span key={i} className="text-muted-foreground">{part}</span>
+          <span key={i} className="text-muted-foreground">
+            {part}
+          </span>
         ),
       )}
     </>
@@ -284,7 +306,8 @@ function HelpPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const options: Option[] = useMemo(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-    const topicOptions = (items: TopicItem[]): Option[] => items.map((t) => ({ kind: "topic", topic: t }));
+    const topicOptions = (items: TopicItem[]): Option[] =>
+      items.map((t) => ({ kind: "topic", topic: t }));
     if (words.length === 0)
       return [
         ...suggestions.map((s): Option => ({ kind: "search", label: s.label, query: s.query })),
@@ -292,7 +315,8 @@ function HelpPage() {
       ];
     const inQuestion = faqs.filter((f) => words.every((w) => f.q.toLowerCase().includes(w)));
     const inAnswer = faqs.filter(
-      (f) => !inQuestion.includes(f) && words.every((w) => `${f.q} ${f.a}`.toLowerCase().includes(w)),
+      (f) =>
+        !inQuestion.includes(f) && words.every((w) => `${f.q} ${f.a}`.toLowerCase().includes(w)),
     );
     const matchingTopics = topics.filter((t) =>
       words.every((w) => `${t.title} ${t.text}`.toLowerCase().includes(w)),
@@ -306,7 +330,8 @@ function HelpPage() {
 
   // Keep the highlighted row in view when arrowing through a list that scrolls.
   useEffect(() => {
-    if (active >= 0) document.getElementById(`help-option-${active}`)?.scrollIntoView({ block: "nearest" });
+    if (active >= 0)
+      document.getElementById(`help-option-${active}`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
   const pick = (option: Option) => {
@@ -329,7 +354,9 @@ function HelpPage() {
     setTopic(option.faq.topic);
     requestAnimationFrame(() =>
       requestAnimationFrame(() =>
-        document.getElementById(option.faq.id)?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        document
+          .getElementById(option.faq.id)
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
       ),
     );
   };
@@ -393,7 +420,9 @@ function HelpPage() {
                 aria-expanded={showList}
                 aria-controls="help-suggestions"
                 aria-autocomplete="list"
-                aria-activedescendant={showList && active >= 0 ? `help-option-${active}` : undefined}
+                aria-activedescendant={
+                  showList && active >= 0 ? `help-option-${active}` : undefined
+                }
                 autoComplete="off"
                 value={query}
                 onChange={(event) => {
@@ -429,7 +458,9 @@ function HelpPage() {
               <ul
                 id="help-suggestions"
                 role="listbox"
-                aria-label={search ? "Matching questions and topics" : "Popular searches and topics"}
+                aria-label={
+                  search ? "Matching questions and topics" : "Popular searches and topics"
+                }
                 className="absolute inset-x-0 top-full mt-2 max-h-[min(65svh,30rem)] overflow-y-auto overscroll-contain rounded-2xl border bg-background py-2 shadow-lg animate-in fade-in-0 slide-in-from-top-1 duration-150"
               >
                 {options.map((option, i) => [
@@ -475,7 +506,9 @@ function HelpPage() {
                         </span>
                       </span>
                     ) : (
-                      <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{option.label}</span>
+                      <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
+                        {option.label}
+                      </span>
                     )}
                   </li>,
                 ])}
@@ -604,8 +637,14 @@ function HelpPage() {
 
             <ContactCard className="mt-10 max-w-md" />
             <p className="mt-4 max-w-md text-pretty text-sm text-muted-foreground">
-              {company.legalName} · PACRA company no. {company.registrationNumber} · {company.registeredAddress} ·{" "}
-              <a href={company.certificateImage} target="_blank" rel="noreferrer" className="font-semibold text-foreground underline underline-offset-4">
+              {company.legalName} · PACRA company no. {company.registrationNumber} ·{" "}
+              {company.registeredAddress} ·{" "}
+              <a
+                href={company.certificateImage}
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-foreground underline underline-offset-4"
+              >
                 See our certificate
               </a>
             </p>

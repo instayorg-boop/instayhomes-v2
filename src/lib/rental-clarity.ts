@@ -34,10 +34,17 @@ export function homeDepositSummary(rooms: Pick<Room, "deposit">[], homeDeposit: 
   return [...all][0] ?? homeDeposit.trim();
 }
 
-export function cardPriceBasis(rooms: { price: number; sharing: number }[] | undefined, price: number) {
+export function cardPriceBasis(
+  rooms: { price: number; sharing: number }[] | undefined,
+  price: number,
+) {
   const cheapest = rooms?.filter((room) => room.price === price);
   if (!cheapest?.length) return "Room prices / month";
   const shared = cheapest.some((room) => room.sharing > 1);
   const privateRoom = cheapest.some((room) => room.sharing <= 1);
-  return shared && privateRoom ? "See room options for price details" : shared ? "Per person in a shared room / month" : "Per private room / month";
+  return shared && privateRoom
+    ? "See room options for price details"
+    : shared
+      ? "Per person in a shared room / month"
+      : "Per private room / month";
 }

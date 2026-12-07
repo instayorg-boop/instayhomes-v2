@@ -440,19 +440,19 @@ function ContactSheet({
             <>
               {phone.trim() ? (
                 <>
-              <a
-                href={tel}
-                className={`inline-flex w-full items-center justify-center gap-2 rounded-md bg-foreground px-5 py-3.5 text-base font-semibold text-background hover:bg-foreground/90 ${press}`}
-              >
-                <Phone className="size-5" /> Call <span className="tabular-nums">{phone}</span>
-              </a>
-              <a
-                href={`sms:${phone.replace(/\s/g, "")}?body=${encodeURIComponent(sheet.message)}`}
-                className={rowLink}
-              >
-                <MessageSquareText className="size-4" /> Send your message as an SMS
-              </a>
-              <CopyRow icon={<Copy className="size-4" />} label="Copy number" value={phone} />
+                  <a
+                    href={tel}
+                    className={`inline-flex w-full items-center justify-center gap-2 rounded-md bg-foreground px-5 py-3.5 text-base font-semibold text-background hover:bg-foreground/90 ${press}`}
+                  >
+                    <Phone className="size-5" /> Call <span className="tabular-nums">{phone}</span>
+                  </a>
+                  <a
+                    href={`sms:${phone.replace(/\s/g, "")}?body=${encodeURIComponent(sheet.message)}`}
+                    className={rowLink}
+                  >
+                    <MessageSquareText className="size-4" /> Send your message as an SMS
+                  </a>
+                  <CopyRow icon={<Copy className="size-4" />} label="Copy number" value={phone} />
                 </>
               ) : (
                 <p className="text-pretty text-sm text-muted-foreground">

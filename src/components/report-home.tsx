@@ -9,7 +9,8 @@ import { addReport } from "@/lib/activity";
 import type { Home } from "@/lib/homes";
 import { usePlus } from "@/lib/plus";
 
-const focusRing = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const focusRing =
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const press = `transition-[scale,background-color,border-color,color,opacity] duration-150 ease-out active:scale-[0.97] disabled:active:scale-100 ${focusRing}`;
 // The window leaves a little faster than it arrives.
 const dialogMotion = "ease-out data-[state=closed]:duration-150";
@@ -30,7 +31,11 @@ export function ReportHomeButton({ home, className = "" }: { home: Home; classNa
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`inline-flex min-h-10 items-center gap-2 rounded-sm text-sm font-semibold underline underline-offset-4 ${press} ${className}`}>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={`inline-flex min-h-10 items-center gap-2 rounded-sm text-sm font-semibold underline underline-offset-4 ${press} ${className}`}
+      >
         <Flag className="size-4" /> Report this home
       </button>
       <ReportHome home={home} open={open} onOpenChange={setOpen} />
@@ -38,7 +43,15 @@ export function ReportHomeButton({ home, className = "" }: { home: Home; classNa
   );
 }
 
-function ReportHome({ home, open, onOpenChange }: { home: Home; open: boolean; onOpenChange: (open: boolean) => void }) {
+function ReportHome({
+  home,
+  open,
+  onOpenChange,
+}: {
+  home: Home;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const isMobile = useIsMobile();
   const plan = usePlus();
   const [reason, setReason] = useState<string | null>(null);
@@ -82,13 +95,23 @@ function ReportHome({ home, open, onOpenChange }: { home: Home; open: boolean; o
       {plan && protectionReason && (
         <div className="rounded-xl bg-primary/10 p-4 text-sm">
           <p className="font-semibold">Paid for Plus because of this home?</p>
-          <p className="mt-1 text-pretty text-muted-foreground">If we confirm it, you can get your money back or 30 free days.</p>
-          <Link to="/claim" search={{ home: home.id }} className={`mt-2 inline-flex min-h-10 items-center rounded-sm font-semibold text-primary underline underline-offset-4 ${focusRing}`}>
+          <p className="mt-1 text-pretty text-muted-foreground">
+            If we confirm it, you can get your money back or 30 free days.
+          </p>
+          <Link
+            to="/claim"
+            search={{ home: home.id }}
+            className={`mt-2 inline-flex min-h-10 items-center rounded-sm font-semibold text-primary underline underline-offset-4 ${focusRing}`}
+          >
             Ask for a refund or credit
           </Link>
         </div>
       )}
-      <button type="button" onClick={() => onOpenChange(false)} className={`inline-flex h-12 w-full items-center justify-center rounded-full bg-foreground px-5 font-semibold text-background hover:bg-foreground/90 ${press}`}>
+      <button
+        type="button"
+        onClick={() => onOpenChange(false)}
+        className={`inline-flex h-12 w-full items-center justify-center rounded-full bg-foreground px-5 font-semibold text-background hover:bg-foreground/90 ${press}`}
+      >
         Done
       </button>
     </div>
@@ -106,8 +129,17 @@ function ReportHome({ home, open, onOpenChange }: { home: Home; open: boolean; o
                 on ? "bg-foreground text-background" : "bg-muted hover:bg-foreground/10"
               }`}
             >
-              <input type="radio" name="reason" value={option} checked={on} onChange={() => setReason(option)} className="sr-only" />
-              {on && <Check className="-ml-0.5 size-4 animate-in fade-in zoom-in-75 duration-150 ease-out" />}
+              <input
+                type="radio"
+                name="reason"
+                value={option}
+                checked={on}
+                onChange={() => setReason(option)}
+                className="sr-only"
+              />
+              {on && (
+                <Check className="-ml-0.5 size-4 animate-in fade-in zoom-in-75 duration-150 ease-out" />
+              )}
               {option}
             </label>
           );
@@ -126,10 +158,16 @@ function ReportHome({ home, open, onOpenChange }: { home: Home; open: boolean; o
         />
       </label>
       <div className={isMobile ? "flex flex-col gap-3" : "flex items-center justify-between gap-4"}>
-        <p className={`flex items-center gap-1.5 text-[13px] text-muted-foreground ${isMobile ? "order-2 justify-center" : ""}`}>
+        <p
+          className={`flex items-center gap-1.5 text-[13px] text-muted-foreground ${isMobile ? "order-2 justify-center" : ""}`}
+        >
           <Lock className="size-3.5" /> The landlord isn't told who reported.
         </p>
-        <button type="submit" disabled={!reason || busy} className={`inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-7 font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-primary ${isMobile ? "w-full" : ""} ${press}`}>
+        <button
+          type="submit"
+          disabled={!reason || busy}
+          className={`inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-7 font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-primary ${isMobile ? "w-full" : ""} ${press}`}
+        >
           {busy && <Loader2 className="size-5 animate-spin" />} {busy ? "Sending…" : "Send report"}
         </button>
       </div>
@@ -141,8 +179,12 @@ function ReportHome({ home, open, onOpenChange }: { home: Home; open: boolean; o
       <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
         <DrawerContent className="max-h-[92svh]">
           <div className="overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
-            <DrawerTitle className="text-[22px] font-medium tracking-[-0.045em]">{title}</DrawerTitle>
-            <DrawerDescription className="mb-5 mt-1 text-pretty text-sm text-muted-foreground">{description}</DrawerDescription>
+            <DrawerTitle className="text-[22px] font-medium tracking-[-0.045em]">
+              {title}
+            </DrawerTitle>
+            <DrawerDescription className="mb-5 mt-1 text-pretty text-sm text-muted-foreground">
+              {description}
+            </DrawerDescription>
             {body}
           </div>
         </DrawerContent>
@@ -151,7 +193,9 @@ function ReportHome({ home, open, onOpenChange }: { home: Home; open: boolean; o
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`max-h-[90svh] gap-6 overflow-y-auto rounded-3xl border-0 p-9 shadow-soft ${closeButton} ${dialogMotion} ${sent ? "max-w-md" : "max-w-190"}`}>
+      <DialogContent
+        className={`max-h-[90svh] gap-6 overflow-y-auto rounded-3xl border-0 p-9 shadow-soft ${closeButton} ${dialogMotion} ${sent ? "max-w-md" : "max-w-190"}`}
+      >
         <div className="flex items-center gap-4 pr-6">
           {!sent && (
             <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -159,8 +203,12 @@ function ReportHome({ home, open, onOpenChange }: { home: Home; open: boolean; o
             </span>
           )}
           <div className="min-w-0">
-            <DialogTitle className="text-balance text-[24px] font-medium leading-tight tracking-[-0.045em]">{title}</DialogTitle>
-            <DialogDescription className="mt-0.5 text-pretty text-[15px] text-muted-foreground">{description}</DialogDescription>
+            <DialogTitle className="text-balance text-[24px] font-medium leading-tight tracking-[-0.045em]">
+              {title}
+            </DialogTitle>
+            <DialogDescription className="mt-0.5 text-pretty text-[15px] text-muted-foreground">
+              {description}
+            </DialogDescription>
           </div>
         </div>
         {body}

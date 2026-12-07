@@ -20,7 +20,11 @@ export const Route = createFileRoute("/landlords")({
     meta: [
       { title: "List your property | Instayhomes" },
       { property: "og:title", content: "List your property | Instayhomes" },
-      { property: "og:description", content: "List your hostel, boarding house or student apartment on Instayhomes and students near the university message you directly on WhatsApp." },
+      {
+        property: "og:description",
+        content:
+          "List your hostel, boarding house or student apartment on Instayhomes and students near the university message you directly on WhatsApp.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       {
@@ -46,7 +50,10 @@ const steps = [
     title: "We check it's yours",
     text: "We check your NRC and proof you own or manage the home, and review the photos. You get a verified badge.",
   },
-  { title: "We put up your listing, free", text: "Photos, rooms, prices and move-in dates. Listing costs you nothing." },
+  {
+    title: "We put up your listing, free",
+    text: "Photos, rooms, prices and move-in dates. Listing costs you nothing.",
+  },
   { title: "Students message you", text: "On WhatsApp, ready to book a viewing." },
 ];
 
@@ -122,7 +129,9 @@ function LandlordsPage() {
           <ol className="mt-6 grid gap-3 sm:grid-cols-2 md:mt-10 md:gap-5 lg:grid-cols-4">
             {steps.map((step, i) => (
               <li key={step.title} className="flex flex-col rounded-2xl bg-muted p-5 md:p-6">
-                <span className="text-[13px] font-semibold tabular-nums text-primary">0{i + 1}</span>
+                <span className="text-[13px] font-semibold tabular-nums text-primary">
+                  0{i + 1}
+                </span>
                 <p className="mt-2 text-lg font-semibold leading-snug tracking-[-0.02em] text-balance md:mt-8 md:text-xl">
                   {step.title}
                 </p>

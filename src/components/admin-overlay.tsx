@@ -5,12 +5,23 @@
 // Radix Dialog gives focus trapping, Escape, outside-click and scroll locking; Motion does the movement.
 // With reduced motion they fade instead of sliding (the global CSS rule can't stop JS animation).
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useDragControls,
+  useReducedMotion,
+  type PanInfo,
+} from "motion/react";
 import { X } from "lucide-react";
-import { useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import {
+  useSyncExternalStore,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import { cn } from "@/lib/utils";
 
-const ring = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const ring =
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** Press feedback shared by every overlay button. */
 export const press = `transition-[scale,background-color,border-color,color,opacity] duration-150 ease-out active:scale-[0.97] disabled:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 ${ring}`;
@@ -61,7 +72,11 @@ type DragHandle = { onPointerDown: (e: ReactPointerEvent) => void; style: { touc
 
 function motionFor(kind: Kind, reduce: boolean) {
   if (reduce) {
-    return { initial: { opacity: 0 }, animate: { opacity: 1, transition: { duration: 0.2 } }, exit: { opacity: 0, transition: { duration: 0.15 } } };
+    return {
+      initial: { opacity: 0 },
+      animate: { opacity: 1, transition: { duration: 0.2 } },
+      exit: { opacity: 0, transition: { duration: 0.15 } },
+    };
   }
   if (kind === "sheet") {
     return {
@@ -86,7 +101,11 @@ function motionFor(kind: Kind, reduce: boolean) {
 
 /** Radix Dialog with Motion doing the enter and exit. */
 function MotionDialog({
-  open, onOpenChange, kind, className, children,
+  open,
+  onOpenChange,
+  kind,
+  className,
+  children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -103,9 +122,18 @@ function MotionDialog({
     if (info.offset.y > 120 || info.velocity.y > 500) onOpenChange(false);
   };
   const drag: DragHandle | null =
-    kind === "sheet" && !reduce ? { onPointerDown: (e) => controls.start(e), style: { touchAction: "none" } } : null;
+    kind === "sheet" && !reduce
+      ? { onPointerDown: (e) => controls.start(e), style: { touchAction: "none" } }
+      : null;
   const dragProps = drag
-    ? { drag: "y" as const, dragControls: controls, dragListener: false, dragConstraints: { top: 0, bottom: 0 }, dragElastic: { top: 0, bottom: 0.7 }, onDragEnd }
+    ? {
+        drag: "y" as const,
+        dragControls: controls,
+        dragListener: false,
+        dragConstraints: { top: 0, bottom: 0 },
+        dragElastic: { top: 0, bottom: 0.7 },
+        onDragEnd,
+      }
     : {};
 
   const content = (
@@ -130,10 +158,14 @@ function MotionDialog({
             {kind === "window" ? (
               // Centred by a wrapper, so Motion owns the window's own transform.
               <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-6">
-                <DialogPrimitive.Content asChild forceMount>{content}</DialogPrimitive.Content>
+                <DialogPrimitive.Content asChild forceMount>
+                  {content}
+                </DialogPrimitive.Content>
               </div>
             ) : (
-              <DialogPrimitive.Content asChild forceMount>{content}</DialogPrimitive.Content>
+              <DialogPrimitive.Content asChild forceMount>
+                {content}
+              </DialogPrimitive.Content>
             )}
           </DialogPrimitive.Portal>
         )}
@@ -144,7 +176,11 @@ function MotionDialog({
 
 function Handle({ drag }: { drag: DragHandle | null }) {
   return (
-    <div {...(drag ?? {})} className="flex shrink-0 cursor-grab justify-center pb-1 pt-3 active:cursor-grabbing" aria-hidden>
+    <div
+      {...(drag ?? {})}
+      className="flex shrink-0 cursor-grab justify-center pb-1 pt-3 active:cursor-grabbing"
+      aria-hidden
+    >
       <span className="h-1.5 w-12 rounded-full bg-muted-foreground/25" />
     </div>
   );
@@ -154,7 +190,10 @@ function CloseButton() {
   return (
     <DialogPrimitive.Close
       aria-label="Close"
-      className={cn("flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground hover:bg-foreground/10", press)}
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground hover:bg-foreground/10",
+        press,
+      )}
     >
       <X className="size-5" />
     </DialogPrimitive.Close>
@@ -186,22 +225,43 @@ type OverlayProps = {
   footer?: ReactNode;
 };
 
-const sheetCls = "fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-3xl bg-background shadow-soft outline-none";
+const sheetCls =
+  "fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-3xl bg-background shadow-soft outline-none";
 
 /** A task window (give access, invite someone, confirm): a wide window on desktop, a bottom drawer on phones. */
-export function ResponsiveModal({ open, onOpenChange, title, description, icon, children, footer, size = "md" }: OverlayProps & { size?: "sm" | "md" | "lg" }) {
+export function ResponsiveModal({
+  open,
+  onOpenChange,
+  title,
+  description,
+  icon,
+  children,
+  footer,
+  size = "md",
+}: OverlayProps & { size?: "sm" | "md" | "lg" }) {
   const isPhone = useIsPhone();
   if (isPhone) {
     return (
-      <MotionDialog open={open} onOpenChange={onOpenChange} kind="sheet" className={cn(sheetCls, "max-h-[92svh]")}>
+      <MotionDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        kind="sheet"
+        className={cn(sheetCls, "max-h-[92svh]")}
+      >
         {(drag) => (
           <>
             <Handle drag={drag} />
             <div {...(drag ?? {})} className="flex items-start gap-3 px-5 pb-1 pt-2">
               <Heading title={title} description={description} />
             </div>
-            <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-5 pt-4">{children}</div>
-            {footer && <div className="flex shrink-0 flex-col-reverse gap-2 border-t px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 [&>*]:w-full">{footer}</div>}
+            <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-5 pt-4">
+              {children}
+            </div>
+            {footer && (
+              <div className="flex shrink-0 flex-col-reverse gap-2 border-t px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 [&>*]:w-full">
+                {footer}
+              </div>
+            )}
           </>
         )}
       </MotionDialog>
@@ -226,7 +286,9 @@ export function ResponsiveModal({ open, onOpenChange, title, description, icon, 
             <CloseButton />
           </div>
           <div className="min-h-0 overflow-y-auto px-8 py-6">{children}</div>
-          {footer && <div className="flex shrink-0 justify-end gap-2 border-t px-8 py-5">{footer}</div>}
+          {footer && (
+            <div className="flex shrink-0 justify-end gap-2 border-t px-8 py-5">{footer}</div>
+          )}
         </>
       )}
     </MotionDialog>
@@ -234,11 +296,24 @@ export function ResponsiveModal({ open, onOpenChange, title, description, icon, 
 }
 
 /** Looking at one record from a list: a panel from the right on desktop, a tall bottom drawer on phones. */
-export function DetailDrawer({ open, onOpenChange, title, description, icon, children, footer }: OverlayProps) {
+export function DetailDrawer({
+  open,
+  onOpenChange,
+  title,
+  description,
+  icon,
+  children,
+  footer,
+}: OverlayProps) {
   const isPhone = useIsPhone();
   if (isPhone) {
     return (
-      <MotionDialog open={open} onOpenChange={onOpenChange} kind="sheet" className={cn(sheetCls, "h-[94svh]")}>
+      <MotionDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        kind="sheet"
+        className={cn(sheetCls, "h-[94svh]")}
+      >
         {(drag) => (
           <>
             <Handle drag={drag} />
@@ -247,8 +322,14 @@ export function DetailDrawer({ open, onOpenChange, title, description, icon, chi
               <Heading title={title} description={description} />
               <CloseButton />
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">{children}</div>
-            {footer && <div className="flex shrink-0 flex-wrap gap-2 border-t px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 [&>*]:flex-1">{footer}</div>}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
+              {children}
+            </div>
+            {footer && (
+              <div className="flex shrink-0 flex-wrap gap-2 border-t px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 [&>*]:flex-1">
+                {footer}
+              </div>
+            )}
           </>
         )}
       </MotionDialog>
@@ -268,8 +349,14 @@ export function DetailDrawer({ open, onOpenChange, title, description, icon, chi
             <Heading title={title} description={description} />
             <CloseButton />
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-7 py-6">{children}</div>
-          {footer && <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t px-7 py-4">{footer}</div>}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-7 py-6">
+            {children}
+          </div>
+          {footer && (
+            <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t px-7 py-4">
+              {footer}
+            </div>
+          )}
         </>
       )}
     </MotionDialog>

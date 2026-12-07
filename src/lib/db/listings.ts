@@ -151,7 +151,13 @@ const MEDIA = MEDIA_BUCKET;
  * Photos are uploaded straight to Storage by the browser (src/lib/db/uploads.ts), so only URLs are
  * saved. Safety net: a small `data:` URL (e.g. a tiny icon) is still hosted; a large one is refused.
  */
-const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
+const EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/avif": "avif",
+};
 async function ensureHosted(
   db: ReturnType<typeof adminClient>,
   src: string,
@@ -202,7 +208,10 @@ async function audit(
 }
 
 /** id -> title for audit labels. Best effort: a failed lookup just yields an "Untitled listing" label. */
-async function titlesOf(db: ReturnType<typeof adminClient>, ids: string[]): Promise<Map<string, string>> {
+async function titlesOf(
+  db: ReturnType<typeof adminClient>,
+  ids: string[],
+): Promise<Map<string, string>> {
   if (!ids.length) return new Map();
   const { data } = await db.from("listings").select("id, title").in("id", ids);
   return new Map((data ?? []).map((r) => [r.id, r.title]));
@@ -409,7 +418,12 @@ export const confirmListingFn = createServerFn({ method: "POST" })
     ok(
       await db.from("listings").update({ updated_at: new Date().toISOString() }).eq("id", data.id),
     );
-    await audit(db, await targetOf(db, data.id), "confirm", "Confirmed the listing is still correct");
+    await audit(
+      db,
+      await targetOf(db, data.id),
+      "confirm",
+      "Confirmed the listing is still correct",
+    );
   });
 
 /** Before a campus is deleted: removes its links from every listing. */
@@ -431,7 +445,13 @@ export const unlinkCampusFn = createServerFn({ method: "POST" })
     const titles = await titlesOf(db, ids);
     await Promise.all(
       ids.map((id) =>
-        audit(db, { id, title: titles.get(id) ?? "" }, "campus-unlink", `Removed campus ${data.campusId} from the listing`, data.reason),
+        audit(
+          db,
+          { id, title: titles.get(id) ?? "" },
+          "campus-unlink",
+          `Removed campus ${data.campusId} from the listing`,
+          data.reason,
+        ),
       ),
     );
     return ids.length;
@@ -453,7 +473,13 @@ export const hideLandlordListingsFn = createServerFn({ method: "POST" })
     );
     await Promise.all(
       hit.map((x) =>
-        audit(db, x, "status", "Changed status from live to hidden (landlord deactivated)", data.reason || null),
+        audit(
+          db,
+          x,
+          "status",
+          "Changed status from live to hidden (landlord deactivated)",
+          data.reason || null,
+        ),
       ),
     );
     return hit.length;

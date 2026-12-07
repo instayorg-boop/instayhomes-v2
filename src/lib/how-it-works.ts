@@ -12,5 +12,9 @@ export function goToHowItWorks(navigate: ReturnType<typeof useNavigate>) {
     section.scrollIntoView({ behavior: "smooth", block: "start" });
     return;
   }
-  void navigate({ to: "/", hash: HOW_IT_WORKS_ID, hashScrollIntoView: { behavior: "smooth", block: "start" } });
+  void navigate({
+    to: "/",
+    hash: HOW_IT_WORKS_ID,
+    hashScrollIntoView: { behavior: "smooth", block: "start" },
+  });
 }

@@ -31,7 +31,8 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Student accommodation near your university | Instayhomes" },
       {
         property: "og:description",
-        content: "Hostels, boarding houses and student apartments near universities in Zambia, from verified landlords you chat with on WhatsApp.",
+        content:
+          "Hostels, boarding houses and student apartments near universities in Zambia, from verified landlords you chat with on WhatsApp.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -40,14 +41,31 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-
 const faqs = [
-  ["Is Instayhomes a rental agency?", "No. We list homes near universities from landlords we've checked, and connect you with them directly on WhatsApp."],
-  ["How does it work?", "Search near your university and browse for free. When you find a room you like, get Instay Plus to message the landlord and book a viewing."],
-  ["What is Instay Plus?", "A one-time payment by mobile money, from K199, that lets you message landlords for 30 days. It doesn't renew automatically."],
-  ["Do I pay rent through Instayhomes?", "No. Rent and deposit are agreed between you and the landlord. Always view the room before you pay anything."],
-  ["Why do I pay to chat with landlords?", "Landlords list for free, so more of them list and you get more rooms to choose from. Your payment goes to Instay Homes Limited, a company registered with PACRA, never to a person's number. It pays for the team that checks every landlord before they list, takes down homes that break our rules, and answers you on WhatsApp."],
-  ["What if the listing is fake or not as shown?", "Tell us within your 30 days. We usually check within 24 hours. If we confirm it, you choose: your money back or 30 free days."],
+  [
+    "Is Instayhomes a rental agency?",
+    "No. We list homes near universities from landlords we've checked, and connect you with them directly on WhatsApp.",
+  ],
+  [
+    "How does it work?",
+    "Search near your university and browse for free. When you find a room you like, get Instay Plus to message the landlord and book a viewing.",
+  ],
+  [
+    "What is Instay Plus?",
+    "A one-time payment by mobile money, from K199, that lets you message landlords for 30 days. It doesn't renew automatically.",
+  ],
+  [
+    "Do I pay rent through Instayhomes?",
+    "No. Rent and deposit are agreed between you and the landlord. Always view the room before you pay anything.",
+  ],
+  [
+    "Why do I pay to chat with landlords?",
+    "Landlords list for free, so more of them list and you get more rooms to choose from. Your payment goes to Instay Homes Limited, a company registered with PACRA, never to a person's number. It pays for the team that checks every landlord before they list, takes down homes that break our rules, and answers you on WhatsApp.",
+  ],
+  [
+    "What if the listing is fake or not as shown?",
+    "Tell us within your 30 days. We usually check within 24 hours. If we confirm it, you choose: your money back or 30 free days.",
+  ],
 ] as const;
 
 /** At most 10 tiles (two rows on desktop), in the order of the list. The rest are one tap away. */
@@ -80,7 +98,8 @@ function AllUniversitiesButton() {
   );
 }
 
-const sectionTitle ="text-balance text-[26px] font-medium leading-tight tracking-[-0.045em] md:text-[38px]";
+const sectionTitle =
+  "text-balance text-[26px] font-medium leading-tight tracking-[-0.045em] md:text-[38px]";
 // The same calm ease as the drawers: the answer opens at 240ms and closes quicker, at 180ms.
 const faqEase = [0.32, 0.72, 0, 1] as const;
 
@@ -90,11 +109,25 @@ function Index() {
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader overlay />
 
-      <section aria-label="Find a room" className="relative flex min-h-[460px] flex-col text-white md:min-h-[540px] lg:min-h-[560px]">
-        <img src={heroPhoto} alt="" className="absolute inset-0 size-full object-cover object-[center_55%]" fetchPriority="high" />
+      <section
+        aria-label="Find a room"
+        className="relative flex min-h-[460px] flex-col text-white md:min-h-[540px] lg:min-h-[560px]"
+      >
+        <img
+          src={heroPhoto}
+          alt=""
+          className="absolute inset-0 size-full object-cover object-[center_55%]"
+          fetchPriority="high"
+        />
         {/* A light fade at the top and bottom only, so the white text stays readable. */}
-        <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.35)_0%,rgba(0,0,0,0)_22%,rgba(0,0,0,0.05)_32%,rgba(0,0,0,0.62)_100%)]" />
-        <div aria-hidden className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,0.45)_0%,rgba(0,0,0,0.2)_45%,rgba(0,0,0,0)_70%)]" />
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.35)_0%,rgba(0,0,0,0)_22%,rgba(0,0,0,0.05)_32%,rgba(0,0,0,0.62)_100%)]"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,0.45)_0%,rgba(0,0,0,0.2)_45%,rgba(0,0,0,0)_70%)]"
+        />
 
         <div aria-hidden className="relative h-16 shrink-0 md:h-20" />
 
@@ -103,11 +136,16 @@ function Index() {
             Student accommodation near your university
           </h1>
           <p className="max-w-xl text-pretty text-sm font-semibold leading-snug [text-shadow:0_1px_12px_rgba(0,0,0,0.45)] md:text-lg">
-            Hostels, boarding houses and student apartments from landlords we've checked. Browse free. When you're ready, K199 lets you chat with all of them for 30 days.
+            Hostels, boarding houses and student apartments from landlords we've checked. Browse
+            free. When you're ready, K199 lets you chat with all of them for 30 days.
           </p>
           <UniversitySearch />
           <ContinueSearch />
-          <a href="#tenant-protection" onClick={scrollToProtection} className="-my-2 inline-flex min-h-10 items-center gap-1.5 self-start rounded-sm text-[13px] font-semibold underline-offset-4 outline-none [text-shadow:0_1px_8px_rgba(0,0,0,0.45)] hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-white md:text-[15px]">
+          <a
+            href="#tenant-protection"
+            onClick={scrollToProtection}
+            className="-my-2 inline-flex min-h-10 items-center gap-1.5 self-start rounded-sm text-[13px] font-semibold underline-offset-4 outline-none [text-shadow:0_1px_8px_rgba(0,0,0,0.45)] hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-white md:text-[15px]"
+          >
             <ShieldCheck className="size-4" /> Covered by our Money-back Promise
           </a>
         </div>
@@ -118,17 +156,35 @@ function Index() {
 
       <main className="mx-auto flex max-w-7xl flex-col gap-14 px-5 pt-10 sm:px-12 md:gap-24 md:pt-16">
         <section aria-labelledby="uni-h">
-          <h2 id="uni-h" className={sectionTitle}>Search by university</h2>
-          <p className="mt-1.5 text-pretty text-[15px] text-muted-foreground md:text-[17px]">Homes close to {universities.length} universities across Zambia.</p>
+          <h2 id="uni-h" className={sectionTitle}>
+            Search by university
+          </h2>
+          <p className="mt-1.5 text-pretty text-[15px] text-muted-foreground md:text-[17px]">
+            Homes close to {universities.length} universities across Zambia.
+          </p>
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:mt-7 lg:grid-cols-5">
             {featuredUniversities.map((uni, index) => (
-              <Link key={uni.id} to="/search" search={{ university: uni.id }} className="group min-w-0 rounded-lg outline-none">
+              <Link
+                key={uni.id}
+                to="/search"
+                search={{ university: uni.id }}
+                className="group min-w-0 rounded-lg outline-none"
+              >
                 <UniversityMark university={uni} size="tile" index={index} />
-                <p className="mt-2 line-clamp-2 text-pretty text-sm font-semibold leading-5 wrap-anywhere group-hover:underline group-focus-visible:underline" title={uni.name}>{uni.name}</p>
+                <p
+                  className="mt-2 line-clamp-2 text-pretty text-sm font-semibold leading-5 wrap-anywhere group-hover:underline group-focus-visible:underline"
+                  title={uni.name}
+                >
+                  {uni.name}
+                </p>
                 <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
                   <span className="min-w-0 truncate">{uni.city}</span>
                   <span className="size-1 rounded-full bg-current" aria-hidden />
-                  <span className={`tabular-nums ${uni.listings > 0 ? "font-medium text-foreground" : ""}`}>{listingCount(uni.listings)}</span>
+                  <span
+                    className={`tabular-nums ${uni.listings > 0 ? "font-medium text-foreground" : ""}`}
+                  >
+                    {listingCount(uni.listings)}
+                  </span>
                 </p>
               </Link>
             ))}
@@ -138,10 +194,21 @@ function Index() {
 
         <HowItWorks titleClassName={sectionTitle} />
 
-        <section id="tenant-protection" aria-labelledby="tp-h" className="-mx-5 grid scroll-mt-6 items-center bg-muted sm:-mx-12 md:mx-0 md:grid-cols-2 md:gap-16 md:rounded-[28px] md:p-8">
-          <img src={protectionPhoto} alt="A student smiling while chatting at a table" loading="lazy" className="aspect-[4/3] w-full object-cover object-[center_35%] md:aspect-[5/4] md:rounded-[20px]" />
+        <section
+          id="tenant-protection"
+          aria-labelledby="tp-h"
+          className="-mx-5 grid scroll-mt-6 items-center bg-muted sm:-mx-12 md:mx-0 md:grid-cols-2 md:gap-16 md:rounded-[28px] md:p-8"
+        >
+          <img
+            src={protectionPhoto}
+            alt="A student smiling while chatting at a table"
+            loading="lazy"
+            className="aspect-[4/3] w-full object-cover object-[center_35%] md:aspect-[5/4] md:rounded-[20px]"
+          />
           <div className="px-5 pb-8 pt-6 sm:px-12 md:p-0">
-            <h2 id="tp-h" className={`text-primary ${sectionTitle}`}>Money-back Promise</h2>
+            <h2 id="tp-h" className={`text-primary ${sectionTitle}`}>
+              Money-back Promise
+            </h2>
             <ul className="mt-4 space-y-4 md:mt-6 md:space-y-5">
               {protectionPerks.map(([title, body]) => (
                 <li key={title} className="flex gap-3.5">
@@ -158,20 +225,37 @@ function Index() {
           </div>
         </section>
 
-        <section aria-labelledby="faq-h" className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-16">
+        <section
+          aria-labelledby="faq-h"
+          className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-16"
+        >
           <div>
-            <h2 id="faq-h" className={sectionTitle}>Your questions, answered</h2>
+            <h2 id="faq-h" className={sectionTitle}>
+              Your questions, answered
+            </h2>
             <p className="mt-2 text-pretty text-[15px] text-muted-foreground md:text-[17px]">
               Can't find what you need?{" "}
-              <Link to="/help" className="rounded-sm font-semibold text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">Visit the Help Center</Link>
+              <Link
+                to="/help"
+                className="rounded-sm font-semibold text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                Visit the Help Center
+              </Link>
             </p>
           </div>
           <div className="border-t">
             {faqs.map(([q, a], i) => (
               <div key={q} className="border-b">
-                <button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="flex min-h-14 w-full items-center justify-between gap-4 rounded-sm py-4 text-left text-base font-semibold text-pretty outline-none focus-visible:ring-2 focus-visible:ring-ring md:py-5 md:text-lg">
+                <button
+                  onClick={() => setOpen(open === i ? null : i)}
+                  aria-expanded={open === i}
+                  className="flex min-h-14 w-full items-center justify-between gap-4 rounded-sm py-4 text-left text-base font-semibold text-pretty outline-none focus-visible:ring-2 focus-visible:ring-ring md:py-5 md:text-lg"
+                >
                   {q}
-                  <Plus aria-hidden className={`size-5 shrink-0 text-muted-foreground transition-[rotate,color] duration-200 ease-out ${open === i ? "rotate-45 text-foreground" : ""}`} />
+                  <Plus
+                    aria-hidden
+                    className={`size-5 shrink-0 text-muted-foreground transition-[rotate,color] duration-200 ease-out ${open === i ? "rotate-45 text-foreground" : ""}`}
+                  />
                 </button>
                 <AnimatePresence initial={false}>
                   {open === i && (
@@ -180,10 +264,16 @@ function Index() {
                       className="overflow-hidden"
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0, transition: { duration: 0.18, ease: faqEase } }}
+                      exit={{
+                        height: 0,
+                        opacity: 0,
+                        transition: { duration: 0.18, ease: faqEase },
+                      }}
                       transition={{ duration: 0.24, ease: faqEase }}
                     >
-                      <p className="max-w-2xl text-pretty pb-4 text-[15px] text-muted-foreground md:pb-5 md:text-[17px]">{a}</p>
+                      <p className="max-w-2xl text-pretty pb-4 text-[15px] text-muted-foreground md:pb-5 md:text-[17px]">
+                        {a}
+                      </p>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -192,13 +282,34 @@ function Index() {
           </div>
         </section>
 
-        <section aria-labelledby="cta-h" className="relative -mx-5 flex min-h-[360px] items-end overflow-hidden text-white sm:-mx-12 md:mx-0 md:min-h-[420px] md:items-center md:rounded-[28px]">
-          <img src={ctaPhoto} alt="Four friends laughing at something on a phone" loading="lazy" className="absolute inset-0 size-full object-cover" />
-          <div aria-hidden className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.65)_0%,rgba(0,0,0,0.2)_55%,rgba(0,0,0,0)_100%)] md:bg-[linear-gradient(90deg,rgba(0,0,0,0.65)_0%,rgba(0,0,0,0.3)_45%,rgba(0,0,0,0)_75%)]" />
+        <section
+          aria-labelledby="cta-h"
+          className="relative -mx-5 flex min-h-[360px] items-end overflow-hidden text-white sm:-mx-12 md:mx-0 md:min-h-[420px] md:items-center md:rounded-[28px]"
+        >
+          <img
+            src={ctaPhoto}
+            alt="Four friends laughing at something on a phone"
+            loading="lazy"
+            className="absolute inset-0 size-full object-cover"
+          />
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.65)_0%,rgba(0,0,0,0.2)_55%,rgba(0,0,0,0)_100%)] md:bg-[linear-gradient(90deg,rgba(0,0,0,0.65)_0%,rgba(0,0,0,0.3)_45%,rgba(0,0,0,0)_75%)]"
+          />
           <div className="relative max-w-lg px-5 pb-8 pt-7 sm:px-12 md:p-16">
-            <h2 id="cta-h" className="text-balance text-[28px] font-medium leading-[1.03] tracking-[-0.05em] md:text-[48px]">The endless hunt is over</h2>
-            <p className="mt-2 text-[15px] font-semibold md:mt-4 md:text-lg">Rooms near your campus. Landlords one message away.</p>
-            <Link to="/search" className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-[15px] font-semibold md:mt-6 md:px-6 md:py-3.5 md:text-base text-primary-foreground outline-none transition-[scale,background-color] duration-150 ease-out hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/40 active:scale-[0.97]">
+            <h2
+              id="cta-h"
+              className="text-balance text-[28px] font-medium leading-[1.03] tracking-[-0.05em] md:text-[48px]"
+            >
+              The endless hunt is over
+            </h2>
+            <p className="mt-2 text-[15px] font-semibold md:mt-4 md:text-lg">
+              Rooms near your campus. Landlords one message away.
+            </p>
+            <Link
+              to="/search"
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-[15px] font-semibold md:mt-6 md:px-6 md:py-3.5 md:text-base text-primary-foreground outline-none transition-[scale,background-color] duration-150 ease-out hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/40 active:scale-[0.97]"
+            >
               Find a room <ArrowRight className="size-[18px]" />
             </Link>
           </div>
@@ -277,7 +388,12 @@ function UniversitySearch() {
   };
 
   return (
-    <form ref={boxRef} onSubmit={submit} role="search" className="relative mt-1 flex w-full max-w-2xl gap-2 rounded-xl bg-background p-1.5 text-left text-foreground shadow-[0_8px_30px_-12px_rgba(0,0,0,0.45)] has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary/60 md:p-2">
+    <form
+      ref={boxRef}
+      onSubmit={submit}
+      role="search"
+      className="relative mt-1 flex w-full max-w-2xl gap-2 rounded-xl bg-background p-1.5 text-left text-foreground shadow-[0_8px_30px_-12px_rgba(0,0,0,0.45)] has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary/60 md:p-2"
+    >
       <label className="flex min-w-0 flex-1 items-center rounded-md px-3">
         <span className="sr-only">Search for your university</span>
         <input
@@ -285,7 +401,9 @@ function UniversitySearch() {
           aria-expanded={open && matches.length > 0}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={open && matches[active] ? `${listId}-${matches[active].id}` : undefined}
+          aria-activedescendant={
+            open && matches[active] ? `${listId}-${matches[active].id}` : undefined
+          }
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -328,7 +446,10 @@ function UniversitySearch() {
           className="h-10 w-full min-w-0 bg-transparent text-base outline-none md:h-11 md:cursor-pointer md:text-sm"
         />
       </label>
-      <button type="submit" className="flex h-10 shrink-0 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground outline-none transition-[scale,background-color] duration-150 ease-out hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.97] md:h-11 md:px-10">
+      <button
+        type="submit"
+        className="flex h-10 shrink-0 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground outline-none transition-[scale,background-color] duration-150 ease-out hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.97] md:h-11 md:px-10"
+      >
         <Search className="size-4 md:hidden" /> <span className="max-md:sr-only">Search</span>
       </button>
 
@@ -342,7 +463,9 @@ function UniversitySearch() {
           className="absolute inset-x-0 top-full z-20 mt-2 max-h-80 overflow-y-auto rounded-xl border bg-background p-1.5 text-foreground shadow-soft origin-top animate-in fade-in zoom-in-95 duration-150 ease-out"
         >
           {matches.length === 0 ? (
-            <li className="text-pretty px-3 py-3 text-sm text-muted-foreground">No university matches “{query}”. Try its short name, like UNZA or CBU.</li>
+            <li className="text-pretty px-3 py-3 text-sm text-muted-foreground">
+              No university matches “{query}”. Try its short name, like UNZA or CBU.
+            </li>
           ) : (
             matches.map((uni, index) => (
               <li
@@ -358,7 +481,9 @@ function UniversitySearch() {
                 <UniversityMark university={uni} size="chip" />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold">{uni.name}</span>
-                  <span className="block text-xs tabular-nums text-muted-foreground">{uni.city} · {listingCount(uni.listings)}</span>
+                  <span className="block text-xs tabular-nums text-muted-foreground">
+                    {uni.city} · {listingCount(uni.listings)}
+                  </span>
                 </span>
               </li>
             ))
@@ -376,7 +501,11 @@ function ContinueSearch() {
   return (
     <p className="-mt-2 text-left text-sm font-semibold [text-shadow:0_1px_8px_rgba(0,0,0,0.45)]">
       Continue your search:{" "}
-      <Link to="/search" search={{ university: recent.universityId }} className="-my-2 inline-flex min-h-10 items-center rounded-sm underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-white">
+      <Link
+        to="/search"
+        search={{ university: recent.universityId }}
+        className="-my-2 inline-flex min-h-10 items-center rounded-sm underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-white"
+      >
         {recent.label}
       </Link>
     </p>
@@ -388,12 +517,16 @@ function RecentlyViewed() {
   const recent = useRecentListing();
   const { loading } = useCatalog();
   // Visits saved before homes had ids were always the first demo home.
-  const home = recent && !loading ? (homeById(recent.homeId) ?? (recent.href === "/listing" ? currentDefaultHome() : null)) : null;
+  const home =
+    recent && !loading
+      ? (homeById(recent.homeId) ?? (recent.href === "/listing" ? currentDefaultHome() : null))
+      : null;
   if (!home) return null;
   return (
     <section className="mx-auto max-w-7xl px-5 pt-8 sm:px-12 md:pt-12">
       <h2 className="flex items-center gap-2 text-base font-semibold md:text-lg">
-        <History className="size-[18px] text-muted-foreground md:size-5" /> Continue where you left off
+        <History className="size-[18px] text-muted-foreground md:size-5" /> Continue where you left
+        off
       </h2>
       {/* Same card as the search results (live, so a home taken down shows as no longer listed). */}
       <div className="mt-3 grid gap-x-5 sm:grid-cols-2 md:mt-4 lg:grid-cols-4">

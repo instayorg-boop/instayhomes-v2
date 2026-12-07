@@ -17,14 +17,30 @@ type CampusRow = Tables<"campuses">;
 
 /* ── Row mapping (pure) ── */
 export const toAdminUniversity = (r: UniversityRow): AdminUniversity => ({
-  id: r.id, name: r.name, short: r.short, city: r.city, logo: r.logo, createdAt: r.created_at, updatedAt: r.updated_at,
+  id: r.id,
+  name: r.name,
+  short: r.short,
+  city: r.city,
+  logo: r.logo,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
 });
 export const toCampus = (r: CampusRow): Campus => ({
-  id: r.id, universityId: r.university_id, name: r.name, city: r.city, lat: r.lat, lng: r.lng, createdAt: r.created_at, updatedAt: r.updated_at,
+  id: r.id,
+  universityId: r.university_id,
+  name: r.name,
+  city: r.city,
+  lat: r.lat,
+  lng: r.lng,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
 });
 
 /** Live listings per university (a listing near two campuses of one university counts once). */
-export function countListingsByUniversity(links: { campus_id: string; listing_id: string }[], campuses: Pick<Campus, "id" | "universityId">[]) {
+export function countListingsByUniversity(
+  links: { campus_id: string; listing_id: string }[],
+  campuses: Pick<Campus, "id" | "universityId">[],
+) {
   const uniOf = new Map(campuses.map((c) => [c.id, c.universityId]));
   const seen = new Map<string, Set<string>>();
   for (const l of links) {
@@ -47,7 +63,11 @@ export async function fetchUniversityDb(): Promise<UniversityDb> {
   if (c.error) throw c.error;
   if (l.error) throw l.error;
   const campuses = c.data.map(toCampus);
-  return { universities: u.data.map(toAdminUniversity), campuses, listingCounts: countListingsByUniversity(l.data, campuses) };
+  return {
+    universities: u.data.map(toAdminUniversity),
+    campuses,
+    listingCounts: countListingsByUniversity(l.data, campuses),
+  };
 }
 
 export const universityDbKey = ["universities-db"] as const;
@@ -60,12 +80,29 @@ export const universityDbQuery = queryOptions({
 });
 
 /* ── Writes (server only) ── */
-const audit = z.object({ actor: z.string().max(120).optional(), reason: z.string().max(1000).nullish() });
+const audit = z.object({
+  actor: z.string().max(120).optional(),
+  reason: z.string().max(1000).nullish(),
+});
 const text = (max: number) => z.string().trim().min(1).max(max);
-const universityFields = { name: text(200), short: text(40), city: z.string().trim().max(120).default(""), logo: z.string().max(2000).default("") };
-const campusFields = { name: text(200), city: text(120), lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) };
+const universityFields = {
+  name: text(200),
+  short: text(40),
+  city: z.string().trim().max(120).default(""),
+  logo: z.string().max(2000).default(""),
+};
+const campusFields = {
+  name: text(200),
+  city: text(120),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+};
 
-const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "item";
 export const uniqueId = (base: string, taken: string[]) => {
   let id = base;
   for (let i = 2; taken.includes(id); i++) id = `${base}-${i}`;
@@ -77,11 +114,30 @@ async function db() {
   const { adminClient } = await import("@/lib/db/server");
   return adminClient();
 }
-async function writeAudit(sb: Awaited<ReturnType<typeof db>>, a: { entityId: string; entityLabel: string; action: string; summary: string; reason?: string | null | undefined; actor?: string | undefined }) {
-  const { error } = await sb.from("audit_log").insert({ area: "universities", entity_id: a.entityId, entity_label: a.entityLabel, action: a.action, summary: a.summary, reason: a.reason ?? null, actor: a.actor ?? null });
+async function writeAudit(
+  sb: Awaited<ReturnType<typeof db>>,
+  a: {
+    entityId: string;
+    entityLabel: string;
+    action: string;
+    summary: string;
+    reason?: string | null | undefined;
+    actor?: string | undefined;
+  },
+) {
+  const { error } = await sb.from("audit_log").insert({
+    area: "universities",
+    entity_id: a.entityId,
+    entity_label: a.entityLabel,
+    action: a.action,
+    summary: a.summary,
+    reason: a.reason ?? null,
+    actor: a.actor ?? null,
+  });
   if (error) throw new Error(`Saved, but the activity log failed: ${error.message}`);
 }
-const uniName = async (sb: Awaited<ReturnType<typeof db>>, id: string) => (await sb.from("universities").select("name").eq("id", id).maybeSingle()).data?.name ?? id;
+const uniName = async (sb: Awaited<ReturnType<typeof db>>, id: string) =>
+  (await sb.from("universities").select("name").eq("id", id).maybeSingle()).data?.name ?? id;
 
 export const createUniversityFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ ...universityFields, ...audit.shape }))
@@ -90,9 +146,18 @@ export const createUniversityFn = createServerFn({ method: "POST" })
     const { data: existing, error: e1 } = await sb.from("universities").select("id");
     if (e1) throw new Error(e1.message);
     const id = uniqueId(slugify(data.short || data.name), [...existing.map((r) => r.id), "new"]);
-    const { error } = await sb.from("universities").insert({ id, name: data.name, short: data.short, city: data.city, logo: data.logo });
+    const { error } = await sb
+      .from("universities")
+      .insert({ id, name: data.name, short: data.short, city: data.city, logo: data.logo });
     if (error) throw new Error(error.message);
-    await writeAudit(sb, { entityId: id, entityLabel: data.name, action: "create", summary: `Added ${data.name} (${data.short})`, reason: data.reason, actor: data.actor });
+    await writeAudit(sb, {
+      entityId: id,
+      entityLabel: data.name,
+      action: "create",
+      summary: `Added ${data.name} (${data.short})`,
+      reason: data.reason,
+      actor: data.actor,
+    });
     return { id };
   });
 
@@ -100,9 +165,19 @@ export const updateUniversityFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ id: text(100), ...universityFields, ...audit.shape }))
   .handler(async ({ data }) => {
     const sb = await db();
-    const { error } = await sb.from("universities").update({ name: data.name, short: data.short, city: data.city, logo: data.logo }).eq("id", data.id);
+    const { error } = await sb
+      .from("universities")
+      .update({ name: data.name, short: data.short, city: data.city, logo: data.logo })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
-    await writeAudit(sb, { entityId: data.id, entityLabel: data.name, action: "update", summary: `Updated ${data.name} (${data.short})`, reason: data.reason, actor: data.actor });
+    await writeAudit(sb, {
+      entityId: data.id,
+      entityLabel: data.name,
+      action: "update",
+      summary: `Updated ${data.name} (${data.short})`,
+      reason: data.reason,
+      actor: data.actor,
+    });
     return { id: data.id };
   });
 
@@ -112,10 +187,27 @@ export const createCampusFn = createServerFn({ method: "POST" })
     const sb = await db();
     const { data: existing, error: e1 } = await sb.from("campuses").select("id");
     if (e1) throw new Error(e1.message);
-    const id = uniqueId(`${data.universityId}-${slugify(data.name)}`, existing.map((r) => r.id));
-    const { error } = await sb.from("campuses").insert({ id, university_id: data.universityId, name: data.name, city: data.city, lat: data.lat, lng: data.lng });
+    const id = uniqueId(
+      `${data.universityId}-${slugify(data.name)}`,
+      existing.map((r) => r.id),
+    );
+    const { error } = await sb.from("campuses").insert({
+      id,
+      university_id: data.universityId,
+      name: data.name,
+      city: data.city,
+      lat: data.lat,
+      lng: data.lng,
+    });
     if (error) throw new Error(error.message);
-    await writeAudit(sb, { entityId: data.universityId, entityLabel: await uniName(sb, data.universityId), action: "campus-create", summary: `Added campus ${data.name} (${data.city})`, reason: data.reason, actor: data.actor });
+    await writeAudit(sb, {
+      entityId: data.universityId,
+      entityLabel: await uniName(sb, data.universityId),
+      action: "campus-create",
+      summary: `Added campus ${data.name} (${data.city})`,
+      reason: data.reason,
+      actor: data.actor,
+    });
     return { id };
   });
 
@@ -123,9 +215,21 @@ export const updateCampusFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ id: text(200), ...campusFields, ...audit.shape }))
   .handler(async ({ data }) => {
     const sb = await db();
-    const { data: row, error } = await sb.from("campuses").update({ name: data.name, city: data.city, lat: data.lat, lng: data.lng }).eq("id", data.id).select("university_id").single();
+    const { data: row, error } = await sb
+      .from("campuses")
+      .update({ name: data.name, city: data.city, lat: data.lat, lng: data.lng })
+      .eq("id", data.id)
+      .select("university_id")
+      .single();
     if (error) throw new Error(error.message);
-    await writeAudit(sb, { entityId: row.university_id, entityLabel: await uniName(sb, row.university_id), action: "campus-update", summary: `Updated campus ${data.name} (${data.city})`, reason: data.reason, actor: data.actor });
+    await writeAudit(sb, {
+      entityId: row.university_id,
+      entityLabel: await uniName(sb, row.university_id),
+      action: "campus-update",
+      summary: `Updated campus ${data.name} (${data.city})`,
+      reason: data.reason,
+      actor: data.actor,
+    });
     return { id: data.id };
   });
 
@@ -134,11 +238,22 @@ export const deleteCampusFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ id: text(200), ...audit.shape }))
   .handler(async ({ data }) => {
     const sb = await db();
-    const { data: row, error: e1 } = await sb.from("campuses").select("university_id, name").eq("id", data.id).maybeSingle();
+    const { data: row, error: e1 } = await sb
+      .from("campuses")
+      .select("university_id, name")
+      .eq("id", data.id)
+      .maybeSingle();
     if (e1) throw new Error(e1.message);
     if (!row) return { id: data.id };
     const { error } = await sb.from("campuses").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
-    await writeAudit(sb, { entityId: row.university_id, entityLabel: await uniName(sb, row.university_id), action: "campus-delete", summary: `Deleted campus ${row.name}`, reason: data.reason, actor: data.actor });
+    await writeAudit(sb, {
+      entityId: row.university_id,
+      entityLabel: await uniName(sb, row.university_id),
+      action: "campus-delete",
+      summary: `Deleted campus ${row.name}`,
+      reason: data.reason,
+      actor: data.actor,
+    });
     return { id: data.id };
   });

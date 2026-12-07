@@ -6,14 +6,22 @@ import type { HomeCard } from "@/lib/homes";
 export type DataMode = "demo" | "worst" | "empty" | "one" | "loading" | "error";
 
 const modes: DataMode[] = ["demo", "worst", "empty", "one", "loading", "error"];
-const labels: Record<DataMode, string> = { demo: "Demo data", worst: "Worst case", empty: "Empty", one: "One", loading: "Loading", error: "Error" };
+const labels: Record<DataMode, string> = {
+  demo: "Demo data",
+  worst: "Worst case",
+  empty: "Empty",
+  one: "One",
+  loading: "Loading",
+  error: "Error",
+};
 
 const pic = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=700&q=80`;
 
 const worstCase: HomeCard[] = [
   {
     id: "kalundu-house",
-    title: "Bright self-contained two-bedroom apartment with balcony, borehole water and solar backup near the UNZA Great East Road campus",
+    title:
+      "Bright self-contained two-bedroom apartment with balcony, borehole water and solar backup near the UNZA Great East Road campus",
     area: "Kalundu, Lusaka",
     type: "Apartment",
     price: 45000,
@@ -37,7 +45,8 @@ const worstCase: HomeCard[] = [
   },
   {
     id: "chudleigh-rooms",
-    title: "Boarding house rooms off Chudleigh Road behind the Kabulonga Shopping Centre filling station",
+    title:
+      "Boarding house rooms off Chudleigh Road behind the Kabulonga Shopping Centre filling station",
     area: "Chudleigh-Kabulonga-Woodlands Extension, Lusaka",
     type: "Boarding house",
     price: 2600,

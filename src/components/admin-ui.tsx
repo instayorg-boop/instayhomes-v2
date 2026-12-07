@@ -1,9 +1,23 @@
 // The admin design kit. Every admin page builds from these pieces so the dashboard reads as one
 // product with the public site: DM Sans, tight medium headings, quiet bordered cards, soft chips,
 // ink (near-black) buttons and the brand red used only as a small accent. See docs/admin-design.md.
-import { forwardRef, type ComponentProps, type ReactNode, type ThHTMLAttributes, type TdHTMLAttributes } from "react";
+import {
+  forwardRef,
+  type ComponentProps,
+  type ReactNode,
+  type ThHTMLAttributes,
+  type TdHTMLAttributes,
+} from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { ArrowDownRight, ArrowUpRight, ChevronRight, Minus, Search, X, type LucideIcon } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  ChevronRight,
+  Minus,
+  Search,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { formatMoney } from "@/lib/admin-sample";
@@ -30,13 +44,20 @@ export const adminHead = (title: string, description: string) => ({
  * --------------------------------------------------------------------------------------------- */
 
 /** Visible keyboard focus, the same everywhere. */
-export const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+export const focusRing =
+  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /** A plain text link inside admin content: ink, underlined on hover. Never brand red (fails contrast). */
-export const textLink = cn("rounded-sm font-medium text-foreground underline-offset-4 hover:underline", focusRing);
+export const textLink = cn(
+  "rounded-sm font-medium text-foreground underline-offset-4 hover:underline",
+  focusRing,
+);
 
 /** A quieter link, e.g. "See all" in a card header. */
-export const mutedLink = cn("rounded-sm text-sm font-medium text-muted-foreground hover:text-foreground", focusRing);
+export const mutedLink = cn(
+  "rounded-sm text-sm font-medium text-muted-foreground hover:text-foreground",
+  focusRing,
+);
 
 /** Native <select> in a filter bar (compact). */
 export const selectCls = cn(
@@ -100,11 +121,19 @@ export function PageHeader({
 }
 
 /** "← All users" above a detail page's title. Takes the same props as a router Link. */
-export function BackLink({ children, className, ...props }: LinkProps & { children: ReactNode; className?: string }) {
+export function BackLink({
+  children,
+  className,
+  ...props
+}: LinkProps & { children: ReactNode; className?: string }) {
   return (
     <Link
       {...props}
-      className={cn("-ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-sm text-muted-foreground hover:text-foreground", focusRing, className)}
+      className={cn(
+        "-ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-sm text-muted-foreground hover:text-foreground",
+        focusRing,
+        className,
+      )}
     >
       <ChevronRight className="size-4 rotate-180" aria-hidden /> {children}
     </Link>
@@ -129,7 +158,9 @@ export function SectionHeader({
     <div className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-2", className)}>
       <div className="min-w-0">
         <Heading className="text-[15px] font-semibold leading-6 text-foreground">{title}</Heading>
-        {description && <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{description}</p>}
+        {description && (
+          <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{description}</p>
+        )}
       </div>
       {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
     </div>
@@ -158,7 +189,9 @@ export function Panel({
   footer?: ReactNode;
 }) {
   return (
-    <section className={cn(cardCls, "min-w-0", !flush && "p-5", flush && "overflow-hidden", className)}>
+    <section
+      className={cn(cardCls, "min-w-0", !flush && "p-5", flush && "overflow-hidden", className)}
+    >
       {title && (
         <SectionHeader
           title={title}
@@ -168,13 +201,25 @@ export function Panel({
         />
       )}
       {children}
-      {footer && <div className={cn("border-t text-sm", flush ? "px-5 py-3" : "-mx-5 -mb-5 mt-5 px-5 py-3")}>{footer}</div>}
+      {footer && (
+        <div className={cn("border-t text-sm", flush ? "px-5 py-3" : "-mx-5 -mb-5 mt-5 px-5 py-3")}>
+          {footer}
+        </div>
+      )}
     </section>
   );
 }
 
 /** Main column and a narrower side column (details, notes). Stacks on smaller screens. */
-export function DetailLayout({ children, aside, className }: { children: ReactNode; aside?: ReactNode; className?: string }) {
+export function DetailLayout({
+  children,
+  aside,
+  className,
+}: {
+  children: ReactNode;
+  aside?: ReactNode;
+  className?: string;
+}) {
   return (
     <div className={cn("grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]", className)}>
       <div className="min-w-0 space-y-6">{children}</div>
@@ -189,24 +234,24 @@ export function Toolbar({ children, className }: { children: ReactNode; classNam
 }
 
 /** The page's main action: an ink button, like "I'm a landlord" on the public site. Same props as Button. */
-export const ActionButton = forwardRef<HTMLButtonElement, ComponentProps<typeof Button>>(function ActionButton(
-  { className, variant, ...props },
-  ref,
-) {
-  return (
-    <Button
-      ref={ref}
-      variant={variant}
-      className={cn(
-        "rounded-lg",
-        (!variant || variant === "default") && "bg-foreground text-background shadow-xs hover:bg-foreground/85",
-        variant === "outline" && "shadow-xs",
-        className,
-      )}
-      {...props}
-    />
-  );
-});
+export const ActionButton = forwardRef<HTMLButtonElement, ComponentProps<typeof Button>>(
+  function ActionButton({ className, variant, ...props }, ref) {
+    return (
+      <Button
+        ref={ref}
+        variant={variant}
+        className={cn(
+          "rounded-lg",
+          (!variant || variant === "default") &&
+            "bg-foreground text-background shadow-xs hover:bg-foreground/85",
+          variant === "outline" && "shadow-xs",
+          className,
+        )}
+        {...props}
+      />
+    );
+  },
+);
 
 /* ------------------------------------------------------------------------------------------------
  * Numbers
@@ -224,7 +269,8 @@ export type Trend = {
 
 function TrendLine({ trend }: { trend: Trend }) {
   const good = trend.good ?? trend.direction === "up";
-  const Icon = trend.direction === "up" ? ArrowUpRight : trend.direction === "down" ? ArrowDownRight : Minus;
+  const Icon =
+    trend.direction === "up" ? ArrowUpRight : trend.direction === "down" ? ArrowDownRight : Minus;
   const tone =
     trend.direction === "flat"
       ? "text-muted-foreground"
@@ -272,24 +318,38 @@ export function KpiCard({
       className={cn(
         cardCls,
         "flex min-w-0 flex-col p-4 md:p-5",
-        linkProps && "transition-[border-color,box-shadow] duration-150 ease-out group-hover:border-foreground/20 group-hover:shadow-sm",
+        linkProps &&
+          "transition-[border-color,box-shadow] duration-150 ease-out group-hover:border-foreground/20 group-hover:shadow-sm",
         className,
       )}
     >
       <div className="flex items-start justify-between gap-2">
         <p className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
-          {attention && <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-hidden />}
+          {attention && (
+            <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-hidden />
+          )}
           <span className="min-w-0">{label}</span>
         </p>
         {Icon ? (
           <Icon className="size-4 shrink-0 text-muted-foreground/70" aria-hidden />
         ) : (
-          linkProps && <ChevronRight className="size-4 shrink-0 text-muted-foreground/0 transition-colors group-hover:text-muted-foreground" aria-hidden />
+          linkProps && (
+            <ChevronRight
+              className="size-4 shrink-0 text-muted-foreground/0 transition-colors group-hover:text-muted-foreground"
+              aria-hidden
+            />
+          )
         )}
       </div>
-      <p className="mt-2 text-[26px] font-medium leading-none tracking-[-0.04em] tabular-nums wrap-anywhere text-foreground md:text-[28px]">{value}</p>
+      <p className="mt-2 text-[26px] font-medium leading-none tracking-[-0.04em] tabular-nums wrap-anywhere text-foreground md:text-[28px]">
+        {value}
+      </p>
       {trend && <TrendLine trend={trend} />}
-      {hint && <p className={cn("text-xs text-pretty text-muted-foreground", trend ? "mt-1" : "mt-2")}>{hint}</p>}
+      {hint && (
+        <p className={cn("text-xs text-pretty text-muted-foreground", trend ? "mt-1" : "mt-2")}>
+          {hint}
+        </p>
+      )}
       {children && <div className="mt-auto pt-3">{children}</div>}
     </div>
   );
@@ -317,7 +377,8 @@ export function KpiGrid({ children, className }: { children: ReactNode; classNam
  * --------------------------------------------------------------------------------------------- */
 
 /** The entrance public pages use: a quick fade and lift. Reduced motion keeps only the fade. */
-export const enterCls = "animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300 ease-out motion-reduce:slide-in-from-bottom-0";
+export const enterCls =
+  "animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300 ease-out motion-reduce:slide-in-from-bottom-0";
 
 /** The bordered box public pages put content in. No shadow. */
 export const boxCls = "rounded-2xl border bg-card text-card-foreground";
@@ -352,11 +413,18 @@ export function PageSection({
   children: ReactNode;
 }) {
   return (
-    <section style={{ animationDelay: `${Math.min(order, 5) * 40}ms` }} className={cn("min-w-0", enterCls, className)}>
+    <section
+      style={{ animationDelay: `${Math.min(order, 5) * 40}ms` }}
+      className={cn("min-w-0", enterCls, className)}
+    >
       <div className="mb-3.5 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <h2 className="text-balance text-xl font-medium tracking-[-0.035em] md:text-[22px]">{title}</h2>
-          {description && <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{description}</p>}
+          <h2 className="text-balance text-xl font-medium tracking-[-0.035em] md:text-[22px]">
+            {title}
+          </h2>
+          {description && (
+            <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{description}</p>
+          )}
         </div>
         {action}
       </div>
@@ -403,7 +471,14 @@ export function SegmentedControl<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className={cn("inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-muted p-1", className)}>
+    <div
+      role="group"
+      aria-label={label}
+      className={cn(
+        "inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-muted p-1",
+        className,
+      )}
+    >
       {items.map((t) => {
         const on = t.id === value;
         return (
@@ -415,7 +490,9 @@ export function SegmentedControl<T extends string>({
             className={cn(
               "h-8 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition-[background-color,color,box-shadow] duration-150 ease-out",
               focusRing,
-              on ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+              on
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {t.label}
@@ -427,14 +504,31 @@ export function SegmentedControl<T extends string>({
 }
 
 /** One number in a `StatStrip`. `linkProps` makes the cell a link to the list behind the number. */
-export function StatCell({ label, value, hint, linkProps }: { label: ReactNode; value: ReactNode; hint?: ReactNode; linkProps?: LinkProps }) {
+export function StatCell({
+  label,
+  value,
+  hint,
+  linkProps,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  hint?: ReactNode;
+  linkProps?: LinkProps;
+}) {
   const body = (
     <>
       <p className="flex items-center justify-between gap-2 text-[13px] font-medium text-muted-foreground">
         <span className="min-w-0">{label}</span>
-        {linkProps && <ChevronRight className="size-4 shrink-0 text-muted-foreground/0 transition-colors group-hover:text-muted-foreground" aria-hidden />}
+        {linkProps && (
+          <ChevronRight
+            className="size-4 shrink-0 text-muted-foreground/0 transition-colors group-hover:text-muted-foreground"
+            aria-hidden
+          />
+        )}
       </p>
-      <p className="mt-2 text-[26px] font-medium leading-none tracking-[-0.04em] tabular-nums wrap-anywhere text-foreground md:text-[28px]">{value}</p>
+      <p className="mt-2 text-[26px] font-medium leading-none tracking-[-0.04em] tabular-nums wrap-anywhere text-foreground md:text-[28px]">
+        {value}
+      </p>
       {hint && <p className="mt-2 text-xs text-pretty text-muted-foreground">{hint}</p>}
     </>
   );
@@ -443,7 +537,10 @@ export function StatCell({ label, value, hint, linkProps }: { label: ReactNode; 
   return (
     <Link
       {...linkProps}
-      className={cn(cls, "group outline-none transition-colors duration-150 ease-out hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring")}
+      className={cn(
+        cls,
+        "group outline-none transition-colors duration-150 ease-out hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+      )}
     >
       {body}
     </Link>
@@ -469,7 +566,11 @@ export function MoneyPair({
   return (
     <span className={cn("inline-flex flex-wrap items-baseline gap-x-1.5 tabular-nums", className)}>
       {!!zmw && <span>{formatMoney(zmw, "ZMW")}</span>}
-      {!!zmw && !!usd && <span className="text-muted-foreground" aria-label="and">·</span>}
+      {!!zmw && !!usd && (
+        <span className="text-muted-foreground" aria-label="and">
+          ·
+        </span>
+      )}
       {!!usd && <span>{formatMoney(usd, "USD")}</span>}
     </span>
   );
@@ -482,21 +583,47 @@ export function MoneyPair({
 export type Tone = "success" | "warning" | "danger" | "info" | "neutral" | "outline" | "brand";
 
 const toneCls: Record<Tone, { chip: string; dot: string }> = {
-  success: { chip: "bg-emerald-50 text-emerald-800 ring-emerald-600/15 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20", dot: "bg-emerald-500" },
-  warning: { chip: "bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20", dot: "bg-amber-500" },
-  danger: { chip: "bg-red-50 text-red-700 ring-red-600/15 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-400/20", dot: "bg-red-500" },
-  info: { chip: "bg-sky-50 text-sky-800 ring-sky-600/15 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-400/20", dot: "bg-sky-500" },
-  neutral: { chip: "bg-muted text-muted-foreground ring-foreground/10", dot: "bg-muted-foreground/60" },
+  success: {
+    chip: "bg-emerald-50 text-emerald-800 ring-emerald-600/15 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20",
+    dot: "bg-emerald-500",
+  },
+  warning: {
+    chip: "bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20",
+    dot: "bg-amber-500",
+  },
+  danger: {
+    chip: "bg-red-50 text-red-700 ring-red-600/15 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-400/20",
+    dot: "bg-red-500",
+  },
+  info: {
+    chip: "bg-sky-50 text-sky-800 ring-sky-600/15 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-400/20",
+    dot: "bg-sky-500",
+  },
+  neutral: {
+    chip: "bg-muted text-muted-foreground ring-foreground/10",
+    dot: "bg-muted-foreground/60",
+  },
   outline: { chip: "bg-foreground/[0.06] text-foreground", dot: "bg-foreground/40" },
   brand: { chip: "bg-primary/10 text-foreground ring-primary/20", dot: "bg-primary" },
 };
 
 /** Every status key pages pass today, mapped to a tone. Unknown keys fall back to neutral. */
 const statusTone: Record<string, Tone> = {
-  live: "success", published: "success", active: "success", succeeded: "success",
-  hidden: "neutral", ended: "neutral", expired: "neutral", abandoned: "neutral", refunded: "neutral", online: "neutral",
-  draft: "outline", "signed-up": "outline", manual: "outline",
-  "payment-failed": "danger", failed: "danger",
+  live: "success",
+  published: "success",
+  active: "success",
+  succeeded: "success",
+  hidden: "neutral",
+  ended: "neutral",
+  expired: "neutral",
+  abandoned: "neutral",
+  refunded: "neutral",
+  online: "neutral",
+  draft: "outline",
+  "signed-up": "outline",
+  manual: "outline",
+  "payment-failed": "danger",
+  failed: "danger",
   expiring: "warning",
 };
 
@@ -506,7 +633,16 @@ const statusTone: Record<string, Tone> = {
  * status is shown capitalised.
  */
 // Flat badges: a tinted fill and text, no dot or outline. `dot` is kept so existing callers still compile.
-export function StatusPill({ status, label, className }: { status: string; label?: string; dot?: boolean; className?: string }) {
+export function StatusPill({
+  status,
+  label,
+  className,
+}: {
+  status: string;
+  label?: string;
+  dot?: boolean;
+  className?: string;
+}) {
   const tone: Tone = (status in toneCls ? (status as Tone) : statusTone[status]) ?? "neutral";
   const t = toneCls[tone];
   return (
@@ -549,11 +685,21 @@ export function Notice({
     brand: "border-primary/25 bg-primary/5",
   };
   return (
-    <div className={cn("flex flex-wrap items-start gap-x-3 gap-y-2 rounded-xl border p-4", bg[tone], className)}>
+    <div
+      className={cn(
+        "flex flex-wrap items-start gap-x-3 gap-y-2 rounded-xl border p-4",
+        bg[tone],
+        className,
+      )}
+    >
       {Icon && <Icon className="mt-0.5 size-4 shrink-0 text-foreground/70" aria-hidden />}
       <div className="min-w-0 flex-1 text-sm text-foreground">
         {title && <p className="font-semibold">{title}</p>}
-        {children && <div className={cn("text-pretty", title && "mt-0.5 text-muted-foreground")}>{children}</div>}
+        {children && (
+          <div className={cn("text-pretty", title && "mt-0.5 text-muted-foreground")}>
+            {children}
+          </div>
+        )}
       </div>
       {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
     </div>
@@ -573,7 +719,15 @@ const initials = (name: string) =>
     .join("") || "?";
 
 /** Initials in a circle. Decorative: put the name in text next to it. */
-export function Avatar({ name, size = "md", className }: { name: string; size?: "sm" | "md" | "lg"; className?: string }) {
+export function Avatar({
+  name,
+  size = "md",
+  className,
+}: {
+  name: string;
+  size?: "sm" | "md" | "lg";
+  className?: string;
+}) {
   return (
     <span
       aria-hidden
@@ -595,7 +749,8 @@ export function Avatar({ name, size = "md", className }: { name: string; size?: 
  * --------------------------------------------------------------------------------------------- */
 
 /** Header cell class (for pages that write their own <th>). */
-export const th = "h-10 whitespace-nowrap px-4 text-left align-middle text-xs font-medium text-muted-foreground";
+export const th =
+  "h-10 whitespace-nowrap px-4 text-left align-middle text-xs font-medium text-muted-foreground";
 /** Body cell class (for pages that write their own <td>). */
 export const td = "px-4 py-3 align-middle text-sm text-foreground";
 /** A body row that highlights on hover. */
@@ -643,7 +798,12 @@ export function THead({ children }: { children: ReactNode }) {
   );
 }
 
-export function Th({ children, align = "left", className, ...props }: ThHTMLAttributes<HTMLTableCellElement> & { align?: "left" | "right" }) {
+export function Th({
+  children,
+  align = "left",
+  className,
+  ...props
+}: ThHTMLAttributes<HTMLTableCellElement> & { align?: "left" | "right" }) {
   return (
     <th scope="col" className={cn(th, align === "right" && "text-right", className)} {...props}>
       {children}
@@ -651,7 +811,12 @@ export function Th({ children, align = "left", className, ...props }: ThHTMLAttr
   );
 }
 
-export function Td({ children, align = "left", className, ...props }: TdHTMLAttributes<HTMLTableCellElement> & { align?: "left" | "right" }) {
+export function Td({
+  children,
+  align = "left",
+  className,
+  ...props
+}: TdHTMLAttributes<HTMLTableCellElement> & { align?: "left" | "right" }) {
   return (
     <td className={cn(td, align === "right" && "text-right tabular-nums", className)} {...props}>
       {children}
@@ -659,12 +824,25 @@ export function Td({ children, align = "left", className, ...props }: TdHTMLAttr
   );
 }
 
-export function Tr({ children, className, interactive = true }: { children: ReactNode; className?: string; interactive?: boolean }) {
-  return <tr className={cn(interactive ? trCls : "border-b last:border-0", className)}>{children}</tr>;
+export function Tr({
+  children,
+  className,
+  interactive = true,
+}: {
+  children: ReactNode;
+  className?: string;
+  interactive?: boolean;
+}) {
+  return (
+    <tr className={cn(interactive ? trCls : "border-b last:border-0", className)}>{children}</tr>
+  );
 }
 
 /** A row that spans the table with an EmptyState in it. */
-export function TableEmpty({ colSpan, ...props }: { colSpan: number } & ComponentProps<typeof EmptyState>) {
+export function TableEmpty({
+  colSpan,
+  ...props
+}: { colSpan: number } & ComponentProps<typeof EmptyState>) {
   return (
     <tr>
       <td colSpan={colSpan} className="p-0">
@@ -675,7 +853,15 @@ export function TableEmpty({ colSpan, ...props }: { colSpan: number } & Componen
 }
 
 /** Primary text plus a muted second line, for the first cell of a row. */
-export function CellStack({ primary, secondary, className }: { primary: ReactNode; secondary?: ReactNode; className?: string }) {
+export function CellStack({
+  primary,
+  secondary,
+  className,
+}: {
+  primary: ReactNode;
+  secondary?: ReactNode;
+  className?: string;
+}) {
   return (
     <div className={cn("min-w-0", className)}>
       <div className="truncate font-medium text-foreground">{primary}</div>
@@ -689,7 +875,15 @@ export function CellStack({ primary, secondary, className }: { primary: ReactNod
  * --------------------------------------------------------------------------------------------- */
 
 /** The row above a list: tabs or filters on the left, `end` (e.g. an export button) on the right. */
-export function FilterBar({ children, end, className }: { children: ReactNode; end?: ReactNode; className?: string }) {
+export function FilterBar({
+  children,
+  end,
+  className,
+}: {
+  children: ReactNode;
+  end?: ReactNode;
+  className?: string;
+}) {
   return (
     <div className={cn("mb-4 flex flex-wrap items-center gap-2", className)}>
       {children}
@@ -737,8 +931,14 @@ export function PillTabs<T extends string>({
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(t.id)}
               onKeyDown={(e) => {
-                if (e.key === "ArrowRight") { e.preventDefault(); move(i, 1, e.currentTarget); }
-                if (e.key === "ArrowLeft") { e.preventDefault(); move(i, -1, e.currentTarget); }
+                if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  move(i, 1, e.currentTarget);
+                }
+                if (e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  move(i, -1, e.currentTarget);
+                }
               }}
               className={cn(
                 "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-[background-color,border-color,color] duration-150 ease-out",
@@ -753,7 +953,9 @@ export function PillTabs<T extends string>({
                 <span
                   className={cn(
                     "min-w-5 rounded-full px-1.5 text-center text-[11px] font-semibold leading-[18px] tabular-nums",
-                    selected ? "bg-background/20 text-background" : "bg-muted text-muted-foreground",
+                    selected
+                      ? "bg-background/20 text-background"
+                      : "bg-muted text-muted-foreground",
                   )}
                 >
                   {t.count}
@@ -784,7 +986,10 @@ export function SearchInput({
 }) {
   return (
     <div className={cn("relative w-full sm:w-72", className)}>
-      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+      <Search
+        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        aria-hidden
+      />
       <input
         type="search"
         value={value}
@@ -801,7 +1006,10 @@ export function SearchInput({
           type="button"
           onClick={() => onChange("")}
           aria-label="Clear search"
-          className={cn("absolute right-1.5 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground", focusRing)}
+          className={cn(
+            "absolute right-1.5 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground",
+            focusRing,
+          )}
         >
           <X className="size-3.5" aria-hidden />
         </button>
@@ -829,21 +1037,31 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center px-6 py-12 text-center", className)}>
+    <div
+      className={cn("flex flex-col items-center justify-center px-6 py-12 text-center", className)}
+    >
       {Icon && (
         <span className="mb-3 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
           <Icon className="size-5" aria-hidden />
         </span>
       )}
       <p className="text-sm font-semibold text-foreground">{title}</p>
-      {children && <p className="mt-1 max-w-sm text-sm text-pretty text-muted-foreground">{children}</p>}
+      {children && (
+        <p className="mt-1 max-w-sm text-sm text-pretty text-muted-foreground">{children}</p>
+      )}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
 /** Label and value pairs, e.g. contact details in a side card. */
-export function DefinitionList({ children, className }: { children: ReactNode; className?: string }) {
+export function DefinitionList({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return <dl className={cn("divide-y text-sm", className)}>{children}</dl>;
 }
 
@@ -861,9 +1079,22 @@ export function Feed({ children, className }: { children: ReactNode; className?:
   return <ol className={cn("space-y-4", className)}>{children}</ol>;
 }
 
-export function FeedItem({ children, meta, className }: { children: ReactNode; meta?: ReactNode; className?: string }) {
+export function FeedItem({
+  children,
+  meta,
+  className,
+}: {
+  children: ReactNode;
+  meta?: ReactNode;
+  className?: string;
+}) {
   return (
-    <li className={cn("relative pl-5 text-sm before:absolute before:left-0 before:top-[7px] before:size-1.5 before:rounded-full before:bg-foreground/25", className)}>
+    <li
+      className={cn(
+        "relative pl-5 text-sm before:absolute before:left-0 before:top-[7px] before:size-1.5 before:rounded-full before:bg-foreground/25",
+        className,
+      )}
+    >
       <div className="text-foreground">{children}</div>
       {meta && <p className="mt-0.5 text-xs text-muted-foreground">{meta}</p>}
     </li>
@@ -888,10 +1119,14 @@ export function Field({
 }) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <Label htmlFor={id} className="text-[13px] font-medium text-foreground">{label}</Label>
+      <Label htmlFor={id} className="text-[13px] font-medium text-foreground">
+        {label}
+      </Label>
       {children}
       {error ? (
-        <p className="text-xs text-destructive" role="alert">{error}</p>
+        <p className="text-xs text-destructive" role="alert">
+          {error}
+        </p>
       ) : (
         hint && <p className="text-xs text-muted-foreground">{hint}</p>
       )}
@@ -931,7 +1166,11 @@ export function BarChart({
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <figure className={cn("min-w-0", className)}>
-      <div aria-hidden className="relative flex items-end gap-2 sm:gap-3" style={{ height: height + 24 }}>
+      <div
+        aria-hidden
+        className="relative flex items-end gap-2 sm:gap-3"
+        style={{ height: height + 24 }}
+      >
         {/* Guide lines at the top, middle and base. */}
         <div className="pointer-events-none absolute inset-x-0 bottom-6 top-6 flex flex-col justify-between">
           <span className="border-t border-dashed border-border" />
@@ -941,13 +1180,26 @@ export function BarChart({
         {data.map((d, i) => {
           const dim = highlightLast && i < data.length - 1;
           return (
-            <div key={`${d.label}-${i}`} className="relative flex h-full min-w-0 flex-1 flex-col items-center justify-end">
-              <span className="mb-1 text-[11px] font-semibold tabular-nums text-foreground">{format(d.value)}</span>
+            <div
+              key={`${d.label}-${i}`}
+              className="relative flex h-full min-w-0 flex-1 flex-col items-center justify-end"
+            >
+              <span className="mb-1 text-[11px] font-semibold tabular-nums text-foreground">
+                {format(d.value)}
+              </span>
               <div
-                className={cn("w-full max-w-12 rounded-t-[5px] transition-[height] duration-300 ease-out", dim && "opacity-45")}
-                style={{ height: Math.max(2, (d.value / max) * (height - 24)), background: `var(--chart-${color})` }}
+                className={cn(
+                  "w-full max-w-12 rounded-t-[5px] transition-[height] duration-300 ease-out",
+                  dim && "opacity-45",
+                )}
+                style={{
+                  height: Math.max(2, (d.value / max) * (height - 24)),
+                  background: `var(--chart-${color})`,
+                }}
               />
-              <span className="mt-1.5 h-4 w-full truncate text-center text-[11px] text-muted-foreground">{d.label}</span>
+              <span className="mt-1.5 h-4 w-full truncate text-center text-[11px] text-muted-foreground">
+                {d.label}
+              </span>
             </div>
           );
         })}
@@ -957,7 +1209,10 @@ export function BarChart({
         <table>
           <tbody>
             {data.map((d, i) => (
-              <tr key={i}><th scope="row">{d.label}</th><td>{format(d.value)}</td></tr>
+              <tr key={i}>
+                <th scope="row">{d.label}</th>
+                <td>{format(d.value)}</td>
+              </tr>
             ))}
           </tbody>
         </table>
@@ -967,15 +1222,35 @@ export function BarChart({
 }
 
 /** A thin horizontal share bar with a label and value, for "top N" lists. */
-export function ShareBar({ label, value, max, display, color = 1 }: { label: ReactNode; value: number; max: number; display?: ReactNode; color?: 1 | 2 | 3 | 4 | 5 | "brand" }) {
+export function ShareBar({
+  label,
+  value,
+  max,
+  display,
+  color = 1,
+}: {
+  label: ReactNode;
+  value: number;
+  max: number;
+  display?: ReactNode;
+  color?: 1 | 2 | 3 | 4 | 5 | "brand";
+}) {
   return (
     <div className="min-w-0">
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <span className="min-w-0 truncate text-foreground">{label}</span>
-        <span className="shrink-0 font-medium tabular-nums text-foreground">{display ?? value}</span>
+        <span className="shrink-0 font-medium tabular-nums text-foreground">
+          {display ?? value}
+        </span>
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-        <div className="h-full rounded-full" style={{ width: `${max ? (value / max) * 100 : 0}%`, background: color === "brand" ? "var(--primary)" : `var(--chart-${color})` }} />
+        <div
+          className="h-full rounded-full"
+          style={{
+            width: `${max ? (value / max) * 100 : 0}%`,
+            background: color === "brand" ? "var(--primary)" : `var(--chart-${color})`,
+          }}
+        />
       </div>
     </div>
   );

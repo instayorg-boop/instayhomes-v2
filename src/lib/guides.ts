@@ -3,7 +3,9 @@
 // "coming soon" page. University links are real searches.
 import { universities, type University } from "@/lib/universities";
 
-export type GuideLink = { kind: "guide"; label: string; slug: string } | { kind: "university"; label: string; universityId: string };
+export type GuideLink =
+  | { kind: "guide"; label: string; slug: string }
+  | { kind: "university"; label: string; universityId: string };
 export type LinkColumn = { heading: string; links: GuideLink[] };
 export type SearchStory = { heading: string; intro: string[]; columns: LinkColumn[] };
 
@@ -18,15 +20,29 @@ const guide = (label: string): GuideLink => ({ kind: "guide", label, slug: slugi
 
 const rentingSafely: LinkColumn = {
   heading: "Renting safely",
-  links: [guide("What to check before you rent"), guide("How to spot a rental scam"), guide("Questions to ask a landlord on WhatsApp")],
+  links: [
+    guide("What to check before you rent"),
+    guide("How to spot a rental scam"),
+    guide("Questions to ask a landlord on WhatsApp"),
+  ],
 };
 
 function otherUniversities(current: University | null): LinkColumn {
-  const sameCity = current ? universities.filter((uni) => uni.city === current.city && uni.id !== current.id) : [];
-  const pool = sameCity.length > 0 ? sameCity : universities.filter((uni) => uni.id !== current?.id);
+  const sameCity = current
+    ? universities.filter((uni) => uni.city === current.city && uni.id !== current.id)
+    : [];
+  const pool =
+    sameCity.length > 0 ? sameCity : universities.filter((uni) => uni.id !== current?.id);
   return {
-    heading: current && sameCity.length > 0 ? `Other universities in ${current.city}` : current ? "More universities" : "Search by university",
-    links: pool.slice(0, 4).map((uni) => ({ kind: "university", label: uni.name, universityId: uni.id })),
+    heading:
+      current && sameCity.length > 0
+        ? `Other universities in ${current.city}`
+        : current
+          ? "More universities"
+          : "Search by university",
+    links: pool
+      .slice(0, 4)
+      .map((uni) => ({ kind: "university", label: uni.name, universityId: uni.id })),
   };
 }
 
@@ -40,9 +56,19 @@ export function searchStory(university: University | null): SearchStory {
       ],
       columns: [
         otherUniversities(null),
-        { heading: "Student guides", links: [guide("Moving to university in Zambia"), guide("Budgeting for your first year away from home"), guide("Shared housing: what to agree with housemates")] },
+        {
+          heading: "Student guides",
+          links: [
+            guide("Moving to university in Zambia"),
+            guide("Budgeting for your first year away from home"),
+            guide("Shared housing: what to agree with housemates"),
+          ],
+        },
         rentingSafely,
-        { heading: "Using Instayhomes", links: [guide("How Instay Plus works"), guide("Messaging landlords on WhatsApp")] },
+        {
+          heading: "Using Instayhomes",
+          links: [guide("How Instay Plus works"), guide("Messaging landlords on WhatsApp")],
+        },
       ],
     };
   }
@@ -57,11 +83,19 @@ export function searchStory(university: University | null): SearchStory {
     columns: [
       {
         heading: `Living near ${short}`,
-        links: [guide(`Best areas to live near ${short}`), guide(`How much does rent cost near ${short}?`), guide(`Getting to campus at ${short}`)],
+        links: [
+          guide(`Best areas to live near ${short}`),
+          guide(`How much does rent cost near ${short}?`),
+          guide(`Getting to campus at ${short}`),
+        ],
       },
       {
         heading: `Student life in ${city}`,
-        links: [guide(`Moving to ${city} as a student`), guide(`Budgeting for your first year in ${city}`), guide(`Shared housing in ${city}: what to agree with housemates`)],
+        links: [
+          guide(`Moving to ${city} as a student`),
+          guide(`Budgeting for your first year in ${city}`),
+          guide(`Shared housing in ${city}: what to agree with housemates`),
+        ],
       },
       rentingSafely,
       otherUniversities(university),

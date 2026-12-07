@@ -68,10 +68,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#ffffff" },
       { title: "Instayhomes" },
-      { name: "description", content: "Student accommodation near universities in Zambia, from verified landlords you chat with on WhatsApp." },
+      {
+        name: "description",
+        content:
+          "Student accommodation near universities in Zambia, from verified landlords you chat with on WhatsApp.",
+      },
       { name: "author", content: "Instayhomes" },
       { property: "og:title", content: "Instayhomes" },
-      { property: "og:description", content: "Student accommodation near universities in Zambia, from verified landlords." },
+      {
+        property: "og:description",
+        content: "Student accommodation near universities in Zambia, from verified landlords.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -80,7 +87,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Anton&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Anton&display=swap",
+      },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),

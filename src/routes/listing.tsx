@@ -93,8 +93,7 @@ export const Route = createFileRoute("/listing")({
   },
   head: ({ match, loaderData }) => {
     const home =
-      loaderData?.home ??
-      (match.search.home ? homeById(match.search.home) : currentDefaultHome());
+      loaderData?.home ?? (match.search.home ? homeById(match.search.home) : currentDefaultHome());
     // Not in the database and not in the catalog yet: nothing to describe.
     if (!home && match.search.home && !isCatalogReady()) {
       return { meta: [{ title: "Student home | Instayhomes" }] };

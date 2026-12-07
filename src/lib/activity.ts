@@ -14,7 +14,10 @@ export function toggleSaved(homeId: string) {
 }
 
 export function removeSaved(homeId: string) {
-  writeJson(SAVED_KEY, readJson<string[]>(SAVED_KEY, []).filter((id) => id !== homeId));
+  writeJson(
+    SAVED_KEY,
+    readJson<string[]>(SAVED_KEY, []).filter((id) => id !== homeId),
+  );
 }
 
 /* ── Landlords messaged ── */
@@ -58,14 +61,24 @@ const noClaims: Claim[] = [];
 export const useClaims = () => useJson<Claim[]>(CLAIMS_KEY, noClaims);
 
 export function addClaim(claim: Omit<Claim, "reference" | "createdAt" | "status">): Claim {
-  const full: Claim = { ...claim, reference: `TP-${Math.random().toString(36).slice(2, 7).toUpperCase()}`, createdAt: Date.now(), status: "received" };
+  const full: Claim = {
+    ...claim,
+    reference: `TP-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
+    createdAt: Date.now(),
+    status: "received",
+  };
   writeJson(CLAIMS_KEY, [full, ...readJson<Claim[]>(CLAIMS_KEY, [])]);
   return full;
 }
 
 /** DEMO: the team moves a request along from the admin side; here it's a dev button. */
 export function setClaimStatus(reference: string, status: ClaimStatus) {
-  writeJson(CLAIMS_KEY, readJson<Claim[]>(CLAIMS_KEY, []).map((c) => (c.reference === reference ? { ...c, status } : c)));
+  writeJson(
+    CLAIMS_KEY,
+    readJson<Claim[]>(CLAIMS_KEY, []).map((c) =>
+      c.reference === reference ? { ...c, status } : c,
+    ),
+  );
 }
 
 export const problemLabel: Record<ClaimProblem, string> = {
@@ -81,5 +94,8 @@ const noNotify: Record<string, string> = {};
 export const useNotifyRequests = () => useJson<Record<string, string>>(NOTIFY_KEY, noNotify);
 
 export function addNotifyRequest(universityId: string, contact: string) {
-  writeJson(NOTIFY_KEY, { ...readJson<Record<string, string>>(NOTIFY_KEY, {}), [universityId]: contact });
+  writeJson(NOTIFY_KEY, {
+    ...readJson<Record<string, string>>(NOTIFY_KEY, {}),
+    [universityId]: contact,
+  });
 }

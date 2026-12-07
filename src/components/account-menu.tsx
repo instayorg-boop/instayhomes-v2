@@ -14,7 +14,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSavedIds } from "@/lib/activity";
-import { firstName, setPlusUser, shortDate, usePlusStatus, usePlusUser, type PlusStatus } from "@/lib/plus";
+import {
+  firstName,
+  setPlusUser,
+  shortDate,
+  usePlusStatus,
+  usePlusUser,
+  type PlusStatus,
+} from "@/lib/plus";
 
 /** "Plus · 12 days left", "Plus ends in 2 days", "Plus ended 28 Nov", "No Plus yet". */
 export function plusLine(status: PlusStatus) {
@@ -35,13 +42,18 @@ export function useSignOut() {
   const navigate = useNavigate();
   return () => {
     setPlusUser(null);
-    if (window.location.pathname === "/account" || window.location.pathname === "/claim") void navigate({ to: "/" });
+    if (window.location.pathname === "/account" || window.location.pathname === "/claim")
+      void navigate({ to: "/" });
   };
 }
 
 export function useLoginLink() {
   const navigate = useNavigate();
-  return () => void navigate({ to: "/login", search: { from: window.location.pathname + window.location.search } });
+  return () =>
+    void navigate({
+      to: "/login",
+      search: { from: window.location.pathname + window.location.search },
+    });
 }
 
 /**
@@ -49,7 +61,15 @@ export function useLoginLink() {
  * email: the same email always gives the same picture, and nothing is sent to another service.
  * Without a seed it falls back to the first letter of the name.
  */
-export function Avatar({ name, seed, className = "" }: { name: string; seed?: string; className?: string }) {
+export function Avatar({
+  name,
+  seed,
+  className = "",
+}: {
+  name: string;
+  seed?: string;
+  className?: string;
+}) {
   const src = useMemo(
     () =>
       seed
@@ -69,7 +89,9 @@ export function Avatar({ name, seed, className = "" }: { name: string; seed?: st
     );
   }
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-full bg-foreground font-semibold text-background ${className}`}>
+    <span
+      className={`flex shrink-0 items-center justify-center rounded-full bg-foreground font-semibold text-background ${className}`}
+    >
       {name.trim().charAt(0).toUpperCase() || "?"}
     </span>
   );
@@ -90,11 +112,19 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
   if (!user) {
     return (
       <>
-        <button type="button" onClick={login} className={`hidden rounded-full px-3 py-2 ${show} ${hover}`}>
+        <button
+          type="button"
+          onClick={login}
+          className={`hidden rounded-full px-3 py-2 ${show} ${hover}`}
+        >
           Log in
         </button>
         {tone === "default" && (
-          <button type="button" onClick={login} className={`hidden rounded-full px-3 py-2 ${show} ${hover}`}>
+          <button
+            type="button"
+            onClick={login}
+            className={`hidden rounded-full px-3 py-2 ${show} ${hover}`}
+          >
             Sign up
           </button>
         )}
@@ -102,7 +132,8 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
     );
   }
 
-  const item = "gap-3 rounded-lg px-2.5 py-2 text-[14px] font-medium [&>svg]:size-[18px] [&>svg]:text-muted-foreground focus:[&>svg]:text-foreground";
+  const item =
+    "gap-3 rounded-lg px-2.5 py-2 text-[14px] font-medium [&>svg]:size-[18px] [&>svg]:text-muted-foreground focus:[&>svg]:text-foreground";
   const noPlus = status.state === "none" || status.state === "ended";
 
   return (
@@ -116,9 +147,15 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
         }`}
       >
         <span className="relative">
-          <Avatar name={user.name} seed={user.email} className={`size-8 text-sm ${tone === "light" ? "ring-2 ring-white/70" : ""}`} />
+          <Avatar
+            name={user.name}
+            seed={user.email}
+            className={`size-8 text-sm ${tone === "light" ? "ring-2 ring-white/70" : ""}`}
+          />
           {status.state !== "none" && (
-            <span className={`absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 ${tone === "light" ? "border-black/40" : "border-background"} ${dotColour[status.state]}`} />
+            <span
+              className={`absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 ${tone === "light" ? "border-black/40" : "border-background"} ${dotColour[status.state]}`}
+            />
           )}
         </span>
         <span className="max-w-28 truncate text-sm font-semibold">{firstName(user)}</span>
@@ -132,22 +169,34 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
         <DropdownMenuLabel className="flex items-center gap-3 px-2.5 pb-3 pt-2.5 font-normal">
           <Avatar name={user.name} seed={user.email} className="size-10 text-base" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-semibold leading-tight" title={user.name}>{user.name.trim() || "Your account"}</span>
-            <span className="block truncate text-[13px] text-muted-foreground" title={user.email}>{user.email}</span>
+            <span
+              className="block truncate text-[15px] font-semibold leading-tight"
+              title={user.name}
+            >
+              {user.name.trim() || "Your account"}
+            </span>
+            <span className="block truncate text-[13px] text-muted-foreground" title={user.email}>
+              {user.email}
+            </span>
           </span>
         </DropdownMenuLabel>
         {/* The Plus state, with the way to get (or renew) it right there. */}
         <div className="mx-1 mb-1 flex items-center justify-between gap-2 rounded-xl bg-muted/70 py-2 pl-2 pr-1.5">
           <PlusChip status={status} />
           {noPlus && (
-            <DropdownMenuItem asChild className="rounded-lg bg-background px-2.5 py-1.5 text-[13px] font-semibold shadow-xs focus:bg-background focus:text-primary">
+            <DropdownMenuItem
+              asChild
+              className="rounded-lg bg-background px-2.5 py-1.5 text-[13px] font-semibold shadow-xs focus:bg-background focus:text-primary"
+            >
               <Link to="/pricing">{status.state === "ended" ? "Renew" : "Get Plus"}</Link>
             </DropdownMenuItem>
           )}
         </div>
         <DropdownMenuSeparator className="mx-1.5 my-1.5 bg-border/70" />
         <DropdownMenuItem asChild className={item}>
-          <Link to="/account"><UserRound /> Account</Link>
+          <Link to="/account">
+            <UserRound /> Account
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className={item}>
           <Link to="/saved">
@@ -160,10 +209,15 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className={item}>
-          <Link to="/claim"><ShieldCheck /> Money-back Promise</Link>
+          <Link to="/claim">
+            <ShieldCheck /> Money-back Promise
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator className="mx-1.5 my-1.5 bg-border/70" />
-        <DropdownMenuItem onSelect={signOut} className={`${item} text-muted-foreground focus:text-foreground`}>
+        <DropdownMenuItem
+          onSelect={signOut}
+          className={`${item} text-muted-foreground focus:text-foreground`}
+        >
           <LogOut /> Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -180,8 +234,12 @@ export function PlusChip({ status, className = "" }: { status: PlusStatus; class
         ? "bg-amber-500/15 text-amber-800"
         : "bg-muted text-muted-foreground";
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${tone} ${className}`}>
-      {status.state !== "none" && <span className={`size-1.5 shrink-0 rounded-full ${dotColour[status.state]}`} />}
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${tone} ${className}`}
+    >
+      {status.state !== "none" && (
+        <span className={`size-1.5 shrink-0 rounded-full ${dotColour[status.state]}`} />
+      )}
       {plusLine(status)}
     </span>
   );

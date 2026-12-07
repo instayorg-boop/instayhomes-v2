@@ -40,7 +40,9 @@ describe("upload paths", () => {
     expect(uploadFolder({ kind: "listing", listingId: "ls-1" })).toBe("listings/ls-1");
     expect(uploadFolder({ kind: "listing" })).toBe("listings/draft");
     expect(uploadFolder({ kind: "listing", listingId: "../x" })).toBe("listings/draft");
-    expect(buildUploadPath({ kind: "listing", listingId: "ls-1" }, "image/webp", "u1")).toBe("listings/ls-1/u1.webp");
+    expect(buildUploadPath({ kind: "listing", listingId: "ls-1" }, "image/webp", "u1")).toBe(
+      "listings/ls-1/u1.webp",
+    );
     expect(buildUploadPath({ kind: "university" }, "image/png", "u2")).toBe("universities/u2.png");
   });
 });
@@ -63,6 +65,8 @@ describe("assertSavableImageSrc", () => {
   it("allows links and small data URLs, refuses big data URLs", () => {
     expect(() => assertSavableImageSrc("https://x/y.jpg")).not.toThrow();
     expect(() => assertSavableImageSrc("data:image/png;base64,AAAA")).not.toThrow();
-    expect(() => assertSavableImageSrc("data:image/png;base64," + "A".repeat(MAX_DATA_URL_CHARS))).toThrow();
+    expect(() =>
+      assertSavableImageSrc("data:image/png;base64," + "A".repeat(MAX_DATA_URL_CHARS)),
+    ).toThrow();
   });
 });

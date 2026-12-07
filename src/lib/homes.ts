@@ -542,8 +542,12 @@ export function loadCatalog(force = false): Promise<void> {
     try {
       const live = await fetchLiveHomes();
       if (live.length > 0) {
-        const contacts = new Map(catalog.filter((h) => landlordDone.has(h.id)).map((h) => [h.id, h.landlord]));
-        catalog = live.map((h) => (contacts.has(h.id) ? { ...h, landlord: contacts.get(h.id)! } : h));
+        const contacts = new Map(
+          catalog.filter((h) => landlordDone.has(h.id)).map((h) => [h.id, h.landlord]),
+        );
+        catalog = live.map((h) =>
+          contacts.has(h.id) ? { ...h, landlord: contacts.get(h.id)! } : h,
+        );
         setState({ status: "ready", source: "database", failed: false });
       } else {
         catalog = homes;

@@ -18,7 +18,14 @@ import {
   type ClaimProblem,
 } from "@/lib/activity";
 import { homeById, useCatalog } from "@/lib/homes";
-import { rememberedMomoNumber, shortDate, teamReplyTime, teamWhatsApp, usePlusStatus, usePlusUser } from "@/lib/plus";
+import {
+  rememberedMomoNumber,
+  shortDate,
+  teamReplyTime,
+  teamWhatsApp,
+  usePlusStatus,
+  usePlusUser,
+} from "@/lib/plus";
 
 // Money-back Promise: within the 30 days of Plus, a student whose home was fake, already taken
 // or not as advertised chooses a full refund or 30 free days. DEMO: requests are kept in
@@ -32,9 +39,20 @@ export const Route = createFileRoute("/claim")({
   head: () => ({
     meta: [
       { title: "Ask for a refund or credit | Money-back Promise | Instayhomes" },
-      { name: "description", content: "Ask Instayhomes to review a listing and request a refund or credit under the Money-back Promise." },
-      { property: "og:title", content: "Ask for a refund or credit | Money-back Promise | Instayhomes" },
-      { property: "og:description", content: "Ask Instayhomes to review a listing and request a refund or credit under the Money-back Promise." },
+      {
+        name: "description",
+        content:
+          "Ask Instayhomes to review a listing and request a refund or credit under the Money-back Promise.",
+      },
+      {
+        property: "og:title",
+        content: "Ask for a refund or credit | Money-back Promise | Instayhomes",
+      },
+      {
+        property: "og:description",
+        content:
+          "Ask Instayhomes to review a listing and request a refund or credit under the Money-back Promise.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
@@ -43,10 +61,16 @@ export const Route = createFileRoute("/claim")({
   component: ClaimPage,
 });
 
-const press = "transition-[scale,background-color,border-color,color,opacity] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97]";
-const heading = "text-[30px] font-medium leading-[1.02] tracking-[-0.05em] text-balance md:text-[44px]";
-const field = "rounded-xl border-2 bg-background text-base outline-none transition-colors duration-150 ease-out";
-const teamChat = whatsappLink({ phone: teamWhatsApp, message: "Hi Instayhomes, I need help with the Money-back Promise." });
+const press =
+  "transition-[scale,background-color,border-color,color,opacity] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97]";
+const heading =
+  "text-[30px] font-medium leading-[1.02] tracking-[-0.05em] text-balance md:text-[44px]";
+const field =
+  "rounded-xl border-2 bg-background text-base outline-none transition-colors duration-150 ease-out";
+const teamChat = whatsappLink({
+  phone: teamWhatsApp,
+  message: "Hi Instayhomes, I need help with the Money-back Promise.",
+});
 const OTHER = "__other";
 
 function ClaimPage() {
@@ -63,7 +87,11 @@ function ClaimPage() {
         title="Log in to ask for a refund or credit"
         text="The Money-back Promise is tied to your Plus payment, so we need to know it's you."
         action={
-          <Link to="/login" search={{ from: `/claim${search.home ? `?home=${search.home}` : ""}` }} className={`inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground ${press}`}>
+          <Link
+            to="/login"
+            search={{ from: `/claim${search.home ? `?home=${search.home}` : ""}` }}
+            className={`inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground ${press}`}
+          >
             <LogIn className="size-4" /> Log in
           </Link>
         }
@@ -85,7 +113,12 @@ function ClaimPage() {
         title={`Your cover ended on ${shortDate(status.endsAt)}`}
         text="The Money-back Promise covers the 30 days of your Plus. If something went wrong during that time, our team can still look at it."
         action={
-          <a href={teamChat} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-2 rounded-full bg-[#128C4A] px-6 py-3 font-semibold text-white ${press}`}>
+          <a
+            href={teamChat}
+            target="_blank"
+            rel="noreferrer"
+            className={`inline-flex items-center gap-2 rounded-full bg-[#128C4A] px-6 py-3 font-semibold text-white ${press}`}
+          >
             <WhatsAppIcon className="size-5" /> Chat with our team
           </a>
         }
@@ -97,13 +130,22 @@ function ClaimPage() {
       <>
         {open.length > 0 && (
           <div className="mb-8">
-            <p className="mb-3 text-sm font-semibold">Your open {open.length === 1 ? "request" : "requests"}</p>
+            <p className="mb-3 text-sm font-semibold">
+              Your open {open.length === 1 ? "request" : "requests"}
+            </p>
             <div className="space-y-3">
-              {open.map((c) => <ClaimCard key={c.reference} claim={c} />)}
+              {open.map((c) => (
+                <ClaimCard key={c.reference} claim={c} />
+              ))}
             </div>
           </div>
         )}
-        <ClaimForm initialHome={search.home} coverEnds={status.endsAt} defaultPhone={status.record.phone || rememberedMomoNumber()} onSent={setSent} />
+        <ClaimForm
+          initialHome={search.home}
+          coverEnds={status.endsAt}
+          defaultPhone={status.record.phone || rememberedMomoNumber()}
+          onSent={setSent}
+        />
       </>
     );
   }
@@ -130,18 +172,44 @@ function Gate({ title, text, action }: { title: string; text: string; action: Re
       <div className="mt-7">{action}</div>
       <p className="mt-10 border-t pt-5 text-sm text-muted-foreground">
         Questions?{" "}
-        <a href={teamChat} target="_blank" rel="noreferrer" className="rounded-sm font-semibold text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">Chat with our team</a>, we reply {teamReplyTime}.
+        <a
+          href={teamChat}
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-sm font-semibold text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          Chat with our team
+        </a>
+        , we reply {teamReplyTime}.
       </p>
     </div>
   );
 }
 
-function Choice({ name, checked, onChange, children, hint }: { name: string; checked: boolean; onChange: () => void; children: ReactNode; hint?: ReactNode }) {
+function Choice({
+  name,
+  checked,
+  onChange,
+  children,
+  hint,
+}: {
+  name: string;
+  checked: boolean;
+  onChange: () => void;
+  children: ReactNode;
+  hint?: ReactNode;
+}) {
   return (
     <label
       className={`flex cursor-pointer gap-3 rounded-xl border-2 px-4 py-3.5 transition-[border-color,scale] duration-150 ease-out active:scale-[0.99] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${checked ? "border-foreground" : "hover:border-foreground/30"}`}
     >
-      <input type="radio" name={name} checked={checked} onChange={onChange} className="mt-1 size-4 shrink-0 accent-primary" />
+      <input
+        type="radio"
+        name={name}
+        checked={checked}
+        onChange={onChange}
+        className="mt-1 size-4 shrink-0 accent-primary"
+      />
       <span className="min-w-0">
         <span className="block text-[15px] font-semibold">{children}</span>
         {hint && <span className="mt-0.5 block text-sm text-muted-foreground">{hint}</span>}
@@ -164,7 +232,9 @@ function ClaimForm({
   const contacted = useContacted();
   useCatalog([initialHome, ...contacted.map((c) => c.homeId)]);
   // The homes they messaged, plus the one they came from (even if they never messaged it).
-  const homeIds = [...new Set([...(initialHome ? [initialHome] : []), ...contacted.map((c) => c.homeId)])];
+  const homeIds = [
+    ...new Set([...(initialHome ? [initialHome] : []), ...contacted.map((c) => c.homeId)]),
+  ];
   const options = homeIds.flatMap((id) => {
     const home = homeById(id);
     return home ? [home] : [];
@@ -183,7 +253,11 @@ function ClaimForm({
     else if (!homeId) setHomeId(OTHER);
   }, [homeId, options]);
 
-  const ready = Boolean(problem) && (homeId !== OTHER || otherHome.trim()) && details.trim().length > 0 && (outcome === "credit" || phone.trim());
+  const ready =
+    Boolean(problem) &&
+    (homeId !== OTHER || otherHome.trim()) &&
+    details.trim().length > 0 &&
+    (outcome === "credit" || phone.trim());
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -191,7 +265,16 @@ function ClaimForm({
     setBusy(true);
     const home = homeId && homeId !== OTHER ? homeById(homeId) : null;
     window.setTimeout(() => {
-      onSent(addClaim({ homeId: home?.id ?? null, homeName: home?.title ?? otherHome.trim(), problem, outcome, details: details.trim(), phone: phone.trim() }));
+      onSent(
+        addClaim({
+          homeId: home?.id ?? null,
+          homeName: home?.title ?? otherHome.trim(),
+          problem,
+          outcome,
+          details: details.trim(),
+          phone: phone.trim(),
+        }),
+      );
       window.scrollTo({ top: 0 });
     }, 700);
   };
@@ -199,12 +282,21 @@ function ClaimForm({
   return (
     <form onSubmit={submit} className="mt-3">
       <h1 className={heading}>Ask for a refund or credit</h1>
-      <p className="mt-3 text-[15px] text-pretty text-muted-foreground">You're covered until {shortDate(coverEnds)}. Tell us what happened and our team will usually check within 24 hours.</p>
+      <p className="mt-3 text-[15px] text-pretty text-muted-foreground">
+        You're covered until {shortDate(coverEnds)}. Tell us what happened and our team will usually
+        check within 24 hours.
+      </p>
 
       <fieldset className="mt-8 space-y-2">
         <legend className="mb-3 text-lg font-medium tracking-[-0.03em]">Which home?</legend>
         {options.map((home) => (
-          <Choice key={home.id} name="home" checked={homeId === home.id} onChange={() => setHomeId(home.id)} hint={`${home.area}, ${home.city} · ${home.landlord.firstName}`}>
+          <Choice
+            key={home.id}
+            name="home"
+            checked={homeId === home.id}
+            onChange={() => setHomeId(home.id)}
+            hint={`${home.area}, ${home.city} · ${home.landlord.firstName}`}
+          >
             {home.title}
           </Choice>
         ))}
@@ -225,7 +317,12 @@ function ClaimForm({
       <fieldset className="mt-8 space-y-2">
         <legend className="mb-3 text-lg font-medium tracking-[-0.03em]">What happened?</legend>
         {(Object.keys(problemLabel) as ClaimProblem[]).map((key) => (
-          <Choice key={key} name="problem" checked={problem === key} onChange={() => setProblem(key)}>
+          <Choice
+            key={key}
+            name="problem"
+            checked={problem === key}
+            onChange={() => setProblem(key)}
+          >
             {problemLabel[key]}
           </Choice>
         ))}
@@ -244,8 +341,15 @@ function ClaimForm({
       </label>
 
       <fieldset className="mt-8 space-y-2">
-        <legend className="mb-3 text-lg font-medium tracking-[-0.03em]">What would you like?</legend>
-        <Choice name="outcome" checked={outcome === "refund"} onChange={() => setOutcome("refund")} hint="Your full Plus payment, back to your mobile money.">
+        <legend className="mb-3 text-lg font-medium tracking-[-0.03em]">
+          What would you like?
+        </legend>
+        <Choice
+          name="outcome"
+          checked={outcome === "refund"}
+          onChange={() => setOutcome("refund")}
+          hint="Your full Plus payment, back to your mobile money."
+        >
           Full refund
         </Choice>
         {outcome === "refund" && (
@@ -264,18 +368,32 @@ function ClaimForm({
             </span>
           </label>
         )}
-        <Choice name="outcome" checked={outcome === "credit"} onChange={() => setOutcome("credit")} hint="Another 30 days of chats to keep searching, added once we approve.">
+        <Choice
+          name="outcome"
+          checked={outcome === "credit"}
+          onChange={() => setOutcome("credit")}
+          hint="Another 30 days of chats to keep searching, added once we approve."
+        >
           30 free days
         </Choice>
       </fieldset>
 
-      <button type="submit" disabled={!ready || busy} className={`mt-8 inline-flex w-full items-center justify-center rounded-full bg-primary px-6 py-4 text-base font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40 ${press}`}>
+      <button
+        type="submit"
+        disabled={!ready || busy}
+        className={`mt-8 inline-flex w-full items-center justify-center rounded-full bg-primary px-6 py-4 text-base font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40 ${press}`}
+      >
         {/* Remounts on each state, so the label morphs in with a slight blur instead of snapping. */}
-        <span key={busy ? "busy" : "idle"} className="inline-flex items-center gap-2 transition-[opacity,filter] duration-200 ease-out starting:opacity-0 starting:blur-[2px]">
+        <span
+          key={busy ? "busy" : "idle"}
+          className="inline-flex items-center gap-2 transition-[opacity,filter] duration-200 ease-out starting:opacity-0 starting:blur-[2px]"
+        >
           {busy && <Loader2 className="size-5 animate-spin" />} {busy ? "Sending…" : "Send request"}
         </span>
       </button>
-      <p className="mt-3 text-center text-xs text-muted-foreground">We may message you on WhatsApp for screenshots or receipts.</p>
+      <p className="mt-3 text-center text-xs text-muted-foreground">
+        We may message you on WhatsApp for screenshots or receipts.
+      </p>
     </form>
   );
 }
@@ -302,10 +420,18 @@ function Received({ claim }: { claim: Claim }) {
         ]}
       />
       <div className="mt-8 flex flex-col gap-2 sm:flex-row">
-        <Link to="/account" className={`inline-flex flex-1 items-center justify-center rounded-full bg-foreground px-6 py-3.5 font-semibold text-background ${press}`}>
+        <Link
+          to="/account"
+          className={`inline-flex flex-1 items-center justify-center rounded-full bg-foreground px-6 py-3.5 font-semibold text-background ${press}`}
+        >
           Go to your account
         </Link>
-        <a href={teamChat} target="_blank" rel="noreferrer" className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full border-2 px-6 py-3.5 font-semibold ${press}`}>
+        <a
+          href={teamChat}
+          target="_blank"
+          rel="noreferrer"
+          className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full border-2 px-6 py-3.5 font-semibold ${press}`}
+        >
           <WhatsAppIcon className="size-5 text-[#128C4A]" /> Chat with our team
         </a>
       </div>

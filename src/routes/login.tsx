@@ -13,7 +13,12 @@ import { heroImage, homeById, useCatalog, type Room } from "@/lib/homes";
 // auth backend (e.g. Supabase email OTP + Google), switched on in Lovable.
 // DEMO error states: code 000000 is wrong (5 wrong tries locks it), 111111 has expired;
 // ?google=cancelled or ?google=failed shows what happens when Google sign-in doesn't finish.
-type LoginSearch = { from?: string | undefined; home?: string | undefined; room?: string | undefined; google?: string | undefined };
+type LoginSearch = {
+  from?: string | undefined;
+  home?: string | undefined;
+  room?: string | undefined;
+  google?: string | undefined;
+};
 const str = (value: unknown) => (typeof value === "string" ? value : undefined);
 
 export const Route = createFileRoute("/login")({
@@ -27,10 +32,16 @@ export const Route = createFileRoute("/login")({
     meta: [
       { title: "Log in or sign up | Instayhomes" },
       { property: "og:title", content: "Log in or sign up | Instayhomes" },
-      { property: "og:description", content: "Log in or sign up to Instayhomes with Google or your email. No password needed." },
+      {
+        property: "og:description",
+        content: "Log in or sign up to Instayhomes with Google or your email. No password needed.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "description", content: "Log in or sign up to Instayhomes with Google or your email. No password needed." },
+      {
+        name: "description",
+        content: "Log in or sign up to Instayhomes with Google or your email. No password needed.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -68,16 +79,36 @@ function LoginPage() {
     return () => window.clearTimeout(timer);
   }, [step, navigate, returnTo]);
 
-  const backTo: Record<Step, Step | null> = { start: null, code: "start", name: "code", welcome: null };
-  const titles: Record<Step, string> = { start: "Log in or sign up", code: "Confirm your email", name: "Finish signing up", welcome: "Instayhomes" };
+  const backTo: Record<Step, Step | null> = {
+    start: null,
+    code: "start",
+    name: "code",
+    welcome: null,
+  };
+  const titles: Record<Step, string> = {
+    start: "Log in or sign up",
+    code: "Confirm your email",
+    name: "Finish signing up",
+    welcome: "Instayhomes",
+  };
 
   return (
     <div className="grid min-h-svh bg-background text-foreground lg:grid-cols-2">
       {/* Desktop: room photo with the promise; phones go straight to the form. */}
       <aside className="relative hidden overflow-hidden lg:block">
-        <img src="https://images.unsplash.com/photo-1761370981349-f66946720dd1?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" alt="" className="absolute inset-0 size-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/5 to-black/75" aria-hidden />
-        <Link to="/" className="absolute left-8 top-7 rounded-sm font-display text-2xl tracking-wide text-white outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-transparent">
+        <img
+          src="https://images.unsplash.com/photo-1761370981349-f66946720dd1?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
+          alt=""
+          className="absolute inset-0 size-full object-cover"
+        />
+        <div
+          className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/5 to-black/75"
+          aria-hidden
+        />
+        <Link
+          to="/"
+          className="absolute left-8 top-7 rounded-sm font-display text-2xl tracking-wide text-white outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-transparent"
+        >
           INSTAYHOMES
         </Link>
         <div className="absolute inset-x-8 bottom-8 text-white">
@@ -86,18 +117,30 @@ function LoginPage() {
             <br />
             IS ONE CHAT AWAY
           </p>
-          <p className="mt-3 max-w-md text-base text-pretty opacity-90">Landlords we've checked, and your money back if a home you contacted is fake, taken or not as shown.</p>
+          <p className="mt-3 max-w-md text-base text-pretty opacity-90">
+            Landlords we've checked, and your money back if a home you contacted is fake, taken or
+            not as shown.
+          </p>
         </div>
       </aside>
 
       <main className="flex flex-col">
         <header className="relative flex h-14 items-center justify-center border-b px-4 text-sm font-semibold lg:border-0">
           {backTo[step] ? (
-            <button type="button" onClick={() => setStep(backTo[step]!)} aria-label="Back" className={`absolute left-2 flex size-10 items-center justify-center rounded-full hover:bg-muted ${press}`}>
+            <button
+              type="button"
+              onClick={() => setStep(backTo[step]!)}
+              aria-label="Back"
+              className={`absolute left-2 flex size-10 items-center justify-center rounded-full hover:bg-muted ${press}`}
+            >
               <ArrowLeft className="size-5" />
             </button>
           ) : (
-            <Link to={returnTo} aria-label="Close" className={`absolute left-2 flex size-10 items-center justify-center rounded-full hover:bg-muted ${press}`}>
+            <Link
+              to={returnTo}
+              aria-label="Close"
+              className={`absolute left-2 flex size-10 items-center justify-center rounded-full hover:bg-muted ${press}`}
+            >
               <X className="size-5" />
             </Link>
           )}
@@ -105,7 +148,10 @@ function LoginPage() {
         </header>
 
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 lg:justify-center lg:pt-0">
-          <div key={step} className="flex flex-1 flex-col animate-in fade-in slide-in-from-right-2 duration-200 ease-out lg:flex-none">
+          <div
+            key={step}
+            className="flex flex-1 flex-col animate-in fade-in slide-in-from-right-2 duration-200 ease-out lg:flex-none"
+          >
             {step === "start" && (
               <StartStep
                 room={room}
@@ -129,7 +175,9 @@ function LoginPage() {
               />
             )}
             {step === "name" && <NameStep email={email} onDone={finish} />}
-            {step === "welcome" && user && <WelcomeStep user={user} room={room} returnTo={returnTo} />}
+            {step === "welcome" && user && (
+              <WelcomeStep user={user} room={room} returnTo={returnTo} />
+            )}
           </div>
         </div>
       </main>
@@ -150,7 +198,9 @@ function StartStep({
 }) {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState<"google" | "email" | null>(null);
-  const [error, setError] = useState<"google-cancelled" | "google-failed" | "use-google" | null>(null);
+  const [error, setError] = useState<"google-cancelled" | "google-failed" | "use-google" | null>(
+    null,
+  );
 
   // DEMO "Continue with Google": the real one redirects to Google and back to this page.
   const google = () => {
@@ -162,7 +212,13 @@ function StartStep({
         setError(googleOutcome === "cancelled" ? "google-cancelled" : "google-failed");
         return;
       }
-      onGoogle(findAccount("mwila.banda@example.com") ?? { name: "Mwila Banda", email: "mwila.banda@example.com", via: "google" });
+      onGoogle(
+        findAccount("mwila.banda@example.com") ?? {
+          name: "Mwila Banda",
+          email: "mwila.banda@example.com",
+          via: "google",
+        },
+      );
     }, 900);
   };
 
@@ -179,9 +235,18 @@ function StartStep({
   };
 
   const errorCopy = {
-    "google-cancelled": { title: "Google sign-in was cancelled", text: "Nothing changed. Try again, or use your email instead." },
-    "google-failed": { title: "Google didn't respond", text: "Check your connection and try again, or use your email instead." },
-    "use-google": { title: "This email uses Google", text: `${email} signed up with Google. Continue with Google to log in.` },
+    "google-cancelled": {
+      title: "Google sign-in was cancelled",
+      text: "Nothing changed. Try again, or use your email instead.",
+    },
+    "google-failed": {
+      title: "Google didn't respond",
+      text: "Check your connection and try again, or use your email instead.",
+    },
+    "use-google": {
+      title: "This email uses Google",
+      text: `${email} signed up with Google. Continue with Google to log in.`,
+    },
   } as const;
 
   return (
@@ -194,16 +259,27 @@ function StartStep({
 
       {room && (
         <div className="mt-5 flex items-center gap-3 rounded-xl bg-muted p-3">
-          {room.images[0] && <img src={room.images[0].src} alt="" className="size-11 shrink-0 rounded-lg object-cover" />}
+          {room.images[0] && (
+            <img
+              src={room.images[0].src}
+              alt=""
+              className="size-11 shrink-0 rounded-lg object-cover"
+            />
+          )}
           <div className="min-w-0 text-sm">
             <p className="text-xs text-muted-foreground">Log in to message the landlord of</p>
-            <p className="truncate font-semibold">{room.shortName} · K{room.price.toLocaleString("en")}/month</p>
+            <p className="truncate font-semibold">
+              {room.shortName} · K{room.price.toLocaleString("en")}/month
+            </p>
           </div>
         </div>
       )}
 
       {error && (
-        <div role="alert" className="mt-5 flex gap-3 rounded-xl bg-destructive/10 p-3.5 text-sm animate-in fade-in slide-in-from-top-1 duration-200 ease-out">
+        <div
+          role="alert"
+          className="mt-5 flex gap-3 rounded-xl bg-destructive/10 p-3.5 text-sm animate-in fade-in slide-in-from-top-1 duration-200 ease-out"
+        >
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
           <div className="min-w-0 text-pretty">
             <p className="font-semibold">{errorCopy[error].title}</p>
@@ -212,15 +288,28 @@ function StartStep({
         </div>
       )}
 
-      <button type="button" onClick={google} disabled={busy !== null} className={`mt-6 inline-flex w-full items-center justify-center gap-3 rounded-lg border-2 border-foreground px-5 py-3.5 text-base font-semibold hover:bg-muted disabled:opacity-60 ${press} ${error === "use-google" ? "bg-foreground text-background hover:bg-foreground/90" : ""}`}>
+      <button
+        type="button"
+        onClick={google}
+        disabled={busy !== null}
+        className={`mt-6 inline-flex w-full items-center justify-center gap-3 rounded-lg border-2 border-foreground px-5 py-3.5 text-base font-semibold hover:bg-muted disabled:opacity-60 ${press} ${error === "use-google" ? "bg-foreground text-background hover:bg-foreground/90" : ""}`}
+      >
         {busy === "google" ? <Loader2 className="size-5 animate-spin" /> : <GoogleIcon />}
-        {busy === "google" ? "Signing in…" : error?.startsWith("google") ? "Try Google again" : "Continue with Google"}
+        {busy === "google"
+          ? "Signing in…"
+          : error?.startsWith("google")
+            ? "Try Google again"
+            : "Continue with Google"}
       </button>
 
-      <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">or</div>
+      <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+        or
+      </div>
 
       <form onSubmit={submit} className="space-y-4">
-        <label className={`block rounded-lg border-2 px-4 pb-2.5 pt-2 transition-[border-color] duration-150 ease-out focus-within:border-foreground focus-within:shadow-[0_0_0_4px_var(--color-muted)] has-[input:user-invalid]:border-destructive`}>
+        <label
+          className={`block rounded-lg border-2 px-4 pb-2.5 pt-2 transition-[border-color] duration-150 ease-out focus-within:border-foreground focus-within:shadow-[0_0_0_4px_var(--color-muted)] has-[input:user-invalid]:border-destructive`}
+        >
           <span className="block text-xs font-semibold text-muted-foreground">Email</span>
           <input
             required
@@ -233,21 +322,40 @@ function StartStep({
             className="w-full bg-transparent text-base outline-none placeholder:text-muted-foreground/70"
           />
         </label>
-        <button type="submit" disabled={busy !== null} className={`inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3.5 text-base font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 ${press}`}>
+        <button
+          type="submit"
+          disabled={busy !== null}
+          className={`inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3.5 text-base font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 ${press}`}
+        >
           {busy === "email" && <Loader2 className="size-5 animate-spin" />} Continue
         </button>
       </form>
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
         We'll email you a 6-digit code to log in. By continuing you agree to our{" "}
-        <Link to="/terms" className={`font-medium text-foreground underline underline-offset-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground`}>Terms</Link> and{" "}
-        <Link to="/privacy" className={`font-medium text-foreground underline underline-offset-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground`}>Privacy Policy</Link>.
+        <Link
+          to="/terms"
+          className={`font-medium text-foreground underline underline-offset-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground`}
+        >
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link
+          to="/privacy"
+          className={`font-medium text-foreground underline underline-offset-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground`}
+        >
+          Privacy Policy
+        </Link>
+        .
       </p>
 
       <div className="mt-auto pt-10 lg:mt-10 lg:pt-0">
         <div className="mb-3 flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
           Are you a landlord?
         </div>
-        <Link to="/landlords" className={`flex w-full justify-center rounded-lg border-2 px-5 py-3 text-sm font-semibold hover:bg-muted ${press}`}>
+        <Link
+          to="/landlords"
+          className={`flex w-full justify-center rounded-lg border-2 px-5 py-3 text-sm font-semibold hover:bg-muted ${press}`}
+        >
           List your property
         </Link>
       </div>
@@ -257,7 +365,15 @@ function StartStep({
 
 const MAX_TRIES = 5;
 
-function CodeStep({ email, onChangeEmail, onVerified }: { email: string; onChangeEmail: () => void; onVerified: () => void }) {
+function CodeStep({
+  email,
+  onChangeEmail,
+  onVerified,
+}: {
+  email: string;
+  onChangeEmail: () => void;
+  onVerified: () => void;
+}) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(RESEND_SECONDS);
@@ -303,22 +419,40 @@ function CodeStep({ email, onChangeEmail, onVerified }: { email: string; onChang
 
   const left = MAX_TRIES - tries;
   const errorCopy = {
-    wrong: { title: "That code isn't right", text: `Check the latest email from us and try again. ${left} ${left === 1 ? "try" : "tries"} left.` },
-    expired: { title: "This code has expired", text: "Codes last 10 minutes. We'll send you a new one." },
-    locked: { title: "Too many tries", text: "For your safety we've paused this code. Get a new one to try again." },
+    wrong: {
+      title: "That code isn't right",
+      text: `Check the latest email from us and try again. ${left} ${left === 1 ? "try" : "tries"} left.`,
+    },
+    expired: {
+      title: "This code has expired",
+      text: "Codes last 10 minutes. We'll send you a new one.",
+    },
+    locked: {
+      title: "Too many tries",
+      text: "For your safety we've paused this code. Get a new one to try again.",
+    },
   } as const;
   const blocked = error === "locked" || error === "expired";
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight text-balance lg:text-3xl">Enter your code</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-balance lg:text-3xl">
+        Enter your code
+      </h1>
       <p className="mt-1 text-sm text-muted-foreground">
         We sent a 6-digit code to <span className="font-semibold text-foreground">{email}</span>.
       </p>
 
       {error && (
-        <div role="alert" className="mt-5 flex gap-3 rounded-xl bg-destructive/10 p-3.5 text-sm animate-in fade-in slide-in-from-top-1 duration-200 ease-out">
-          {error === "expired" ? <Clock className="mt-0.5 size-4 shrink-0 text-destructive" /> : <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />}
+        <div
+          role="alert"
+          className="mt-5 flex gap-3 rounded-xl bg-destructive/10 p-3.5 text-sm animate-in fade-in slide-in-from-top-1 duration-200 ease-out"
+        >
+          {error === "expired" ? (
+            <Clock className="mt-0.5 size-4 shrink-0 text-destructive" />
+          ) : (
+            <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+          )}
           <div className="min-w-0 text-pretty">
             <p className="font-semibold">{errorCopy[error].title}</p>
             <p className="text-muted-foreground">{errorCopy[error].text}</p>
@@ -326,7 +460,10 @@ function CodeStep({ email, onChangeEmail, onVerified }: { email: string; onChang
         </div>
       )}
 
-      <div key={tries} className={`mt-6 ${error === "wrong" ? "animate-[shake_0.35s_ease-in-out] motion-reduce:animate-none" : ""} ${blocked ? "pointer-events-none opacity-40" : ""} transition-opacity duration-200`}>
+      <div
+        key={tries}
+        className={`mt-6 ${error === "wrong" ? "animate-[shake_0.35s_ease-in-out] motion-reduce:animate-none" : ""} ${blocked ? "pointer-events-none opacity-40" : ""} transition-opacity duration-200`}
+      >
         <InputOTP
           maxLength={6}
           value={code}
@@ -357,19 +494,31 @@ function CodeStep({ email, onChangeEmail, onVerified }: { email: string; onChang
       </div>
 
       <div className="mt-3 flex min-h-10 items-center justify-between gap-3 text-sm">
-        <span className="text-muted-foreground" aria-live="polite">{busy ? "Checking…" : resent && !error ? "New code sent." : "Didn't get it? Check spam."}</span>
+        <span className="text-muted-foreground" aria-live="polite">
+          {busy ? "Checking…" : resent && !error ? "New code sent." : "Didn't get it? Check spam."}
+        </span>
         {!blocked &&
           (wait > 0 ? (
-            <span className="text-muted-foreground tabular-nums">Resend in 0:{String(wait).padStart(2, "0")}</span>
+            <span className="text-muted-foreground tabular-nums">
+              Resend in 0:{String(wait).padStart(2, "0")}
+            </span>
           ) : (
-            <button type="button" onClick={sendNew} className={`-mr-2 min-h-10 px-2 font-semibold underline underline-offset-4 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground`}>
+            <button
+              type="button"
+              onClick={sendNew}
+              className={`-mr-2 min-h-10 px-2 font-semibold underline underline-offset-4 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground`}
+            >
               {resent ? "Send again" : "Resend code"}
             </button>
           ))}
       </div>
 
       {blocked ? (
-        <button type="button" onClick={sendNew} className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3.5 text-base font-semibold text-primary-foreground ${press}`}>
+        <button
+          type="button"
+          onClick={sendNew}
+          className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3.5 text-base font-semibold text-primary-foreground ${press}`}
+        >
           Send a new code
         </button>
       ) : (
@@ -382,7 +531,11 @@ function CodeStep({ email, onChangeEmail, onVerified }: { email: string; onChang
           {busy && <Loader2 className="size-5 animate-spin" />} Continue
         </button>
       )}
-      <button type="button" onClick={onChangeEmail} className={`mx-auto mt-3 min-h-10 px-2 text-center text-sm font-medium underline underline-offset-4 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground`}>
+      <button
+        type="button"
+        onClick={onChangeEmail}
+        className={`mx-auto mt-3 min-h-10 px-2 text-center text-sm font-medium underline underline-offset-4 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground`}
+      >
         Use a different email
       </button>
     </>
@@ -398,8 +551,13 @@ function NameStep({ email, onDone }: { email: string; onDone: (user: PlusUser) =
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
-    const university = universities.find((u) => u.short === uni)?.name ?? (uni === "Other" ? "Other" : undefined);
-    window.setTimeout(() => onDone({ name: `${first.trim()} ${last.trim()}`.trim(), email, university, via: "email" }), 500);
+    const university =
+      universities.find((u) => u.short === uni)?.name ?? (uni === "Other" ? "Other" : undefined);
+    window.setTimeout(
+      () =>
+        onDone({ name: `${first.trim()} ${last.trim()}`.trim(), email, university, via: "email" }),
+      500,
+    );
   };
 
   return (
@@ -407,14 +565,29 @@ function NameStep({ email, onDone }: { email: string; onDone: (user: PlusUser) =
       <p className="flex w-fit items-center gap-2 rounded-lg bg-emerald-600/10 px-3 py-2 text-sm font-medium text-emerald-700">
         <Check className="size-4" /> Email confirmed
       </p>
-      <h1 className="mt-5 text-2xl font-semibold tracking-tight text-balance lg:text-3xl">What should we call you?</h1>
+      <h1 className="mt-5 text-2xl font-semibold tracking-tight text-balance lg:text-3xl">
+        What should we call you?
+      </h1>
 
       <div className="mt-5 space-y-3">
         <Field label="First name">
-          <input required autoFocus autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} className="w-full bg-transparent text-base outline-none" />
+          <input
+            required
+            autoFocus
+            autoComplete="given-name"
+            value={first}
+            onChange={(e) => setFirst(e.target.value)}
+            className="w-full bg-transparent text-base outline-none"
+          />
         </Field>
         <Field label="Last name">
-          <input required autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} className="w-full bg-transparent text-base outline-none" />
+          <input
+            required
+            autoComplete="family-name"
+            value={last}
+            onChange={(e) => setLast(e.target.value)}
+            className="w-full bg-transparent text-base outline-none"
+          />
         </Field>
       </div>
 
@@ -441,24 +614,43 @@ function NameStep({ email, onDone }: { email: string; onDone: (user: PlusUser) =
       </fieldset>
 
       <div className="mt-auto pt-8 lg:mt-8 lg:pt-0">
-        <button type="submit" disabled={busy} className={`inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3.5 text-base font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 ${press}`}>
+        <button
+          type="submit"
+          disabled={busy}
+          className={`inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3.5 text-base font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 ${press}`}
+        >
           {busy && <Loader2 className="size-5 animate-spin" />} Create my account
         </button>
-        <p className="mt-2.5 text-center text-xs text-pretty text-muted-foreground">Your name is shared with landlords you message.</p>
+        <p className="mt-2.5 text-center text-xs text-pretty text-muted-foreground">
+          Your name is shared with landlords you message.
+        </p>
       </div>
     </form>
   );
 }
 
-function WelcomeStep({ user, room, returnTo }: { user: PlusUser; room: Room | null; returnTo: string }) {
+function WelcomeStep({
+  user,
+  room,
+  returnTo,
+}: {
+  user: PlusUser;
+  room: Room | null;
+  returnTo: string;
+}) {
   const firstName = user.name.trim().split(/\s+/)[0] || "there";
   const destination = room ? room.shortName : returnTo === "/" ? "the home page" : "where you were";
   return (
-    <div className="flex flex-col items-center pt-10 text-center animate-in fade-in zoom-in-95 duration-300 ease-out lg:pt-0" aria-live="polite">
+    <div
+      className="flex flex-col items-center pt-10 text-center animate-in fade-in zoom-in-95 duration-300 ease-out lg:pt-0"
+      aria-live="polite"
+    >
       <span className="flex size-16 items-center justify-center rounded-full bg-foreground text-2xl font-semibold text-background">
         {firstName.charAt(0).toUpperCase()}
       </span>
-      <h1 className="mt-5 text-2xl font-semibold tracking-tight text-balance lg:text-3xl">Welcome, {firstName}</h1>
+      <h1 className="mt-5 text-2xl font-semibold tracking-tight text-balance lg:text-3xl">
+        Welcome, {firstName}
+      </h1>
       <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="size-4 animate-spin" /> Taking you back to {destination}…
       </p>
@@ -474,5 +666,3 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     </label>
   );
 }
-
-

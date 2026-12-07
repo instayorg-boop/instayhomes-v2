@@ -37,7 +37,15 @@ describe("Rental clarity", () => {
   it("distinguishes per-person shared prices from private-room prices", () => {
     expect(roomPriceBasis({ sharing: 2 })).toBe("per person / month");
     expect(roomPriceBasis({ sharing: 1 })).toBe("per month");
-    expect(cardPriceBasis([{ price: 900, sharing: 2 }, { price: 1500, sharing: 1 }], 900)).toBe("Per person in a shared room / month");
+    expect(
+      cardPriceBasis(
+        [
+          { price: 900, sharing: 2 },
+          { price: 1500, sharing: 1 },
+        ],
+        900,
+      ),
+    ).toBe("Per person in a shared room / month");
     expect(cardPriceBasis(undefined, 900)).toBe("Room prices / month");
   });
 });

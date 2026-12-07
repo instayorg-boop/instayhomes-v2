@@ -6,7 +6,13 @@ import { universities as publicUniversities } from "@/lib/universities";
 import { logChange } from "@/lib/admin-audit";
 import { getCurrentAdmin } from "@/lib/admin-team";
 import {
-  createCampusFn, createUniversityFn, deleteCampusFn, universityDbKey, universityDbQuery, updateCampusFn, updateUniversityFn,
+  createCampusFn,
+  createUniversityFn,
+  deleteCampusFn,
+  universityDbKey,
+  universityDbQuery,
+  updateCampusFn,
+  updateUniversityFn,
 } from "@/lib/db/universities";
 import { uploadImage } from "@/lib/db/uploads";
 
@@ -50,7 +56,8 @@ export function haversineKm(a: LatLng, b: LatLng): number {
   const rad = (d: number) => (d * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat);
   const dLng = rad(b.lng - a.lng);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
@@ -58,35 +65,65 @@ export function haversineKm(a: LatLng, b: LatLng): number {
 export const roundKm = (km: number) => Math.round(km * 10) / 10;
 
 export const isValidLatLng = (p: Partial<LatLng> | null | undefined): p is LatLng =>
-  !!p && typeof p.lat === "number" && typeof p.lng === "number" && Number.isFinite(p.lat) && Number.isFinite(p.lng) &&
-  Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 && !(p.lat === 0 && p.lng === 0);
+  !!p &&
+  typeof p.lat === "number" &&
+  typeof p.lng === "number" &&
+  Number.isFinite(p.lat) &&
+  Number.isFinite(p.lng) &&
+  Math.abs(p.lat) <= 90 &&
+  Math.abs(p.lng) <= 180 &&
+  !(p.lat === 0 && p.lng === 0);
 
 export const osmEmbedUrl = ({ lat, lng }: LatLng, pad = 0.01) =>
   `https://www.openstreetmap.org/export/embed.html?bbox=${lng - pad},${lat - pad},${lng + pad},${lat + pad}&layer=mapnik&marker=${lat},${lng}`;
-export const googleMapsUrl = ({ lat, lng }: LatLng) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+export const googleMapsUrl = ({ lat, lng }: LatLng) =>
+  `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
 /* ── Sample rows ── */
 const SEEDED = "2026-08-01T08:00:00Z";
-const campus = (universityId: string, slug: string, name: string, city: string, lat: number, lng: number): Campus =>
-  ({ id: `${universityId}-${slug}`, universityId, name, city, lat, lng, createdAt: SEEDED, updatedAt: SEEDED });
+const campus = (
+  universityId: string,
+  slug: string,
+  name: string,
+  city: string,
+  lat: number,
+  lng: number,
+): Campus => ({
+  id: `${universityId}-${slug}`,
+  universityId,
+  name,
+  city,
+  lat,
+  lng,
+  createdAt: SEEDED,
+  updatedAt: SEEDED,
+});
 
 function seed(): UniversityDb {
   return {
-    universities: publicUniversities.map((u) => ({ id: u.id, name: u.name, short: u.short, logo: u.logo, city: u.city, createdAt: SEEDED, updatedAt: SEEDED })),
+    universities: publicUniversities.map((u) => ({
+      id: u.id,
+      name: u.name,
+      short: u.short,
+      logo: u.logo,
+      city: u.city,
+      createdAt: SEEDED,
+      updatedAt: SEEDED,
+    })),
     campuses: [
       campus("unza", "great-east-road", "Great East Road", "Lusaka", -15.3925, 28.3283),
       campus("unza", "ridgeway", "Ridgeway", "Lusaka", -15.4305, 28.3135),
-      campus("cbu", "riverside", "Riverside", "Kitwe", -12.8029, 28.2410),
-      campus("cbu", "ndola-medicine", "School of Medicine, Ndola", "Ndola", -12.9700, 28.6350),
+      campus("cbu", "riverside", "Riverside", "Kitwe", -12.8029, 28.241),
+      campus("cbu", "ndola-medicine", "School of Medicine, Ndola", "Ndola", -12.97, 28.635),
       campus("unilus", "main", "Main campus, Alick Nkhata Road", "Lusaka", -15.4045, 28.3075),
-      campus("mulungushi", "great-north-road", "Great North Road", "Kabwe", -14.2930, 28.5520),
-      campus("cavendish", "villa-elizabetta", "Villa Elizabetta", "Lusaka", -15.3840, 28.2760),
-      campus("cavendish", "longacres", "Longacres", "Lusaka", -15.4150, 28.3085),
-      campus("zcas", "dedan-kimathi", "Dedan Kimathi Road", "Lusaka", -15.4180, 28.2870),
-      campus("chreso", "makeni", "Makeni", "Lusaka", -15.4730, 28.2550),
-      campus("northrise", "ndola", "Ndola", "Ndola", -12.9250, 28.6100),
-      campus("mukuba", "itimpi", "Itimpi", "Kitwe", -12.8300, 28.1800),
-      campus("kwame-nkrumah", "kabwe", "Kabwe", "Kabwe", -14.4440, 28.4520),
+      campus("mulungushi", "great-north-road", "Great North Road", "Kabwe", -14.293, 28.552),
+      campus("cavendish", "villa-elizabetta", "Villa Elizabetta", "Lusaka", -15.384, 28.276),
+      campus("cavendish", "longacres", "Longacres", "Lusaka", -15.415, 28.3085),
+      campus("zcas", "dedan-kimathi", "Dedan Kimathi Road", "Lusaka", -15.418, 28.287),
+      campus("chreso", "makeni", "Makeni", "Lusaka", -15.473, 28.255),
+      campus("northrise", "ndola", "Ndola", "Ndola", -12.925, 28.61),
+      campus("mukuba", "itimpi", "Itimpi", "Kitwe", -12.83, 28.18),
+      campus("kwame-nkrumah", "kabwe", "Kabwe", "Kabwe", -14.444, 28.452),
     ],
   };
 }
@@ -109,8 +146,11 @@ const actor = () => getCurrentAdmin().name;
 
 /* ── Lookups ── */
 export const campusesOf = (db: UniversityDb, universityId: string) =>
-  db.campuses.filter((c) => c.universityId === universityId).sort((a, b) => a.name.localeCompare(b.name));
-export const universityOf = (db: UniversityDb, campus: Campus) => db.universities.find((u) => u.id === campus.universityId) ?? null;
+  db.campuses
+    .filter((c) => c.universityId === universityId)
+    .sort((a, b) => a.name.localeCompare(b.name));
+export const universityOf = (db: UniversityDb, campus: Campus) =>
+  db.universities.find((u) => u.id === campus.universityId) ?? null;
 /** "UNZA Great East Road" */
 export const campusLabel = (db: UniversityDb, campusId: string) => {
   const c = db.campuses.find((x) => x.id === campusId);
@@ -126,7 +166,8 @@ const readCache = () => activeClient?.getQueryData<UniversityDb>(universityDbKey
 
 /** Logos are uploaded straight to Storage when picked (see `uploadLogo`), so only a link is ever sent. */
 function resolveLogo(logo: string) {
-  if (logo.startsWith("data:")) throw new Error("The logo has not finished uploading. Pick it again.");
+  if (logo.startsWith("data:"))
+    throw new Error("The logo has not finished uploading. Pick it again.");
   return logo;
 }
 
@@ -135,9 +176,17 @@ export const uploadLogo = (file: File) => uploadImage(file, "logo", { kind: "uni
 
 export async function createUniversity(input: UniversityInput): Promise<string> {
   const logo = resolveLogo(input.logo);
-  const { id } = await createUniversityFn({ data: { name: input.name, short: input.short, city: input.city ?? "", logo, actor: actor() } });
+  const { id } = await createUniversityFn({
+    data: { name: input.name, short: input.short, city: input.city ?? "", logo, actor: actor() },
+  });
   await refresh();
-  logChange({ area: "universities", entityId: id, entityLabel: input.name.trim(), action: "create", summary: `Added ${input.name.trim()} (${input.short.trim()})` });
+  logChange({
+    area: "universities",
+    entityId: id,
+    entityLabel: input.name.trim(),
+    action: "create",
+    summary: `Added ${input.name.trim()} (${input.short.trim()})`,
+  });
   return id;
 }
 
@@ -149,9 +198,24 @@ export async function updateUniversity(id: string, input: UniversityInput) {
   if (!u || u.short !== input.short.trim()) changed.push(`short name to "${input.short.trim()}"`);
   if (!u || u.logo !== logo) changed.push("the logo");
   if (!changed.length) return;
-  await updateUniversityFn({ data: { id, name: input.name, short: input.short, city: input.city ?? u?.city ?? "", logo, actor: actor() } });
+  await updateUniversityFn({
+    data: {
+      id,
+      name: input.name,
+      short: input.short,
+      city: input.city ?? u?.city ?? "",
+      logo,
+      actor: actor(),
+    },
+  });
   await refresh();
-  logChange({ area: "universities", entityId: id, entityLabel: input.name.trim(), action: "update", summary: `Changed ${changed.join(", ")}` });
+  logChange({
+    area: "universities",
+    entityId: id,
+    entityLabel: input.name.trim(),
+    action: "update",
+    summary: `Changed ${changed.join(", ")}`,
+  });
 }
 
 export type CampusInput = { name: string; city: string; lat: number; lng: number };
@@ -160,7 +224,13 @@ export async function createCampus(universityId: string, input: CampusInput): Pr
   const { id } = await createCampusFn({ data: { universityId, ...input, actor: actor() } });
   await refresh();
   const u = readCache()?.universities.find((x) => x.id === universityId);
-  logChange({ area: "universities", entityId: universityId, entityLabel: u?.name ?? universityId, action: "campus-create", summary: `Added campus ${input.name.trim()} (${input.city.trim()})` });
+  logChange({
+    area: "universities",
+    entityId: universityId,
+    entityLabel: u?.name ?? universityId,
+    action: "campus-create",
+    summary: `Added campus ${input.name.trim()} (${input.city.trim()})`,
+  });
   return id;
 }
 
@@ -169,12 +239,19 @@ export async function updateCampus(campusId: string, input: CampusInput) {
   const changed: string[] = [];
   if (!c || c.name !== input.name.trim()) changed.push(`name to "${input.name.trim()}"`);
   if (!c || c.city !== input.city.trim()) changed.push(`city to ${input.city.trim()}`);
-  if (!c || c.lat !== input.lat || c.lng !== input.lng) changed.push(`map location to ${input.lat}, ${input.lng}`);
+  if (!c || c.lat !== input.lat || c.lng !== input.lng)
+    changed.push(`map location to ${input.lat}, ${input.lng}`);
   if (!changed.length) return;
   await updateCampusFn({ data: { id: campusId, ...input, actor: actor() } });
   await refresh();
   const u = c && readCache()?.universities.find((x) => x.id === c.universityId);
-  logChange({ area: "universities", entityId: c?.universityId ?? campusId, entityLabel: u?.name ?? c?.universityId ?? campusId, action: "campus-update", summary: `Campus ${c?.name ?? input.name}: changed ${changed.join(", ")}` });
+  logChange({
+    area: "universities",
+    entityId: c?.universityId ?? campusId,
+    entityLabel: u?.name ?? c?.universityId ?? campusId,
+    action: "campus-update",
+    summary: `Campus ${c?.name ?? input.name}: changed ${changed.join(", ")}`,
+  });
 }
 
 /** Deletes the campus row (listing links cascade in the database). Also unlink it in admin-listings so the demo listing store matches. */
@@ -184,7 +261,14 @@ export async function deleteCampus(campusId: string, reason: string | null = nul
   await refresh();
   if (!c) return;
   const u = readCache()?.universities.find((x) => x.id === c.universityId);
-  logChange({ area: "universities", entityId: c.universityId, entityLabel: u?.name ?? c.universityId, action: "campus-delete", summary: `Deleted campus ${c.name}`, reason });
+  logChange({
+    area: "universities",
+    entityId: c.universityId,
+    entityLabel: u?.name ?? c.universityId,
+    action: "campus-delete",
+    summary: `Deleted campus ${c.name}`,
+    reason,
+  });
 }
 
 /* ── List page helpers ── */
@@ -193,9 +277,11 @@ export type UniversitiesSearch = { university?: string; add?: true };
 export function universitiesSearch(s: Record<string, unknown>): UniversitiesSearch {
   const out: UniversitiesSearch = {};
   if (typeof s["university"] === "string" && s["university"]) out.university = s["university"];
-  if (s["add"] === true || s["add"] === "true" || s["add"] === "1" || s["add"] === 1) out.add = true;
+  if (s["add"] === true || s["add"] === "true" || s["add"] === "1" || s["add"] === 1)
+    out.add = true;
   return out;
 }
 
 /** Cities that have at least one campus, A–Z. */
-export const campusCities = (db: UniversityDb) => [...new Set(db.campuses.map((c) => c.city))].sort((a, b) => a.localeCompare(b));
+export const campusCities = (db: UniversityDb) =>
+  [...new Set(db.campuses.map((c) => c.city))].sort((a, b) => a.localeCompare(b));

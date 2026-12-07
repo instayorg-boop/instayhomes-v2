@@ -13,17 +13,33 @@ describe("admin promo stats", () => {
   });
 });
 
-import { generatePromoCode, promoDiscount, promos, promoStatus, validatePromo } from "@/lib/admin-sample";
+import {
+  generatePromoCode,
+  promoDiscount,
+  promos,
+  promoStatus,
+  validatePromo,
+} from "@/lib/admin-sample";
 
 describe("promo code helpers", () => {
-  const base = { code: "NEW10", type: "percent" as const, value: 10, plans: ["self-service" as const], limit: null, starts: "2026-12-01", ends: "2026-12-31" };
+  const base = {
+    code: "NEW10",
+    type: "percent" as const,
+    value: 10,
+    plans: ["self-service" as const],
+    limit: null,
+    starts: "2026-12-01",
+    ends: "2026-12-31",
+  };
 
   it("works out live, paused, ended and starts-later", () => {
     expect(promoStatus({ active: true, starts: "2026-10-01", ends: "2026-12-31" })).toBe("active");
     expect(promoStatus({ active: false, starts: "2026-10-01", ends: "2026-12-31" })).toBe("paused");
     expect(promoStatus({ active: true, starts: "2026-06-01", ends: "2026-09-30" })).toBe("ended");
     expect(promoStatus({ active: false, starts: "2026-06-01", ends: "2026-09-30" })).toBe("ended");
-    expect(promoStatus({ active: true, starts: "2026-12-01", ends: "2026-12-31" })).toBe("scheduled");
+    expect(promoStatus({ active: true, starts: "2026-12-01", ends: "2026-12-31" })).toBe(
+      "scheduled",
+    );
     expect(promoStatus(promos.find((p) => p.code === "WELCOME")!)).toBe("ended");
   });
 

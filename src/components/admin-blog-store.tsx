@@ -29,13 +29,23 @@ export const blocksToText = (blocks: GuideBlock[]) =>
       if (b.type === "h2") return `## ${b.text}`;
       if (b.type === "quote") return `> ${b.text}`;
       if (b.type === "p") return b.text;
-      return b.items.map((i) => `- ${typeof i === "string" ? i : `${i.lead} ${i.text}`}`).join("\n");
+      return b.items
+        .map((i) => `- ${typeof i === "string" ? i : `${i.lead} ${i.text}`}`)
+        .join("\n");
     })
     .join("\n\n");
 
 const seed: AdminPost[] = adminPosts.map((p) => ({
-  slug: p.slug, title: p.title, dek: p.dek, category: p.category, image: p.image, imageAlt: p.imageAlt, body: blocksToText(p.body),
-  status: p.status, published: p.status === "published" ? p.published : null, updatedAt: `${p.published}T09:00:00Z`,
+  slug: p.slug,
+  title: p.title,
+  dek: p.dek,
+  category: p.category,
+  image: p.image,
+  imageAlt: p.imageAlt,
+  body: blocksToText(p.body),
+  status: p.status,
+  published: p.status === "published" ? p.published : null,
+  updatedAt: `${p.published}T09:00:00Z`,
 }));
 
 const KEY = "instayhomes-admin-blog-demo";
@@ -43,7 +53,8 @@ export const usePosts = () => useJson<AdminPost[]>(KEY, seed);
 export const readPosts = () => readJson<AdminPost[]>(KEY, seed);
 const save = (posts: AdminPost[]) => writeJson(KEY, posts);
 export const resetPosts = () => writeJson(KEY, null);
-export const postBySlug = (posts: AdminPost[], slug: string) => posts.find((p) => p.slug === slug) ?? null;
+export const postBySlug = (posts: AdminPost[], slug: string) =>
+  posts.find((p) => p.slug === slug) ?? null;
 
 export const categories = guideCategories;
 export const wordCount = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0);
@@ -55,7 +66,8 @@ export type PostInput = Pick<AdminPost, "title" | "dek" | "category" | "body">;
 /** Why it can't be saved (as a draft) or published, or null. */
 export function postError(input: PostInput, publishing: boolean): string | null {
   if (!input.title.trim()) return "Give the post a title first.";
-  if (publishing && !input.dek.trim()) return "Add a one-line summary before publishing. It shows on the blog's cards.";
+  if (publishing && !input.dek.trim())
+    return "Add a one-line summary before publishing. It shows on the blog's cards.";
   if (publishing && wordCount(input.body) < 20) return "Write a bit more before publishing.";
   return null;
 }
@@ -75,15 +87,30 @@ const log = (p: AdminPost, action: string, summary: string, reason: string | nul
 export function savePost(slug: string | null, input: PostInput): string {
   const posts = readPosts();
   const now = new Date().toISOString();
-  const clean = { title: input.title.trim(), dek: input.dek.trim(), category: input.category, body: input.body.trim() };
+  const clean = {
+    title: input.title.trim(),
+    dek: input.dek.trim(),
+    category: input.category,
+    body: input.body.trim(),
+  };
   const existing = slug ? postBySlug(posts, slug) : null;
   if (!existing) {
-    const post: AdminPost = { ...clean, slug: freeSlug(posts, clean.title), image: null, imageAlt: "", status: "draft", published: null, updatedAt: now };
+    const post: AdminPost = {
+      ...clean,
+      slug: freeSlug(posts, clean.title),
+      image: null,
+      imageAlt: "",
+      status: "draft",
+      published: null,
+      updatedAt: now,
+    };
     save([post, ...posts]);
     log(post, "create", "Started a new draft");
     return post.slug;
   }
-  const changed = (["title", "dek", "category", "body"] as const).filter((k) => existing[k] !== clean[k]);
+  const changed = (["title", "dek", "category", "body"] as const).filter(
+    (k) => existing[k] !== clean[k],
+  );
   if (changed.length === 0) return existing.slug;
   const next = { ...existing, ...clean, updatedAt: now };
   save(posts.map((p) => (p.slug === existing.slug ? next : p)));
@@ -97,9 +124,19 @@ export function setPostStatus(slug: string, status: PostStatus, reason: string |
   const p = postBySlug(posts, slug);
   if (!p || p.status === status) return;
   const now = new Date().toISOString();
-  const next = { ...p, status, updatedAt: now, published: status === "published" ? p.published ?? now.slice(0, 10) : p.published };
+  const next = {
+    ...p,
+    status,
+    updatedAt: now,
+    published: status === "published" ? (p.published ?? now.slice(0, 10)) : p.published,
+  };
   save(posts.map((x) => (x.slug === slug ? next : x)));
-  log(next, status === "published" ? "publish" : "unpublish", status === "published" ? "Published the post" : "Unpublished, back to draft", reason);
+  log(
+    next,
+    status === "published" ? "publish" : "unpublish",
+    status === "published" ? "Published the post" : "Unpublished, back to draft",
+    reason,
+  );
 }
 
 export function deletePost(slug: string, reason: string | null = null) {

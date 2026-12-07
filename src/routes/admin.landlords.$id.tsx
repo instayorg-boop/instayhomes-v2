@@ -4,6 +4,10 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 // window there. Old links to /admin/landlords/<id> (the activity log…) land on the list with it open.
 export const Route = createFileRoute("/admin/landlords/$id")({
   beforeLoad: ({ params }) => {
-    throw redirect({ to: "/admin/landlords", search: params.id === "new" ? { add: true } : { landlord: params.id }, replace: true });
+    throw redirect({
+      to: "/admin/landlords",
+      search: params.id === "new" ? { add: true } : { landlord: params.id },
+      replace: true,
+    });
   },
 });

@@ -1,13 +1,47 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  ago, can, changeRole, deactivateError, memberActions, resendInvite, roleLockReason, sortMembers, teamSearch, teamSummary, deactivateMember, getCurrentAdmin, inviteError, inviteMember, acceptInvite, memberOf,
-  reactivateMember, readTeam, roleChangeError, rolePermissions, saveTeam, switchCurrentAdmin,
-  type Permission, type TeamMember, type TeamState,
+  ago,
+  can,
+  changeRole,
+  deactivateError,
+  memberActions,
+  resendInvite,
+  roleLockReason,
+  sortMembers,
+  teamSearch,
+  teamSummary,
+  deactivateMember,
+  getCurrentAdmin,
+  inviteError,
+  inviteMember,
+  acceptInvite,
+  memberOf,
+  reactivateMember,
+  readTeam,
+  roleChangeError,
+  rolePermissions,
+  saveTeam,
+  switchCurrentAdmin,
+  type Permission,
+  type TeamMember,
+  type TeamState,
 } from "@/lib/admin-team";
 import { readJson } from "@/lib/store";
 
-const member = (id: string, role: TeamMember["role"], status: TeamMember["status"] = "active"): TeamMember =>
-  ({ id, name: id, email: `${id}@instayhomes.com`, role, status, invitedAt: "2026-10-01T08:00:00Z", invitedBy: null, lastActiveAt: status === "invited" ? null : "2026-11-01T08:00:00Z" });
+const member = (
+  id: string,
+  role: TeamMember["role"],
+  status: TeamMember["status"] = "active",
+): TeamMember => ({
+  id,
+  name: id,
+  email: `${id}@instayhomes.com`,
+  role,
+  status,
+  invitedAt: "2026-10-01T08:00:00Z",
+  invitedBy: null,
+  lastActiveAt: status === "invited" ? null : "2026-11-01T08:00:00Z",
+});
 const state = (...members: TeamMember[]): TeamState => ({ currentId: members[0]!.id, members });
 const auditKey = "instayhomes-admin-audit-demo";
 
@@ -35,7 +69,9 @@ describe("permissions per role", () => {
     expect(yes("support", "finance.revenue")).toBe(false);
   });
   it("only owners have the team permission", () => {
-    expect((["owner", "manager", "editor", "support"] as const).filter((r) => yes(r, "team"))).toEqual(["owner"]);
+    expect(
+      (["owner", "manager", "editor", "support"] as const).filter((r) => yes(r, "team")),
+    ).toEqual(["owner"]);
   });
   it("invited and deactivated people can't do anything", () => {
     expect(can({ role: "owner", status: "invited" }, "overview")).toBe(false);
@@ -50,14 +86,22 @@ describe("team guards", () => {
     expect(deactivateError(s, "a", "b")).toBeNull();
   });
   it("the last active owner can't be deactivated or demoted", () => {
-    const s = state(member("m", "manager"), member("o", "owner"), member("old", "owner", "deactivated"));
+    const s = state(
+      member("m", "manager"),
+      member("o", "owner"),
+      member("old", "owner", "deactivated"),
+    );
     expect(deactivateError(s, "m", "o")).toMatch(/at least one active owner/);
     expect(roleChangeError(s, "m", "o", "manager")).toMatch(/at least one active owner/);
   });
   it("an invited owner doesn't count as an active owner", () => {
     const s = state(member("o", "owner"), member("x", "owner"), member("i", "owner", "invited"));
     expect(roleChangeError(s, "x", "o", "support")).toBeNull();
-    const solo = state(member("o", "owner"), member("i", "owner", "invited"), member("m", "manager"));
+    const solo = state(
+      member("o", "owner"),
+      member("i", "owner", "invited"),
+      member("m", "manager"),
+    );
     expect(roleChangeError(solo, "m", "o", "support")).toMatch(/at least one active owner/);
   });
   it("you can't change your own role", () => {
@@ -66,20 +110,32 @@ describe("team guards", () => {
   });
   it("no duplicate emails, ignoring case and spaces", () => {
     const s = state(member("a", "owner"));
-    expect(inviteError(s, { name: "Another", email: "  A@InstayHomes.com ", role: "support" })).toMatch(/already uses this email/);
-    expect(inviteError(s, { name: "New", email: "new@instayhomes.com", role: "support" })).toBeNull();
+    expect(
+      inviteError(s, { name: "Another", email: "  A@InstayHomes.com ", role: "support" }),
+    ).toMatch(/already uses this email/);
+    expect(
+      inviteError(s, { name: "New", email: "new@instayhomes.com", role: "support" }),
+    ).toBeNull();
     expect(inviteError(s, { name: "", email: "x@y.com", role: "support" })).toMatch(/name/);
-    expect(inviteError(s, { name: "Bad", email: "not-an-email", role: "support" })).toMatch(/valid email/);
+    expect(inviteError(s, { name: "Bad", email: "not-an-email", role: "support" })).toMatch(
+      /valid email/,
+    );
   });
 });
 
 describe("team actions", () => {
   it("invite, accept, change role, deactivate and reactivate, each logged", () => {
-    const inv = inviteMember({ name: "Taonga P.", email: "taonga@instayhomes.com", role: "support" });
+    const inv = inviteMember({
+      name: "Taonga P.",
+      email: "taonga@instayhomes.com",
+      role: "support",
+    });
     expect(inv.ok).toBe(true);
     const id = inv.ok ? inv.member.id : "";
     expect(readTeam().members.find((m) => m.id === id)?.status).toBe("invited");
-    expect(inviteMember({ name: "Again", email: "TAONGA@instayhomes.com", role: "editor" }).ok).toBe(false);
+    expect(
+      inviteMember({ name: "Again", email: "TAONGA@instayhomes.com", role: "editor" }).ok,
+    ).toBe(false);
 
     expect(acceptInvite(id).ok).toBe(true);
     expect(changeRole(id, "manager", "Running reports now").ok).toBe(true);
@@ -88,9 +144,17 @@ describe("team actions", () => {
     expect(reactivateMember(id).ok).toBe(true);
     expect(readTeam().members.find((m) => m.id === id)?.status).toBe("active");
 
-    const log = readJson<{ area: string; action: string; entityId: string; reason: string | null }[]>(auditKey, []);
+    const log = readJson<
+      { area: string; action: string; entityId: string; reason: string | null }[]
+    >(auditKey, []);
     const mine = log.filter((e) => e.entityId === id);
-    expect(mine.map((e) => e.action)).toEqual(["reactivate", "deactivate", "change-role", "accept-invite", "invite"]);
+    expect(mine.map((e) => e.action)).toEqual([
+      "reactivate",
+      "deactivate",
+      "change-role",
+      "accept-invite",
+      "invite",
+    ]);
     expect(mine.every((e) => e.area === "team")).toBe(true);
     expect(mine.find((e) => e.action === "change-role")?.reason).toBe("Running reports now");
   });
@@ -127,17 +191,34 @@ describe("team page helpers", () => {
 
   it("sums up the team in one line", () => {
     expect(teamSummary(state(member("a", "owner")))).toBe("1 person");
-    expect(teamSummary(state(member("a", "owner"), member("b", "support"), member("i", "editor", "invited"), member("d", "editor", "deactivated"))))
-      .toBe("2 people · 1 invite waiting · 1 deactivated");
+    expect(
+      teamSummary(
+        state(
+          member("a", "owner"),
+          member("b", "support"),
+          member("i", "editor", "invited"),
+          member("d", "editor", "deactivated"),
+        ),
+      ),
+    ).toBe("2 people · 1 invite waiting · 1 deactivated");
   });
 
   it("sorts active, then invited, then deactivated, by name", () => {
-    const sorted = sortMembers([member("z", "owner", "deactivated"), member("b", "owner", "invited"), member("y", "owner"), member("a", "owner")]);
+    const sorted = sortMembers([
+      member("z", "owner", "deactivated"),
+      member("b", "owner", "invited"),
+      member("y", "owner"),
+      member("a", "owner"),
+    ]);
     expect(sorted.map((m) => m.id)).toEqual(["a", "y", "b", "z"]);
   });
 
   it("locks the role picker for yourself, the last owner and deactivated people", () => {
-    const s = state(member("o", "owner"), member("m", "manager"), member("d", "support", "deactivated"));
+    const s = state(
+      member("o", "owner"),
+      member("m", "manager"),
+      member("d", "support", "deactivated"),
+    );
     expect(roleLockReason(s, "o", "o")).toMatch(/own role/);
     expect(roleLockReason(s, "m", "o")).toMatch(/at least one active owner/);
     expect(roleLockReason(s, "o", "d")).toMatch(/Reactivate/);
@@ -145,11 +226,38 @@ describe("team page helpers", () => {
   });
 
   it("offers only the actions that apply to each person", () => {
-    const s = state(member("o", "owner"), member("m", "manager"), member("i", "support", "invited"), member("d", "support", "deactivated"));
-    expect(memberActions(s, "o", "o")).toEqual({ changeRole: false, resendInvite: false, acceptInvite: false, cancelInvite: false, deactivate: false, reactivate: false });
-    expect(memberActions(s, "o", "m")).toMatchObject({ changeRole: true, deactivate: true, reactivate: false, resendInvite: false });
-    expect(memberActions(s, "o", "i")).toMatchObject({ changeRole: true, resendInvite: true, acceptInvite: true, cancelInvite: true, deactivate: false });
-    expect(memberActions(s, "o", "d")).toMatchObject({ changeRole: false, reactivate: true, deactivate: false });
+    const s = state(
+      member("o", "owner"),
+      member("m", "manager"),
+      member("i", "support", "invited"),
+      member("d", "support", "deactivated"),
+    );
+    expect(memberActions(s, "o", "o")).toEqual({
+      changeRole: false,
+      resendInvite: false,
+      acceptInvite: false,
+      cancelInvite: false,
+      deactivate: false,
+      reactivate: false,
+    });
+    expect(memberActions(s, "o", "m")).toMatchObject({
+      changeRole: true,
+      deactivate: true,
+      reactivate: false,
+      resendInvite: false,
+    });
+    expect(memberActions(s, "o", "i")).toMatchObject({
+      changeRole: true,
+      resendInvite: true,
+      acceptInvite: true,
+      cancelInvite: true,
+      deactivate: false,
+    });
+    expect(memberActions(s, "o", "d")).toMatchObject({
+      changeRole: false,
+      reactivate: true,
+      deactivate: false,
+    });
   });
 
   it("resending an invite is logged, and only works for waiting invites", () => {

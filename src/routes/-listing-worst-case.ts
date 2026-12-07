@@ -60,7 +60,8 @@ const manyRooms: Room[] = [
     ...worstRooms[1]!,
     id: `extra-${i}`,
     name: `Room ${i + 4} · Extra`,
-    shortName: i === 0 ? "Supercalifragilisticexpialidocious-room-with-no-spaces-at-all" : `Extra ${i + 4}`,
+    shortName:
+      i === 0 ? "Supercalifragilisticexpialidocious-room-with-no-spaces-at-all" : `Extra ${i + 4}`,
     availableRooms: i % 2,
     bed: i === 1 ? "" : "Single bed",
     floor: i === 2 ? "" : "1st floor",
@@ -77,13 +78,15 @@ export function pickListing<T extends Home>(mode: DataMode, demo: T): T {
   if (mode === "worst") {
     return {
       ...demo,
-      title: "Bright and spacious shared student house with borehole water, solar backup and a study room near the UNZA Great East Road campus",
+      title:
+        "Bright and spacious shared student house with borehole water, solar backup and a study room near the UNZA Great East Road campus",
       area: "Chudleigh-Kabulonga-Woodlands Extension, behind the filling station",
       rooms: manyRooms,
       about: worstAbout,
       deposit: "1 month's rent plus a K500 refundable breakage deposit paid on move-in",
       minStay: "1 full academic year (two semesters)",
-      bills: "Water and Wi-Fi included. Electricity is prepaid: each room has its own meter and tokens are bought by the tenant.",
+      bills:
+        "Water and Wi-Fi included. Electricity is prepaid: each room has its own meter and tokens are bought by the tenant.",
       universities: [
         { id: "unza", distance: "1.4 km" },
         { id: "chreso", distance: "4.1 km" },
@@ -130,7 +133,13 @@ export function pickListing<T extends Home>(mode: DataMode, demo: T): T {
     const { video: _video, ...withoutVideo } = demo;
     return {
       ...(withoutVideo as T),
-      rooms: demo.rooms.map((room) => ({ ...room, availableRooms: 0, images: [], bed: "", floor: "" })),
+      rooms: demo.rooms.map((room) => ({
+        ...room,
+        availableRooms: 0,
+        images: [],
+        bed: "",
+        floor: "",
+      })),
       photos: [],
       universities: [],
       about: "",

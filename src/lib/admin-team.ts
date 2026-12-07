@@ -25,7 +25,12 @@ export type Permission =
   | "activity";
 
 export const roles: Role[] = ["owner", "manager", "editor", "support"];
-export const roleLabel: Record<Role, string> = { owner: "Owner", manager: "Manager", editor: "Listings editor", support: "Support" };
+export const roleLabel: Record<Role, string> = {
+  owner: "Owner",
+  manager: "Manager",
+  editor: "Listings editor",
+  support: "Support",
+};
 export const roleSummary: Record<Role, string> = {
   owner: "Everything, including finances and the team.",
   manager: "Users, listings, landlords, promos and reports. Sees revenue, not expenses.",
@@ -34,8 +39,21 @@ export const roleSummary: Record<Role, string> = {
 };
 
 const all: Permission[] = [
-  "overview", "users.view", "users.grant", "users.manage", "finance.revenue", "finance.expenses", "listings", "landlords",
-  "universities", "promos", "traffic", "reports", "blog", "team", "activity",
+  "overview",
+  "users.view",
+  "users.grant",
+  "users.manage",
+  "finance.revenue",
+  "finance.expenses",
+  "listings",
+  "landlords",
+  "universities",
+  "promos",
+  "traffic",
+  "reports",
+  "blog",
+  "team",
+  "activity",
 ];
 export const allPermissions = all;
 export const permissionLabel: Record<Permission, string> = {
@@ -57,7 +75,21 @@ export const permissionLabel: Record<Permission, string> = {
 };
 export const rolePermissions: Record<Role, Permission[]> = {
   owner: all,
-  manager: ["overview", "users.view", "users.grant", "users.manage", "finance.revenue", "listings", "landlords", "universities", "promos", "traffic", "reports", "blog", "activity"],
+  manager: [
+    "overview",
+    "users.view",
+    "users.grant",
+    "users.manage",
+    "finance.revenue",
+    "listings",
+    "landlords",
+    "universities",
+    "promos",
+    "traffic",
+    "reports",
+    "blog",
+    "activity",
+  ],
   editor: ["overview", "listings", "landlords", "universities"],
   support: ["overview", "users.view", "users.grant", "reports"],
 };
@@ -79,10 +111,46 @@ export type TeamState = { members: TeamMember[]; currentId: string };
 const seed: TeamState = {
   currentId: "t-mwansa",
   members: [
-    { id: "t-mwansa", name: "Mwansa K.", email: "mwansa@instayhomes.com", role: "owner", status: "active", invitedAt: "2026-06-01T08:00:00Z", invitedBy: null, lastActiveAt: "2026-11-29T08:00:00Z" },
-    { id: "t-bupe", name: "Bupe S.", email: "bupe@instayhomes.com", role: "support", status: "active", invitedAt: "2026-09-10T08:00:00Z", invitedBy: "t-mwansa", lastActiveAt: "2026-11-28T10:15:00Z" },
-    { id: "t-chola", name: "Chola N.", email: "chola@instayhomes.com", role: "editor", status: "active", invitedAt: "2026-10-02T08:00:00Z", invitedBy: "t-mwansa", lastActiveAt: "2026-11-27T15:00:00Z" },
-    { id: "t-lubasi", name: "Lubasi M.", email: "lubasi@instayhomes.com", role: "manager", status: "invited", invitedAt: "2026-11-25T08:00:00Z", invitedBy: "t-mwansa", lastActiveAt: null },
+    {
+      id: "t-mwansa",
+      name: "Mwansa K.",
+      email: "mwansa@instayhomes.com",
+      role: "owner",
+      status: "active",
+      invitedAt: "2026-06-01T08:00:00Z",
+      invitedBy: null,
+      lastActiveAt: "2026-11-29T08:00:00Z",
+    },
+    {
+      id: "t-bupe",
+      name: "Bupe S.",
+      email: "bupe@instayhomes.com",
+      role: "support",
+      status: "active",
+      invitedAt: "2026-09-10T08:00:00Z",
+      invitedBy: "t-mwansa",
+      lastActiveAt: "2026-11-28T10:15:00Z",
+    },
+    {
+      id: "t-chola",
+      name: "Chola N.",
+      email: "chola@instayhomes.com",
+      role: "editor",
+      status: "active",
+      invitedAt: "2026-10-02T08:00:00Z",
+      invitedBy: "t-mwansa",
+      lastActiveAt: "2026-11-27T15:00:00Z",
+    },
+    {
+      id: "t-lubasi",
+      name: "Lubasi M.",
+      email: "lubasi@instayhomes.com",
+      role: "manager",
+      status: "invited",
+      invitedAt: "2026-11-25T08:00:00Z",
+      invitedBy: "t-mwansa",
+      lastActiveAt: null,
+    },
   ],
 };
 
@@ -95,7 +163,11 @@ export const saveTeam = (state: TeamState) => writeJson(KEY, state);
 export const memberOf = (state: TeamState) => {
   const chosen = state.members.find((m) => m.id === state.currentId);
   if (chosen?.status === "active") return chosen;
-  return state.members.find((m) => m.status === "active" && m.role === "owner") ?? chosen ?? state.members[0]!;
+  return (
+    state.members.find((m) => m.status === "active" && m.role === "owner") ??
+    chosen ??
+    state.members[0]!
+  );
 };
 /** The signed-in team member, for actions (not a hook). */
 export const getCurrentAdmin = () => memberOf(readTeam());
@@ -108,18 +180,26 @@ export const useCan = () => {
   return (permission: Permission) => can(me, permission);
 };
 
-export const memberName = (state: TeamState, id: string | null) => (id ? state.members.find((m) => m.id === id)?.name ?? "Someone who left" : "—");
+export const memberName = (state: TeamState, id: string | null) =>
+  id ? (state.members.find((m) => m.id === id)?.name ?? "Someone who left") : "—";
 
 /** DEMO: switch who you're signed in as, to try each role. Not part of the real product. */
 export const switchCurrentAdmin = (id: string) => {
   const state = readTeam();
-  saveTeam({ currentId: id, members: state.members.map((m) => (m.id === id ? { ...m, lastActiveAt: new Date().toISOString() } : m)) });
+  saveTeam({
+    currentId: id,
+    members: state.members.map((m) =>
+      m.id === id ? { ...m, lastActiveAt: new Date().toISOString() } : m,
+    ),
+  });
 };
 export const resetTeam = () => writeJson(KEY, null);
 
 /* ── Guards (pure, so they're easy to test and to repeat on the server later) ── */
-const activeOwners = (state: TeamState) => state.members.filter((m) => m.role === "owner" && m.status === "active");
-const isLastOwner = (state: TeamState, m: TeamMember) => m.role === "owner" && m.status === "active" && activeOwners(state).length <= 1;
+const activeOwners = (state: TeamState) =>
+  state.members.filter((m) => m.role === "owner" && m.status === "active");
+const isLastOwner = (state: TeamState, m: TeamMember) =>
+  m.role === "owner" && m.status === "active" && activeOwners(state).length <= 1;
 export const normalEmail = (email: string) => email.trim().toLowerCase();
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -130,21 +210,32 @@ export function inviteError(state: TeamState, input: InviteInput): string | null
   if (!EMAIL.test(input.email.trim())) return "Enter a valid email address.";
   const email = normalEmail(input.email);
   const existing = state.members.find((m) => normalEmail(m.email) === email);
-  if (existing) return `${existing.name} already uses this email${existing.status === "deactivated" ? " (deactivated, reactivate them instead)" : ""}.`;
+  if (existing)
+    return `${existing.name} already uses this email${existing.status === "deactivated" ? " (deactivated, reactivate them instead)" : ""}.`;
   if (!roles.includes(input.role)) return "Pick a role.";
   return null;
 }
 
-export function roleChangeError(state: TeamState, actorId: string, targetId: string, role: Role): string | null {
+export function roleChangeError(
+  state: TeamState,
+  actorId: string,
+  targetId: string,
+  role: Role,
+): string | null {
   const target = state.members.find((m) => m.id === targetId);
   if (!target) return "We couldn't find this person.";
   if (target.role === role) return "They already have this role.";
   if (targetId === actorId) return "You can't change your own role. Ask another owner.";
-  if (isLastOwner(state, target)) return "There must always be at least one active owner. Make someone else an owner first.";
+  if (isLastOwner(state, target))
+    return "There must always be at least one active owner. Make someone else an owner first.";
   return null;
 }
 
-export function deactivateError(state: TeamState, actorId: string, targetId: string): string | null {
+export function deactivateError(
+  state: TeamState,
+  actorId: string,
+  targetId: string,
+): string | null {
   const target = state.members.find((m) => m.id === targetId);
   if (!target) return "We couldn't find this person.";
   if (target.status === "deactivated") return "They're already deactivated.";
@@ -176,7 +267,14 @@ const update = (state: TeamState, id: string, patch: Partial<TeamMember>) => ({
   members: state.members.map((m) => (m.id === id ? { ...m, ...patch } : m)),
 });
 const log = (m: TeamMember, action: string, summary: string, reason?: string | null) =>
-  logChange({ area: "team", entityId: m.id, entityLabel: m.name, action, summary, reason: reason?.trim() || null });
+  logChange({
+    area: "team",
+    entityId: m.id,
+    entityLabel: m.name,
+    action,
+    summary,
+    reason: reason?.trim() || null,
+  });
 
 export function inviteMember(input: InviteInput): TeamResult {
   const state = readTeam();
@@ -186,8 +284,13 @@ export function inviteMember(input: InviteInput): TeamResult {
   if (error) return { ok: false, error };
   const member: TeamMember = {
     id: `t-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
-    name: input.name.trim(), email: input.email.trim(), role: input.role, status: "invited",
-    invitedAt: new Date().toISOString(), invitedBy: me.id, lastActiveAt: null,
+    name: input.name.trim(),
+    email: input.email.trim(),
+    role: input.role,
+    status: "invited",
+    invitedAt: new Date().toISOString(),
+    invitedBy: me.id,
+    lastActiveAt: null,
   };
   saveTeam({ ...state, members: [...state.members, member] });
   log(member, "invite", `Invited ${member.name} (${member.email}) as ${roleLabel[member.role]}`);
@@ -217,7 +320,12 @@ export function changeRole(id: string, role: Role, reason?: string): TeamResult 
   const next = update(state, id, { role });
   saveTeam(next);
   const member = next.members.find((m) => m.id === id)!;
-  log(member, "change-role", `Changed ${member.name}'s role from ${roleLabel[before.role]} to ${roleLabel[role]}`, reason);
+  log(
+    member,
+    "change-role",
+    `Changed ${member.name}'s role from ${roleLabel[before.role]} to ${roleLabel[role]}`,
+    reason,
+  );
   return { ok: true, member };
 }
 
@@ -231,7 +339,12 @@ export function deactivateMember(id: string, reason?: string): TeamResult {
   const next = update(state, id, { status: "deactivated" });
   saveTeam(next);
   const member = next.members.find((m) => m.id === id)!;
-  log(member, "deactivate", wasInvite ? `Cancelled ${member.name}'s invite` : `Deactivated ${member.name}`, reason);
+  log(
+    member,
+    "deactivate",
+    wasInvite ? `Cancelled ${member.name}'s invite` : `Deactivated ${member.name}`,
+    reason,
+  );
   return { ok: true, member };
 }
 
@@ -245,7 +358,12 @@ export function reactivateMember(id: string, reason?: string): TeamResult {
   const next = update(state, id, { status: before.lastActiveAt ? "active" : "invited" });
   saveTeam(next);
   const member = next.members.find((m) => m.id === id)!;
-  log(member, "reactivate", member.status === "active" ? `Reactivated ${member.name}` : `Restored ${member.name}'s invite`, reason);
+  log(
+    member,
+    "reactivate",
+    member.status === "active" ? `Reactivated ${member.name}` : `Restored ${member.name}'s invite`,
+    reason,
+  );
   return { ok: true, member };
 }
 
@@ -271,7 +389,9 @@ export function teamSummary(state: TeamState): string {
 /** Active first, then invites, then deactivated; by name within each. */
 export function sortMembers(members: TeamMember[]): TeamMember[] {
   const order: Record<MemberStatus, number> = { active: 0, invited: 1, deactivated: 2 };
-  return [...members].sort((a, b) => order[a.status] - order[b.status] || a.name.localeCompare(b.name));
+  return [...members].sort(
+    (a, b) => order[a.status] - order[b.status] || a.name.localeCompare(b.name),
+  );
 }
 
 /** Why `actorId` can't change this person's role at all right now, or null if they can. */
@@ -280,7 +400,12 @@ export function roleLockReason(state: TeamState, actorId: string, targetId: stri
   if (!target) return "We couldn't find this person.";
   if (targetId === actorId) return "You can't change your own role. Ask another owner.";
   if (target.status === "deactivated") return "Reactivate them first to change their role.";
-  return roleChangeError(state, actorId, targetId, roles.find((r) => r !== target.role)!);
+  return roleChangeError(
+    state,
+    actorId,
+    targetId,
+    roles.find((r) => r !== target.role)!,
+  );
 }
 
 /** What the signed-in admin can do to one person, for menus and buttons. */
@@ -309,9 +434,16 @@ export function resendInvite(id: string): TeamResult {
 }
 
 /* ── Dates on the Team page ── */
-export const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+export const shortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 export const dateTime = (iso: string) =>
-  new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
 /** "Today", "Yesterday", "3 days ago", then the date. */
 export function ago(iso: string, now = new Date()) {

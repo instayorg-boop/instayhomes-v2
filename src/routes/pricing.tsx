@@ -19,11 +19,23 @@ export const Route = createFileRoute("/pricing")({
           "Browse student accommodation for free. One mobile money payment, from K199, lets you chat with every checked landlord on WhatsApp for 30 days. Nothing renews.",
       },
       { property: "og:title", content: "Pricing | Instay Plus" },
-      { property: "og:description", content: "Compare Self-service, Assisted and International access. Viewings and direct landlord chats cost nothing extra after access is paid." },
+      {
+        property: "og:description",
+        content:
+          "Compare Self-service, Assisted and International access. Viewings and direct landlord chats cost nothing extra after access is paid.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:image", content: "https://images.unsplash.com/photo-1779896412124-9d2711feda0c?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" },
-      { name: "twitter:image", content: "https://images.unsplash.com/photo-1779896412124-9d2711feda0c?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" },
+      {
+        property: "og:image",
+        content:
+          "https://images.unsplash.com/photo-1779896412124-9d2711feda0c?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://images.unsplash.com/photo-1779896412124-9d2711feda0c?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+      },
     ],
   }),
   component: PricingPage,
@@ -92,14 +104,16 @@ function PricingPage() {
                 <article
                   key={plan.id}
                   className={`flex flex-col rounded-3xl p-6 md:p-8 ${
-                    recommended
-                      ? "border-2 border-primary bg-primary/[0.04] md:p-[31px]"
-                      : "border"
+                    recommended ? "border-2 border-primary bg-primary/[0.04] md:p-[31px]" : "border"
                   }`}
                 >
                   <p
                     className={`text-xs font-semibold uppercase tracking-[0.08em] ${
-                      recommended ? "text-primary" : intl ? "text-blue-700" : "text-muted-foreground"
+                      recommended
+                        ? "text-primary"
+                        : intl
+                          ? "text-blue-700"
+                          : "text-muted-foreground"
                     }`}
                   >
                     {recommended ? "Recommended" : intl ? "Moving from abroad" : "Do it yourself"}
@@ -133,12 +147,17 @@ function PricingPage() {
                   </Link>
                   <div aria-hidden className="my-6 h-px bg-border" />
                   <ul className="flex flex-col gap-3.5">
-                    {[...plan.features, ...(intl ? [] : ["Covered by our Money-back Promise"])].map((feature) => (
-                      <li key={feature} className="flex gap-3 text-[15px] leading-snug">
-                        <Check className="mt-0.5 size-[18px] shrink-0 text-primary" strokeWidth={2.4} />
-                        {feature}
-                      </li>
-                    ))}
+                    {[...plan.features, ...(intl ? [] : ["Covered by our Money-back Promise"])].map(
+                      (feature) => (
+                        <li key={feature} className="flex gap-3 text-[15px] leading-snug">
+                          <Check
+                            className="mt-0.5 size-[18px] shrink-0 text-primary"
+                            strokeWidth={2.4}
+                          />
+                          {feature}
+                        </li>
+                      ),
+                    )}
                   </ul>
                 </article>
               );
@@ -176,7 +195,8 @@ function PricingPage() {
                 You only pay when you're ready to talk to a landlord.
               </p>
               <p className="max-w-sm text-[15px] font-medium text-pretty text-white/90 md:text-lg">
-                Searching, browsing and saving homes are always free. You only pay when you want to chat.
+                Searching, browsing and saving homes are always free. You only pay when you want to
+                chat.
               </p>
             </div>
           </div>
@@ -197,10 +217,7 @@ function PricingPage() {
 
         <section className="mx-auto mt-14 max-w-3xl px-5 sm:px-12 md:mt-28">
           <h2 className={sectionTitle}>Questions about pricing</h2>
-          <FaqList
-            className="mt-6 md:mt-10"
-            items={questions.map(([q, a]) => ({ id: q, q, a }))}
-          />
+          <FaqList className="mt-6 md:mt-10" items={questions.map(([q, a]) => ({ id: q, q, a }))} />
         </section>
 
         <PhotoCta

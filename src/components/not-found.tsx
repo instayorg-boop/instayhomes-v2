@@ -22,8 +22,8 @@ export function NotFoundPage() {
             This room doesn&apos;t exist
           </h1>
           <p className="mx-auto mt-3 max-w-md text-pretty text-[15px] leading-relaxed text-muted-foreground lg:mx-0 lg:text-[17px]">
-            We knocked, but there&apos;s nobody home. The link may be old, or the listing has been taken down. Let&apos;s find you a
-            real one.
+            We knocked, but there&apos;s nobody home. The link may be old, or the listing has been
+            taken down. Let&apos;s find you a real one.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
@@ -33,7 +33,10 @@ export function NotFoundPage() {
             >
               <Search className="size-4" /> Find a room
             </Link>
-            <Link to="/" className={`inline-flex min-h-12 items-center rounded-full border px-5 font-medium hover:bg-muted sm:px-6 ${press}`}>
+            <Link
+              to="/"
+              className={`inline-flex min-h-12 items-center rounded-full border px-5 font-medium hover:bg-muted sm:px-6 ${press}`}
+            >
               Back to home
             </Link>
           </div>
@@ -66,14 +69,35 @@ export function NotFoundPage() {
 function Door() {
   return (
     <div className="group mx-auto w-[128px] sm:w-[160px] lg:w-[230px]">
-      <svg viewBox="70 54 260 400" role="img" aria-label="A closed door with the room number 404" className="h-auto w-full">
+      <svg
+        viewBox="70 54 260 400"
+        role="img"
+        aria-label="A closed door with the room number 404"
+        className="h-auto w-full"
+      >
         {/* Door frame */}
         <rect x="100" y="60" width="200" height="360" rx="14" className="fill-foreground/10" />
         {/* Door */}
         <rect x="114" y="74" width="172" height="346" rx="8" className="fill-primary" />
         {/* Panels */}
-        <rect x="136" y="100" width="128" height="120" rx="6" className="fill-none stroke-white/25" strokeWidth="3" />
-        <rect x="136" y="244" width="128" height="150" rx="6" className="fill-none stroke-white/25" strokeWidth="3" />
+        <rect
+          x="136"
+          y="100"
+          width="128"
+          height="120"
+          rx="6"
+          className="fill-none stroke-white/25"
+          strokeWidth="3"
+        />
+        <rect
+          x="136"
+          y="244"
+          width="128"
+          height="150"
+          rx="6"
+          className="fill-none stroke-white/25"
+          strokeWidth="3"
+        />
         {/* Handle */}
         <circle cx="262" cy="252" r="9" className="fill-white" />
         <rect x="248" y="248" width="22" height="8" rx="4" className="fill-white" />
@@ -82,7 +106,12 @@ function Door() {
         {/* Floor and mat */}
         <rect x="76" y="420" width="248" height="4" rx="2" className="fill-foreground/10" />
         <rect x="128" y="428" width="144" height="22" rx="6" className="fill-foreground/80" />
-        <text x="200" y="444" textAnchor="middle" className="fill-background text-[11px] font-medium tracking-[0.2em]">
+        <text
+          x="200"
+          y="444"
+          textAnchor="middle"
+          className="fill-background text-[11px] font-medium tracking-[0.2em]"
+        >
           NOT HERE
         </text>
         {/* Number plate, hanging from a nail and swinging gently */}
@@ -91,7 +120,12 @@ function Door() {
           <line x1="200" y1="126" x2="174" y2="150" className="stroke-white/80" strokeWidth="2" />
           <line x1="200" y1="126" x2="226" y2="150" className="stroke-white/80" strokeWidth="2" />
           <rect x="160" y="148" width="80" height="44" rx="8" className="fill-white" />
-          <text x="200" y="179" textAnchor="middle" className="fill-foreground text-[26px] font-medium tracking-[-0.02em]">
+          <text
+            x="200"
+            y="179"
+            textAnchor="middle"
+            className="fill-foreground text-[26px] font-medium tracking-[-0.02em]"
+          >
             404
           </text>
         </g>

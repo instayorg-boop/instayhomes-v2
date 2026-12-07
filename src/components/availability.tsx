@@ -16,7 +16,9 @@ export function Availability({
   }
   const now = available === "Available now";
   return (
-    <p className={`flex items-center gap-1.5 text-sm font-semibold ${now ? "text-emerald-600" : "text-primary"} ${className}`}>
+    <p
+      className={`flex items-center gap-1.5 text-sm font-semibold ${now ? "text-emerald-600" : "text-primary"} ${className}`}
+    >
       <span className="size-2 shrink-0 rounded-full bg-current" aria-hidden />
       {available}
       {left > 1 && <span className="font-normal text-muted-foreground">· {leftLabel(left)}</span>}

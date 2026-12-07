@@ -5,26 +5,72 @@ import { Link } from "@tanstack/react-router";
 import { ArrowDownLeft, Compass, Link2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { MoneyPair, StatusPill } from "@/components/admin-ui";
-import { dangerButton, DetailDrawer, primaryButton, ResponsiveModal, secondaryButton, softField } from "@/components/admin-overlay";
 import {
-  CopyButton, ErrorNote, KeyNumbers, MenuItem, miniList, quietLink, RoundIcon, RowMenu, Section,
+  dangerButton,
+  DetailDrawer,
+  primaryButton,
+  ResponsiveModal,
+  secondaryButton,
+  softField,
+} from "@/components/admin-overlay";
+import {
+  CopyButton,
+  ErrorNote,
+  KeyNumbers,
+  MenuItem,
+  miniList,
+  quietLink,
+  RoundIcon,
+  RowMenu,
+  Section,
 } from "@/components/admin-finance-kit";
 import { Label, OptionPills, pillInk, pillSoft } from "@/components/admin-users-kit";
 import { entriesFor, useAuditLog } from "@/lib/admin-audit";
 import { inRange, money, rangeLabel, useExpenses, type Range } from "@/lib/admin-finance";
 import {
-  addCampaign, campaignStats, SITE, costLabel, deleteCampaign, isSource, pct, slugify, sources, sourceStats, trackingLink, useCampaigns,
-  validateCampaign, type Campaign,
+  addCampaign,
+  campaignStats,
+  SITE,
+  costLabel,
+  deleteCampaign,
+  isSource,
+  pct,
+  slugify,
+  sources,
+  sourceStats,
+  trackingLink,
+  useCampaigns,
+  validateCampaign,
+  type Campaign,
 } from "@/lib/admin-traffic";
 import { useCan } from "@/lib/admin-team";
-import { fmtDate, fmtDateTime, sourceLabel, statusLabel, useAdminDb, userStatus, type Source } from "@/lib/admin-users";
+import {
+  fmtDate,
+  fmtDateTime,
+  sourceLabel,
+  statusLabel,
+  useAdminDb,
+  userStatus,
+  type Source,
+} from "@/lib/admin-users";
 import { cn } from "@/lib/utils";
 
 /* ── Drawer ── */
 
-export function SourceDrawer({ sourceId, range, open, onOpenChange, onBuildLink, onRemoveLink }: {
-  sourceId: string | null; range: Range; open: boolean; onOpenChange: (o: boolean) => void;
-  onBuildLink: (source: Source) => void; onRemoveLink: (c: Campaign) => void;
+export function SourceDrawer({
+  sourceId,
+  range,
+  open,
+  onOpenChange,
+  onBuildLink,
+  onRemoveLink,
+}: {
+  sourceId: string | null;
+  range: Range;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onBuildLink: (source: Source) => void;
+  onRemoveLink: (c: Campaign) => void;
 }) {
   const db = useAdminDb();
   const expenses = useExpenses();
@@ -33,7 +79,12 @@ export function SourceDrawer({ sourceId, range, open, onOpenChange, onBuildLink,
   const can = useCan();
   if (!sourceId || !isSource(sourceId)) {
     return (
-      <DetailDrawer open={open && Boolean(sourceId)} onOpenChange={onOpenChange} title="Unknown traffic source" icon={<RoundIcon icon={Compass} tone="bg-muted text-foreground/70" />}>
+      <DetailDrawer
+        open={open && Boolean(sourceId)}
+        onOpenChange={onOpenChange}
+        title="Unknown traffic source"
+        icon={<RoundIcon icon={Compass} tone="bg-muted text-foreground/70" />}
+      >
         <p className="text-sm text-muted-foreground">The link may be wrong.</p>
       </DetailDrawer>
     );
@@ -42,18 +93,35 @@ export function SourceDrawer({ sourceId, range, open, onOpenChange, onBuildLink,
   const s = sourceStats(db, expenses, range).find((r) => r.key === id)!;
   const rows = campaignStats(db, expenses, campaigns, id, range);
   const links = campaigns.filter((c) => c.source === id);
-  const people = db.users.filter((u) => u.source === id && inRange(u.signedUpAt, range)).sort((a, b) => b.signedUpAt.localeCompare(a.signedUpAt));
+  const people = db.users
+    .filter((u) => u.source === id && inRange(u.signedUpAt, range))
+    .sort((a, b) => b.signedUpAt.localeCompare(a.signedUpAt));
   const showRevenue = can("finance.revenue");
   const showSpend = can("finance.expenses");
   const history = entriesFor(log, "traffic", id);
 
   return (
-    <DetailDrawer open={open} onOpenChange={onOpenChange} title={sourceLabel[id]} description={`People who said they came from here · ${rangeLabel(range)}`}>
+    <DetailDrawer
+      open={open}
+      onOpenChange={onOpenChange}
+      title={sourceLabel[id]}
+      description={`People who said they came from here · ${rangeLabel(range)}`}
+    >
       <div className="space-y-7">
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => onBuildLink(id)} className={cn(pillInk, "flex-1 md:flex-none")}><Link2 className="size-4" aria-hidden /> Build a tracked link</button>
+          <button
+            type="button"
+            onClick={() => onBuildLink(id)}
+            className={cn(pillInk, "flex-1 md:flex-none")}
+          >
+            <Link2 className="size-4" aria-hidden /> Build a tracked link
+          </button>
           {showRevenue && (
-            <Link to="/admin/finance/payments" search={{ source: id, from: range.from ?? undefined, to: range.to ?? undefined }} className={cn(pillSoft, "flex-1 md:flex-none")}>
+            <Link
+              to="/admin/finance/payments"
+              search={{ source: id, from: range.from ?? undefined, to: range.to ?? undefined }}
+              className={cn(pillSoft, "flex-1 md:flex-none")}
+            >
               <ArrowDownLeft className="size-4" aria-hidden /> Their payments
             </Link>
           )}
@@ -65,56 +133,109 @@ export function SourceDrawer({ sourceId, range, open, onOpenChange, onBuildLink,
             { label: "Sign-ups", value: s.signups },
             { label: "Paying", value: s.payers },
             { label: "Conversion", value: pct(s.conversion) },
-            ...(showRevenue ? [{ label: "Revenue", value: <MoneyPair zmw={s.revenue.ZMW} usd={s.revenue.USD} empty={money(0, "ZMW")} /> }] : []),
-            ...(showSpend ? [
-              { label: "Ad spend", value: <MoneyPair zmw={s.spend.ZMW} usd={s.spend.USD} empty={money(0, "ZMW")} /> },
-              { label: "Per subscriber", value: <span className="text-[17px]">{costLabel(s)}</span> },
-            ] : []),
+            ...(showRevenue
+              ? [
+                  {
+                    label: "Revenue",
+                    value: (
+                      <MoneyPair zmw={s.revenue.ZMW} usd={s.revenue.USD} empty={money(0, "ZMW")} />
+                    ),
+                  },
+                ]
+              : []),
+            ...(showSpend
+              ? [
+                  {
+                    label: "Ad spend",
+                    value: (
+                      <MoneyPair zmw={s.spend.ZMW} usd={s.spend.USD} empty={money(0, "ZMW")} />
+                    ),
+                  },
+                  {
+                    label: "Per subscriber",
+                    value: <span className="text-[17px]">{costLabel(s)}</span>,
+                  },
+                ]
+              : []),
           ]}
         />
 
         <Section title="Campaigns">
           {rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Campaigns show here once people arrive with one.</p>
+            <p className="text-sm text-muted-foreground">
+              Campaigns show here once people arrive with one.
+            </p>
           ) : (
             <ul className={miniList}>
               {rows.map((r) => (
                 <li key={r.key} className="px-4 py-3 text-sm">
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className={r.key ? "font-semibold" : "text-muted-foreground"}>{r.label}</span>
-                    {showRevenue && <MoneyPair zmw={r.revenue.ZMW} usd={r.revenue.USD} empty={money(0, "ZMW")} className="shrink-0 font-semibold" />}
+                    <span className={r.key ? "font-semibold" : "text-muted-foreground"}>
+                      {r.label}
+                    </span>
+                    {showRevenue && (
+                      <MoneyPair
+                        zmw={r.revenue.ZMW}
+                        usd={r.revenue.USD}
+                        empty={money(0, "ZMW")}
+                        className="shrink-0 font-semibold"
+                      />
+                    )}
                   </div>
                   <p className="mt-0.5 text-[13px] text-muted-foreground">
-                    {r.signups} sign-up{r.signups === 1 ? "" : "s"} · {r.payers} paying · {pct(r.conversion)}
-                    {showSpend && (r.spend.ZMW || r.spend.USD) ? <> · spent <MoneyPair zmw={r.spend.ZMW} usd={r.spend.USD} /> · {costLabel(r)} each</> : null}
+                    {r.signups} sign-up{r.signups === 1 ? "" : "s"} · {r.payers} paying ·{" "}
+                    {pct(r.conversion)}
+                    {showSpend && (r.spend.ZMW || r.spend.USD) ? (
+                      <>
+                        {" "}
+                        · spent <MoneyPair zmw={r.spend.ZMW} usd={r.spend.USD} /> · {costLabel(r)}{" "}
+                        each
+                      </>
+                    ) : null}
                   </p>
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-2 text-[13px] text-muted-foreground">A campaign is the detail people gave with their source. Spend counts when an expense in Money out uses the same name.</p>
+          <p className="mt-2 text-[13px] text-muted-foreground">
+            A campaign is the detail people gave with their source. Spend counts when an expense in
+            Money out uses the same name.
+          </p>
         </Section>
 
         <Section title="Tracked links">
           {links.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No tracked links for {sourceLabel[id]} yet.</p>
+            <p className="text-sm text-muted-foreground">
+              No tracked links for {sourceLabel[id]} yet.
+            </p>
           ) : (
             <ul className={miniList}>
               {links.map((c) => (
                 <li key={c.id} className="flex items-center gap-2 py-2 pl-4 pr-2 text-sm">
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{c.name}</span>
-                    <span className="block break-all font-mono text-xs text-muted-foreground">{trackingLink(c.slug)}</span>
+                    <span className="block break-all font-mono text-xs text-muted-foreground">
+                      {trackingLink(c.slug)}
+                    </span>
                   </span>
-                  <CopyButton text={trackingLink(c.slug)} label={`Copy link for ${c.name}`} what="Link" />
+                  <CopyButton
+                    text={trackingLink(c.slug)}
+                    label={`Copy link for ${c.name}`}
+                    what="Link"
+                  />
                   <RowMenu label={`More for ${c.name}`}>
-                    <MenuItem icon={Trash2} danger onSelect={() => onRemoveLink(c)}>Remove link</MenuItem>
+                    <MenuItem icon={Trash2} danger onSelect={() => onRemoveLink(c)}>
+                      Remove link
+                    </MenuItem>
                   </RowMenu>
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-2 text-[13px] text-muted-foreground">Not wired up yet: the sign-up page doesn't read <span className="font-mono">?src=</span>, so these count once that's built.</p>
+          <p className="mt-2 text-[13px] text-muted-foreground">
+            Not wired up yet: the sign-up page doesn't read <span className="font-mono">?src=</span>
+            , so these count once that's built.
+          </p>
         </Section>
 
         <Section title="People">
@@ -125,14 +246,25 @@ export function SourceDrawer({ sourceId, range, open, onOpenChange, onBuildLink,
               {people.map((u) => {
                 const st = userStatus(db, u.id);
                 return (
-                  <li key={u.id} className="flex items-start justify-between gap-3 px-4 py-3 text-sm">
+                  <li
+                    key={u.id}
+                    className="flex items-start justify-between gap-3 px-4 py-3 text-sm"
+                  >
                     <span className="min-w-0">
-                      <Link to="/admin/users" search={{ user: u.id }} className={quietLink}>{u.name}</Link>
+                      <Link to="/admin/users" search={{ user: u.id }} className={quietLink}>
+                        {u.name}
+                      </Link>
                       <span className="block truncate text-[13px] text-muted-foreground">
-                        {[u.sourceDetail, u.promoCode, `joined ${fmtDate(u.signedUpAt)}`].filter(Boolean).join(" · ")}
+                        {[u.sourceDetail, u.promoCode, `joined ${fmtDate(u.signedUpAt)}`]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     </span>
-                    <StatusPill status={st.kind} label={statusLabel[st.kind]} className="shrink-0" />
+                    <StatusPill
+                      status={st.kind}
+                      label={statusLabel[st.kind]}
+                      className="shrink-0"
+                    />
                   </li>
                 );
               })}
@@ -146,8 +278,12 @@ export function SourceDrawer({ sourceId, range, open, onOpenChange, onBuildLink,
               {history.map((h) => (
                 <li key={h.id} className="text-sm">
                   <p className="text-pretty">{h.summary}</p>
-                  {h.reason && <p className="text-[13px] text-muted-foreground">Reason: {h.reason}</p>}
-                  <p className="text-xs text-muted-foreground">{h.by} · {fmtDateTime(h.at)}</p>
+                  {h.reason && (
+                    <p className="text-[13px] text-muted-foreground">Reason: {h.reason}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    {h.by} · {fmtDateTime(h.at)}
+                  </p>
                 </li>
               ))}
             </ol>
@@ -160,7 +296,15 @@ export function SourceDrawer({ sourceId, range, open, onOpenChange, onBuildLink,
 
 /* ── Build a tracked link ── */
 
-export function TrackedLinkModal({ source: start, open, onOpenChange }: { source: Source; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function TrackedLinkModal({
+  source: start,
+  open,
+  onOpenChange,
+}: {
+  source: Source;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   const campaigns = useCampaigns();
   const [source, setSource] = useState<Source>(start);
   const [name, setName] = useState("");
@@ -188,28 +332,79 @@ export function TrackedLinkModal({ source: start, open, onOpenChange }: { source
       description="A link for one campaign, so you can see who came from it. Use the same name in Money out so its spend counts too."
       footer={
         <>
-          <button type="button" onClick={() => onOpenChange(false)} className={secondaryButton}>Cancel</button>
-          <button type="submit" form={formId} className={primaryButton}>Make and copy link</button>
+          <button type="button" onClick={() => onOpenChange(false)} className={secondaryButton}>
+            Cancel
+          </button>
+          <button type="submit" form={formId} className={primaryButton}>
+            Make and copy link
+          </button>
         </>
       }
     >
-      <form id={formId} onSubmit={submit} noValidate className="grid gap-x-10 gap-y-6 md:grid-cols-[1.1fr_1fr]">
+      <form
+        id={formId}
+        onSubmit={submit}
+        noValidate
+        className="grid gap-x-10 gap-y-6 md:grid-cols-[1.1fr_1fr]"
+      >
         <div className="space-y-6">
-          <OptionPills label="Where will you share it?" value={source} onChange={(s) => { setSource(s); setError(""); }} options={sources.map((s) => ({ value: s, label: sourceLabel[s] }))} />
+          <OptionPills
+            label="Where will you share it?"
+            value={source}
+            onChange={(s) => {
+              setSource(s);
+              setError("");
+            }}
+            options={sources.map((s) => ({ value: s, label: sourceLabel[s] }))}
+          />
           <div>
             <Label htmlFor="tl-name">Campaign name</Label>
-            <input id="tl-name" value={name} onChange={(e) => { setName(e.target.value); setError(""); }} placeholder="e.g. Story ad, December" autoComplete="off" className={cn(softField, "h-12")} />
+            <input
+              id="tl-name"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setError("");
+              }}
+              placeholder="e.g. Story ad, December"
+              autoComplete="off"
+              className={cn(softField, "h-12")}
+            />
           </div>
           <div>
-            <Label htmlFor="tl-slug" hint="Lowercase, numbers and dashes">Link code</Label>
-            <input id="tl-slug" value={shown} onChange={(e) => { setTouched(true); setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")); setError(""); }} placeholder="ig-dec" autoComplete="off" className={cn(softField, "h-12 font-mono")} />
+            <Label htmlFor="tl-slug" hint="Lowercase, numbers and dashes">
+              Link code
+            </Label>
+            <input
+              id="tl-slug"
+              value={shown}
+              onChange={(e) => {
+                setTouched(true);
+                setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+                setError("");
+              }}
+              placeholder="ig-dec"
+              autoComplete="off"
+              className={cn(softField, "h-12 font-mono")}
+            />
           </div>
         </div>
         <div className="flex flex-col gap-4">
           <div className="rounded-3xl bg-muted/70 p-5">
             <p className="text-[13px] font-medium text-muted-foreground">Your link</p>
-            <p className="mt-2 break-all font-mono text-[15px] font-semibold">{shown ? trackingLink(shown) : `${SITE}/?src=…`}</p>
-            <p className="mt-4 text-[13px] text-muted-foreground">People who arrive through it will show under <span className="font-semibold text-foreground">{sourceLabel[source]}</span>{name.trim() ? <>, campaign <span className="font-semibold text-foreground">{name.trim()}</span></> : null}.</p>
+            <p className="mt-2 break-all font-mono text-[15px] font-semibold">
+              {shown ? trackingLink(shown) : `${SITE}/?src=…`}
+            </p>
+            <p className="mt-4 text-[13px] text-muted-foreground">
+              People who arrive through it will show under{" "}
+              <span className="font-semibold text-foreground">{sourceLabel[source]}</span>
+              {name.trim() ? (
+                <>
+                  , campaign <span className="font-semibold text-foreground">{name.trim()}</span>
+                </>
+              ) : null}
+              .
+            </p>
           </div>
           {error && <ErrorNote>{error}</ErrorNote>}
         </div>
@@ -220,7 +415,15 @@ export function TrackedLinkModal({ source: start, open, onOpenChange }: { source
 
 /* ── Remove a link ── */
 
-export function RemoveLinkModal({ campaign, open, onOpenChange }: { campaign: Campaign; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function RemoveLinkModal({
+  campaign,
+  open,
+  onOpenChange,
+}: {
+  campaign: Campaign;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const submit = (e: FormEvent) => {
@@ -240,15 +443,36 @@ export function RemoveLinkModal({ campaign, open, onOpenChange }: { campaign: Ca
       description="The link stops being listed. People who already came through it keep their campaign name."
       footer={
         <>
-          <button type="button" onClick={() => onOpenChange(false)} className={secondaryButton}>Cancel</button>
-          <button type="submit" form="remove-link" className={dangerButton}>Remove</button>
+          <button type="button" onClick={() => onOpenChange(false)} className={secondaryButton}>
+            Cancel
+          </button>
+          <button type="submit" form="remove-link" className={dangerButton}>
+            Remove
+          </button>
         </>
       }
     >
       <form id="remove-link" onSubmit={submit} noValidate>
-        <Label htmlFor="rl-reason" hint="Goes in the log">Reason</Label>
-        <textarea id="rl-reason" rows={3} value={reason} onChange={(e) => { setReason(e.target.value); setError(""); }} placeholder="e.g. Campaign ended" className={cn(softField, "resize-none")} aria-invalid={Boolean(error)} />
-        {error && <div className="mt-3"><ErrorNote>{error}</ErrorNote></div>}
+        <Label htmlFor="rl-reason" hint="Goes in the log">
+          Reason
+        </Label>
+        <textarea
+          id="rl-reason"
+          rows={3}
+          value={reason}
+          onChange={(e) => {
+            setReason(e.target.value);
+            setError("");
+          }}
+          placeholder="e.g. Campaign ended"
+          className={cn(softField, "resize-none")}
+          aria-invalid={Boolean(error)}
+        />
+        {error && (
+          <div className="mt-3">
+            <ErrorNote>{error}</ErrorNote>
+          </div>
+        )}
       </form>
     </ResponsiveModal>
   );

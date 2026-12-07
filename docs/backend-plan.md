@@ -1,0 +1,62 @@
+# Backend plan
+
+Goal: replace the browser-only demo data (24 `localStorage` keys, `instayhomes-*-demo`) with a real
+backend on Supabase, then add authentication, then payments.
+
+## Decisions
+
+- Supabase project: **instay homes V2** (`zkvrgedjueguagoxruye`, eu-central-1). The
+  `property-management-system` project is a different product and must not be touched.
+- The repo owns the schema: SQL migrations in `supabase/migrations/`, applied to the V2 project.
+- Lovable Cloud, Lovable's database management and Lovable secrets are not used.
+- Order: UI first (already built) -> universities -> listings -> other admin data -> auth -> payments.
+- The pages only call helpers at the bottom of each `src/lib/*.ts` data file, so the swap happens in
+  the data layer and the UI stays the same.
+
+## Phase 0: Foundation
+
+- Add `@supabase/supabase-js`, a server client and env vars (no secrets in the repo).
+- Replace the `src/lib/store.ts` pattern with a data-access layer, one module per domain.
+- Write the schema, RLS policies and generated TypeScript types.
+- Seed script that loads today's demo data so the UI looks the same after the swap.
+- Fix the shared contract (schema, types, function signatures) before any parallel work.
+
+## Phase 1: Universities and campuses
+
+- Tables: `universities`, `campuses` (lat/lng).
+- Replace `src/lib/admin-universities.ts` and `src/lib/universities.ts`.
+- Logo upload to Storage, delete rules, campus-to-home distance still works.
+
+## Phase 2: Listings
+
+- Tables: `homes`, `rooms`, `home_universities` (distance), `photos`, `landlords`, video tours.
+- Replace `src/lib/homes.ts` and `src/lib/admin-listings.ts`.
+- Photo upload to Storage; admin create/edit/remove/relist (`admin.listings.*`).
+- `search`, `listing`, `saved` and the home page read from the database; filters in SQL.
+- Landlord side (`claim`, `landlords`) and the contact flow.
+
+## Phase 3: Other admin data
+
+- Landlords, partners, reports, blog, promos, traffic.
+- Audit log (`admin-audit`) as a real table written server-side.
+
+## Phase 4: Authentication
+
+- Email OTP and Google sign-in, replacing the demo 6-digit code in `login.tsx` and `plans.tsx`.
+- Roles (student, landlord, admin) in a separate `user_roles` table; profiles table.
+- Server-function auth middleware; RLS enforces admin routes (today the UI is the only gate).
+- Saved homes, contacts and reports move from the browser to per-user rows.
+- Team and roles (`admin-team`) move onto real users.
+
+## Phase 5: Payments (last)
+
+- Plans (`plus.ts`), 30-day access, deposits, promo codes, admin finance pages.
+- Provider to be confirmed (mobile money for Zambia, e.g. MTN/Airtel via a gateway).
+- Server-side checkout, webhook confirmation, idempotency, append-only payments table.
+- Access is granted only after the webhook confirms payment, never from the client.
+
+## Parallel work (subagents)
+
+After Phase 0 fixes the contract, one agent per domain, each owning its own files, each running its
+own tests. Parallel reviewers: RLS/security (Supabase advisors) and UI regressions (vitest suite).
+Phase 0, auth and payments are done in one thread because they are shared and risky.

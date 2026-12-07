@@ -7,6 +7,8 @@ import {
   LifeBuoy,
   LogIn,
   LogOut,
+  Pencil,
+  UserRound,
   Plus,
   ReceiptText,
   ShieldCheck,
@@ -14,6 +16,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Avatar, PlusChip, useSignOut } from "@/components/account-menu";
+import { EditProfileDialog } from "@/components/edit-profile";
 import { ClaimCard } from "@/components/claim-status";
 import { PlusStatusCard, RenewButton } from "@/components/plus-status";
 import { SiteFooter } from "@/components/site-footer";
@@ -34,7 +37,7 @@ import {
   setPlusDaysLeft,
   shortDate,
   usePlusStatus,
-  usePlusUser,
+  useSignedInUser,
 } from "@/lib/plus";
 
 export const Route = createFileRoute("/account")({
@@ -65,7 +68,7 @@ const rowPress =
   "transition-colors duration-150 ease-out outline-none hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 function AccountPage() {
-  const user = usePlusUser();
+  const { user, loading } = useSignedInUser();
   const status = usePlusStatus();
   const claims = useClaims();
   const contacted = useContacted();
@@ -73,7 +76,19 @@ function AccountPage() {
   const signOut = useSignOut();
   const [momo, setMomo] = useState("");
   const [receiptOpen, setReceiptOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   useEffect(() => setMomo(rememberedMomoNumber()), []);
+
+  // Don't flash the "log in" prompt while the session is still being checked.
+  if (loading) {
+    return (
+      <div className="min-h-svh bg-background text-foreground">
+        <SiteHeader />
+        <main className="min-h-[60svh]" aria-busy="true" aria-label="Loading your account" />
+        <SiteFooter />
+      </div>
+    );
+  }
 
   if (!user) {
     return (
@@ -289,6 +304,23 @@ function AccountPage() {
 
           <Section title="Your account" order={4}>
             <div className="divide-y overflow-hidden rounded-2xl border">
+              <div className="flex min-h-16 items-center gap-4 px-5 py-3">
+                <RowIcon icon={UserRound} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">Your details</span>
+                  <span className="block truncate text-sm text-muted-foreground">
+                    {user.phone || "No phone added"}
+                    {user.university ? ` · ${user.university}` : ""}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground ${press}`}
+                >
+                  <Pencil className="size-3.5" /> Edit
+                </button>
+              </div>
               <Link
                 to="/saved"
                 className={`flex min-h-16 items-center gap-4 px-5 py-3 ${rowPress}`}
@@ -352,6 +384,7 @@ function AccountPage() {
         </div>
       </main>
       <SiteFooter />
+      <EditProfileDialog user={user} open={editing} onOpenChange={setEditing} />
       <DemoControls claimRef={claims[0]?.reference} />
     </div>
   );

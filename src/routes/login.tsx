@@ -3,21 +3,35 @@ import { AlertCircle, ArrowLeft, Check, Clock, Loader2, X } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { GoogleIcon } from "@/components/google-icon";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
-import { findAccount, safeReturnPath, saveAccount, setPlusUser, type PlusUser } from "@/lib/plus";
+import {
+  refreshProfile,
+  signInWithEmail,
+  signInWithGoogle,
+  updateProfile,
+  useAuth,
+  verifyEmailCode,
+} from "@/lib/auth";
+import { safeReturnPath, usePlusUser, type PlusUser } from "@/lib/plus";
+import {
+  RESEND_SECONDS,
+  describeSignInError,
+  joinName,
+  needsName,
+  type SignInError,
+} from "@/lib/signin";
 import { universities } from "@/lib/universities";
 import { heroImage, homeById, useCatalog, type Room } from "@/lib/homes";
 
-// One page for logging in and signing up, with no passwords: Google, or email + 6-digit code.
-// New students give their name (university optional); returning students go straight back to the
-// page they came from. DEMO: no email is sent and any 6 digits work; real accounts need the
-// auth backend (e.g. Supabase email OTP + Google), switched on in Lovable.
-// DEMO error states: code 000000 is wrong (5 wrong tries locks it), 111111 has expired;
-// ?google=cancelled or ?google=failed shows what happens when Google sign-in doesn't finish.
+// One page for logging in and signing up, with no passwords: Google, or email + 6-digit code
+// (Supabase email OTP). New students give their name (phone and university optional); returning
+// students go straight back to the page they came from. Google returns to this page with
+// ?from=<where they were>, so a first-time Google user is asked their name here too.
 type LoginSearch = {
   from?: string | undefined;
   home?: string | undefined;
   room?: string | undefined;
-  google?: string | undefined;
+  error?: string | undefined;
+  error_code?: string | undefined;
 };
 const str = (value: unknown) => (typeof value === "string" ? value : undefined);
 
@@ -26,7 +40,8 @@ export const Route = createFileRoute("/login")({
     from: str(search["from"]),
     home: str(search["home"]),
     room: str(search["room"]),
-    google: str(search["google"]),
+    error: str(search["error"]),
+    error_code: str(search["error_code"]),
   }),
   head: () => ({
     meta: [
@@ -52,7 +67,6 @@ type Step = "start" | "code" | "name" | "welcome";
 const press =
   "outline-none transition-[scale,background-color,border-color,color,opacity] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100 motion-reduce:active:scale-100";
 const shortUnis = ["UNZA", "CBU", "UNILUS", "MU", "CUZ", "ZCAS"];
-const RESEND_SECONDS = 30;
 
 function LoginPage() {
   const search = Route.useSearch();
@@ -61,16 +75,18 @@ function LoginPage() {
   useCatalog();
   const room = homeById(search.home)?.rooms.find((r) => r.id === search.room) ?? null;
 
+  const auth = useAuth();
+  const user = usePlusUser();
   const [step, setStep] = useState<Step>("start");
   const [email, setEmail] = useState("");
-  const [user, setUser] = useState<PlusUser | null>(null);
+  const askName = auth.status === "signedIn" && needsName(auth.profile);
 
-  const finish = (signedIn: PlusUser) => {
-    saveAccount(signedIn);
-    setPlusUser(signedIn);
-    setUser(signedIn);
-    setStep("welcome");
-  };
+  // Once the real session exists (code verified, or back from Google): new people give their
+  // name first, everyone else sees the welcome and goes back to where they were.
+  useEffect(() => {
+    if (auth.status !== "signedIn") return;
+    setStep((current) => (askName ? "name" : current === "welcome" ? current : "welcome"));
+  }, [auth.status, askName]);
 
   // After the welcome, go back to where they were.
   useEffect(() => {
@@ -82,7 +98,7 @@ function LoginPage() {
   const backTo: Record<Step, Step | null> = {
     start: null,
     code: "start",
-    name: "code",
+    name: null,
     welcome: null,
   };
   const titles: Record<Step, string> = {
@@ -155,26 +171,16 @@ function LoginPage() {
             {step === "start" && (
               <StartStep
                 room={room}
-                googleOutcome={search.google}
+                returnTo={returnTo}
+                googleError={search.error}
                 onEmail={(value) => {
                   setEmail(value);
                   setStep("code");
                 }}
-                onGoogle={finish}
               />
             )}
-            {step === "code" && (
-              <CodeStep
-                email={email}
-                onChangeEmail={() => setStep("start")}
-                onVerified={() => {
-                  const existing = findAccount(email);
-                  if (existing) finish(existing);
-                  else setStep("name");
-                }}
-              />
-            )}
-            {step === "name" && <NameStep email={email} onDone={finish} />}
+            {step === "code" && <CodeStep email={email} onChangeEmail={() => setStep("start")} />}
+            {step === "name" && <NameStep />}
             {step === "welcome" && user && (
               <WelcomeStep user={user} room={room} returnTo={returnTo} />
             )}
@@ -187,51 +193,48 @@ function LoginPage() {
 
 function StartStep({
   room,
-  googleOutcome,
+  returnTo,
+  googleError,
   onEmail,
-  onGoogle,
 }: {
   room: Room | null;
-  googleOutcome: string | undefined;
+  returnTo: string;
+  googleError: string | undefined;
   onEmail: (email: string) => void;
-  onGoogle: (user: PlusUser) => void;
 }) {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState<"google" | "email" | null>(null);
-  const [error, setError] = useState<"google-cancelled" | "google-failed" | "use-google" | null>(
-    null,
+  const [error, setError] = useState<"google-cancelled" | "google-failed" | "send-failed" | null>(
+    googleError ? (googleError === "access_denied" ? "google-cancelled" : "google-failed") : null,
   );
+  const [message, setMessage] = useState<string | null>(null);
 
-  // DEMO "Continue with Google": the real one redirects to Google and back to this page.
-  const google = () => {
+  // Google sends them back here (with ?from=where they were) once signed in; if the sign-in
+  // didn't finish it adds ?error=... instead.
+  const google = async () => {
     setBusy("google");
     setError(null);
-    window.setTimeout(() => {
-      if (googleOutcome === "cancelled" || googleOutcome === "failed") {
-        setBusy(null);
-        setError(googleOutcome === "cancelled" ? "google-cancelled" : "google-failed");
-        return;
-      }
-      onGoogle(
-        findAccount("mwila.banda@example.com") ?? {
-          name: "Mwila Banda",
-          email: "mwila.banda@example.com",
-          via: "google",
-        },
-      );
-    }, 900);
+    const back = `/login?from=${encodeURIComponent(returnTo)}`;
+    const { error: failure } = await signInWithGoogle(back);
+    // On success the browser is already leaving for Google.
+    if (failure) {
+      setBusy(null);
+      setError("google-failed");
+    }
   };
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
-    // This email already has an account made with Google: send them there instead of a code.
-    if (findAccount(email)?.via === "google") {
-      setError("use-google");
+    setBusy("email");
+    const { error: failure } = await signInWithEmail(email);
+    if (failure) {
+      setBusy(null);
+      setError("send-failed");
+      setMessage(describeSignInError(failure, "send")?.text ?? null);
       return;
     }
-    setBusy("email");
-    window.setTimeout(() => onEmail(email.trim()), 600);
+    onEmail(email.trim());
   };
 
   const errorCopy = {
@@ -243,9 +246,9 @@ function StartStep({
       title: "Google didn't respond",
       text: "Check your connection and try again, or use your email instead.",
     },
-    "use-google": {
-      title: "This email uses Google",
-      text: `${email} signed up with Google. Continue with Google to log in.`,
+    "send-failed": {
+      title: "We couldn't send your code",
+      text: message ?? "Please try again.",
     },
   } as const;
 
@@ -290,9 +293,9 @@ function StartStep({
 
       <button
         type="button"
-        onClick={google}
+        onClick={() => void google()}
         disabled={busy !== null}
-        className={`mt-6 inline-flex w-full items-center justify-center gap-3 rounded-lg border-2 border-foreground px-5 py-3.5 text-base font-semibold hover:bg-muted disabled:opacity-60 ${press} ${error === "use-google" ? "bg-foreground text-background hover:bg-foreground/90" : ""}`}
+        className={`mt-6 inline-flex w-full items-center justify-center gap-3 rounded-lg border-2 border-foreground px-5 py-3.5 text-base font-semibold hover:bg-muted disabled:opacity-60 ${press}`}
       >
         {busy === "google" ? <Loader2 className="size-5 animate-spin" /> : <GoogleIcon />}
         {busy === "google"
@@ -306,7 +309,7 @@ function StartStep({
         or
       </div>
 
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={(event) => void submit(event)} className="space-y-4">
         <label
           className={`block rounded-lg border-2 px-4 pb-2.5 pt-2 transition-[border-color] duration-150 ease-out focus-within:border-foreground focus-within:shadow-[0_0_0_4px_var(--color-muted)] has-[input:user-invalid]:border-destructive`}
         >
@@ -327,7 +330,8 @@ function StartStep({
           disabled={busy !== null}
           className={`inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3.5 text-base font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 ${press}`}
         >
-          {busy === "email" && <Loader2 className="size-5 animate-spin" />} Continue
+          {busy === "email" && <Loader2 className="size-5 animate-spin" />}{" "}
+          {busy === "email" ? "Sending code…" : "Continue"}
         </button>
       </form>
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
@@ -363,22 +367,13 @@ function StartStep({
   );
 }
 
-const MAX_TRIES = 5;
-
-function CodeStep({
-  email,
-  onChangeEmail,
-  onVerified,
-}: {
-  email: string;
-  onChangeEmail: () => void;
-  onVerified: () => void;
-}) {
+function CodeStep({ email, onChangeEmail }: { email: string; onChangeEmail: () => void }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const [wait, setWait] = useState(RESEND_SECONDS);
   const [resent, setResent] = useState(false);
-  const [error, setError] = useState<"wrong" | "expired" | "locked" | null>(null);
+  const [error, setError] = useState<SignInError | null>(null);
   const [tries, setTries] = useState(0);
 
   useEffect(() => {
@@ -387,52 +382,50 @@ function CodeStep({
     return () => window.clearTimeout(timer);
   }, [wait]);
 
-  // Logs in by itself once the 6th digit is in. DEMO: 000000 is wrong, 111111 has expired.
-  const verify = (value: string) => {
-    if (value.length !== 6 || busy || error === "locked" || error === "expired") return;
+  // Logs in by itself once the 6th digit is in. The page moves on when the session appears.
+  const verify = async (value: string) => {
+    if (value.length !== 6 || busy) return;
     setBusy(true);
-    window.setTimeout(() => {
-      if (value === "000000") {
-        const used = tries + 1;
-        setTries(used);
-        setBusy(false);
-        setCode("");
-        setError(used >= MAX_TRIES ? "locked" : "wrong");
-        return;
-      }
-      if (value === "111111") {
-        setBusy(false);
-        setError("expired");
-        return;
-      }
-      onVerified();
-    }, 700);
+    setError(null);
+    const { error: failure } = await verifyEmailCode(email, value);
+    if (failure) {
+      const described = describeSignInError(failure, "verify");
+      setBusy(false);
+      setTries((n) => n + 1);
+      setCode("");
+      setError(described);
+      if (described?.waitSeconds) setWait(described.waitSeconds);
+      return;
+    }
+    // Make sure the new session and profile are loaded before the page decides what comes next.
+    await refreshProfile();
   };
 
-  const sendNew = () => {
+  const sendNew = async () => {
+    if (sending) return;
+    setSending(true);
+    setError(null);
+    const { error: failure } = await signInWithEmail(email);
+    setSending(false);
+    if (failure) {
+      const described = describeSignInError(failure, "send");
+      setError(described);
+      setWait(described?.waitSeconds ?? RESEND_SECONDS);
+      return;
+    }
     setWait(RESEND_SECONDS);
     setResent(true);
-    setError(null);
     setTries(0);
     setCode("");
   };
 
-  const left = MAX_TRIES - tries;
-  const errorCopy = {
-    wrong: {
-      title: "That code isn't right",
-      text: `Check the latest email from us and try again. ${left} ${left === 1 ? "try" : "tries"} left.`,
-    },
-    expired: {
-      title: "This code has expired",
-      text: "Codes last 10 minutes. We'll send you a new one.",
-    },
-    locked: {
-      title: "Too many tries",
-      text: "For your safety we've paused this code. Get a new one to try again.",
-    },
+  const wrong = error?.kind === "code";
+  const errorTitle = {
+    rate: "Slow down a little",
+    code: "That code didn't work",
+    network: "You seem to be offline",
+    other: "Something went wrong",
   } as const;
-  const blocked = error === "locked" || error === "expired";
 
   return (
     <>
@@ -448,45 +441,45 @@ function CodeStep({
           role="alert"
           className="mt-5 flex gap-3 rounded-xl bg-destructive/10 p-3.5 text-sm animate-in fade-in slide-in-from-top-1 duration-200 ease-out"
         >
-          {error === "expired" ? (
+          {error.kind === "rate" ? (
             <Clock className="mt-0.5 size-4 shrink-0 text-destructive" />
           ) : (
             <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
           )}
           <div className="min-w-0 text-pretty">
-            <p className="font-semibold">{errorCopy[error].title}</p>
-            <p className="text-muted-foreground">{errorCopy[error].text}</p>
+            <p className="font-semibold">{errorTitle[error.kind]}</p>
+            <p className="text-muted-foreground">{error.text}</p>
           </div>
         </div>
       )}
 
       <div
         key={tries}
-        className={`mt-6 ${error === "wrong" ? "animate-[shake_0.35s_ease-in-out] motion-reduce:animate-none" : ""} ${blocked ? "pointer-events-none opacity-40" : ""} transition-opacity duration-200`}
+        className={`mt-6 ${wrong ? "animate-[shake_0.35s_ease-in-out] motion-reduce:animate-none" : ""} ${busy ? "pointer-events-none opacity-60" : ""} transition-opacity duration-200`}
       >
         <InputOTP
           maxLength={6}
           value={code}
-          disabled={blocked}
+          disabled={busy}
           onChange={(value) => {
             const digits = value.replace(/\D/g, "");
             setCode(digits);
-            if (error === "wrong" && digits.length > 0) setError(null);
-            verify(digits);
+            if (wrong && digits.length > 0) setError(null);
+            void verify(digits);
           }}
           autoFocus
           inputMode="numeric"
           autoComplete="one-time-code"
           containerClassName="w-full"
           aria-label="6-digit code"
-          aria-invalid={error === "wrong"}
+          aria-invalid={wrong}
         >
           <InputOTPGroup className="grid w-full grid-cols-6 gap-2">
             {Array.from({ length: 6 }, (_, i) => (
               <InputOTPSlot
                 key={i}
                 index={i}
-                className={`aspect-[4/5] h-auto w-full rounded-lg border-2 text-xl font-semibold tabular-nums transition-[border-color] duration-150 ease-out first:rounded-lg last:rounded-lg ${error === "wrong" ? "border-destructive" : ""}`}
+                className={`aspect-[4/5] h-auto w-full rounded-lg border-2 text-xl font-semibold tabular-nums transition-[border-color] duration-150 ease-out first:rounded-lg last:rounded-lg ${wrong ? "border-destructive" : ""}`}
               />
             ))}
           </InputOTPGroup>
@@ -495,42 +488,38 @@ function CodeStep({
 
       <div className="mt-3 flex min-h-10 items-center justify-between gap-3 text-sm">
         <span className="text-muted-foreground" aria-live="polite">
-          {busy ? "Checking…" : resent && !error ? "New code sent." : "Didn't get it? Check spam."}
+          {busy
+            ? "Signing you in…"
+            : sending
+              ? "Sending a new code…"
+              : resent && !error
+                ? "New code sent."
+                : "Didn't get it? Check spam."}
         </span>
-        {!blocked &&
-          (wait > 0 ? (
-            <span className="text-muted-foreground tabular-nums">
-              Resend in 0:{String(wait).padStart(2, "0")}
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={sendNew}
-              className={`-mr-2 min-h-10 px-2 font-semibold underline underline-offset-4 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground`}
-            >
-              {resent ? "Send again" : "Resend code"}
-            </button>
-          ))}
+        {wait > 0 ? (
+          <span className="text-muted-foreground tabular-nums">
+            Resend in {Math.floor(wait / 60)}:{String(wait % 60).padStart(2, "0")}
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void sendNew()}
+            disabled={sending}
+            className={`-mr-2 min-h-10 px-2 font-semibold underline underline-offset-4 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground disabled:opacity-60`}
+          >
+            {resent ? "Send again" : "Resend code"}
+          </button>
+        )}
       </div>
 
-      {blocked ? (
-        <button
-          type="button"
-          onClick={sendNew}
-          className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3.5 text-base font-semibold text-primary-foreground ${press}`}
-        >
-          Send a new code
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={() => verify(code)}
-          disabled={code.length !== 6 || busy}
-          className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-foreground px-5 py-3.5 text-base font-semibold text-background disabled:opacity-30 ${press}`}
-        >
-          {busy && <Loader2 className="size-5 animate-spin" />} Continue
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => void verify(code)}
+        disabled={code.length !== 6 || busy}
+        className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-foreground px-5 py-3.5 text-base font-semibold text-background disabled:opacity-30 ${press}`}
+      >
+        {busy && <Loader2 className="size-5 animate-spin" />} Continue
+      </button>
       <button
         type="button"
         onClick={onChangeEmail}
@@ -542,26 +531,33 @@ function CodeStep({
   );
 }
 
-function NameStep({ email, onDone }: { email: string; onDone: (user: PlusUser) => void }) {
+function NameStep() {
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
+  const [phone, setPhone] = useState("");
   const [uni, setUni] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
-    const university =
-      universities.find((u) => u.short === uni)?.name ?? (uni === "Other" ? "Other" : undefined);
-    window.setTimeout(
-      () =>
-        onDone({ name: `${first.trim()} ${last.trim()}`.trim(), email, university, via: "email" }),
-      500,
-    );
+    setError(null);
+    const universityId = universities.find((u) => u.short === uni)?.id ?? null;
+    const { error: failure } = await updateProfile({
+      name: joinName(first, last),
+      phone,
+      universityId,
+    });
+    if (failure) {
+      setBusy(false);
+      setError("We couldn't save your details. Check your connection and try again.");
+    }
+    // On success the profile reloads and the page moves on to the welcome.
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-1 flex-col lg:flex-none">
+    <form onSubmit={(event) => void submit(event)} className="flex flex-1 flex-col lg:flex-none">
       <p className="flex w-fit items-center gap-2 rounded-lg bg-emerald-600/10 px-3 py-2 text-sm font-medium text-emerald-700">
         <Check className="size-4" /> Email confirmed
       </p>
@@ -591,6 +587,19 @@ function NameStep({ email, onDone }: { email: string; onDone: (user: PlusUser) =
         </Field>
       </div>
 
+      <div className="mt-3">
+        <Field label="Phone (optional)">
+          <input
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="w-full bg-transparent text-base outline-none"
+          />
+        </Field>
+      </div>
+
       <fieldset className="mt-6">
         <legend className="text-sm font-semibold">
           Where do you study? <span className="font-normal text-muted-foreground">(optional)</span>
@@ -614,6 +623,11 @@ function NameStep({ email, onDone }: { email: string; onDone: (user: PlusUser) =
       </fieldset>
 
       <div className="mt-auto pt-8 lg:mt-8 lg:pt-0">
+        {error && (
+          <p role="alert" className="mb-3 text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <button
           type="submit"
           disabled={busy}

@@ -1,6 +1,9 @@
 // Instay Plus: the paid plans that unlock direct WhatsApp contact with landlords.
 import { useMemo } from "react";
+import { useAuth } from "@/lib/auth";
+import { toSignedInUser } from "@/lib/signin";
 import { readRaw, useRaw, writeJson, writeRaw } from "@/lib/store";
+import { useUniversities } from "@/lib/universities";
 
 // Prices are real. One payment unlocks contact with every landlord. The rest of `features`
 // is PLACEHOLDER copy until each plan's contents are confirmed.
@@ -116,8 +119,8 @@ function statusOf(record: PlusRecord | null, signedIn: boolean): PlusStatus {
 /** Plus for the signed-in student: none, active, ending soon or ended. */
 export function usePlusStatus(): PlusStatus {
   const raw = useRaw(KEY);
-  const user = useRaw(USER_KEY);
-  return useMemo(() => statusOf(parseRecord(raw), Boolean(user)), [raw, user]);
+  const { status } = useAuth();
+  return useMemo(() => statusOf(parseRecord(raw), status === "signedIn"), [raw, status]);
 }
 
 /** The current plan while Plus is running, or null. */
@@ -165,30 +168,29 @@ export function safeReturnPath(from: unknown) {
   return typeof from === "string" && from.startsWith("/") && !from.startsWith("//") ? from : "/";
 }
 
-// DEMO sign-in (stands in for "Continue with Google"). Replace with real auth; the payment
-// flow only needs usePlusUser() and to be sent back to the same /plans URL after sign-in.
+// The signed-in student, from the real auth session and profile (see src/lib/auth.ts).
 export type PlusUser = {
   name: string;
   email: string;
+  phone: string;
+  universityId: string | null;
   university?: string | undefined;
-  via?: "google" | "email" | undefined;
 };
-const USER_KEY = "instayhomes-user-demo";
 
-export function usePlusUser(): PlusUser | null {
-  const raw = useRaw(USER_KEY);
+/** The signed-in student, or null. `loading` is true until the first session check is done. */
+export function useSignedInUser(): { loading: boolean; user: PlusUser | null } {
+  const auth = useAuth();
+  const list = useUniversities();
   return useMemo(() => {
-    if (!raw) return null;
-    try {
-      return JSON.parse(raw) as PlusUser;
-    } catch {
-      return null;
-    }
-  }, [raw]);
+    if (auth.status === "loading") return { loading: true, user: null };
+    if (auth.status !== "signedIn" || !auth.user) return { loading: false, user: null };
+    return { loading: false, user: toSignedInUser(auth.user, auth.profile, list) };
+  }, [auth.status, auth.user, auth.profile, list]);
 }
 
-export function setPlusUser(user: PlusUser | null) {
-  writeJson(USER_KEY, user);
+/** null while loading or signed out; use useSignedInUser when the difference matters. */
+export function usePlusUser(): PlusUser | null {
+  return useSignedInUser().user;
 }
 
 export const firstName = (user: PlusUser) => user.name.trim().split(/\s+/)[0] || "there";
@@ -242,26 +244,3 @@ export const intlBilling = "Invoiced once you've chosen a home";
 // PLACEHOLDER team WhatsApp number: replace with the real one.
 export const teamWhatsApp = "+260 970 000 123";
 export const teamReplyTime = "within 2 hours";
-
-// DEMO accounts: which emails have signed up in this browser, so returning students skip the
-// "What should we call you?" step. Real accounts come from the auth backend.
-const ACCOUNTS_KEY = "instayhomes-accounts-demo";
-
-export function findAccount(email: string): PlusUser | null {
-  try {
-    const list = JSON.parse(window.localStorage.getItem(ACCOUNTS_KEY) ?? "[]") as PlusUser[];
-    return list.find((user) => user.email.toLowerCase() === email.trim().toLowerCase()) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveAccount(user: PlusUser) {
-  try {
-    const list = JSON.parse(window.localStorage.getItem(ACCOUNTS_KEY) ?? "[]") as PlusUser[];
-    const rest = list.filter((u) => u.email.toLowerCase() !== user.email.toLowerCase());
-    window.localStorage.setItem(ACCOUNTS_KEY, JSON.stringify([...rest, user]));
-  } catch {
-    // Storage blocked: they'll be asked their name again next time.
-  }
-}

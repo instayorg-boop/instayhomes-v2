@@ -24,7 +24,7 @@ import {
   teamReplyTime,
   teamWhatsApp,
   usePlusStatus,
-  usePlusUser,
+  useSignedInUser,
 } from "@/lib/plus";
 
 // Money-back Promise: within the 30 days of Plus, a student whose home was fake, already taken
@@ -75,13 +75,15 @@ const OTHER = "__other";
 
 function ClaimPage() {
   const search = Route.useSearch();
-  const user = usePlusUser();
+  const { user, loading } = useSignedInUser();
   const status = usePlusStatus();
   const claims = useClaims();
   const [sent, setSent] = useState<Claim | null>(null);
 
   let content: ReactNode;
-  if (!user) {
+  if (loading) {
+    content = <div className="min-h-[40svh]" aria-busy="true" aria-label="Loading" />;
+  } else if (!user) {
     content = (
       <Gate
         title="Log in to ask for a refund or credit"

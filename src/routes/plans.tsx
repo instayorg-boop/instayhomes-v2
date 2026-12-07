@@ -20,7 +20,14 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { GoogleIcon } from "@/components/google-icon";
 import {
@@ -30,7 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { universities } from "@/lib/universities";
+import { universities, useUniversities } from "@/lib/universities";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { TenantProtectionLink } from "@/components/tenant-protection";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -52,18 +59,26 @@ import {
   rememberMomoNumber,
   rememberedMomoNumber,
   safeReturnPath,
-  saveAccount,
   setPlus,
-  setPlusUser,
   shortDate,
   usePlus,
   usePlusStatus,
-  usePlusUser,
+  useSignedInUser,
   type PlusStatus,
   type Plan,
   type PlusUser,
 } from "@/lib/plus";
 import { recordContact } from "@/lib/activity";
+import {
+  refreshProfile,
+  signInWithEmail,
+  signInWithGoogle,
+  signOut,
+  updateProfile,
+  useAuth,
+  verifyEmailCode,
+} from "@/lib/auth";
+import { RESEND_SECONDS, describeSignInError, joinName, needsName } from "@/lib/signin";
 import {
   contactMessage,
   currentDefaultHome,
@@ -159,7 +174,7 @@ function PlansPage() {
 function PlansContent() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/plans" });
-  const user = usePlusUser();
+  const { user, loading: authLoading } = useSignedInUser();
   const currentPlan = usePlus();
   const status = usePlusStatus();
   const returnTo = safeReturnPath(search.from);
@@ -240,6 +255,7 @@ function PlansContent() {
           room={room}
           status={status}
           user={user}
+          authLoading={authLoading}
           returnTo={returnTo}
           promo={promo ? search.promo?.toUpperCase() : undefined}
           onPromo={(code) => setView({ promo: code })}
@@ -261,6 +277,7 @@ function PayScreen({
   room,
   status,
   user,
+  authLoading,
   returnTo,
   promo,
   onPromo,
@@ -277,6 +294,7 @@ function PayScreen({
   room: Room | null;
   status: PlusStatus;
   user: PlusUser | null;
+  authLoading: boolean;
   promo: string | undefined;
   onPromo: (code: string | undefined) => void;
   onChangePlan: () => void;
@@ -287,6 +305,9 @@ function PayScreen({
   const [editingEmail, setEditingEmail] = useState(false);
   const [email, setEmail] = useState(user?.email ?? "");
   const [signingIn, setSigningIn] = useState(false);
+  const [signInError, setSignInError] = useState<string | null>(null);
+  const auth = useAuth();
+  const askName = auth.status === "signedIn" && needsName(auth.profile);
   const [emailOpen, setEmailOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -311,18 +332,15 @@ function PayScreen({
     if (user) setEmail((current) => current || user.email);
   }, [user]);
 
-  // DEMO "Continue with Google": the real one redirects to Google and back to this exact URL.
-  const signIn = () => {
+  // "Continue with Google" redirects to Google and back to this exact URL.
+  const signIn = async () => {
     setSigningIn(true);
-    window.setTimeout(() => {
-      const google: PlusUser = {
-        name: "Mwila Banda",
-        email: "mwila.banda@example.com",
-        via: "google",
-      };
-      saveAccount(google);
-      setPlusUser(google);
-    }, 900);
+    setSignInError(null);
+    const { error } = await signInWithGoogle(window.location.pathname + window.location.search);
+    if (error) {
+      setSigningIn(false);
+      setSignInError("Google didn't respond. Check your connection and try again, or use email.");
+    }
   };
 
   // DEMO payment: the real provider sends a prompt to the phone and reports success, failure
@@ -355,7 +373,6 @@ function PayScreen({
     // International never pays here (and Enter in its fields must not start a payment).
     if (isIntl) return;
     if (!user || pending || !online) return;
-    if (email && email !== user.email) setPlusUser({ ...user, email });
     rememberMomoNumber(phone);
     setPending(true);
   };
@@ -494,11 +511,18 @@ function PayScreen({
 
         <AccessReassurance className="mt-5 text-sm" />
 
-        {!user ? (
+        {authLoading ? (
+          <div className="mt-6 h-[116px]" aria-busy="true" aria-label="Checking your login" />
+        ) : !user ? (
           <div className="mt-6">
+            {signInError && (
+              <p role="alert" className="mb-3 text-sm text-destructive">
+                {signInError}
+              </p>
+            )}
             <button
               type="button"
-              onClick={signIn}
+              onClick={() => void signIn()}
               disabled={signingIn}
               className={`inline-flex w-full items-center justify-center rounded-md border-2 bg-background px-5 py-3.5 text-base font-semibold hover:bg-muted disabled:opacity-60 ${press}`}
             >
@@ -523,6 +547,8 @@ function PayScreen({
               Your plan is saved to your account. You'll come straight back here to pay.
             </p>
           </div>
+        ) : askName ? (
+          <NameGate />
         ) : isIntl ? (
           <IntlRequestForm
             room={room}
@@ -1116,7 +1142,7 @@ function AlreadySubscribed({
           type="button"
           onClick={() => {
             setPlus(null);
-            setPlusUser(null);
+            void signOut();
           }}
           className="mt-10 text-xs text-muted-foreground underline"
         >
@@ -1166,17 +1192,115 @@ function Shell({
 
 /* ───────────── email sign-in: a drawer (phones) or small window (desktop), never a new page ───────────── */
 
-/** "mwila.banda@…" → "Mwila Banda", so the account has a name without asking for one. */
-const nameFromEmail = (email: string) =>
-  email
-    .split("@")[0]!
-    .split(/[._-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ") || email;
+/** After first sign-in the account has no name yet: ask for it (phone and university optional). */
+function NameGate() {
+  const [first, setFirst] = useState("");
+  const [last, setLast] = useState("");
+  const [phone, setPhone] = useState("");
+  const [uni, setUni] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const list = useUniversities();
+  const ready = first.trim().length > 0;
 
-// DEMO: any 6-digit code signs in. The real one sends a one-time code (e.g. Supabase email OTP)
-// and checks it; nothing else here changes.
+  const save = async () => {
+    if (!ready || busy) return;
+    setBusy(true);
+    setError(null);
+    const { error: failure } = await updateProfile({
+      name: joinName(first, last),
+      phone,
+      universityId: uni || null,
+    });
+    if (failure) {
+      setBusy(false);
+      setError("We couldn't save your details. Check your connection and try again.");
+    }
+    // On success the profile reloads and this form is replaced by the payment form.
+  };
+
+  const field =
+    "mt-2 h-12 w-full rounded-md border-2 bg-background px-4 text-base font-normal outline-none transition-colors duration-150 ease-out focus:border-foreground";
+  // Enter saves the name instead of submitting the payment form around this.
+  const onEnter = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void save();
+    }
+  };
+
+  return (
+    <div
+      className="mt-6 space-y-4 animate-in fade-in slide-in-from-bottom-1 duration-250 ease-out"
+      onKeyDown={onEnter}
+    >
+      <div>
+        <p className="text-lg font-semibold">What should we call you?</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Your name is shared with landlords you message.
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block text-sm font-semibold">
+          First name
+          <input
+            autoFocus
+            autoComplete="given-name"
+            value={first}
+            onChange={(event) => setFirst(event.target.value)}
+            className={field}
+          />
+        </label>
+        <label className="block text-sm font-semibold">
+          Last name
+          <input
+            autoComplete="family-name"
+            value={last}
+            onChange={(event) => setLast(event.target.value)}
+            className={field}
+          />
+        </label>
+      </div>
+      <label className="block text-sm font-semibold">
+        Phone <span className="font-normal text-muted-foreground">(optional)</span>
+        <input
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          value={phone}
+          onChange={(event) => setPhone(event.target.value)}
+          className={field}
+        />
+      </label>
+      <label className="block text-sm font-semibold">
+        University <span className="font-normal text-muted-foreground">(optional)</span>
+        <select value={uni} onChange={(event) => setUni(event.target.value)} className={field}>
+          <option value="">Choose one</option>
+          {list.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={() => void save()}
+        disabled={!ready || busy}
+        className={`inline-flex w-full items-center justify-center gap-2 rounded-md bg-foreground px-5 py-3.5 text-base font-semibold text-background hover:bg-foreground/90 disabled:opacity-60 ${press}`}
+      >
+        {busy && <Loader2 className="size-5 animate-spin" />} Continue
+      </button>
+    </div>
+  );
+}
+
+/** Real email sign-in (Supabase email code): shows real errors and a resend cooldown. */
 function EmailSignIn({
   open,
   onOpenChange,
@@ -1190,6 +1314,8 @@ function EmailSignIn({
   const [step, setStep] = useState<"email" | "code">("email");
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [wait, setWait] = useState(0);
 
   useEffect(() => {
     if (open) return;
@@ -1198,26 +1324,55 @@ function EmailSignIn({
       setCode("");
       setBusy(false);
       setResent(false);
+      setError(null);
+      setWait(0);
     }, 300);
     return () => window.clearTimeout(reset);
   }, [open]);
 
-  const sendCode = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = window.setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [wait]);
+
+  const send = async (again: boolean) => {
     setBusy(true);
-    window.setTimeout(() => {
-      setBusy(false);
-      setStep("code");
-    }, 700);
+    setError(null);
+    const { error: failure } = await signInWithEmail(email);
+    setBusy(false);
+    if (failure) {
+      const described = describeSignInError(failure, "send");
+      setError(described?.text ?? null);
+      if (described?.waitSeconds) setWait(described.waitSeconds);
+      return;
+    }
+    setWait(RESEND_SECONDS);
+    if (again) setResent(true);
+    else setStep("code");
   };
 
-  const verify = (event: FormEvent<HTMLFormElement>) => {
+  const sendCode = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void send(false);
+  };
+
+  const verify = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
-    window.setTimeout(() => {
-      setPlusUser({ name: nameFromEmail(email.trim()), email: email.trim() });
-      onOpenChange(false);
-    }, 600);
+    setError(null);
+    const { error: failure } = await verifyEmailCode(email, code);
+    if (failure) {
+      const described = describeSignInError(failure, "verify");
+      setBusy(false);
+      setCode("");
+      setError(described?.text ?? null);
+      if (described?.waitSeconds) setWait(described.waitSeconds);
+      return;
+    }
+    await refreshProfile();
+    setBusy(false);
+    onOpenChange(false);
   };
 
   const field =
@@ -1233,6 +1388,11 @@ function EmailSignIn({
   const body =
     step === "email" ? (
       <form onSubmit={sendCode} className="space-y-4">
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <label className="block text-sm font-semibold">
           Email
           <input
@@ -1256,9 +1416,14 @@ function EmailSignIn({
       </form>
     ) : (
       <form
-        onSubmit={verify}
+        onSubmit={(event) => void verify(event)}
         className="space-y-4 animate-in fade-in slide-in-from-right-2 duration-200 ease-out"
       >
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <label className="block text-sm font-semibold">
           6-digit code
           <input
@@ -1289,11 +1454,11 @@ function EmailSignIn({
           </button>
           <button
             type="button"
-            onClick={() => setResent(true)}
-            disabled={resent}
+            onClick={() => void send(true)}
+            disabled={busy || wait > 0}
             className={`font-semibold underline underline-offset-4 disabled:no-underline disabled:opacity-60 ${textButton}`}
           >
-            {resent ? "Code sent again" : "Resend code"}
+            {wait > 0 ? `Resend in ${wait}s` : resent ? "Send again" : "Resend code"}
           </button>
         </div>
       </form>

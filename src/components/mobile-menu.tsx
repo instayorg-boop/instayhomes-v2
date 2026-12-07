@@ -7,7 +7,7 @@ import { ArrowUpRight, Heart, LogOut, ShieldCheck, UserRound, X } from "lucide-r
 import { useEffect, useRef, type ComponentType, type ReactNode } from "react";
 import { PlusChip, useLoginLink, useSignOut } from "@/components/account-menu";
 import { useSavedIds } from "@/lib/activity";
-import { usePlusStatus, usePlusUser } from "@/lib/plus";
+import { usePlusStatus, useSignedInUser } from "@/lib/plus";
 
 const ease = [0.23, 1, 0.32, 1] as const;
 const pagePaths: Record<string, string> = { Pricing: "/pricing", Blog: "/blog", Help: "/help" };
@@ -121,7 +121,7 @@ export function MobileMenu({
 }
 
 function AccountSection({ onClose }: { onClose: () => void }) {
-  const user = usePlusUser();
+  const { user } = useSignedInUser();
   const status = usePlusStatus();
   const saved = useSavedIds();
   const savedCount =
@@ -185,12 +185,15 @@ function Row({
 
 /** Bottom of the sheet: sign in or out, and the landlord link. */
 function MenuActions({ onClose }: { onClose: () => void }) {
-  const user = usePlusUser();
+  const { user, loading } = useSignedInUser();
   const status = usePlusStatus();
   const login = useLoginLink();
   const signOut = useSignOut();
   const press = "transition-[scale] duration-150 ease-out active:scale-[0.97]";
   const noPlus = status.state === "none" || status.state === "ended";
+
+  // Keep the space but don't flash the signed-out buttons while the session is being checked.
+  if (loading) return <div className="h-[50px]" aria-busy="true" />;
 
   return (
     <div className="space-y-3">

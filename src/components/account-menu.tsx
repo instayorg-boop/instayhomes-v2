@@ -14,14 +14,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSavedIds } from "@/lib/activity";
-import {
-  firstName,
-  setPlusUser,
-  shortDate,
-  usePlusStatus,
-  usePlusUser,
-  type PlusStatus,
-} from "@/lib/plus";
+import { signOut as authSignOut } from "@/lib/auth";
+import { firstName, shortDate, usePlusStatus, useSignedInUser, type PlusStatus } from "@/lib/plus";
 
 /** "Plus · 12 days left", "Plus ends in 2 days", "Plus ended 28 Nov", "No Plus yet". */
 export function plusLine(status: PlusStatus) {
@@ -41,9 +35,10 @@ const dotColour: Record<PlusStatus["state"], string> = {
 export function useSignOut() {
   const navigate = useNavigate();
   return () => {
-    setPlusUser(null);
-    if (window.location.pathname === "/account" || window.location.pathname === "/claim")
-      void navigate({ to: "/" });
+    void authSignOut().then(() => {
+      if (window.location.pathname === "/account" || window.location.pathname === "/claim")
+        void navigate({ to: "/" });
+    });
   };
 }
 
@@ -99,7 +94,7 @@ export function Avatar({
 
 /** Desktop header corner. `light` is for the photo header on the home page. */
 export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }) {
-  const user = usePlusUser();
+  const { user, loading } = useSignedInUser();
   const status = usePlusStatus();
   const saved = useSavedIds();
   const signOut = useSignOut();
@@ -108,6 +103,9 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
   // The home page header has no menu button on tablets, so the account shows from md there.
   const show = tone === "light" ? "md:block" : "lg:block";
   const showFlex = tone === "light" ? "md:flex" : "lg:flex";
+
+  // Don't flash the signed-out buttons while the session is still being checked.
+  if (loading) return null;
 
   if (!user) {
     return (

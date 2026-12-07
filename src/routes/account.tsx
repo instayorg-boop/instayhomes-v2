@@ -551,7 +551,9 @@ function DemoControls({ claimRef }: { claimRef: string | undefined }) {
           <button
             key={mode}
             type="button"
-            onClick={() => setClaimStatus(claimRef, mode)}
+            onClick={() =>
+              void setClaimStatus(claimRef, mode).then((r) => r.error && console.warn(r.error))
+            }
             className="whitespace-nowrap rounded-full px-3 py-1.5 text-neutral-500 hover:bg-white"
           >
             {mode}

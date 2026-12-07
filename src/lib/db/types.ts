@@ -15,10 +15,10 @@ export type Database = {
           area: string;
           created_at: string;
           entity_id: string;
+          entity_label: string;
           id: number;
           reason: string | null;
-          summary: string | null;
-          entity_label: string | null;
+          summary: string;
         };
         ComputedFields: never;
         Insert: {
@@ -27,10 +27,10 @@ export type Database = {
           area: string;
           created_at?: string;
           entity_id: string;
+          entity_label?: string;
           id?: never;
           reason?: string | null;
-          summary?: string | null;
-          entity_label?: string | null;
+          summary?: string;
         };
         Update: {
           action?: string;
@@ -38,10 +38,10 @@ export type Database = {
           area?: string;
           created_at?: string;
           entity_id?: string;
+          entity_label?: string;
           id?: never;
           reason?: string | null;
-          summary?: string | null;
-          entity_label?: string | null;
+          summary?: string;
         };
         Relationships: [];
       };
@@ -83,6 +83,126 @@ export type Database = {
             columns: ["university_id"];
             isOneToOne: false;
             referencedRelation: "universities";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      claims: {
+        Row: {
+          created_at: string;
+          details: string;
+          home_name: string;
+          listing_id: string | null;
+          outcome: string;
+          phone: string;
+          problem: string;
+          reference: string;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          details?: string;
+          home_name?: string;
+          listing_id?: string | null;
+          outcome: string;
+          phone?: string;
+          problem: string;
+          reference: string;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          details?: string;
+          home_name?: string;
+          listing_id?: string | null;
+          outcome?: string;
+          phone?: string;
+          problem?: string;
+          reference?: string;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "claims_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: false;
+            referencedRelation: "listings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      contact_events: {
+        Row: {
+          created_at: string;
+          listing_id: string;
+          room_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          listing_id: string;
+          room_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          listing_id?: string;
+          room_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contact_events_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: false;
+            referencedRelation: "listings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      home_reports: {
+        Row: {
+          created_at: string;
+          details: string;
+          id: string;
+          listing_id: string;
+          reason: string;
+          status: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          details?: string;
+          id?: string;
+          listing_id: string;
+          reason: string;
+          status?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          details?: string;
+          id?: string;
+          listing_id?: string;
+          reason?: string;
+          status?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "home_reports_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: false;
+            referencedRelation: "listings";
             referencedColumns: ["id"];
           },
         ];
@@ -341,6 +461,75 @@ export type Database = {
           },
         ];
       };
+      notify_requests: {
+        Row: {
+          contact: string;
+          created_at: string;
+          id: string;
+          university_id: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          contact: string;
+          created_at?: string;
+          id?: string;
+          university_id: string;
+          user_id?: string | null;
+        };
+        Update: {
+          contact?: string;
+          created_at?: string;
+          id?: string;
+          university_id?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notify_requests_university_id_fkey";
+            columns: ["university_id"];
+            isOneToOne: false;
+            referencedRelation: "universities";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          phone: string;
+          university_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id: string;
+          name?: string;
+          phone?: string;
+          university_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          phone?: string;
+          university_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profiles_university_id_fkey";
+            columns: ["university_id"];
+            isOneToOne: false;
+            referencedRelation: "universities";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       room_photos: {
         Row: {
           alt: string;
@@ -374,62 +563,32 @@ export type Database = {
           },
         ];
       };
-      profiles: {
-        Row: {
-          created_at: string;
-          id: string;
-          name: string;
-          phone: string;
-          university_id: string | null;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at?: string;
-          id: string;
-          name?: string;
-          phone?: string;
-          university_id?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          created_at?: string;
-          id?: string;
-          name?: string;
-          phone?: string;
-          university_id?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
       saved_homes: {
-        Row: { created_at: string; listing_id: string; user_id: string };
-        ComputedFields: never;
-        Insert: { created_at?: string; listing_id: string; user_id: string };
-        Update: { created_at?: string; listing_id?: string; user_id?: string };
-        Relationships: [];
-      };
-      user_roles: {
         Row: {
           created_at: string;
-          id: string;
-          role: Database["public"]["Enums"]["app_role"];
+          listing_id: string;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
-          id?: string;
-          role: Database["public"]["Enums"]["app_role"];
+          listing_id: string;
           user_id: string;
         };
         Update: {
           created_at?: string;
-          id?: string;
-          role?: Database["public"]["Enums"]["app_role"];
+          listing_id?: string;
           user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "saved_homes_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: false;
+            referencedRelation: "listings";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       universities: {
         Row: {
@@ -459,6 +618,28 @@ export type Database = {
           name?: string;
           short?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      user_roles: {
+        Row: {
+          created_at: string;
+          id: string;
+          role: Database["public"]["Enums"]["app_role"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          role: Database["public"]["Enums"]["app_role"];
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          role?: Database["public"]["Enums"]["app_role"];
+          user_id?: string;
         };
         Relationships: [];
       };
@@ -591,6 +772,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["student", "landlord", "admin"],
+    },
   },
 } as const;

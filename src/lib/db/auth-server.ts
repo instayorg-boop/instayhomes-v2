@@ -45,3 +45,12 @@ export async function requireAdmin(request: Request): Promise<AuthedUser> {
   if (!data) throw new AuthError(403, "Admin access required.");
   return user;
 }
+
+/** Like requireUser, but a missing or invalid token means "guest" (null) instead of an error. */
+export async function getOptionalUser(request: Request): Promise<AuthedUser | null> {
+  const token = parseBearer(request.headers.get("authorization"));
+  if (!token) return null;
+  const { data, error } = await anonClient().auth.getUser(token);
+  if (error || !data.user) return null;
+  return { id: data.user.id, email: data.user.email ?? null };
+}

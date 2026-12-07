@@ -28,8 +28,8 @@ import {
 } from "@/lib/plus";
 
 // Money-back Promise: within the 30 days of Plus, a student whose home was fake, already taken
-// or not as advertised chooses a full refund or 30 free days. DEMO: requests are kept in
-// this browser; the team reviews them in admin once that exists.
+// or not as advertised chooses a full refund or 30 free days. Requests are saved to the
+// database (server function, signed-in users only).
 type ClaimSearch = { home?: string | undefined };
 
 export const Route = createFileRoute("/claim")({
@@ -249,6 +249,7 @@ function ClaimForm({
   const [phone, setPhone] = useState(defaultPhone);
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!homeId && options[0]) setHomeId(options[0].id);
@@ -265,20 +266,24 @@ function ClaimForm({
     event.preventDefault();
     if (!ready || !problem) return;
     setBusy(true);
+    setError(null);
     const home = homeId && homeId !== OTHER ? homeById(homeId) : null;
-    window.setTimeout(() => {
-      onSent(
-        addClaim({
-          homeId: home?.id ?? null,
-          homeName: home?.title ?? otherHome.trim(),
-          problem,
-          outcome,
-          details: details.trim(),
-          phone: phone.trim(),
-        }),
-      );
-      window.scrollTo({ top: 0 });
-    }, 700);
+    void addClaim({
+      homeId: home?.id ?? null,
+      homeName: home?.title ?? otherHome.trim(),
+      problem,
+      outcome,
+      details: details.trim(),
+      phone: phone.trim(),
+    }).then((res) => {
+      if (res.claim) {
+        onSent(res.claim);
+        window.scrollTo({ top: 0 });
+      } else {
+        setError(res.error);
+        setBusy(false);
+      }
+    });
   };
 
   return (
@@ -393,6 +398,11 @@ function ClaimForm({
           {busy && <Loader2 className="size-5 animate-spin" />} {busy ? "Sending…" : "Send request"}
         </span>
       </button>
+      {error && (
+        <p role="alert" className="mt-3 text-center text-sm font-medium text-destructive">
+          {error}
+        </p>
+      )}
       <p className="mt-3 text-center text-xs text-muted-foreground">
         We may message you on WhatsApp for screenshots or receipts.
       </p>

@@ -58,6 +58,7 @@ function ReportHome({
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) return;
@@ -65,6 +66,7 @@ function ReportHome({
       setReason(null);
       setDetails("");
       setSent(false);
+      setError(null);
       setBusy(false);
     }, 300);
     return () => window.clearTimeout(reset);
@@ -74,11 +76,12 @@ function ReportHome({
     event.preventDefault();
     if (!reason) return;
     setBusy(true);
-    window.setTimeout(() => {
-      addReport({ homeId: home.id, reason, details: details.trim() });
+    setError(null);
+    void addReport({ homeId: home.id, reason, details: details.trim() }).then((res) => {
       setBusy(false);
-      setSent(true);
-    }, 600);
+      if (res.error) setError(res.error);
+      else setSent(true);
+    });
   };
 
   const protectionReason = reason === reasons[0] || reason === reasons[1] || reason === reasons[2];
@@ -157,6 +160,11 @@ function ReportHome({
           className="mt-2 block w-full resize-none rounded-2xl border border-transparent bg-muted px-4 py-3 text-base outline-none transition-[background-color,border-color,box-shadow] duration-150 ease-out placeholder:text-muted-foreground/80 focus:border-foreground/20 focus:bg-background focus:shadow-[0_0_0_4px_var(--color-muted)]"
         />
       </label>
+      {error && (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          {error}
+        </p>
+      )}
       <div className={isMobile ? "flex flex-col gap-3" : "flex items-center justify-between gap-4"}>
         <p
           className={`flex items-center gap-1.5 text-[13px] text-muted-foreground ${isMobile ? "order-2 justify-center" : ""}`}

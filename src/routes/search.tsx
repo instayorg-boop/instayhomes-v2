@@ -671,6 +671,8 @@ function NoHomesYet({ university }: { university: University }) {
   const requests = useNotifyRequests();
   const done = requests[university.id];
   const [contact, setContact] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const nearby = universities.filter(
     (u) => u.city === university.city && u.id !== university.id && homesNear(u.id).length > 0,
   );
@@ -697,7 +699,13 @@ function NoHomesYet({ university }: { university: University }) {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (contact.trim()) addNotifyRequest(university.id, contact.trim());
+            if (!contact.trim() || busy) return;
+            setBusy(true);
+            setError(null);
+            void addNotifyRequest(university.id, contact.trim()).then((res) => {
+              setBusy(false);
+              if (res.error) setError(res.error);
+            });
           }}
           className="mt-6 flex w-full max-w-md flex-col gap-2 sm:flex-row"
         >
@@ -713,11 +721,17 @@ function NoHomesYet({ university }: { university: University }) {
           </label>
           <button
             type="submit"
-            className={`inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90 ${press} ${focusRing}`}
+            disabled={busy}
+            className={`inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 ${press} ${focusRing}`}
           >
-            <BellRing className="size-4" aria-hidden /> Tell me
+            <BellRing className="size-4" aria-hidden /> {busy ? "Sending…" : "Tell me"}
           </button>
         </form>
+      )}
+      {error && (
+        <p role="alert" className="mt-3 text-sm font-medium text-destructive">
+          {error}
+        </p>
       )}
       {nearby.length > 0 && (
         <div className="mt-8">

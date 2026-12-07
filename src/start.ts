@@ -25,7 +25,7 @@ const csrfMiddleware = createCsrfMiddleware({
 });
 
 // Attaches the browser's Supabase access token to every server function call so server code
-// (src/lib/db/auth-server.ts) can tell who is calling. Client side only; the token is verified
+// (src/lib/db/auth.server.ts) can tell who is calling. Client side only; the token is verified
 // server side with supabase.auth.getUser, never trusted as sendContext.
 const attachAuthToken = createMiddleware({ type: "function" }).client(async ({ next }) => {
   const { getAccessToken } = await import("./lib/auth");

@@ -1,7 +1,7 @@
 # Auth setup (Supabase dashboard)
 
 Project "instay homes V2" (`zkvrgedjueguagoxruye`). Code: `src/lib/auth.ts` (client),
-`src/lib/db/auth-server.ts` (server), `src/start.ts` (token middleware).
+`src/lib/db/auth.server.ts` (server), `src/start.ts` (token middleware).
 
 ## 1. Email OTP
 
@@ -51,7 +51,7 @@ New users get a profile and the `student` role automatically. Admin access comes
 - **Roles:** owner, manager, editor, support (`src/lib/team-core.ts`). Deactivating a member removes
   their `admin` role (trigger `sync_team_admin_role`); reactivating restores it.
 - **Server enforcement:** team changes use `requirePermission(request, "team")`
-  (`src/lib/db/auth-server.ts`): the caller must be an admin AND an active `team_members` row whose
+  (`src/lib/db/auth.server.ts`): the caller must be an admin AND an active `team_members` row whose
   role has the permission. The no-last-owner, no-self-demotion and no-self-deactivation rules are
   checked again on the server (`src/lib/db/team.ts`). Other admin functions still only require the
   `admin` role. An admin who is in `user_roles` but has no team row can use those functions but sees

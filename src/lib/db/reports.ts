@@ -30,7 +30,7 @@ import {
   type AdminDb,
   type HomeReportRow,
   type ReportNoteRow,
-} from "@/lib/db/admin-actor";
+} from "@/lib/db/admin-actor.server";
 
 /* ── Pure mapping ── */
 const STATUSES: ReportStatus[] = ["open", "investigating", "resolved", "dismissed"];

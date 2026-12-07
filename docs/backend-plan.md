@@ -60,3 +60,16 @@ backend on Supabase, then add authentication, then payments.
 After Phase 0 fixes the contract, one agent per domain, each owning its own files, each running its
 own tests. Parallel reviewers: RLS/security (Supabase advisors) and UI regressions (vitest suite).
 Phase 0, auth and payments are done in one thread because they are shared and risky.
+
+## Server/client bundle boundary
+
+Server-only modules use the `.server.ts` convention (TanStack Start import protection rejects them
+in the client build): `src/lib/db/service.server.ts` (service-role client, `adminClient`),
+`auth.server.ts` (`requireAdmin`, `requireUser`, `requirePermission`) and `admin-actor.server.ts`.
+Client-reachable modules (`src/lib/db/*.ts`) keep only `createServerFn` exports and pure helpers.
+A module-level helper that dynamically imports a `.server` module must be wrapped in
+`createServerOnlyFn(...)`, otherwise the client build keeps the import and ships the chunk.
+Guard: `bun run check:bundle` builds, then `scripts/check-bundle.mjs` fails if `.output/public`
+contains our server identifiers or a `.server-*` chunk (supabase-js's own `auth.admin` code is
+expected in the browser client and not matched). `src/test/bundle-boundary.test.ts` runs the same
+check when a build exists.

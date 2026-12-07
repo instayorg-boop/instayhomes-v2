@@ -35,7 +35,7 @@ export async function requireUser(request: Request): Promise<AuthedUser> {
 
 export async function requireAdmin(request: Request): Promise<AuthedUser> {
   const user = await requireUser(request);
-  const { serviceClient } = await import("@/lib/db/server");
+  const { serviceClient } = await import("@/lib/db/service.server");
   const { data, error } = await serviceClient()
     .from("user_roles")
     .select("role")
@@ -57,7 +57,7 @@ export type VerifiedMember = {
 
 /** The signed-in user's team_members row (service role), or null when they have none. */
 export async function findTeamMember(userId: string): Promise<VerifiedMember | null> {
-  const { serviceClient } = await import("@/lib/db/server");
+  const { serviceClient } = await import("@/lib/db/service.server");
   const { data, error } = await serviceClient()
     .from("team_members")
     .select("id, name, email, role, status")

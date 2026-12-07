@@ -88,7 +88,7 @@ export const createSignedUploadFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     if (!extForType(data.contentType)) throw new Error("Use a JPG, PNG, WebP, GIF or SVG image.");
     // Imported lazily so the service-role client never reaches the browser bundle.
-    const { adminClient } = await import("@/lib/db/server");
+    const { adminClient } = await import("@/lib/db/service.server");
     const sb = await adminClient();
     const path = buildUploadPath(data.target, data.contentType, crypto.randomUUID());
     const { data: signed, error } = await sb.storage.from(MEDIA_BUCKET).createSignedUploadUrl(path);

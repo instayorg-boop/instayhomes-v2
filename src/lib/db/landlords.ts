@@ -18,7 +18,7 @@ import {
   ok,
   type LandlordNoteRow,
   type LandlordRow,
-} from "@/lib/db/admin-actor";
+} from "@/lib/db/admin-actor.server";
 
 /* ── Row <-> Landlord (pure; the demo's `name` is the table's `first_name`) ── */
 const VERIFICATIONS: Verification[] = ["unverified", "pending", "verified"];

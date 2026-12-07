@@ -3,7 +3,7 @@
 // hidden listings are not readable with the anon key). Never import `adminClient` elsewhere
 // in client code. The UI-facing wrapper is src/lib/admin-listings.ts.
 import { createServerFn } from "@tanstack/react-start";
-import { adminClient } from "@/lib/db/server";
+import { adminClient } from "@/lib/db/service.server";
 import type { Tables, TablesInsert } from "@/lib/db/types";
 import {
   goLiveProblems,
@@ -141,7 +141,7 @@ export const roomToRow = (
 });
 
 /* ── Server helpers ── */
-// Admin checks happen in adminClient() (src/lib/db/server.ts), which verifies the caller's token.
+// Admin checks happen in adminClient() (src/lib/db/service.server.ts), which verifies the caller's token.
 
 const MEDIA = MEDIA_BUCKET;
 

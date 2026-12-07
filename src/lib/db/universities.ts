@@ -3,7 +3,7 @@
 // that use the service-role client (adminClient: admin only) and also write an audit_log row whose
 // actor is the verified admin.
 import { queryOptions } from "@tanstack/react-query";
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { dbConfigured, supabase } from "@/lib/db/client";
 import type { Tables } from "@/lib/db/types";
@@ -110,11 +110,11 @@ export const uniqueId = (base: string, taken: string[]) => {
   return id;
 };
 
-async function db() {
-  // Imported lazily so the service-role client never reaches the browser bundle.
-  const { adminClient } = await import("@/lib/db/server");
+// createServerOnlyFn: the client build replaces this body, so the service-role client never ships.
+const db = createServerOnlyFn(async () => {
+  const { adminClient } = await import("@/lib/db/service.server");
   return adminClient();
-}
+});
 async function writeAudit(
   sb: Awaited<ReturnType<typeof db>>,
   a: {

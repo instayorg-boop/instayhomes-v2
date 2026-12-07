@@ -4,7 +4,7 @@
 // so it never reaches the browser bundle). Expected failures come back as `{ ok: false, error }`
 // (the error middleware in src/start.ts turns thrown non-HTTP errors into an HTML 500 page).
 // Pure helpers are unit tested in src/test/db-activity.test.ts.
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Claim, ClaimStatus } from "@/lib/activity";
 import type { Tables } from "@/lib/db/types";
@@ -107,12 +107,12 @@ export const notifySchema = z.object({
 
 const fail = (error: string): ActionResult => ({ ok: false, error });
 
-async function context() {
+const context = createServerOnlyFn(async () => {
   const { getRequest } = await import("@tanstack/react-start/server");
-  const { getOptionalUser, requireUser } = await import("@/lib/db/auth-server");
-  const { serviceClient } = await import("@/lib/db/server");
+  const { getOptionalUser, requireUser } = await import("@/lib/db/auth.server");
+  const { serviceClient } = await import("@/lib/db/service.server");
   return { request: getRequest(), getOptionalUser, requireUser, sb: serviceClient() };
-}
+});
 
 /* ── Server: create a home report (guests allowed) ── */
 export const createReportFn = createServerFn({ method: "POST" })
@@ -216,7 +216,7 @@ export const createClaimFn = createServerFn({ method: "POST" })
 export const setClaimStatusFn = createServerFn({ method: "POST" })
   .inputValidator(claimStatusSchema)
   .handler(async ({ data }): Promise<ActionResult> => {
-    const { adminClient } = await import("@/lib/db/server");
+    const { adminClient } = await import("@/lib/db/service.server");
     const sb = await adminClient();
     const { data: row, error } = await sb
       .from("claims")

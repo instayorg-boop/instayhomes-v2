@@ -186,7 +186,7 @@ export async function fetchLiveHome(id: string): Promise<Home | null> {
 export const getLandlordContact = createServerFn({ method: "GET" })
   .inputValidator((input: { listingId: string }) => ({ listingId: String(input.listingId) }))
   .handler(async ({ data }): Promise<Home["landlord"] | null> => {
-    const { serviceClient } = await import("@/lib/db/server");
+    const { serviceClient } = await import("@/lib/db/service.server");
     const db = serviceClient();
     const listing = await db
       .from("listings")

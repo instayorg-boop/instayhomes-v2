@@ -4,7 +4,7 @@
 // The UI-facing wrapper is src/lib/admin-traffic.ts.
 import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adminClient } from "@/lib/db/server";
+import { adminClient } from "@/lib/db/service.server";
 import { isSource, validateCampaign, type Campaign } from "@/lib/admin-traffic";
 
 // TODO: drop this local row type and the casts once src/lib/db/types.ts is regenerated with campaigns.

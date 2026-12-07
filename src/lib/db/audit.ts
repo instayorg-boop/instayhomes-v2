@@ -1,7 +1,7 @@
 // The activity log (audit_log table). Writes are server only: the actor (by_name, by_id) always
 // comes from the verified admin, never from the request body. Reads are admin only (RLS allows the
 // same). Pure mapping is unit tested in src/test/db-audit.test.ts.
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Tables } from "@/lib/db/types";
 import type { AuditArea, AuditEntry } from "@/lib/admin-audit";
@@ -43,15 +43,15 @@ export type Actor = { name: string; id: string };
 export const nameFromEmail = (email: string | null | undefined) =>
   email?.split("@")[0]?.trim() || FALLBACK_NAME;
 
-type AdminDb = Awaited<ReturnType<typeof import("@/lib/db/server").adminClient>>;
+type AdminDb = Awaited<ReturnType<typeof import("@/lib/db/service.server").adminClient>>;
 const actors = new WeakMap<object, Promise<Actor>>();
 
 /** Who is making this change: the verified admin behind `sb` (from adminClient()). Cached per client. */
-export function auditActor(sb: AdminDb): Promise<Actor> {
+export const auditActor = createServerOnlyFn((sb: AdminDb): Promise<Actor> => {
   let p = actors.get(sb);
   if (!p) {
     p = (async () => {
-      const { adminUserOf } = await import("@/lib/db/server");
+      const { adminUserOf } = await import("@/lib/db/service.server");
       const user = adminUserOf(sb);
       if (!user) throw new Error("No verified admin for this request.");
       const team = await sb
@@ -69,7 +69,7 @@ export function auditActor(sb: AdminDb): Promise<Actor> {
     actors.set(sb, p);
   }
   return p;
-}
+});
 
 export type AuditInput = {
   area: AuditArea;
@@ -109,7 +109,7 @@ export const logChangeSchema = z.object({
 export const logChangeFn = createServerFn({ method: "POST" })
   .inputValidator(logChangeSchema)
   .handler(async ({ data }) => {
-    const { adminClient } = await import("@/lib/db/server");
+    const { adminClient } = await import("@/lib/db/service.server");
     const sb = await adminClient();
     await insertAudit(sb, data);
     return { ok: true as const };
@@ -125,7 +125,7 @@ export const fetchAuditSchema = z.object({
 export const fetchAuditFn = createServerFn({ method: "POST" })
   .inputValidator(fetchAuditSchema)
   .handler(async ({ data }): Promise<AuditEntry[]> => {
-    const { adminClient } = await import("@/lib/db/server");
+    const { adminClient } = await import("@/lib/db/service.server");
     const sb = await adminClient();
     let q = sb.from("audit_log").select("*");
     if (data.area) q = q.eq("area", data.area);

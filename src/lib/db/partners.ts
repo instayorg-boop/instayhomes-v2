@@ -5,7 +5,7 @@
 // The UI-facing wrapper is src/lib/admin-partners.ts.
 import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adminClient } from "@/lib/db/server";
+import { adminClient } from "@/lib/db/service.server";
 import { validatePartner, type Partner, type PayoutRule } from "@/lib/admin-partners";
 import { validatePromo, type Promo } from "@/lib/admin-sample";
 import { plans, type PlanId } from "@/lib/plus";

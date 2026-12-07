@@ -1,6 +1,6 @@
 // SERVER ONLY helpers for the admin server functions of landlords and reports.
 import type { Tables } from "@/lib/db/types";
-import { adminClient } from "@/lib/db/server";
+import { adminClient } from "@/lib/db/service.server";
 
 export type LandlordRow = Tables<"landlords">;
 export type LandlordNoteRow = Tables<"landlord_notes">;
@@ -38,7 +38,7 @@ export type AdminActor = {
 export async function adminActor(): Promise<AdminActor> {
   const db = await adminClient(); // 401/403 unless the caller has the admin role
   const { getRequest } = await import("@tanstack/react-start/server");
-  const { requireUser } = await import("@/lib/db/auth-server");
+  const { requireUser } = await import("@/lib/db/auth.server");
   const user = await requireUser(getRequest());
   const [member, profile] = await Promise.all([
     db.from("team_members").select("id, name").eq("user_id", user.id).maybeSingle(),

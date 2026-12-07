@@ -4,7 +4,7 @@
 // (src/lib/team-core.ts) run here too, so the rules hold even if the UI is bypassed.
 // An invited person becomes an admin when they confirm that email (database trigger
 // link_team_invite); inviting someone who already has a confirmed account links them straight away.
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Tables } from "@/lib/db/types";
 import {
@@ -48,7 +48,7 @@ const text = (max: number) => z.string().trim().min(1).max(max);
 const reasonField = z.string().trim().max(1000).nullish();
 const roleField = z.enum(roles as [Role, ...Role[]]);
 
-type Db = Awaited<ReturnType<typeof import("@/lib/db/server").adminClient>>;
+type Db = Awaited<ReturnType<typeof import("@/lib/db/service.server").adminClient>>;
 
 async function loadState(sb: Db, currentId: string): Promise<TeamState> {
   const { data, error } = await sb.from("team_members").select("*").order("invited_at");
@@ -57,15 +57,15 @@ async function loadState(sb: Db, currentId: string): Promise<TeamState> {
 }
 
 /** A caller who may manage the team, plus the service client and the current team state. */
-async function teamManager() {
+const teamManager = createServerOnlyFn(async () => {
   const { getRequest } = await import("@tanstack/react-start/server");
-  const { requirePermission } = await import("@/lib/db/auth-server");
-  const { asAdmin } = await import("@/lib/db/server");
+  const { requirePermission } = await import("@/lib/db/auth.server");
+  const { asAdmin } = await import("@/lib/db/service.server");
   const { user, member } = await requirePermission(getRequest(), "team");
   // asAdmin ties the client to the verified user, so insertAudit names the real actor.
   const sb = asAdmin(user);
   return { user, me: member, sb, state: await loadState(sb, member.id) };
-}
+});
 
 async function log(
   audited: Db,
@@ -126,8 +126,8 @@ async function ownerStillThere(sb: Db, undo: () => Promise<unknown>): Promise<bo
 export const fetchTeamFn = createServerFn({ method: "POST" }).handler(
   async (): Promise<TeamState> => {
     const { getRequest } = await import("@tanstack/react-start/server");
-    const { requireAdmin, findTeamMember } = await import("@/lib/db/auth-server");
-    const { serviceClient } = await import("@/lib/db/server");
+    const { requireAdmin, findTeamMember } = await import("@/lib/db/auth.server");
+    const { serviceClient } = await import("@/lib/db/service.server");
     const user = await requireAdmin(getRequest());
     const me = await findTeamMember(user.id);
     return loadState(serviceClient(), me?.id ?? "");
@@ -137,8 +137,8 @@ export const fetchTeamFn = createServerFn({ method: "POST" }).handler(
 /** Marks the signed-in team member as active now (at most every few minutes). */
 export const touchActiveFn = createServerFn({ method: "POST" }).handler(async () => {
   const { getRequest } = await import("@tanstack/react-start/server");
-  const { requireAdmin } = await import("@/lib/db/auth-server");
-  const { serviceClient } = await import("@/lib/db/server");
+  const { requireAdmin } = await import("@/lib/db/auth.server");
+  const { serviceClient } = await import("@/lib/db/service.server");
   const user = await requireAdmin(getRequest());
   const sb = serviceClient();
   const { data, error } = await sb

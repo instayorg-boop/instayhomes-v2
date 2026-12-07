@@ -17,7 +17,7 @@ vi.mock("@supabase/supabase-js", () => ({
     },
   }),
 }));
-vi.mock("@/lib/db/server", () => ({
+vi.mock("@/lib/db/service.server", () => ({
   serviceClient: () => ({
     from: (table: string) => ({
       select: () => ({
@@ -38,7 +38,7 @@ vi.mock("@/lib/db/server", () => ({
   }),
 }));
 
-import { AuthError, requirePermission } from "@/lib/db/auth-server";
+import { AuthError, requirePermission } from "@/lib/db/auth.server";
 import { shouldTouchActive, toTeamMember } from "@/lib/db/team";
 
 const req = (token: string | null) =>

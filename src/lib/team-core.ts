@@ -1,6 +1,6 @@
 // Pure team rules (no I/O, no React): roles, permissions and the guards that protect owners.
 // Shared by the browser UI (src/lib/admin-team.ts) and the server (src/lib/db/team.ts,
-// src/lib/db/auth-server.ts), so the same rules run in both places. Tested in src/test/admin-team.test.ts.
+// src/lib/db/auth.server.ts), so the same rules run in both places. Tested in src/test/admin-team.test.ts.
 
 export type Role = "owner" | "manager" | "editor" | "support";
 

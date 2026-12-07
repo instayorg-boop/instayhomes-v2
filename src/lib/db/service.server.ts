@@ -20,7 +20,7 @@ export function serviceClient() {
  */
 export async function adminClient() {
   const { getRequest } = await import("@tanstack/react-start/server");
-  const { requireAdmin } = await import("@/lib/db/auth-server");
+  const { requireAdmin } = await import("@/lib/db/auth.server");
   return asAdmin(await requireAdmin(getRequest()));
 }
 

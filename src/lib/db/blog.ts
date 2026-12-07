@@ -4,7 +4,7 @@
 // the admin is src/components/admin-blog-store.tsx; the public pages use `publicGuides`.
 import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adminClient } from "@/lib/db/server";
+import { adminClient } from "@/lib/db/service.server";
 import { dbConfigured, supabase } from "@/lib/db/client";
 import { postError, type AdminPost, type PostStatus } from "@/components/admin-blog-store";
 import { guideCategories, type GuideCategory, type PublishedPost } from "@/lib/guides-content";

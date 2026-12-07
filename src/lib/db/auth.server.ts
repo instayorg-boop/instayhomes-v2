@@ -75,16 +75,18 @@ export async function findTeamMember(userId: string): Promise<VerifiedMember | n
 }
 
 /**
- * Admin AND an active team member whose role grants `permission`. The role comes from the
- * database row of the verified user, never from the request. Throws 401/403 otherwise.
+ * Admin AND an active team member whose role grants `permission` (or ANY of them, when an array
+ * is given). The role comes from the database row of the verified user, never from the request.
+ * An admin with no team_members row is denied. Throws 401/403 otherwise.
  */
 export async function requirePermission(
   request: Request,
-  permission: Permission,
+  permission: Permission | readonly Permission[],
 ): Promise<{ user: AuthedUser; member: VerifiedMember }> {
   const user = await requireAdmin(request);
   const member = await findTeamMember(user.id);
-  if (!member || !can(member, permission))
+  const wanted = Array.isArray(permission) ? permission : [permission as Permission];
+  if (!member || !wanted.some((p) => can(member, p)))
     throw new AuthError(403, "You don't have permission to do this.");
   return { user, member };
 }

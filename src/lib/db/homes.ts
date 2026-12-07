@@ -2,6 +2,7 @@
 // Landlord contact details are NOT readable by the browser client (service role only), so they
 // come from the getLandlordContact server function, one home at a time.
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { supabase } from "@/lib/db/client";
 import type { Gender, Home, HomeType, Photo, Room } from "@/lib/homes";
 
@@ -181,10 +182,10 @@ export async function fetchLiveHome(id: string): Promise<Home | null> {
 
 /**
  * Landlord details for one live home. Server-only read of the service-role landlords table,
- * and only for a listing that is live, so numbers of drafts or hidden homes never leave.
+ * and only for a listing that is live and an ACTIVE landlord, so numbers of drafts or hidden homes never leave.
  */
 export const getLandlordContact = createServerFn({ method: "GET" })
-  .inputValidator((input: { listingId: string }) => ({ listingId: String(input.listingId) }))
+  .inputValidator(z.object({ listingId: z.string().trim().min(1).max(100) }))
   .handler(async ({ data }): Promise<Home["landlord"] | null> => {
     const { serviceClient } = await import("@/lib/db/service.server");
     const db = serviceClient();
@@ -198,11 +199,12 @@ export const getLandlordContact = createServerFn({ method: "GET" })
     if (!listing.data?.landlord_id) return null;
     const landlord = await db
       .from("landlords")
-      .select("first_name, photo, years, whatsapp, phone")
+      .select("first_name, photo, years, whatsapp, phone, active")
       .eq("id", listing.data.landlord_id)
       .maybeSingle();
     if (landlord.error) throw landlord.error;
-    if (!landlord.data) return null;
+    // A deactivated landlord's number must not be returned (their live listings are hidden too).
+    if (!landlord.data || !landlord.data.active) return null;
     const l = landlord.data;
     return {
       firstName: l.first_name,

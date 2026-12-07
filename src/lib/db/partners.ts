@@ -4,6 +4,7 @@
 // stored: what a code was used for (payments, balances) still comes from the demo finance data.
 // The UI-facing wrapper is src/lib/admin-partners.ts.
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/db/service.server";
 import { validatePartner, type Partner, type PayoutRule } from "@/lib/admin-partners";
@@ -77,13 +78,65 @@ export function partnersFromRows(partners: PartnerRow[], promos: PromoRow[]): Pa
   }));
 }
 
-const db = async () => (await adminClient()) as unknown as SupabaseClient;
+/** Reading definitions: also screens that show promo/partner names next to users, money and traffic. */
+const PARTNER_READ = [
+  "promos",
+  "traffic",
+  "users.view",
+  "finance.revenue",
+  "finance.expenses",
+] as const;
+const db = async (read = false) =>
+  (await adminClient(read ? PARTNER_READ : "promos")) as unknown as SupabaseClient;
 const fail = (r: { error: { message: string } | null }) => {
   if (r.error) throw new Error(r.error.message);
 };
 const PROMO_COLUMNS = "code, type, value, plans, usage_limit, starts, ends, partner_id, active";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const CODE = /^[A-Z0-9]{3,20}$/;
+
+/* ── Input validation ── */
+const ruleSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("per-signup"), amount: z.number().finite().min(0).max(1_000_000) }),
+  z.object({ kind: z.literal("percent"), percent: z.number().finite().min(0).max(100) }),
+  z.object({ kind: z.literal("none") }),
+]);
+export const PARTNER_LIMITS = {
+  promoCodes: 100,
+  name: 120,
+  contact: 120,
+  phone: 40,
+  email: 254,
+  notes: 2000,
+};
+export const savePartnerSchema = z.object({
+  partner: z.object({
+    id: z.string().max(64),
+    name: z.string().max(PARTNER_LIMITS.name),
+    contactName: z.string().max(PARTNER_LIMITS.contact),
+    phone: z.string().max(PARTNER_LIMITS.phone),
+    email: z.string().max(PARTNER_LIMITS.email),
+    promoCodes: z.array(z.string().max(20)).max(PARTNER_LIMITS.promoCodes),
+    rule: ruleSchema,
+    notes: z.string().max(PARTNER_LIMITS.notes),
+    createdAt: z.string().max(40),
+  }),
+  create: z.boolean(),
+});
+export const createPromoSchema = z.object({
+  promo: z.object({
+    code: z.string().max(20),
+    type: z.enum(["percent", "fixed"]),
+    value: z.number().finite().min(0).max(10_000_000),
+    plans: z.array(z.enum(plans.map((p) => p.id) as [PlanId, ...PlanId[]])).max(20),
+    limit: z.number().finite().min(0).max(10_000_000).nullable(),
+    starts: z.string().max(10),
+    ends: z.string().max(10),
+    partnerId: z.string().max(64).nullable(),
+    active: z.boolean(),
+  }),
+});
+export const setPromoActiveSchema = z.object({ code: z.string().max(20), active: z.boolean() });
 
 async function loadAll(client: SupabaseClient): Promise<PartnerData> {
   const [p, c] = await Promise.all([
@@ -100,7 +153,7 @@ async function loadAll(client: SupabaseClient): Promise<PartnerData> {
 }
 
 export const fetchPartnerData = createServerFn({ method: "GET" }).handler(
-  async (): Promise<PartnerData> => loadAll(await db()),
+  async (): Promise<PartnerData> => loadAll(await db(true)),
 );
 
 /**
@@ -108,7 +161,7 @@ export const fetchPartnerData = createServerFn({ method: "GET" }).handler(
  * its previous partner, a code no longer listed is freed. Returns everything, since codes moved.
  */
 export const savePartnerFn = createServerFn({ method: "POST" })
-  .inputValidator((d: { partner: Partner; create: boolean }) => d)
+  .inputValidator(savePartnerSchema)
   .handler(async ({ data }): Promise<PartnerData> => {
     const p = data.partner;
     if (!ID.test(p.id)) throw new Error("Invalid partner id.");
@@ -150,7 +203,7 @@ export const savePartnerFn = createServerFn({ method: "POST" })
 
 /** A new promo code. The code must be free (checked here as well as by the primary key). */
 export const createPromoFn = createServerFn({ method: "POST" })
-  .inputValidator((d: { promo: PromoRecord }) => d)
+  .inputValidator(createPromoSchema)
   .handler(async ({ data }): Promise<PartnerData> => {
     const p = data.promo;
     const client = await db();
@@ -171,7 +224,7 @@ export const createPromoFn = createServerFn({ method: "POST" })
   });
 
 export const setPromoActiveFn = createServerFn({ method: "POST" })
-  .inputValidator((d: { code: string; active: boolean }) => d)
+  .inputValidator(setPromoActiveSchema)
   .handler(async ({ data }): Promise<PartnerData> => {
     if (!CODE.test(data.code)) throw new Error("Invalid promo code.");
     const client = await db();

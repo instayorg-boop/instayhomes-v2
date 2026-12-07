@@ -229,6 +229,9 @@ function UniversityModal({
                 <ImagePlus className="size-4" aria-hidden />{" "}
                 {uploading ? "Uploading..." : "Upload a logo"}
               </FileButton>
+              <p className="text-[13px] text-muted-foreground">
+                JPG, PNG, WebP or GIF, up to 2 MB. SVG logos are not supported.
+              </p>
               <input
                 id="u-logo"
                 value={logo}

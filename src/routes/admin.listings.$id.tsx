@@ -1025,6 +1025,9 @@ function PhotosEditor({
       {photos.length > 1 && (
         <p className="text-[13px] text-muted-foreground">Drag to reorder, or use the arrows.</p>
       )}
+      <p className="text-[13px] text-muted-foreground">
+        JPG, PNG, WebP or GIF, up to 8 MB each. SVG is not supported.
+      </p>
       <div className="flex flex-col gap-2 rounded-2xl border border-dashed p-2 sm:flex-row sm:items-center">
         <FileButton multiple onFiles={(f) => void addFiles(f)} className={cn(pillSoft, "shrink-0")}>
           <ImagePlus className="size-4" aria-hidden /> {uploading ? "Uploading..." : "Add photos"}

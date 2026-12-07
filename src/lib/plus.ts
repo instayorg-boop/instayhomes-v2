@@ -1,4 +1,5 @@
 // Instay Plus: the paid plans that unlock direct WhatsApp contact with landlords.
+import { safePath } from "@/lib/auth-core";
 import { useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { toSignedInUser } from "@/lib/signin";
@@ -164,9 +165,7 @@ export const shortDate = (date: Date | number) =>
   new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 /** Only allow returning to a path on this site (never an outside URL). */
-export function safeReturnPath(from: unknown) {
-  return typeof from === "string" && from.startsWith("/") && !from.startsWith("//") ? from : "/";
-}
+export const safeReturnPath = (from: unknown) => safePath(from);
 
 // The signed-in student, from the real auth session and profile (see src/lib/auth.ts).
 export type PlusUser = {

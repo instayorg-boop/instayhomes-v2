@@ -25,6 +25,14 @@ export const CONTACT_MAX = 200;
  * cannot tell guests apart; signed-in users are capped per day; open claims are capped per user.
  */
 export const GUEST_REPORTS_PER_LISTING_PER_HOUR = 5;
+/**
+ * Global caps per rolling hour (all callers together) so one script cannot flood the tables from
+ * many listings or universities. Still not real rate limiting: that needs IP/CAPTCHA at the edge.
+ */
+export const REPORTS_PER_HOUR_GLOBAL = 300;
+export const NOTIFY_PER_HOUR_GLOBAL = 200;
+export const NOTIFY_PER_UNIVERSITY_PER_HOUR = 50;
+const hourAgo = () => new Date(Date.now() - 3_600_000).toISOString();
 export const USER_REPORTS_PER_DAY = 20;
 export const OPEN_CLAIMS_PER_USER = 5;
 
@@ -125,6 +133,14 @@ export const createReportFn = createServerFn({ method: "POST" })
     if (listing.error) throw new Error(listing.error.message);
     if (!listing.data) return fail("We couldn't find that home.");
 
+    const recent = await sb
+      .from("home_reports")
+      .select("id", { count: "exact", head: true })
+      .gte("created_at", hourAgo());
+    if (recent.error) throw new Error(recent.error.message);
+    if ((recent.count ?? 0) >= REPORTS_PER_HOUR_GLOBAL)
+      return fail("We're getting a lot of reports right now. Please try again in a little while.");
+
     if (user) {
       const open = await sb
         .from("home_reports")
@@ -217,7 +233,7 @@ export const setClaimStatusFn = createServerFn({ method: "POST" })
   .inputValidator(claimStatusSchema)
   .handler(async ({ data }): Promise<ActionResult> => {
     const { adminClient } = await import("@/lib/db/service.server");
-    const sb = await adminClient();
+    const sb = await adminClient("reports");
     const { data: row, error } = await sb
       .from("claims")
       .update({ status: data.status })
@@ -244,6 +260,23 @@ export const createNotifyRequestFn = createServerFn({ method: "POST" })
       .maybeSingle();
     if (uni.error) throw new Error(uni.error.message);
     if (!uni.data) return fail("We couldn't find that university.");
+
+    const since = hourAgo();
+    const all = await sb
+      .from("notify_requests")
+      .select("id", { count: "exact", head: true })
+      .gte("created_at", since);
+    if (all.error) throw new Error(all.error.message);
+    if ((all.count ?? 0) >= NOTIFY_PER_HOUR_GLOBAL)
+      return fail("We're getting a lot of requests right now. Please try again in a little while.");
+    const perUni = await sb
+      .from("notify_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("university_id", data.universityId)
+      .gte("created_at", since);
+    if (perUni.error) throw new Error(perUni.error.message);
+    if ((perUni.count ?? 0) >= NOTIFY_PER_UNIVERSITY_PER_HOUR)
+      return fail("We've had a lot of requests for this university. Please try again later.");
 
     const { error } = await sb
       .from("notify_requests")

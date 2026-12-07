@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   assertSavableImageSrc,
   buildUploadPath,
+  extForType,
   LOGO_MAX_BYTES,
   MAX_DATA_URL_CHARS,
   PHOTO_MAX_BYTES,
@@ -51,11 +52,15 @@ describe("validateImageFile", () => {
   const f = (type: string, size: number) => ({ name: "a.x", type, size });
   it("accepts images within the limits", () => {
     expect(validateImageFile(f("image/jpeg", PHOTO_MAX_BYTES), "photo")).toBeNull();
-    expect(validateImageFile(f("image/svg+xml", 100), "logo")).toBeNull();
+    expect(validateImageFile(f("image/png", 100), "logo")).toBeNull();
+    expect(validateImageFile(f("image/gif", 100), "logo")).toBeNull();
   });
-  it("rejects non-images, svg photos and oversize files with a message", () => {
+  it("rejects non-images, svg (photos and logos), avif and oversize files with a message", () => {
     expect(validateImageFile(f("application/pdf", 10), "photo")).toMatch(/not a supported image/);
-    expect(validateImageFile(f("image/svg+xml", 10), "photo")).toMatch(/SVG/);
+    expect(validateImageFile(f("image/svg+xml", 10), "photo")).toMatch(/not a supported image/);
+    expect(validateImageFile(f("image/svg+xml", 10), "logo")).toMatch(/not a supported image/);
+    expect(validateImageFile(f("image/avif", 10), "photo")).toMatch(/not a supported image/);
+    expect(extForType("image/svg+xml")).toBeUndefined();
     expect(validateImageFile(f("image/jpeg", PHOTO_MAX_BYTES + 1), "photo")).toMatch(/8 MB/);
     expect(validateImageFile(f("image/png", LOGO_MAX_BYTES + 1), "logo")).toMatch(/2 MB/);
   });

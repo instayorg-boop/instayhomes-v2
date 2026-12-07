@@ -1,6 +1,7 @@
 // Pieces shared by the Inventory pages (Listings, Landlords, Universities) in the public site's
 // style: the one-row toolbar, list notes, drawer sections, soft fields that replace the browser's
 // own number, date, file and checkbox inputs, and a small change feed.
+import { IMAGE_ACCEPT } from "@/lib/db/uploads";
 import {
   CalendarDays,
   Check,
@@ -560,7 +561,7 @@ export function Counter({
 /** A pill button that opens the file picker. The real file input stays hidden. */
 export function FileButton({
   children,
-  accept = "image/*",
+  accept = IMAGE_ACCEPT,
   multiple,
   onFiles,
   className,

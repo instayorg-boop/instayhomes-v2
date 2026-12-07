@@ -307,7 +307,7 @@ async function loadReports(db: AdminDb, id?: string): Promise<ReportsDb> {
 /* ── Server functions ── */
 export const fetchAdminReports = createServerFn({ method: "GET" }).handler(
   async (): Promise<ReportsDb> => {
-    const { db } = await adminActor();
+    const { db } = await adminActor(["reports", "listings", "landlords"]);
     return loadReports(db);
   },
 );
@@ -322,7 +322,7 @@ export const fetchAdminReports = createServerFn({ method: "GET" }).handler(
 export const moveReportFn = createServerFn({ method: "POST" })
   .inputValidator(moveSchema)
   .handler(async ({ data }): Promise<ReportActionResult> => {
-    const { db, name, teamMemberId } = await adminActor();
+    const { db, name, teamMemberId } = await adminActor("reports");
     const current = (await loadReports(db, data.id)).reports[0];
     if (!current) return fail(NOT_FOUND);
     const input = { outcome: data.outcome ?? null, note: data.note ?? "" };
@@ -341,7 +341,7 @@ export const moveReportFn = createServerFn({ method: "POST" })
 export const assignReportFn = createServerFn({ method: "POST" })
   .inputValidator(assignSchema)
   .handler(async ({ data }): Promise<ReportActionResult> => {
-    const { db } = await adminActor();
+    const { db } = await adminActor("reports");
     const current = (await loadReports(db, data.id)).reports[0];
     if (!current) return fail(NOT_FOUND);
     if (current.assignedTo === data.memberId) return fail("It's already assigned to them.");
@@ -363,7 +363,7 @@ export const assignReportFn = createServerFn({ method: "POST" })
 export const addReportNoteFn = createServerFn({ method: "POST" })
   .inputValidator(noteSchema)
   .handler(async ({ data }): Promise<ReportActionResult> => {
-    const { db, name, teamMemberId, userId } = await adminActor();
+    const { db, name, teamMemberId, userId } = await adminActor("reports");
     const current = (await loadReports(db, data.id)).reports[0];
     if (!current) return fail(NOT_FOUND);
     ok(

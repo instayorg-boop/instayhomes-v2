@@ -1,6 +1,7 @@
 // SERVER ONLY helpers for the admin server functions of landlords and reports.
 import type { Tables } from "@/lib/db/types";
-import { adminClient } from "@/lib/db/service.server";
+import type { adminClient } from "@/lib/db/service.server";
+import type { Permission } from "@/lib/team-core";
 
 export type LandlordRow = Tables<"landlords">;
 export type LandlordNoteRow = Tables<"landlord_notes">;
@@ -32,18 +33,22 @@ export type AdminActor = {
 };
 
 /**
- * The admin-guarded service client plus WHO is calling, taken from the verified request (never
- * from client input). Must run inside a server function.
+ * The permission-guarded service client plus WHO is calling, taken from the verified request
+ * (never from client input). `permission` is required (any one of an array). Must run inside a
+ * server function.
  */
-export async function adminActor(): Promise<AdminActor> {
-  const db = await adminClient(); // 401/403 unless the caller has the admin role
+export async function adminActor(
+  permission: Permission | readonly Permission[],
+): Promise<AdminActor> {
   const { getRequest } = await import("@tanstack/react-start/server");
-  const { requireUser } = await import("@/lib/db/auth.server");
-  const user = await requireUser(getRequest());
-  const [member, profile] = await Promise.all([
-    db.from("team_members").select("id, name").eq("user_id", user.id).maybeSingle(),
-    db.from("profiles").select("name").eq("id", user.id).maybeSingle(),
-  ]);
-  const name = member.data?.name?.trim() || profile.data?.name?.trim() || user.email || "An admin";
-  return { db, userId: user.id, name, teamMemberId: member.data?.id ?? null };
+  const { requirePermission } = await import("@/lib/db/auth.server");
+  const { asAdmin } = await import("@/lib/db/service.server");
+  const { user, member } = await requirePermission(getRequest(), permission);
+  const db = asAdmin(user);
+  let name = member.name.trim();
+  if (!name) {
+    const profile = await db.from("profiles").select("name").eq("id", user.id).maybeSingle();
+    name = profile.data?.name?.trim() || user.email || "An admin";
+  }
+  return { db, userId: user.id, name, teamMemberId: member.id };
 }

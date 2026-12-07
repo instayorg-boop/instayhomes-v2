@@ -3,6 +3,7 @@
 // hidden listings are not readable with the anon key). Never import `adminClient` elsewhere
 // in client code. The UI-facing wrapper is src/lib/admin-listings.ts.
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { adminClient } from "@/lib/db/service.server";
 import type { Tables, TablesInsert } from "@/lib/db/types";
 import {
@@ -14,7 +15,7 @@ import {
   type ListingStatus,
 } from "@/lib/admin-listings";
 import type { HomeType } from "@/lib/homes";
-import { assertSavableImageSrc, MEDIA_BUCKET } from "@/lib/db/uploads";
+import { assertSavableImageSrc, MAX_DATA_URL_CHARS, MEDIA_BUCKET } from "@/lib/db/uploads";
 
 /* ── Row <-> Listing mapping (pure) ── */
 type ListingRow = Tables<"listings">;
@@ -154,7 +155,6 @@ const EXT: Record<string, string> = {
   "image/png": "png",
   "image/webp": "webp",
   "image/gif": "gif",
-  "image/avif": "avif",
 };
 async function ensureHosted(
   db: Awaited<ReturnType<typeof adminClient>>,
@@ -257,18 +257,90 @@ async function loadRows(
   );
 }
 
+/* ── Input validation (bounds are generous for real data, tight enough to stop abuse) ── */
+const ID = /^[A-Za-z0-9_-]{1,100}$/;
+const idField = z.string().regex(ID, "Invalid id.");
+const str = (max: number) => z.string().max(max);
+const photoSchema = z.object({
+  id: idField,
+  src: str(MAX_DATA_URL_CHARS), // http(s) URLs, or a small data: URL (larger ones are refused later)
+  alt: str(300),
+});
+const roomSchema = z.object({
+  id: idField,
+  name: z.string().trim().min(1).max(120),
+  price: z.number().finite().min(0).max(10_000_000),
+  deposit: z.union([z.literal("month"), z.number().finite().min(0).max(10_000_000)]).optional(),
+  available: z.number().finite().min(0).max(10_000),
+  availableFrom: str(10),
+  photos: z.array(photoSchema).max(20),
+});
+export const LISTING_LIMITS = { photos: 40, rooms: 30, campuses: 30, amenities: 60, rules: 60 };
+export const listingSchema = z.object({
+  id: idField,
+  title: z.string().max(200),
+  area: str(200),
+  city: str(200),
+  gender: z.enum(["mixed", "male", "female"]),
+  homeType: z.enum(["Hostel", "Boarding house", "Apartment"]),
+  landlordId: idField.nullable(),
+  description: str(10_000),
+  lat: z.number().finite().min(-90).max(90).nullable(),
+  lng: z.number().finite().min(-180).max(180).nullable(),
+  photos: z.array(photoSchema).max(LISTING_LIMITS.photos),
+  coverPhotoId: idField.nullable(),
+  rooms: z.array(roomSchema).max(LISTING_LIMITS.rooms),
+  amenities: z.array(str(100)).max(LISTING_LIMITS.amenities),
+  rules: z.array(str(300)).max(LISTING_LIMITS.rules),
+  campuses: z
+    .array(
+      z.object({
+        campusId: str(200).min(1),
+        distanceKm: z.number().finite().min(0).max(10_000),
+        manual: z.boolean(),
+      }),
+    )
+    .max(LISTING_LIMITS.campuses),
+  status: z.enum(["draft", "live", "hidden"]),
+  createdAt: str(40),
+  updatedAt: str(40),
+  publishedAt: str(40).nullable(),
+});
+const reasonField = z.string().trim().max(1000).nullable();
+export const createListingSchema = z.object({ listing: listingSchema });
+export const saveListingSchema = z.object({
+  listing: listingSchema,
+  changed: z.array(str(100)).max(50),
+});
+const statusSchema = z.object({
+  id: idField,
+  status: z.enum(["draft", "live", "hidden"]),
+  reason: reasonField,
+});
+const availabilitySchema = z.object({
+  listingId: idField,
+  roomId: idField,
+  available: z.number().finite().min(0).max(10_000),
+});
+const idOnly = z.object({ id: idField });
+const unlinkSchema = z.object({ campusId: str(200).min(1), reason: reasonField });
+const hideSchema = z.object({ landlordId: idField, reason: z.string().trim().max(1000) });
+const deleteSchema = z.object({ id: idField, reason: reasonField });
+
 /* ── Server functions ── */
+/** Who may READ every listing: the areas whose screens show listings. */
+const LISTING_READ = ["listings", "landlords", "universities", "reports", "users.view"] as const;
 /** Every listing in every status, with photos, rooms and campus links. */
 export const fetchAdminListings = createServerFn({ method: "GET" }).handler(
   async (): Promise<Listing[]> => {
-    return loadRows(await adminClient());
+    return loadRows(await adminClient(LISTING_READ));
   },
 );
 
 export const createListingFn = createServerFn({ method: "POST" })
-  .inputValidator((d: { listing: Listing }) => d)
+  .inputValidator(createListingSchema)
   .handler(async ({ data }): Promise<Listing> => {
-    const db = await adminClient();
+    const db = await adminClient("listings");
     ok(await db.from("listings").insert({ ...listingToRow(data.listing), status: "draft" }));
     await audit(db, data.listing, "create", "Created as a draft");
     return (await loadRows(db, [data.listing.id]))[0]!;
@@ -280,9 +352,9 @@ export const createListingFn = createServerFn({ method: "POST" })
  * deleted. Status and published_at are never changed here (see `setListingStatusFn`).
  */
 export const saveListingFn = createServerFn({ method: "POST" })
-  .inputValidator((d: { listing: Listing; changed: string[] }) => d)
+  .inputValidator(saveListingSchema)
   .handler(async ({ data }): Promise<Listing> => {
-    const db = await adminClient();
+    const db = await adminClient("listings");
     const l = data.listing;
     ok(await db.from("listings").update(listingToRow(l)).eq("id", l.id));
 
@@ -361,9 +433,9 @@ export const saveListingFn = createServerFn({ method: "POST" })
 
 /** Moves between draft/live/hidden. Going live is re-checked here against the campuses in the database. */
 export const setListingStatusFn = createServerFn({ method: "POST" })
-  .inputValidator((d: { id: string; status: ListingStatus; reason: string | null }) => d)
+  .inputValidator(statusSchema)
   .handler(async ({ data }): Promise<{ problems: string[]; listing: Listing | null }> => {
-    const db = await adminClient();
+    const db = await adminClient("listings");
     const current = (await loadRows(db, [data.id]))[0];
     if (!current) return { problems: ["Listing not found"], listing: null };
     if (current.status === data.status) return { problems: [], listing: current };
@@ -387,9 +459,9 @@ export const setListingStatusFn = createServerFn({ method: "POST" })
   });
 
 export const updateAvailabilityFn = createServerFn({ method: "POST" })
-  .inputValidator((d: { listingId: string; roomId: string; available: number }) => d)
+  .inputValidator(availabilitySchema)
   .handler(async ({ data }) => {
-    const db = await adminClient();
+    const db = await adminClient("listings");
     const available = Math.max(0, Math.floor(data.available));
     ok(
       await db
@@ -414,9 +486,9 @@ export const updateAvailabilityFn = createServerFn({ method: "POST" })
 
 /** "Still correct": bumps updated_at without changing anything else. */
 export const confirmListingFn = createServerFn({ method: "POST" })
-  .inputValidator((d: { id: string }) => d)
+  .inputValidator(idOnly)
   .handler(async ({ data }) => {
-    const db = await adminClient();
+    const db = await adminClient("listings");
     ok(
       await db.from("listings").update({ updated_at: new Date().toISOString() }).eq("id", data.id),
     );
@@ -430,9 +502,9 @@ export const confirmListingFn = createServerFn({ method: "POST" })
 
 /** Before a campus is deleted: removes its links from every listing. */
 export const unlinkCampusFn = createServerFn({ method: "POST" })
-  .inputValidator((d: { campusId: string; reason: string | null }) => d)
+  .inputValidator(unlinkSchema)
   .handler(async ({ data }) => {
-    const db = await adminClient();
+    const db = await adminClient(["listings", "universities"]);
     const links = must(
       await db
         .from("listing_campuses")
@@ -460,9 +532,9 @@ export const unlinkCampusFn = createServerFn({ method: "POST" })
 
 /** Landlord deactivated: hides their live listings. */
 export const hideLandlordListingsFn = createServerFn({ method: "POST" })
-  .inputValidator((d: { landlordId: string; reason: string }) => d)
+  .inputValidator(hideSchema)
   .handler(async ({ data }) => {
-    const db = await adminClient();
+    const db = await adminClient(["listings", "landlords"]);
     const hit = must(
       await db
         .from("listings")
@@ -486,9 +558,9 @@ export const hideLandlordListingsFn = createServerFn({ method: "POST" })
   });
 
 export const deleteListingFn = createServerFn({ method: "POST" })
-  .inputValidator((d: { id: string; reason: string | null }) => d)
+  .inputValidator(deleteSchema)
   .handler(async ({ data }) => {
-    const db = await adminClient();
+    const db = await adminClient("listings");
     const target = await targetOf(db, data.id);
     ok(await db.from("listings").delete().eq("id", data.id)); // photos, rooms, links cascade
     const { data: files } = await db.storage

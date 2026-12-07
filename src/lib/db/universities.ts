@@ -113,7 +113,7 @@ export const uniqueId = (base: string, taken: string[]) => {
 // createServerOnlyFn: the client build replaces this body, so the service-role client never ships.
 const db = createServerOnlyFn(async () => {
   const { adminClient } = await import("@/lib/db/service.server");
-  return adminClient();
+  return adminClient("universities");
 });
 async function writeAudit(
   sb: Awaited<ReturnType<typeof db>>,

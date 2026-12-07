@@ -171,7 +171,7 @@ function resolveLogo(logo: string) {
   return logo;
 }
 
-/** Validates (2 MB, images only), downscales and uploads a logo file; resolves to its public URL. */
+/** Validates (2 MB; JPG, PNG, WebP or GIF, no SVG), downscales and uploads a logo file; resolves to its public URL. */
 export const uploadLogo = (file: File) => uploadImage(file, "logo", { kind: "university" });
 
 export async function createUniversity(input: UniversityInput): Promise<string> {

@@ -12,13 +12,14 @@ export const IMAGE_QUALITY = 0.85;
 /** Safety net: a `data:` URL longer than this is refused by the save functions (use direct upload instead). */
 export const MAX_DATA_URL_CHARS = 200_000;
 
+/** Types the "media" bucket accepts (jpeg, png, webp, gif; 8 MB). SVG can carry script, so it is never allowed. */
+export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
+export const IMAGE_ACCEPT = ALLOWED_IMAGE_TYPES.join(",");
 const EXT: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
   "image/gif": "gif",
-  "image/avif": "avif",
-  "image/svg+xml": "svg",
 };
 export const extForType = (type: string) => EXT[type.toLowerCase()];
 
@@ -42,9 +43,7 @@ export function validateImageFile(
 ): string | null {
   const name = file.name ? `${file.name}: ` : "";
   if (!file.type.startsWith("image/") || !extForType(file.type))
-    return `${name}that is not a supported image. Use a JPG, PNG, WebP, GIF${kind === "logo" ? " or SVG" : ""} file.`;
-  if (kind === "photo" && file.type === "image/svg+xml")
-    return `${name}SVG is not allowed for photos. Use a JPG, PNG or WebP file.`;
+    return `${name}that is not a supported image. Use a JPG, PNG, WebP or GIF file (SVG is not allowed).`;
   const max = kind === "logo" ? LOGO_MAX_BYTES : PHOTO_MAX_BYTES;
   if (file.size > max)
     return `${name}this image is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is ${max / 1024 / 1024} MB; use a smaller file.`;
@@ -64,7 +63,7 @@ export function targetDimensions(
   return { width: Math.max(1, Math.round(w * s)), height: Math.max(1, Math.round(h * s)) };
 }
 /** Animated or vector images are uploaded untouched. */
-export const shouldCompress = (type: string) => /^image\/(jpeg|png|webp|avif)$/i.test(type);
+export const shouldCompress = (type: string) => /^image\/(jpeg|png|webp)$/i.test(type);
 
 /** Safety net used by the save functions: only http(s) links and small data: URLs may be stored. */
 export function assertSavableImageSrc(src: string): void {
@@ -86,10 +85,10 @@ export const createSignedUploadFn = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    if (!extForType(data.contentType)) throw new Error("Use a JPG, PNG, WebP, GIF or SVG image.");
+    if (!extForType(data.contentType)) throw new Error("Use a JPG, PNG, WebP or GIF image.");
     // Imported lazily so the service-role client never reaches the browser bundle.
     const { adminClient } = await import("@/lib/db/service.server");
-    const sb = await adminClient();
+    const sb = await adminClient(data.target.kind === "university" ? "universities" : "listings");
     const path = buildUploadPath(data.target, data.contentType, crypto.randomUUID());
     const { data: signed, error } = await sb.storage.from(MEDIA_BUCKET).createSignedUploadUrl(path);
     if (error || !signed) throw new Error(error?.message ?? "Could not start the upload.");

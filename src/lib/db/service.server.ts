@@ -2,6 +2,7 @@
 // Never import this from a component or a route's client code. Bypasses RLS.
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/db/types";
+import type { Permission } from "@/lib/team-core";
 
 export function serviceClient() {
   const url = process.env["SUPABASE_URL"] ?? process.env["VITE_SUPABASE_URL"];
@@ -15,13 +16,16 @@ export function serviceClient() {
 
 /**
  * Service-role client for ADMIN writes/reads. Verifies from the current request (Authorization:
- * Bearer token, attached by the function middleware in src/start.ts) that the caller has the
- * 'admin' role; throws a 401/403 error otherwise. Must be called inside a server function.
+ * Bearer token, attached by the function middleware in src/start.ts) that the caller is an admin
+ * AND an active team member whose role has `permission` (or any of them, for an array); throws a
+ * 401/403 error otherwise. The permission is a required argument so no admin function can skip
+ * the check. Must be called inside a server function.
  */
-export async function adminClient() {
+export async function adminClient(permission: Permission | readonly Permission[]) {
   const { getRequest } = await import("@tanstack/react-start/server");
-  const { requireAdmin } = await import("@/lib/db/auth.server");
-  return asAdmin(await requireAdmin(getRequest()));
+  const { requirePermission } = await import("@/lib/db/auth.server");
+  const { user } = await requirePermission(getRequest(), permission);
+  return asAdmin(user);
 }
 
 /** A service-role client tied to an already VERIFIED admin (so audit rows name them). */

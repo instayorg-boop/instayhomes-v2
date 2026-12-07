@@ -108,7 +108,7 @@ export type LandlordBundle = { landlords: Landlord[]; notes: LandlordNote[] };
 /** Every landlord, oldest first, and all notes (the admin page shows them in the drawer). */
 export const fetchAdminLandlords = createServerFn({ method: "GET" }).handler(
   async (): Promise<LandlordBundle> => {
-    const { db } = await adminActor();
+    const { db } = await adminActor(["landlords", "listings", "reports"]);
     const [landlords, notes] = await Promise.all([
       db.from("landlords").select("*").order("created_at", { ascending: true }),
       db.from("landlord_notes").select("*").order("created_at", { ascending: true }),
@@ -123,7 +123,7 @@ export const fetchAdminLandlords = createServerFn({ method: "GET" }).handler(
 export const createLandlordFn = createServerFn({ method: "POST" })
   .inputValidator(createSchema)
   .handler(async ({ data }): Promise<Landlord> => {
-    const { db } = await adminActor();
+    const { db } = await adminActor("landlords");
     const { id, ...input } = data;
     const row = must(
       await db
@@ -138,7 +138,7 @@ export const createLandlordFn = createServerFn({ method: "POST" })
 export const updateLandlordFn = createServerFn({ method: "POST" })
   .inputValidator(updateSchema)
   .handler(async ({ data }): Promise<Landlord> => {
-    const { db } = await adminActor();
+    const { db } = await adminActor("landlords");
     const { id, ...input } = data;
     const row = must(
       await db.from("landlords").update(contactToRow(input)).eq("id", id).select("*").single(),
@@ -150,7 +150,7 @@ export const updateLandlordFn = createServerFn({ method: "POST" })
 export const setVerificationFn = createServerFn({ method: "POST" })
   .inputValidator(verificationSchema)
   .handler(async ({ data }): Promise<{ problems: string[]; landlord: Landlord | null }> => {
-    const { db, name } = await adminActor();
+    const { db, name } = await adminActor("landlords");
     const missing = data.verification === "verified" ? verificationMissing(data.checks) : [];
     if (missing.length) return { problems: missing, landlord: null };
     const row = maybe(await db.from("landlords").select("*").eq("id", data.id).maybeSingle());
@@ -176,7 +176,7 @@ export const setVerificationFn = createServerFn({ method: "POST" })
 export const setLandlordActiveFn = createServerFn({ method: "POST" })
   .inputValidator(activeSchema)
   .handler(async ({ data }): Promise<Landlord> => {
-    const { db } = await adminActor();
+    const { db } = await adminActor("landlords");
     if (!data.active && !data.reason) throw new Error("Add a reason.");
     const patch = data.active
       ? { active: true, deactivated_at: null, deactivated_reason: null }
@@ -195,7 +195,7 @@ export const setLandlordActiveFn = createServerFn({ method: "POST" })
 export const addLandlordNoteFn = createServerFn({ method: "POST" })
   .inputValidator(noteSchema)
   .handler(async ({ data }): Promise<{ note: LandlordNote; landlord: Landlord }> => {
-    const { db, name, teamMemberId, userId } = await adminActor();
+    const { db, name, teamMemberId, userId } = await adminActor("landlords");
     const note = must(
       await db
         .from("landlord_notes")

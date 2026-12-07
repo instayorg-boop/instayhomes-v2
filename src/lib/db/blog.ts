@@ -3,6 +3,7 @@
 // published posts with the anon client: RLS only lets those through. The UI-facing wrapper for
 // the admin is src/components/admin-blog-store.tsx; the public pages use `publicGuides`.
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/db/service.server";
 import { dbConfigured, supabase } from "@/lib/db/client";
@@ -52,6 +53,29 @@ export const publishedFromRow = (r: PostRow): PublishedPost => ({
   published: r.published_on,
 });
 
+export const POST_LIMITS = { title: 200, dek: 500, body: 100_000, imageAlt: 300, image: 2000 };
+const slugField = z.string().min(1).max(80);
+export const savePostSchema = z.object({
+  post: z.object({
+    slug: slugField,
+    title: z.string().max(POST_LIMITS.title),
+    dek: z.string().max(POST_LIMITS.dek),
+    category: z.enum(guideCategories as [GuideCategory, ...GuideCategory[]]),
+    image: z.string().max(POST_LIMITS.image).nullable(),
+    imageAlt: z.string().max(POST_LIMITS.imageAlt),
+    body: z.string().max(POST_LIMITS.body),
+    status: z.enum(["draft", "published"]),
+    published: z.string().max(10).nullable(),
+    updatedAt: z.string().max(40),
+  }),
+  create: z.boolean(),
+});
+export const postStatusSchema = z.object({
+  slug: slugField,
+  status: z.enum(["draft", "published"]),
+});
+export const postSlugSchema = z.object({ slug: slugField });
+
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** Why a post can't be written to the database, or null. Checked again on the server. */
 export function postProblem(p: Pick<AdminPost, "slug" | "title" | "dek" | "category" | "body">) {
@@ -60,7 +84,7 @@ export function postProblem(p: Pick<AdminPost, "slug" | "title" | "dek" | "categ
   return postError(p, false);
 }
 
-const db = async () => (await adminClient()) as unknown as SupabaseClient;
+const db = async () => (await adminClient("blog")) as unknown as SupabaseClient;
 const fail = (r: { error: { message: string } | null }) => {
   if (r.error) throw new Error(r.error.message);
 };
@@ -81,7 +105,7 @@ export const fetchAdminPosts = createServerFn({ method: "GET" }).handler(
 
 /** Creates a draft (`create`) or saves the title, summary, category and text of an existing post. */
 export const savePostFn = createServerFn({ method: "POST" })
-  .inputValidator((d: { post: AdminPost; create: boolean }) => d)
+  .inputValidator(savePostSchema)
   .handler(async ({ data }): Promise<AdminPost> => {
     const p = data.post;
     const problem = postProblem(p);
@@ -115,7 +139,7 @@ export const savePostFn = createServerFn({ method: "POST" })
 
 /** Publishes (checked first; `published_on` is set the first time) or moves back to draft. */
 export const setPostStatusFn = createServerFn({ method: "POST" })
-  .inputValidator((d: { slug: string; status: PostStatus }) => d)
+  .inputValidator(postStatusSchema)
   .handler(async ({ data }): Promise<AdminPost> => {
     if (data.status !== "published" && data.status !== "draft") throw new Error("Invalid status.");
     const client = await db();
@@ -140,7 +164,7 @@ export const setPostStatusFn = createServerFn({ method: "POST" })
   });
 
 export const deletePostFn = createServerFn({ method: "POST" })
-  .inputValidator((d: { slug: string }) => d)
+  .inputValidator(postSlugSchema)
   .handler(async ({ data }) => {
     fail(await (await db()).from("blog_posts").delete().eq("slug", data.slug));
   });

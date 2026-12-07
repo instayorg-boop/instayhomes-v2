@@ -5,6 +5,7 @@ import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Tables } from "@/lib/db/types";
 import type { AuditArea, AuditEntry } from "@/lib/admin-audit";
+import { allPermissions, can, type Permission, type TeamMember } from "@/lib/team-core";
 
 const AREAS = [
   "users",
@@ -19,6 +20,42 @@ const AREAS = [
   "blog",
   "team",
 ] as const satisfies readonly AuditArea[];
+
+/** Permissions that let a member WRITE a history entry for an area (any one is enough). */
+export const AREA_WRITE: Record<AuditArea, readonly Permission[]> = {
+  users: ["users.grant", "users.manage"],
+  finance: ["users.manage", "finance.revenue", "finance.expenses"],
+  listings: ["listings"],
+  landlords: ["landlords"],
+  universities: ["universities"],
+  promos: ["promos"],
+  partners: ["promos"],
+  traffic: ["traffic"],
+  reports: ["reports"],
+  blog: ["blog"],
+  team: ["team"],
+};
+/** Permissions that let a member READ an area's history (record drawers show it). */
+export const AREA_READ: Record<AuditArea, readonly Permission[]> = {
+  users: ["users.view"],
+  finance: ["finance.revenue", "finance.expenses"],
+  listings: ["listings"],
+  landlords: ["landlords"],
+  universities: ["universities"],
+  promos: ["promos"],
+  partners: ["promos"],
+  traffic: ["traffic"],
+  reports: ["reports"],
+  blog: ["blog"],
+  team: ["team"],
+};
+
+/** The areas a member may read: everything with the "activity" permission, else their own areas. */
+export function readableAreas(member: Pick<TeamMember, "role" | "status">): AuditArea[] {
+  const every = Object.keys(AREA_READ) as AuditArea[];
+  if (can(member, "activity")) return every;
+  return every.filter((a) => AREA_READ[a].some((p) => can(member, p)));
+}
 
 export const LOG_LIMIT = 1000;
 const FALLBACK_NAME = "An admin";
@@ -110,7 +147,7 @@ export const logChangeFn = createServerFn({ method: "POST" })
   .inputValidator(logChangeSchema)
   .handler(async ({ data }) => {
     const { adminClient } = await import("@/lib/db/service.server");
-    const sb = await adminClient();
+    const sb = await adminClient(AREA_WRITE[data.area]);
     await insertAudit(sb, data);
     return { ok: true as const };
   });
@@ -121,14 +158,22 @@ export const fetchAuditSchema = z.object({
   limit: z.number().int().min(1).max(LOG_LIMIT).optional(),
 });
 
-/** Newest first. Any admin: record histories are shown to every role, like the table's RLS policy. */
+/**
+ * Newest first. Any active team member may call this (the record histories in the drawers use
+ * it), but the rows are limited to the areas their role may see; the "activity" permission sees
+ * every area. Admins without a team row are denied.
+ */
 export const fetchAuditFn = createServerFn({ method: "POST" })
   .inputValidator(fetchAuditSchema)
   .handler(async ({ data }): Promise<AuditEntry[]> => {
-    const { adminClient } = await import("@/lib/db/service.server");
-    const sb = await adminClient();
-    let q = sb.from("audit_log").select("*");
-    if (data.area) q = q.eq("area", data.area);
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { requirePermission } = await import("@/lib/db/auth.server");
+    const { asAdmin } = await import("@/lib/db/service.server");
+    const { user, member } = await requirePermission(getRequest(), allPermissions);
+    const areas = readableAreas(member).filter((a) => !data.area || a === data.area);
+    if (!areas.length) return [];
+    const sb = asAdmin(user);
+    let q = sb.from("audit_log").select("*").in("area", areas);
     if (data.entityId) q = q.eq("entity_id", data.entityId);
     const { data: rows, error } = await q
       .order("created_at", { ascending: false })

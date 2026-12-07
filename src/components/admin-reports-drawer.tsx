@@ -337,15 +337,21 @@ function Reporter({ report: r }: { report: AdminReport }) {
   const users = useAdminDb();
   const can = useCan();
   const me = useCurrentAdmin();
-  const user = users.users.find((u) => u.id === r.userId);
-  const phone = reportPhone(r, user?.phone);
+  const found = users.users.find((u) => u.id === r.userId);
+  // Not in the Users store (yet): fall back to the name and phone from their profile.
+  const user = found
+    ? { id: found.id, name: found.name, email: found.email as string | null }
+    : r.userName
+      ? { id: null, name: r.userName, email: null }
+      : null;
+  const phone = reportPhone(r, found?.phone ?? r.userPhone);
   return (
     <Section title="Who reported it">
       {user ? (
         <>
           <dl className="space-y-2.5 text-sm">
             <Fact label="Name">
-              {can("users.view") ? (
+              {can("users.view") && user.id ? (
                 <Link
                   to="/admin/users"
                   search={{ user: user.id }}
@@ -367,14 +373,16 @@ function Reporter({ report: r }: { report: AdminReport }) {
                 </a>
               </Fact>
             )}
-            <Fact label="Email">
-              <a
-                href={`mailto:${user.email}`}
-                className={cn("break-all rounded-sm underline-offset-4 hover:underline", ring)}
-              >
-                {user.email}
-              </a>
-            </Fact>
+            {user.email && (
+              <Fact label="Email">
+                <a
+                  href={`mailto:${user.email}`}
+                  className={cn("break-all rounded-sm underline-offset-4 hover:underline", ring)}
+                >
+                  {user.email}
+                </a>
+              </Fact>
+            )}
           </dl>
           {phone && (
             <div className="mt-4 flex flex-wrap gap-2">
@@ -393,7 +401,8 @@ function Reporter({ report: r }: { report: AdminReport }) {
         </>
       ) : (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <UserRound className="size-4" aria-hidden /> User {r.userId} isn't in the sample data.
+          <UserRound className="size-4" aria-hidden />{" "}
+          {r.userId ? "We don't have their details." : "They reported it without signing in."}
           {r.phone && <WhatsAppLink phone={r.phone} iconOnly label="Message them on WhatsApp" />}
         </p>
       )}

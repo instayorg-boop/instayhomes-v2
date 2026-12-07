@@ -3,10 +3,11 @@ import { ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { fetchPublishedPosts } from "@/lib/db/blog";
 import {
   formatGuideDate,
   guideCategories,
-  guides,
+  publicGuides,
   type Guide,
   type GuideCategory,
 } from "@/lib/guides-content";
@@ -28,12 +29,18 @@ export const Route = createFileRoute("/blog/")({
       },
     ],
   }),
+  // Published posts come from the database (read on the server too, so the first HTML has them);
+  // without a database, or if it can't be read, the written articles are shown.
+  loader: async (): Promise<{ guides: Guide[] }> => ({
+    guides: publicGuides(await fetchPublishedPosts()),
+  }),
   component: GuidesPage,
 });
 
 // Layout: topics down the left on desktop (chips on phones), the newest post as a large photo
 // card, a "Latest" row, then any older posts as a list. Each post shows once.
 function GuidesPage() {
+  const { guides } = Route.useLoaderData();
   const [category, setCategory] = useState<GuideCategory | null>(null);
 
   const shown = category ? guides.filter((g) => g.category === category) : guides;
@@ -233,7 +240,7 @@ function FeaturedGuide({ guide }: { guide: Guide }) {
         <span className="mt-3 line-clamp-3 block text-pretty text-[15px] leading-relaxed text-muted-foreground lg:text-base">
           {guide.dek}
         </span>
-        <ul className="mt-5 space-y-2">
+        <ul className={guide.inShort.length ? "mt-5 space-y-2" : "hidden"}>
           {guide.inShort.slice(0, 3).map((point) => (
             <li
               key={point}

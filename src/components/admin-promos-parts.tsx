@@ -300,7 +300,7 @@ export function NewPromoModal({
       onOpenChange={onOpenChange}
       size="lg"
       title="New promo code"
-      description="Share it with a partner or on social media. The demo keeps it until you reload."
+      description="Share it with a partner or on social media. Partners can use it from the date it starts."
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={secondaryButton}>

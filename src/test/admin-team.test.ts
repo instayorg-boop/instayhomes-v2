@@ -124,8 +124,8 @@ describe("team guards", () => {
 });
 
 describe("team actions", () => {
-  it("invite, accept, change role, deactivate and reactivate, each logged", () => {
-    const inv = inviteMember({
+  it("invite, accept, change role, deactivate and reactivate, each logged", async () => {
+    const inv = await inviteMember({
       name: "Taonga P.",
       email: "taonga@instayhomes.com",
       role: "support",
@@ -134,14 +134,14 @@ describe("team actions", () => {
     const id = inv.ok ? inv.member.id : "";
     expect(readTeam().members.find((m) => m.id === id)?.status).toBe("invited");
     expect(
-      inviteMember({ name: "Again", email: "TAONGA@instayhomes.com", role: "editor" }).ok,
+      (await inviteMember({ name: "Again", email: "TAONGA@instayhomes.com", role: "editor" })).ok,
     ).toBe(false);
 
-    expect(acceptInvite(id).ok).toBe(true);
-    expect(changeRole(id, "manager", "Running reports now").ok).toBe(true);
-    expect(deactivateMember(id).ok).toBe(true);
+    expect((await acceptInvite(id)).ok).toBe(true);
+    expect((await changeRole(id, "manager", "Running reports now")).ok).toBe(true);
+    expect((await deactivateMember(id)).ok).toBe(true);
     expect(readTeam().members.find((m) => m.id === id)?.status).toBe("deactivated");
-    expect(reactivateMember(id).ok).toBe(true);
+    expect((await reactivateMember(id)).ok).toBe(true);
     expect(readTeam().members.find((m) => m.id === id)?.status).toBe("active");
 
     const log = readJson<
@@ -159,22 +159,24 @@ describe("team actions", () => {
     expect(mine.find((e) => e.action === "change-role")?.reason).toBe("Running reports now");
   });
 
-  it("the seeded owner can't deactivate themself through the action", () => {
-    const res = deactivateMember("t-mwansa");
+  it("the seeded owner can't deactivate themself through the action", async () => {
+    const res = await deactivateMember("t-mwansa");
     expect(res.ok).toBe(false);
   });
 
-  it("only owners can change the team", () => {
+  it("only owners can change the team", async () => {
     switchCurrentAdmin("t-bupe"); // support
-    expect(inviteMember({ name: "X", email: "x@instayhomes.com", role: "support" }).ok).toBe(false);
+    expect(
+      (await inviteMember({ name: "X", email: "x@instayhomes.com", role: "support" })).ok,
+    ).toBe(false);
   });
 
-  it("if the signed-in admin is deactivated, falls back to an active owner", () => {
+  it("if the signed-in admin is deactivated, falls back to an active owner", async () => {
     const s = state(member("o", "owner"), member("m", "manager"));
     saveTeam({ ...s, currentId: "m" });
     expect(getCurrentAdmin().id).toBe("m");
     switchCurrentAdmin("o");
-    expect(deactivateMember("m").ok).toBe(true);
+    expect((await deactivateMember("m")).ok).toBe(true);
     saveTeam({ ...readTeam(), currentId: "m" });
     expect(getCurrentAdmin().id).toBe("o");
     expect(memberOf({ ...readTeam(), currentId: "gone" }).id).toBe("o");
@@ -260,9 +262,9 @@ describe("team page helpers", () => {
     });
   });
 
-  it("resending an invite is logged, and only works for waiting invites", () => {
-    expect(resendInvite("t-lubasi").ok).toBe(true);
-    expect(resendInvite("t-bupe").ok).toBe(false);
+  it("resending an invite is logged, and only works for waiting invites", async () => {
+    expect((await resendInvite("t-lubasi")).ok).toBe(true);
+    expect((await resendInvite("t-bupe")).ok).toBe(false);
     const log = readJson<{ action: string; entityId: string }[]>(auditKey, []);
     expect(log[0]).toMatchObject({ action: "resend-invite", entityId: "t-lubasi" });
   });

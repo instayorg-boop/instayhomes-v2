@@ -302,8 +302,10 @@ type RowProps = {
 };
 
 function reporterOf(r: AdminReport, users: AdminDb) {
-  const user = users.users.find((u) => u.id === r.userId);
-  return { user, phone: reportPhone(r, user?.phone) };
+  const found = users.users.find((u) => u.id === r.userId);
+  // Users that are not in the Users store yet still have a name and phone from their profile.
+  const user = found ?? (r.userName ? { name: r.userName } : undefined);
+  return { user, phone: reportPhone(r, found?.phone ?? r.userPhone) };
 }
 
 function ReportRow({ report: r, users, team, meId, meName, search, onOpen, onTask }: RowProps) {

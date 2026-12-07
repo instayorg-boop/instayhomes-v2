@@ -1,8 +1,23 @@
-// DEMO reports (the reports and report_notes tables): what students tell us about a home, and
-// Money-back Promise claims. Kept in this browser. When the database is connected, the public
-// site's report and claim forms (src/lib/activity.ts) write rows here and this file swaps its
-// store for real queries; the pages only use what this file exports.
-import { readJson, useJson, writeJson } from "@/lib/store";
+// Admin Reports: what students tell us about a home (public.home_reports, kind "listing") and
+// Money-back Promise claims (public.claims, kind "claim", reference TP-XXXXX), with the notes in
+// public.report_notes. Data lives in Supabase (see src/lib/db/reports.ts: server functions on the
+// service-role client, and the mapping that turns a claim's own status workflow into the admin
+// status/outcome). This file keeps the exported types, labels and pure helpers, plus a small
+// client cache so the pages keep their synchronous API: `useReportsDb()` reads the cache, and
+// every action updates it at once, then saves through a server function (in order). The cache is
+// loaded from the database on first use. Without Supabase env vars (tests, plain previews) it
+// runs on the sample rows below, in memory only.
+import { useEffect, useSyncExternalStore } from "react";
+import { toast } from "sonner";
+import { dbConfigured } from "@/lib/db/client";
+import {
+  addReportNoteFn,
+  assignReportFn,
+  fetchAdminReports,
+  moveReportFn,
+  type ReportActionResult,
+} from "@/lib/db/reports";
+import { makePersist } from "@/lib/admin-persist";
 import { logChange } from "@/lib/admin-audit";
 import { getCurrentAdmin } from "@/lib/admin-team";
 import type { ClaimOutcome, ClaimProblem } from "@/lib/activity";
@@ -18,7 +33,9 @@ export type ReportOutcome =
 export type AdminReport = {
   id: string;
   kind: ReportKind;
-  userId: string; // who reported it (admin-users ids)
+  userId: string; // who reported it (auth user id; "" for a guest)
+  userName: string; // from their profile; "" when unknown, "Guest" for a guest
+  userPhone: string | null; // from their profile
   homeId: string | null; // listing id; the listing may since have changed or gone
   homeName: string; // as it was when reported
   details: string;
@@ -85,10 +102,14 @@ export const outcomeLabel: Record<ReportOutcome, string> = {
   "credit-given": "Credit given",
   "no-action": "No action needed",
 };
-/** Refunds and credit only make sense for a Money-back claim. */
+/**
+ * Refunds and credit only make sense for a Money-back claim, and a claim is resolved only by one
+ * of them: the claims table's own statuses (refunded, credited, declined) cannot hold any other
+ * outcome. To turn a claim down, dismiss it with a note.
+ */
 export const outcomesFor = (kind: ReportKind): ReportOutcome[] =>
   kind === "claim"
-    ? ["refund-given", "credit-given", "listing-hidden", "landlord-warned", "no-action"]
+    ? ["refund-given", "credit-given"]
     : ["listing-hidden", "landlord-warned", "no-action"];
 
 export const problemOf = (r: AdminReport) =>
@@ -155,6 +176,8 @@ export function applyMove(
 
 /* ── Sample rows ── */
 const base = {
+  userName: "",
+  userPhone: null,
   reason: null,
   reference: null,
   problem: null,
@@ -321,12 +344,69 @@ const seedDb: ReportsDb = {
   ],
 };
 
-/* ── Store ── */
-const KEY = "instayhomes-admin-reports-demo";
-export const useReportsDb = () => useJson<ReportsDb>(KEY, seedDb);
-export const readReportsDb = () => readJson<ReportsDb>(KEY, seedDb);
-const save = (db: ReportsDb) => writeJson(KEY, db);
-export const resetReportsDb = () => writeJson(KEY, null);
+/* ── Client cache ── */
+let state: ReportsDb = dbConfigured ? { reports: [], notes: [] } : seedDb;
+let loadStarted = false;
+const subs = new Set<() => void>();
+const publish = (next: ReportsDb) => {
+  state = next;
+  subs.forEach((f) => f());
+};
+const subscribe = (f: () => void) => {
+  subs.add(f);
+  return () => {
+    subs.delete(f);
+  };
+};
+
+/** Replaces the given reports, and all notes of those reports, with what the server returned. */
+const mergeServer = (b: ReportsDb) => {
+  const ids = new Set(b.reports.map((r) => r.id));
+  const known = new Set(state.reports.map((r) => r.id));
+  publish({
+    reports: [
+      ...state.reports.map((r) => b.reports.find((x) => x.id === r.id) ?? r),
+      ...b.reports.filter((r) => !known.has(r.id)),
+    ],
+    notes: [...state.notes.filter((n) => !ids.has(n.reportId)), ...b.notes],
+  });
+};
+
+async function reload() {
+  try {
+    publish(await fetchAdminReports());
+  } catch (e) {
+    console.error("Could not load reports", e);
+    toast.error("Could not load reports");
+  }
+}
+const persist = makePersist("report", reload);
+/** The server refused (or changed) what the screen showed: say why, and show what is stored. */
+const applyServer = (res: ReportActionResult) => {
+  if (res.ok) return mergeServer(res);
+  toast.error(res.error);
+  void reload();
+};
+
+export const useReportsDb = (): ReportsDb => {
+  useEffect(() => {
+    if (dbConfigured && !loadStarted) {
+      loadStarted = true;
+      void reload();
+    }
+  }, []);
+  return useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => state,
+  );
+};
+export const readReportsDb = (): ReportsDb => state;
+/** Back to the stored data (the database, or the sample rows without one). */
+export const resetReportsDb = () => {
+  if (dbConfigured) void reload();
+  else publish(seedDb);
+};
 
 export const reportById = (db: ReportsDb, id: string) =>
   db.reports.find((r) => r.id === id) ?? null;
@@ -338,6 +418,8 @@ const log = (r: AdminReport, action: string, summary: string, reason: string | n
   logChange({ area: "reports", entityId: r.id, entityLabel: r.homeName, action, summary, reason });
 
 export type ReportResult = { ok: true } | { ok: false; error: string };
+const putReport = (next: AdminReport) =>
+  publish({ ...state, reports: state.reports.map((x) => (x.id === next.id ? next : x)) });
 
 /* ── Actions (each writes to the audit log) ── */
 /**
@@ -345,8 +427,7 @@ export type ReportResult = { ok: true } | { ok: false; error: string };
  * decision only records it: the refund itself is done on the user's page.
  */
 export function moveReport(id: string, to: ReportStatus, input: MoveInput = {}): ReportResult {
-  const db = readReportsDb();
-  const r = reportById(db, id);
+  const r = reportById(state, id);
   if (!r) return { ok: false, error: "We couldn't find this report." };
   const error = moveError(r, to, input);
   if (error) return { ok: false, error };
@@ -355,7 +436,14 @@ export function moveReport(id: string, to: ReportStatus, input: MoveInput = {}):
   let next = applyMove(r, to, input, me.name, at);
   const wasOpen = isOpen(r.status);
   if (to === "investigating" && !next.assignedTo) next = { ...next, assignedTo: me.id };
-  save({ ...db, reports: db.reports.map((x) => (x.id === id ? next : x)) });
+  putReport(next);
+  persist(
+    () =>
+      moveReportFn({
+        data: { id, to, outcome: input.outcome ?? null, note: input.note?.trim() ?? "" },
+      }),
+    applyServer,
+  );
   const note = input.note?.trim() || null;
   if (to === "investigating")
     log(
@@ -381,12 +469,12 @@ export function assignReport(
   memberId: string | null,
   memberName: string | null,
 ): ReportResult {
-  const db = readReportsDb();
-  const r = reportById(db, id);
+  const r = reportById(state, id);
   if (!r) return { ok: false, error: "We couldn't find this report." };
   if (r.assignedTo === memberId) return { ok: false, error: "It's already assigned to them." };
   const next = { ...r, assignedTo: memberId, updatedAt: new Date().toISOString() };
-  save({ ...db, reports: db.reports.map((x) => (x.id === id ? next : x)) });
+  putReport(next);
+  persist(() => assignReportFn({ data: { id, memberId } }), applyServer);
   log(
     next,
     memberId ? "assign" : "unassign",
@@ -396,19 +484,19 @@ export function assignReport(
 }
 
 export function addReportNote(id: string, body: string): ReportResult {
-  const db = readReportsDb();
-  const r = reportById(db, id);
+  const r = reportById(state, id);
   if (!r) return { ok: false, error: "We couldn't find this report." };
   if (!body.trim()) return { ok: false, error: "Write the note first." };
   const me = getCurrentAdmin();
   const at = new Date().toISOString();
-  save({
-    reports: db.reports.map((x) => (x.id === id ? { ...x, updatedAt: at } : x)),
+  publish({
+    reports: state.reports.map((x) => (x.id === id ? { ...x, updatedAt: at } : x)),
     notes: [
-      ...db.notes,
+      ...state.notes,
       { id: `rnote-${Date.now()}`, reportId: id, body: body.trim(), by: me.name, byId: me.id, at },
     ],
   });
+  persist(() => addReportNoteFn({ data: { id, body: body.trim() } }), applyServer);
   log(r, "note", "Added an internal note");
   return { ok: true };
 }
@@ -443,9 +531,14 @@ export function filterReports(reports: AdminReport[], f: ReportFilter = {}): Adm
           f.assigned === "anyone" ||
           (f.assigned === "nobody" ? !r.assignedTo : r.assignedTo === f.meId)) &&
         (!needle ||
-          [r.homeName, r.details, r.reference ?? "", problemOf(r), f.nameOf?.(r.userId) ?? ""].some(
-            (x) => x.toLowerCase().includes(needle),
-          )),
+          [
+            r.homeName,
+            r.details,
+            r.reference ?? "",
+            problemOf(r),
+            r.userName,
+            f.nameOf?.(r.userId) ?? "",
+          ].some((x) => x.toLowerCase().includes(needle))),
     )
     .sort((a, b) => {
       const open = Number(isOpen(b.status)) - Number(isOpen(a.status));

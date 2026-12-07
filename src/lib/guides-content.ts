@@ -387,7 +387,8 @@ export const guides: Guide[] = [
   }),
 ];
 
-export const guideBySlug = (slug: string) => guides.find((g) => g.slug === slug) ?? null;
+export const guideBySlug = (slug: string, pool: Guide[] = guides) =>
+  pool.find((g) => g.slug === slug) ?? null;
 
 /** "12 Nov 2026". */
 export const formatGuideDate = (iso: string) =>
@@ -398,10 +399,112 @@ export const formatGuideDate = (iso: string) =>
   });
 
 /** Other guides to read next: same category first, then the newest. */
-export function relatedGuides(current: Guide, count = 2) {
-  const others = guides.filter((g) => g.slug !== current.slug);
+export function relatedGuides(current: Guide, count = 2, pool: Guide[] = guides) {
+  const others = pool.filter((g) => g.slug !== current.slug);
   return [
     ...others.filter((g) => g.category === current.category),
     ...others.filter((g) => g.category !== current.category),
   ].slice(0, count);
+}
+
+/* ── Editor text <-> article blocks, and posts from the database ── */
+
+/** Turns an article's blocks into the editor's plain text: "## " heading, "> " quote, "- " list item. */
+export const blocksToText = (blocks: GuideBlock[]) =>
+  blocks
+    .map((b) => {
+      if (b.type === "h2") return `## ${b.text}`;
+      if (b.type === "quote") return `> ${b.text}`;
+      if (b.type === "p") return b.text;
+      return b.items
+        .map((i) => `- ${typeof i === "string" ? i : `${i.lead} ${i.text}`}`)
+        .join("\n");
+    })
+    .join("\n\n");
+
+/** The other way: the editor's text becomes blocks. A "- " list is shown as a checklist. */
+export function textToBlocks(text: string): GuideBlock[] {
+  const blocks: GuideBlock[] = [];
+  let para: string[] = [];
+  let list: string[] = [];
+  const flush = () => {
+    if (para.length) blocks.push({ type: "p", text: para.join(" ") });
+    if (list.length) blocks.push({ type: "checklist", items: list });
+    para = [];
+    list = [];
+  };
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) flush();
+    else if (line.startsWith("## ")) {
+      flush();
+      blocks.push({ type: "h2", text: line.slice(3).trim() });
+    } else if (line.startsWith("> ")) {
+      flush();
+      blocks.push({ type: "quote", text: line.slice(2).trim() });
+    } else if (line.startsWith("- ")) {
+      if (para.length) flush();
+      list.push(line.slice(2).trim());
+    } else {
+      if (list.length) flush();
+      para.push(line);
+    }
+  }
+  flush();
+  return blocks;
+}
+
+export const wordCount = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0);
+/** About 200 words a minute, at least one. */
+export const readingMinutes = (text: string) => Math.max(1, Math.round(wordCount(text) / 200));
+
+/** What the public blog needs from a published post (a row of `blog_posts`, already mapped). */
+export type PublishedPost = {
+  slug: string;
+  title: string;
+  dek: string;
+  category: GuideCategory;
+  image: string | null;
+  imageAlt: string;
+  body: string;
+  published: string | null; // YYYY-MM-DD
+};
+
+const DEFAULT_IMAGE = photo("photo-1616594039964-ae9021a400a0");
+
+/** A published post as an article. Posts have no "In short" points: that box is left out. */
+export const guideFromPost = (p: PublishedPost): Guide => ({
+  slug: p.slug,
+  title: p.title,
+  dek: p.dek,
+  category: p.category,
+  minutes: readingMinutes(p.body),
+  published: p.published ?? new Date().toISOString().slice(0, 10),
+  image: p.image || DEFAULT_IMAGE,
+  imageAlt: p.image ? p.imageAlt : "",
+  inShort: [],
+  body: textToBlocks(p.body),
+});
+
+/**
+ * The public articles. `posts` are the published rows from the database, or null when the
+ * database could not be read (or is not set up): then the written articles in this file are shown.
+ * A post whose text still matches one of those articles keeps that article's richer layout
+ * (numbered steps, "In short" points) with the post's title, summary, category and photo.
+ */
+export function publicGuides(posts: PublishedPost[] | null): Guide[] {
+  if (!posts) return guides;
+  return posts
+    .map((p) => {
+      const written = guides.find((g) => g.slug === p.slug);
+      return written && blocksToText(written.body) === p.body.trim()
+        ? {
+            ...guideFromPost(p),
+            inShort: written.inShort,
+            body: written.body,
+            minutes: written.minutes,
+          }
+        : guideFromPost(p);
+    })
+    .sort((a, b) => b.published.localeCompare(a.published));
 }

@@ -136,8 +136,10 @@ export function InviteModal({
   const [role, setRole] = useState<Role>("support");
   const [errors, setErrors] = useState<InviteErrors>({});
 
-  const submit = (e: FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const err = inviteError(team, { name, email, role });
     if (err) {
       // Put the message next to the field it is about.
@@ -145,7 +147,9 @@ export function InviteModal({
       if (/email/i.test(err)) return setErrors({ email: err });
       return setErrors({ form: err });
     }
-    const result = inviteMember({ name, email, role });
+    setBusy(true);
+    const result = await inviteMember({ name, email, role });
+    setBusy(false);
     if (!result.ok) return setErrors({ form: result.error });
     toast.success(`Invited ${result.member.name} as ${roleLabel[role]}`);
     onOpenChange(false);
@@ -167,7 +171,7 @@ export function InviteModal({
           <button type="button" className={secondaryButton} onClick={() => onOpenChange(false)}>
             Cancel
           </button>
-          <button type="submit" form="team-invite" className={primaryButton}>
+          <button type="submit" form="team-invite" className={primaryButton} disabled={busy}>
             Send invite
           </button>
         </>
@@ -230,7 +234,7 @@ export function InviteModal({
           <span>
             They'll get an email with a link to set up their account. Until then they show under
             "Waiting to join".{" "}
-            <span className="font-medium text-foreground">Sample data: no email is sent yet.</span>
+            <span className="font-medium text-foreground">No email is sent yet.</span>
           </span>
         </p>
       </form>
@@ -257,12 +261,16 @@ export function RoleModal({
   const [role, setRole] = useState<Role>(initialRole ?? member.role);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
-  const submit = (e: FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const err = roleChangeError(team, meId, member.id, role);
     if (err) return setError(err);
-    if (done(changeRole(member.id, role, reason), `${member.name} is now ${roleLabel[role]}`))
-      onOpenChange(false);
+    setBusy(true);
+    const result = await changeRole(member.id, role, reason);
+    setBusy(false);
+    if (done(result, `${member.name} is now ${roleLabel[role]}`)) onOpenChange(false);
   };
   const changed = role !== member.role;
   return (
@@ -281,7 +289,12 @@ export function RoleModal({
           <button type="button" className={secondaryButton} onClick={() => onOpenChange(false)}>
             Cancel
           </button>
-          <button type="submit" form="team-role" className={primaryButton} disabled={!changed}>
+          <button
+            type="submit"
+            form="team-role"
+            className={primaryButton}
+            disabled={!changed || busy}
+          >
             {changed ? `Make ${roleLabel[role].toLowerCase()}` : "Change role"}
           </button>
         </>
@@ -316,7 +329,7 @@ type ConfirmCopy = {
   reason: boolean;
   note?: string;
   success: string;
-  run: (reason: string) => TeamResult;
+  run: (reason: string) => Promise<TeamResult>;
 };
 
 function confirmCopy(task: Exclude<TeamTask, { kind: "role" }>): ConfirmCopy {
@@ -328,7 +341,7 @@ function confirmCopy(task: Exclude<TeamTask, { kind: "role" }>): ConfirmCopy {
         tone: "brand",
         title: `Resend ${m.name}'s invite?`,
         reason: false,
-        description: `We'll send the set-up link to ${m.email} again. Sample data: no email is sent yet.`,
+        description: `No email is sent yet. We'll note it in the activity log; ask them to sign in with ${m.email}.`,
         confirm: "Resend invite",
         note: "They join the team as soon as they set up their account.",
         success: `Invite sent again to ${m.email}`,
@@ -340,7 +353,7 @@ function confirmCopy(task: Exclude<TeamTask, { kind: "role" }>): ConfirmCopy {
         tone: "neutral",
         title: `Mark ${m.name}'s invite as accepted?`,
         reason: false,
-        description: `Demo only, as there's no email yet. They become active as ${roleLabel[m.role]}.`,
+        description: `Demo only. They become active as ${roleLabel[m.role]}.`,
         confirm: "Mark accepted",
         note: `They can sign in straight away and do what a ${roleLabel[m.role]} can.`,
         success: `${m.name} is now active`,
@@ -352,7 +365,7 @@ function confirmCopy(task: Exclude<TeamTask, { kind: "role" }>): ConfirmCopy {
         tone: "danger",
         title: `Cancel ${m.name}'s invite?`,
         reason: true,
-        description: "The link in their email stops working. You can restore the invite later.",
+        description: "They won't be able to join with this invite. You can restore it later.",
         confirm: "Cancel invite",
         success: `${m.name}'s invite is cancelled`,
         run: (r) => deactivateMember(m.id, r),
@@ -403,9 +416,14 @@ export function ConfirmModal({
     task.kind === "cancel" || task.kind === "deactivate"
       ? deactivateError(team, meId, task.member.id)
       : null;
-  const submit = (e: FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (done(copy.run(reason), copy.success)) onOpenChange(false);
+    if (busy) return;
+    setBusy(true);
+    const result = await copy.run(reason);
+    setBusy(false);
+    if (done(result, copy.success)) onOpenChange(false);
   };
   return (
     <ResponsiveModal
@@ -423,7 +441,7 @@ export function ConfirmModal({
           <button
             type="submit"
             form="team-confirm"
-            disabled={!!blocked}
+            disabled={!!blocked || busy}
             className={copy.tone === "danger" ? dangerButton : primaryButton}
           >
             {copy.confirm}

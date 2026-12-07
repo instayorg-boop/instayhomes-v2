@@ -74,6 +74,10 @@ describe("claimSchema", () => {
       status: "reviewing",
       created_at: "2026-12-07T00:00:00Z",
       updated_at: "2026-12-07T00:00:00Z",
+      assigned_to: null,
+      closing_note: null,
+      closed_by: null,
+      closed_at: null,
     });
     expect(c).toMatchObject({ reference: "TP-ABCDE", homeId: null, status: "reviewing" });
     expect(c.createdAt).toBe(Date.parse("2026-12-07T00:00:00Z"));

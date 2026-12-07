@@ -1,8 +1,15 @@
-// DEMO activity log (the audit_log table): every change anyone on the team makes, in every
-// section, with who did it and why. Kept in this browser. Every admin action must call
-// `logChange`; the Activity log page and each record's own history read from here.
+// The activity log: every change anyone on the team makes, in every section, with who did it and
+// why. It lives in the audit_log table. Server functions (src/lib/db/audit.ts) write it with the
+// actor taken from the verified admin; `useAuditLog` reads it for the Activity page and for each
+// record's history. `logChange` stays for admin code that has not moved to the database yet: it
+// sends the entry to a server function (fire and forget, with an error toast). Without a database
+// configured (local demo, tests) everything falls back to the sample log kept in this browser.
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { readJson, useJson, writeJson } from "@/lib/store";
 import { getCurrentAdmin } from "@/lib/admin-team";
+import { dbConfigured } from "@/lib/db/client";
+import { fetchAuditFn, logChangeFn } from "@/lib/db/audit";
 
 export type AuditArea =
   | "users"
@@ -169,26 +176,76 @@ const seed: AuditEntry[] = [
 ];
 
 const KEY = "instayhomes-admin-audit-demo";
-export const useAuditLog = () => useJson<AuditEntry[]>(KEY, seed);
+export const auditLogKey = ["admin", "audit-log"] as const;
+const NONE: AuditEntry[] = [];
+
+let activeClient: QueryClient | null = null;
+/** The activity log, newest first. From the database; the sample log when no database is configured. */
+export function useAuditLog(): AuditEntry[] {
+  const client = useQueryClient();
+  activeClient = client;
+  const local = useJson<AuditEntry[]>(KEY, seed);
+  const { data } = useQuery({
+    queryKey: auditLogKey,
+    queryFn: () => fetchAuditFn({ data: {} }),
+    enabled: dbConfigured,
+    staleTime: 15_000,
+    retry: 1,
+  });
+  return dbConfigured ? (data ?? NONE) : local;
+}
+/** Demo only: back to the sample log. */
 export const resetAuditLog = () => writeJson(KEY, null);
+/** Re-read the log (after a change was written). */
+export const refreshAuditLog = () => activeClient?.invalidateQueries({ queryKey: auditLogKey });
+
+/**
+ * Areas whose server functions already write their own audit_log rows (with the verified actor).
+ * `logChange` does not write them a second time when a database is configured.
+ */
+export const SERVER_LOGGED_AREAS: readonly AuditArea[] = ["listings", "universities"];
 
 let counter = 0;
-export function logChange(
-  entry: Pick<AuditEntry, "area" | "entityId" | "entityLabel" | "action" | "summary"> & {
-    reason?: string | null;
-  },
-) {
-  const me = getCurrentAdmin();
-  const full: AuditEntry = {
-    reason: null,
-    ...entry,
-    id: `log-${Date.now()}-${++counter}`,
-    by: me.name,
-    byId: me.id,
-    at: new Date().toISOString(),
-  };
-  writeJson(KEY, [full, ...readJson<AuditEntry[]>(KEY, seed)]);
-  return full;
+type ChangeInput = Pick<AuditEntry, "area" | "entityId" | "entityLabel" | "action" | "summary"> & {
+  reason?: string | null;
+};
+/**
+ * Record a change. With a database it goes to the server, which names the actor from the verified
+ * session (nothing about who is sent from here); a failure shows a toast. Returns the entry only
+ * in demo mode.
+ */
+export function logChange(entry: ChangeInput): AuditEntry | null {
+  if (!dbConfigured) {
+    const me = getCurrentAdmin();
+    const full: AuditEntry = {
+      reason: null,
+      ...entry,
+      id: `log-${Date.now()}-${++counter}`,
+      by: me.name,
+      byId: me.id,
+      at: new Date().toISOString(),
+    };
+    writeJson(KEY, [full, ...readJson<AuditEntry[]>(KEY, seed)]);
+    return full;
+  }
+  if (SERVER_LOGGED_AREAS.includes(entry.area)) return null;
+  void logChangeFn({
+    data: {
+      area: entry.area,
+      entityId: entry.entityId,
+      entityLabel: entry.entityLabel,
+      action: entry.action,
+      summary: entry.summary,
+      reason: entry.reason ?? null,
+    },
+  })
+    .then(() => refreshAuditLog())
+    .catch((e: unknown) =>
+      toast.error(
+        `The change was made, but it could not be added to the activity log. ${e instanceof Error ? e.message : ""}`.trim(),
+      ),
+    );
+  return null;
 }
 
 /** Newest first, optionally for one record. */
@@ -304,8 +361,12 @@ export function auditPeriodDates(
 }
 
 /** Everyone who appears in the log, even if they've since left the team, by name. */
-export function auditPeople(log: AuditEntry[], members: { id: string; name: string }[] = []) {
-  const people = new Map<string, string>(members.map((m) => [m.id, m.name]));
+export function auditPeople(
+  log: AuditEntry[],
+  members: { id: string; name: string; userId?: string | null }[] = [],
+) {
+  // Audit rows carry the auth user id once people sign in (the demo used the member id).
+  const people = new Map<string, string>(members.map((m) => [m.userId ?? m.id, m.name]));
   log.forEach((e) => {
     if (!people.has(e.byId)) people.set(e.byId, e.by);
   });
@@ -319,3 +380,7 @@ export const relatedEntries = (
   log: AuditEntry[],
   entry: Pick<AuditEntry, "id" | "area" | "entityId">,
 ) => entriesFor(log, entry.area, entry.entityId).filter((e) => e.id !== entry.id);
+
+/** Whether this team member made the change (rows carry their auth user id, or the demo member id). */
+export const isBy = (e: Pick<AuditEntry, "byId">, m: { id: string; userId?: string | null }) =>
+  !!e.byId && (e.byId === m.id || e.byId === m.userId);

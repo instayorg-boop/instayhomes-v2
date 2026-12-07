@@ -1,10 +1,13 @@
 // DEMO admin data for Traffic sources. A source is the `source` a user picked or arrived with
 // (src/lib/admin-users.ts) and the campaign is their `sourceDetail`. Spend is expenses linked
-// to the source. Campaigns with tracking links (the campaigns table) are kept in this browser;
-// swap `useCampaigns` and the actions below for real queries when the database is connected.
-import { readJson, useJson, writeJson } from "@/lib/store";
+// to the source, and those stay demo data. Campaigns with tracking links (the campaigns table) live
+// in the database (src/lib/db/campaigns.ts); this file keeps a client cache of them so the pages
+// keep their synchronous API. Without Supabase env vars (tests, plain previews) the cache starts
+// from the sample campaigns and stays in memory.
+import { createCache } from "@/lib/admin-cache";
 import { logChange } from "@/lib/admin-audit";
 import { getCurrentAdmin } from "@/lib/admin-team";
+import { createCampaignFn, deleteCampaignFn, fetchCampaigns } from "@/lib/db/campaigns";
 import { sourceLabel, type AdminDb, type AdminUser, type Source } from "@/lib/admin-users";
 import {
   ALL_TIME,
@@ -173,10 +176,15 @@ export const seedCampaigns: Campaign[] = [
   },
 ];
 
-const KEY = "instayhomes-admin-campaigns-demo";
-export const useCampaigns = () => useJson<Campaign[]>(KEY, seedCampaigns);
-export const readCampaigns = () => readJson<Campaign[]>(KEY, seedCampaigns);
-export const resetCampaigns = () => writeJson(KEY, null);
+const cache = createCache<Campaign[]>({
+  seed: seedCampaigns,
+  empty: [],
+  load: () => fetchCampaigns(),
+  what: "campaigns",
+});
+export const useCampaigns = () => cache.use((s) => s);
+export const readCampaigns = () => cache.read();
+export const resetCampaigns = () => cache.reset();
 
 export function validateCampaign(
   rows: Campaign[],
@@ -205,7 +213,8 @@ export function addCampaign(input: { source: Source; name: string; slug: string 
     createdAt: new Date().toISOString(),
     createdBy: getCurrentAdmin().name,
   };
-  writeJson(KEY, [...readCampaigns(), c]);
+  cache.publish([...readCampaigns(), c]);
+  cache.persist(() => createCampaignFn({ data: { campaign: c } }), cache.publish);
   logChange({
     area: "traffic",
     entityId: c.source,
@@ -220,10 +229,8 @@ export function deleteCampaign(id: string, reason: string) {
   const rows = readCampaigns();
   const c = rows.find((x) => x.id === id);
   if (!c) return;
-  writeJson(
-    KEY,
-    rows.filter((x) => x.id !== id),
-  );
+  cache.publish(rows.filter((x) => x.id !== id));
+  cache.persist(() => deleteCampaignFn({ data: { id } }), cache.publish);
   logChange({
     area: "traffic",
     entityId: c.source,

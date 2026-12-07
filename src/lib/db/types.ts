@@ -13,6 +13,8 @@ export type Database = {
           action: string;
           actor: string | null;
           area: string;
+          by_id: string | null;
+          by_name: string;
           created_at: string;
           entity_id: string;
           entity_label: string;
@@ -25,6 +27,8 @@ export type Database = {
           action: string;
           actor?: string | null;
           area: string;
+          by_id?: string | null;
+          by_name?: string;
           created_at?: string;
           entity_id: string;
           entity_label?: string;
@@ -36,12 +40,85 @@ export type Database = {
           action?: string;
           actor?: string | null;
           area?: string;
+          by_id?: string | null;
+          by_name?: string;
           created_at?: string;
           entity_id?: string;
           entity_label?: string;
           id?: never;
           reason?: string | null;
           summary?: string;
+        };
+        Relationships: [];
+      };
+      blog_posts: {
+        Row: {
+          body: string;
+          category: string;
+          created_at: string;
+          dek: string;
+          image: string | null;
+          image_alt: string;
+          published_on: string | null;
+          slug: string;
+          status: string;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string;
+          category: string;
+          created_at?: string;
+          dek?: string;
+          image?: string | null;
+          image_alt?: string;
+          published_on?: string | null;
+          slug: string;
+          status?: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          body?: string;
+          category?: string;
+          created_at?: string;
+          dek?: string;
+          image?: string | null;
+          image_alt?: string;
+          published_on?: string | null;
+          slug?: string;
+          status?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      campaigns: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          name: string;
+          slug: string;
+          source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          name: string;
+          slug: string;
+          source: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          name?: string;
+          slug?: string;
+          source?: string;
         };
         Relationships: [];
       };
@@ -89,6 +166,10 @@ export type Database = {
       };
       claims: {
         Row: {
+          assigned_to: string | null;
+          closed_at: string | null;
+          closed_by: string | null;
+          closing_note: string | null;
           created_at: string;
           details: string;
           home_name: string;
@@ -103,6 +184,10 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          assigned_to?: string | null;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          closing_note?: string | null;
           created_at?: string;
           details?: string;
           home_name?: string;
@@ -116,6 +201,10 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          assigned_to?: string | null;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          closing_note?: string | null;
           created_at?: string;
           details?: string;
           home_name?: string;
@@ -129,6 +218,13 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "claims_assigned_to_fkey";
+            columns: ["assigned_to"];
+            isOneToOne: false;
+            referencedRelation: "team_members";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "claims_listing_id_fkey";
             columns: ["listing_id"];
@@ -170,34 +266,56 @@ export type Database = {
       };
       home_reports: {
         Row: {
+          assigned_to: string | null;
+          closed_at: string | null;
+          closed_by: string | null;
+          closing_note: string | null;
           created_at: string;
           details: string;
           id: string;
           listing_id: string;
+          outcome: string | null;
           reason: string;
           status: string;
           user_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          assigned_to?: string | null;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          closing_note?: string | null;
           created_at?: string;
           details?: string;
           id?: string;
           listing_id: string;
+          outcome?: string | null;
           reason: string;
           status?: string;
           user_id?: string | null;
         };
         Update: {
+          assigned_to?: string | null;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          closing_note?: string | null;
           created_at?: string;
           details?: string;
           id?: string;
           listing_id?: string;
+          outcome?: string | null;
           reason?: string;
           status?: string;
           user_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "home_reports_assigned_to_fkey";
+            columns: ["assigned_to"];
+            isOneToOne: false;
+            referencedRelation: "team_members";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "home_reports_listing_id_fkey";
             columns: ["listing_id"];
@@ -207,35 +325,101 @@ export type Database = {
           },
         ];
       };
+      landlord_notes: {
+        Row: {
+          body: string;
+          by_id: string | null;
+          by_name: string;
+          created_at: string;
+          id: string;
+          landlord_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          by_id?: string | null;
+          by_name?: string;
+          created_at?: string;
+          id?: string;
+          landlord_id: string;
+        };
+        Update: {
+          body?: string;
+          by_id?: string | null;
+          by_name?: string;
+          created_at?: string;
+          id?: string;
+          landlord_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "landlord_notes_landlord_id_fkey";
+            columns: ["landlord_id"];
+            isOneToOne: false;
+            referencedRelation: "landlords";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       landlords: {
         Row: {
+          active: boolean;
+          check_id: boolean;
+          check_ownership: boolean;
+          check_visited: boolean;
           created_at: string;
+          deactivated_at: string | null;
+          deactivated_reason: string | null;
+          email: string;
           first_name: string;
           id: string;
           phone: string;
           photo: string;
           updated_at: string;
+          verification: string;
+          verified_at: string | null;
+          verified_by: string | null;
           whatsapp: string;
           years: number;
         };
         ComputedFields: never;
         Insert: {
+          active?: boolean;
+          check_id?: boolean;
+          check_ownership?: boolean;
+          check_visited?: boolean;
           created_at?: string;
+          deactivated_at?: string | null;
+          deactivated_reason?: string | null;
+          email?: string;
           first_name: string;
           id?: string;
           phone?: string;
           photo?: string;
           updated_at?: string;
+          verification?: string;
+          verified_at?: string | null;
+          verified_by?: string | null;
           whatsapp?: string;
           years?: number;
         };
         Update: {
+          active?: boolean;
+          check_id?: boolean;
+          check_ownership?: boolean;
+          check_visited?: boolean;
           created_at?: string;
+          deactivated_at?: string | null;
+          deactivated_reason?: string | null;
+          email?: string;
           first_name?: string;
           id?: string;
           phone?: string;
           photo?: string;
           updated_at?: string;
+          verification?: string;
+          verified_at?: string | null;
+          verified_by?: string | null;
           whatsapp?: string;
           years?: number;
         };
@@ -494,6 +678,40 @@ export type Database = {
           },
         ];
       };
+      partners: {
+        Row: {
+          contact_name: string;
+          created_at: string;
+          email: string;
+          id: string;
+          name: string;
+          notes: string;
+          phone: string;
+          rule: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          contact_name?: string;
+          created_at?: string;
+          email?: string;
+          id?: string;
+          name: string;
+          notes?: string;
+          phone?: string;
+          rule?: NonNullable<Json>;
+        };
+        Update: {
+          contact_name?: string;
+          created_at?: string;
+          email?: string;
+          id?: string;
+          name?: string;
+          notes?: string;
+          phone?: string;
+          rule?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -526,6 +744,100 @@ export type Database = {
             columns: ["university_id"];
             isOneToOne: false;
             referencedRelation: "universities";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      promo_codes: {
+        Row: {
+          active: boolean;
+          code: string;
+          created_at: string;
+          ends: string;
+          partner_id: string | null;
+          plans: string[];
+          starts: string;
+          type: string;
+          usage_limit: number | null;
+          value: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          code: string;
+          created_at?: string;
+          ends: string;
+          partner_id?: string | null;
+          plans?: string[];
+          starts: string;
+          type: string;
+          usage_limit?: number | null;
+          value: number;
+        };
+        Update: {
+          active?: boolean;
+          code?: string;
+          created_at?: string;
+          ends?: string;
+          partner_id?: string | null;
+          plans?: string[];
+          starts?: string;
+          type?: string;
+          usage_limit?: number | null;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "promo_codes_partner_id_fkey";
+            columns: ["partner_id"];
+            isOneToOne: false;
+            referencedRelation: "partners";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      report_notes: {
+        Row: {
+          body: string;
+          by_id: string | null;
+          by_name: string;
+          claim_reference: string | null;
+          created_at: string;
+          home_report_id: string | null;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          by_id?: string | null;
+          by_name?: string;
+          claim_reference?: string | null;
+          created_at?: string;
+          home_report_id?: string | null;
+          id?: string;
+        };
+        Update: {
+          body?: string;
+          by_id?: string | null;
+          by_name?: string;
+          claim_reference?: string | null;
+          created_at?: string;
+          home_report_id?: string | null;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "report_notes_claim_reference_fkey";
+            columns: ["claim_reference"];
+            isOneToOne: false;
+            referencedRelation: "claims";
+            referencedColumns: ["reference"];
+          },
+          {
+            foreignKeyName: "report_notes_home_report_id_fkey";
+            columns: ["home_report_id"];
+            isOneToOne: false;
+            referencedRelation: "home_reports";
             referencedColumns: ["id"];
           },
         ];
@@ -586,6 +898,51 @@ export type Database = {
             columns: ["listing_id"];
             isOneToOne: false;
             referencedRelation: "listings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      team_members: {
+        Row: {
+          email: string;
+          id: string;
+          invited_at: string;
+          invited_by: string | null;
+          last_active_at: string | null;
+          name: string;
+          role: string;
+          status: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          email: string;
+          id?: string;
+          invited_at?: string;
+          invited_by?: string | null;
+          last_active_at?: string | null;
+          name: string;
+          role: string;
+          status?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          email?: string;
+          id?: string;
+          invited_at?: string;
+          invited_by?: string | null;
+          last_active_at?: string | null;
+          name?: string;
+          role?: string;
+          status?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "team_members_invited_by_fkey";
+            columns: ["invited_by"];
+            isOneToOne: false;
+            referencedRelation: "team_members";
             referencedColumns: ["id"];
           },
         ];

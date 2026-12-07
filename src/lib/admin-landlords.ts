@@ -1,10 +1,24 @@
-// DEMO admin data for Landlords, shaped like the future tables (landlords, landlord_notes).
-// Kept in this browser only. When the database is connected, swap `useLandlordDb` and the
-// actions below for real queries; the pages only use what this file exports.
+// Admin Landlords. Data lives in Supabase (see src/lib/db/landlords.ts: server functions on the
+// service-role client, row mapping; the demo's `name` is the table's `first_name`). This file keeps
+// the exported types, labels and pure helpers, plus a small client cache so the pages keep their
+// synchronous API: `useLandlordDb()` reads the cache, and every action updates it at once, then
+// saves through a server function (in order). The cache is loaded from the database on first use.
+// Without Supabase env vars (tests, plain previews) it runs on the sample rows below, in memory.
 //
 // Verification matches the public site: a "Verified landlord" badge means we checked the
 // landlord's NRC and proof they own or manage the home (see src/routes/listing.tsx).
-import { readJson, useJson, writeJson } from "@/lib/store";
+import { useEffect, useSyncExternalStore } from "react";
+import { toast } from "sonner";
+import { dbConfigured } from "@/lib/db/client";
+import {
+  addLandlordNoteFn,
+  createLandlordFn,
+  fetchAdminLandlords,
+  setLandlordActiveFn,
+  setVerificationFn,
+  updateLandlordFn,
+} from "@/lib/db/landlords";
+import { makePersist } from "@/lib/admin-persist";
 import { logChange } from "@/lib/admin-audit";
 import { getCurrentAdmin } from "@/lib/admin-team";
 
@@ -146,12 +160,59 @@ function seed(): LandlordDb {
 
 const seedDb = seed();
 
-/* ── Store ── */
-const KEY = "instayhomes-admin-landlords-demo";
-export const useLandlordDb = () => useJson<LandlordDb>(KEY, seedDb);
-export const readLandlordDb = () => readJson<LandlordDb>(KEY, seedDb);
-const save = (db: LandlordDb) => writeJson(KEY, db);
-export const resetLandlordDb = () => writeJson(KEY, null);
+/* ── Client cache ── */
+let state: LandlordDb = dbConfigured ? { landlords: [], notes: [] } : seedDb;
+let loadStarted = false;
+const subs = new Set<() => void>();
+const publish = (next: LandlordDb) => {
+  state = next;
+  subs.forEach((f) => f());
+};
+const subscribe = (f: () => void) => {
+  subs.add(f);
+  return () => {
+    subs.delete(f);
+  };
+};
+
+/** Replaces one landlord in the cache (or adds it). */
+const putLandlord = (l: Landlord) =>
+  publish({
+    ...state,
+    landlords: state.landlords.some((x) => x.id === l.id)
+      ? state.landlords.map((x) => (x.id === l.id ? l : x))
+      : [...state.landlords, l],
+  });
+
+async function reload() {
+  try {
+    publish(await fetchAdminLandlords());
+  } catch (e) {
+    console.error("Could not load landlords", e);
+    toast.error("Could not load landlords");
+  }
+}
+const persist = makePersist("landlord", reload);
+
+export const useLandlordDb = (): LandlordDb => {
+  useEffect(() => {
+    if (dbConfigured && !loadStarted) {
+      loadStarted = true;
+      void reload();
+    }
+  }, []);
+  return useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => state,
+  );
+};
+export const readLandlordDb = (): LandlordDb => state;
+/** Back to the stored data (the database, or the sample rows without one). */
+export const resetLandlordDb = () => {
+  if (dbConfigured) void reload();
+  else publish(seedDb);
+};
 
 export const landlordById = (db: LandlordDb, id: string | null | undefined) =>
   db.landlords.find((l) => l.id === id) ?? null;
@@ -173,12 +234,12 @@ const clean = (i: LandlordInput): LandlordInput => ({
 });
 
 export function createLandlord(input: LandlordInput): string {
-  const db = readLandlordDb();
   const now = new Date().toISOString();
   const id = `ll-${Date.now().toString(36)}`;
-  const l: Landlord = { ...ll(id, "x", ""), ...clean(input), createdAt: now, updatedAt: now };
-  db.landlords.push(l);
-  save(db);
+  const c = clean(input);
+  const l: Landlord = { ...ll(id, "x", ""), ...c, createdAt: now, updatedAt: now };
+  putLandlord(l);
+  persist(() => createLandlordFn({ data: { id, ...c } }), putLandlord);
   log(l, "create", `Added landlord ${l.name}`);
   return id;
 }
@@ -191,15 +252,15 @@ const fieldName: Record<keyof LandlordInput, string> = {
 };
 
 export function updateLandlord(id: string, input: LandlordInput) {
-  const db = readLandlordDb();
-  const l = landlordById(db, id);
+  const l = landlordById(state, id);
   if (!l) return;
   const next = clean(input);
   const changed = (Object.keys(next) as (keyof LandlordInput)[]).filter((k) => l[k] !== next[k]);
   if (!changed.length) return;
   const summary = `Changed ${changed.map((k) => `${fieldName[k]} from "${l[k] || "none"}" to "${next[k] || "none"}"`).join(", ")}`;
-  Object.assign(l, next, { updatedAt: new Date().toISOString() });
-  save(db);
+  const after = { ...l, ...next, updatedAt: new Date().toISOString() };
+  putLandlord(after);
+  persist(() => updateLandlordFn({ data: { id, ...next } }), putLandlord);
   log(l, "update", summary);
 }
 
@@ -212,8 +273,7 @@ export function setVerification(
 ): string[] {
   const missing = verification === "verified" ? verificationMissing(checks) : [];
   if (missing.length) return missing;
-  const db = readLandlordDb();
-  const l = landlordById(db, id);
+  const l = landlordById(state, id);
   if (!l) return ["Landlord not found"];
   const now = new Date().toISOString();
   const parts: string[] = [];
@@ -223,32 +283,40 @@ export function setVerification(
   );
   flips.forEach((k) => parts.push(`${checks[k] ? "ticked" : "unticked"} "${checkLabel[k]}"`));
   if (!parts.length) return [];
-  if (verification === "verified" && l.verification !== "verified") {
-    l.verifiedAt = now;
-    l.verifiedBy = getCurrentAdmin().name;
-  }
-  if (verification !== "verified") {
-    l.verifiedAt = null;
-    l.verifiedBy = null;
-  }
-  Object.assign(l, { verification, checks: { ...checks }, updatedAt: now });
-  save(db);
+  // Shown at once; the server sets verified_at/verified_by from the verified admin and replaces this.
+  const becomes = verification === "verified" && l.verification !== "verified";
+  putLandlord({
+    ...l,
+    verification,
+    checks: { ...checks },
+    verifiedAt: verification !== "verified" ? null : becomes ? now : l.verifiedAt,
+    verifiedBy:
+      verification !== "verified" ? null : becomes ? getCurrentAdmin().name : l.verifiedBy,
+    updatedAt: now,
+  });
+  persist(
+    () => setVerificationFn({ data: { id, verification, checks } }),
+    (r) => {
+      if (r.landlord) putLandlord(r.landlord);
+      else void reload();
+    },
+  );
   log(l, "verification", `Verification: ${parts.join(", ")}`, reason);
   return [];
 }
 
 export function setLandlordActive(id: string, active: boolean, reason: string) {
-  const db = readLandlordDb();
-  const l = landlordById(db, id);
+  const l = landlordById(state, id);
   if (!l || l.active === active) return;
   const now = new Date().toISOString();
-  Object.assign(l, {
+  putLandlord({
+    ...l,
     active,
     deactivatedAt: active ? null : now,
     deactivatedReason: active ? null : reason,
     updatedAt: now,
   });
-  save(db);
+  persist(() => setLandlordActiveFn({ data: { id, active, reason } }), putLandlord);
   log(
     l,
     active ? "reactivate" : "deactivate",
@@ -258,18 +326,28 @@ export function setLandlordActive(id: string, active: boolean, reason: string) {
 }
 
 export function addLandlordNote(id: string, body: string) {
-  const db = readLandlordDb();
-  const l = landlordById(db, id);
+  const l = landlordById(state, id);
   if (!l || !body.trim()) return;
-  db.notes.push({
-    id: `lln-${Date.now()}`,
+  const at = new Date().toISOString();
+  const temp: LandlordNote = {
+    id: `lln-tmp-${Date.now()}`,
     landlordId: id,
     body: body.trim(),
     by: getCurrentAdmin().name,
-    at: new Date().toISOString(),
+    at,
+  };
+  publish({
+    landlords: state.landlords.map((x) => (x.id === id ? { ...x, updatedAt: at } : x)),
+    notes: [...state.notes, temp],
   });
-  l.updatedAt = new Date().toISOString();
-  save(db);
+  persist(
+    () => addLandlordNoteFn({ data: { id, body: temp.body } }),
+    ({ note, landlord }) =>
+      publish({
+        landlords: state.landlords.map((x) => (x.id === id ? landlord : x)),
+        notes: state.notes.map((n) => (n.id === temp.id ? note : n)),
+      }),
+  );
   log(l, "note", "Added a note");
 }
 

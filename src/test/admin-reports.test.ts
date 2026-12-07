@@ -11,6 +11,7 @@ import {
   notesFor,
   readReportsDb,
   reportById,
+  resetReportsDb,
   reportPhone,
   type AdminReport,
 } from "@/lib/admin-reports";
@@ -18,7 +19,10 @@ import { auditPeople, auditPeriodDates, relatedEntries, type AuditEntry } from "
 import { readJson } from "@/lib/store";
 import { switchCurrentAdmin } from "@/lib/admin-team";
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  resetReportsDb(); // the reports now live in an in-memory cache, not in localStorage
+});
 
 const listing = { kind: "listing" as const, status: "open" as const };
 const claim = { kind: "claim" as const, status: "open" as const };

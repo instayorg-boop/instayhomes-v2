@@ -30,6 +30,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, whenAuthReady } from "@/lib/auth";
+import { dbConfigured } from "@/lib/db/client";
 import {
   Sidebar,
   SidebarContent,
@@ -66,6 +67,8 @@ import {
   switchCurrentAdmin,
   useCurrentAdmin,
   useTeam,
+  useTeamReady,
+  useTrackActivity,
   type Permission,
 } from "@/lib/admin-team";
 import { useAdminDb, userStatus } from "@/lib/admin-users";
@@ -202,7 +205,9 @@ const navFor = (path: string) => {
 function AdminLayout() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const me = useCurrentAdmin();
-  const allowed = can(me, permissionFor(path));
+  const ready = useTeamReady();
+  useTrackActivity();
+  const allowed = !ready || can(me, permissionFor(path));
   const current = navFor(path);
   const [menuOpen, setMenuOpen] = useState(false);
   return (
@@ -449,31 +454,35 @@ function AccountMenu() {
             {roleLabel[me.role]}
           </span>
         </div>
-        <DropdownMenuSeparator className="mx-1.5 my-1.5 bg-border/70" />
-        <DropdownMenuLabel className="px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Sign in as (demo)
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={me.id} onValueChange={switchCurrentAdmin}>
-          {team.members
-            .filter((m) => m.status === "active")
-            .map((m) => (
-              <DropdownMenuRadioItem
-                key={m.id}
-                value={m.id}
-                // Hide shadcn's left indicator; the tick sits on the right instead.
-                className="gap-2.5 rounded-lg py-1.5 pl-2.5 pr-2.5 text-[14px] [&>span:first-child]:hidden"
-              >
-                <Avatar name={m.name} seed={m.email} className="size-6 text-[10px]" />
-                <span className="min-w-0 flex-1 truncate">
-                  <span className="font-medium">{m.name}</span>
-                  <span className="text-muted-foreground"> · {roleLabel[m.role]}</span>
-                </span>
-                {m.id === me.id && (
-                  <Check className="size-4 shrink-0 text-foreground" aria-hidden />
-                )}
-              </DropdownMenuRadioItem>
-            ))}
-        </DropdownMenuRadioGroup>
+        {!dbConfigured && (
+          <>
+            <DropdownMenuSeparator className="mx-1.5 my-1.5 bg-border/70" />
+            <DropdownMenuLabel className="px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Sign in as (demo)
+            </DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={me.id} onValueChange={switchCurrentAdmin}>
+              {team.members
+                .filter((m) => m.status === "active")
+                .map((m) => (
+                  <DropdownMenuRadioItem
+                    key={m.id}
+                    value={m.id}
+                    // Hide shadcn's left indicator; the tick sits on the right instead.
+                    className="gap-2.5 rounded-lg py-1.5 pl-2.5 pr-2.5 text-[14px] [&>span:first-child]:hidden"
+                  >
+                    <Avatar name={m.name} seed={m.email} className="size-6 text-[10px]" />
+                    <span className="min-w-0 flex-1 truncate">
+                      <span className="font-medium">{m.name}</span>
+                      <span className="text-muted-foreground"> · {roleLabel[m.role]}</span>
+                    </span>
+                    {m.id === me.id && (
+                      <Check className="size-4 shrink-0 text-foreground" aria-hidden />
+                    )}
+                  </DropdownMenuRadioItem>
+                ))}
+            </DropdownMenuRadioGroup>
+          </>
+        )}
         <DropdownMenuSeparator className="mx-1.5 my-1.5 bg-border/70" />
         <DropdownMenuItem asChild className={item}>
           <Link to="/">

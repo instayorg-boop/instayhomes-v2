@@ -1,7 +1,7 @@
 // Universities and campuses in the database.
 // Reads use the browser-safe anon client (RLS: public read). Writes are createServerFn handlers
-// that use the service-role client and also write an audit_log row. There is no admin auth yet
-// (phase 4), so these handlers trust the caller; add the auth middleware then.
+// that use the service-role client (adminClient: admin only) and also write an audit_log row whose
+// actor is the verified admin.
 import { queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -81,6 +81,7 @@ export const universityDbQuery = queryOptions({
 
 /* ── Writes (server only) ── */
 const audit = z.object({
+  /** Ignored by the server (the actor is the verified admin); accepted so existing callers keep working. */
   actor: z.string().max(120).optional(),
   reason: z.string().max(1000).nullish(),
 });
@@ -122,19 +123,23 @@ async function writeAudit(
     action: string;
     summary: string;
     reason?: string | null | undefined;
+    /** Ignored: the actor is the verified admin behind `sb`. Kept so older callers still compile. */
     actor?: string | undefined;
   },
 ) {
-  const { error } = await sb.from("audit_log").insert({
-    area: "universities",
-    entity_id: a.entityId,
-    entity_label: a.entityLabel,
-    action: a.action,
-    summary: a.summary,
-    reason: a.reason ?? null,
-    actor: a.actor ?? null,
-  });
-  if (error) throw new Error(`Saved, but the activity log failed: ${error.message}`);
+  const { insertAudit } = await import("@/lib/db/audit");
+  try {
+    await insertAudit(sb, {
+      area: "universities",
+      entityId: a.entityId,
+      entityLabel: a.entityLabel,
+      action: a.action,
+      summary: a.summary,
+      reason: a.reason,
+    });
+  } catch (e) {
+    throw new Error(`Saved, but the activity log failed: ${e instanceof Error ? e.message : e}`);
+  }
 }
 const uniName = async (sb: Awaited<ReturnType<typeof db>>, id: string) =>
   (await sb.from("universities").select("name").eq("id", id).maybeSingle()).data?.name ?? id;

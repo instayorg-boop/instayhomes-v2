@@ -63,12 +63,13 @@ import {
   ruleLabel,
   updatePartner,
   usePartners,
+  usePromos,
   validatePartner,
   type Partner,
   type PartnerBalance,
   type PayoutRule,
 } from "@/lib/admin-partners";
-import { planName, promos } from "@/lib/admin-sample";
+import { planName } from "@/lib/admin-sample";
 import { useCan } from "@/lib/admin-team";
 import { fmtDateTime, telUrl, useAdminDb, type Currency } from "@/lib/admin-users";
 import { cn } from "@/lib/utils";
@@ -97,6 +98,7 @@ export function PartnerDrawer({
   onPayout: (p: Partner) => void;
 }) {
   const db = useAdminDb();
+  const promos = usePromos();
   const expenses = useExpenses();
   const partners = usePartners();
   const log = useAuditLog();
@@ -551,7 +553,7 @@ export function PartnerFormModal({
   onOpenChange: (o: boolean) => void;
   onSaved?: (p: Partner) => void;
 }) {
-  const db = useAdminDb();
+  const promos = usePromos();
   const partners = usePartners();
   const [v, setV] = useState({
     name: partner?.name ?? "",
@@ -570,13 +572,7 @@ export function PartnerFormModal({
         : "",
   );
   const [error, setError] = useState("");
-  const codes = [
-    ...new Set([
-      ...promos.map((x) => x.code),
-      ...db.payments.map((x) => x.promoCode).filter((c): c is string => !!c),
-      ...(partner?.promoCodes ?? []),
-    ]),
-  ].sort();
+  const codes = [...new Set([...promos.map((x) => x.code), ...(partner?.promoCodes ?? [])])].sort();
   const set = (k: keyof typeof v, val: string) => {
     setV((x) => ({ ...x, [k]: val }));
     setError("");

@@ -45,12 +45,18 @@ import {
   PayoutModal,
 } from "@/components/admin-partners-parts";
 import { fmtDay, moneyBoth, useExpenses, zero, type PerCurrency } from "@/lib/admin-finance";
-import { partnerBalance, usePartners, type Partner } from "@/lib/admin-partners";
+import {
+  addPromo,
+  partnerBalance,
+  setPromoActive,
+  usePartners,
+  usePromos,
+  type Partner,
+} from "@/lib/admin-partners";
 import { useAdminDb } from "@/lib/admin-users";
 import {
   planName,
   promoDiscount,
-  promos as samplePromos,
   promoStats,
   promoStatus,
   type Promo,
@@ -88,7 +94,7 @@ type Task =
   | { kind: "payout"; partner: Partner };
 
 function Promos() {
-  const [rows, setRows] = useState(samplePromos);
+  const rows = usePromos();
   const partners = usePartners();
   const db = useAdminDb();
   const expenses = useExpenses();
@@ -117,7 +123,7 @@ function Promos() {
   );
 
   const setActive = (code: string, active: boolean) => {
-    setRows((r) => r.map((p) => (p.code === code ? { ...p, active } : p)));
+    setPromoActive(code, active);
     toast.success(active ? `${code} is back on` : `${code} is paused`);
   };
   const actions = {
@@ -393,7 +399,7 @@ function Promos() {
           open={task.open}
           onOpenChange={task.onOpenChange}
           existing={rows}
-          onCreate={(p) => setRows((r) => [p, ...r])}
+          onCreate={addPromo}
         />
       )}
       {t?.kind === "pause" && (

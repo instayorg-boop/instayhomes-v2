@@ -1,10 +1,20 @@
-// DEMO admin data for Partners (the partners table): influencers, student unions and campus
-// reps who share promo codes. What we owe them is worked out from their codes' payments and
-// the payouts already recorded as expenses. Kept in this browser; when Lovable's database is
-// connected, swap `usePartners` and the actions below for real queries.
-import { readJson, useJson, writeJson } from "@/lib/store";
+// Admin data for Partners: influencers, student unions and campus reps who share promo codes.
+// Partners and promo codes (definitions only) live in the database (src/lib/db/partners.ts), and
+// this file keeps a client cache of both so the pages keep their synchronous API. What we owe
+// partners is still worked out from the demo payments and the payouts recorded as expenses
+// (admin-users.ts, admin-finance.ts); a code's `uses` also come from the demo data. Without
+// Supabase env vars (tests, plain previews) it runs on the sample rows, in memory only.
 import { logChange } from "@/lib/admin-audit";
-import { promos } from "@/lib/admin-sample";
+import { createCache } from "@/lib/admin-cache";
+import { promos as sampleCodes, type Promo } from "@/lib/admin-sample";
+import {
+  createPromoFn,
+  fetchPartnerData,
+  savePartnerFn,
+  setPromoActiveFn,
+  type PartnerData,
+  type PromoRecord,
+} from "@/lib/db/partners";
 import type { Currency, Payment } from "@/lib/admin-users";
 import {
   addExpense,
@@ -122,9 +132,9 @@ const seedInfo: Record<string, Omit<Partner, "id" | "name" | "promoCodes" | "cre
   },
 };
 export const seedPartners: Partner[] = [
-  ...new Set(promos.map((p) => p.partnerId).filter((id): id is string => !!id)),
+  ...new Set(sampleCodes.map((p) => p.partnerId).filter((id): id is string => !!id)),
 ].map((id) => {
-  const codes = promos.filter((p) => p.partnerId === id);
+  const codes = sampleCodes.filter((p) => p.partnerId === id);
   return {
     id,
     name: codes[0]!.partner ?? id,
@@ -140,12 +150,42 @@ export const seedPartners: Partner[] = [
   };
 });
 
-/* ── Store ── */
-const KEY = "instayhomes-admin-partners-demo";
-export const usePartners = () => useJson<Partner[]>(KEY, seedPartners);
-export const readPartners = () => readJson<Partner[]>(KEY, seedPartners);
-const save = (rows: Partner[]) => writeJson(KEY, rows);
-export const resetPartners = () => writeJson(KEY, null);
+/* ── Client cache: partners and promo codes together ── */
+type PartnerDb = { partners: Partner[]; promos: Promo[] };
+
+const sampleUses = (code: string) => sampleCodes.find((c) => c.code === code)?.uses ?? [];
+/** Adds what the database does not hold: the partner's name and the demo uses. */
+const toPromo = (r: PromoRecord, partners: Partner[]): Promo => ({
+  ...r,
+  partner: partners.find((p) => p.id === r.partnerId)?.name ?? null,
+  uses: sampleUses(r.code),
+});
+const fromServer = (d: PartnerData): PartnerDb => ({
+  partners: d.partners,
+  promos: d.promos.map((r) => toPromo(r, d.partners)),
+});
+/** The codes of each partner are the source of truth: point every promo at its partner. */
+const relink = ({ partners, promos }: PartnerDb): PartnerDb => ({
+  partners,
+  promos: promos.map((c) => {
+    const owner = partners.find((p) => p.promoCodes.includes(c.code)) ?? null;
+    return { ...c, partnerId: owner?.id ?? null, partner: owner?.name ?? null };
+  }),
+});
+
+const cache = createCache<PartnerDb>({
+  seed: { partners: seedPartners, promos: sampleCodes },
+  empty: { partners: [], promos: [] },
+  load: async () => fromServer(await fetchPartnerData()),
+  what: "partners and promo codes",
+});
+const applyServer = (d: PartnerData) => cache.publish(fromServer(d));
+
+export const usePartners = () => cache.use((s) => s.partners);
+export const readPartners = () => cache.read().partners;
+export const usePromos = () => cache.use((s) => s.promos);
+export const readPromos = () => cache.read().promos;
+export const resetPartners = () => cache.reset();
 
 export function validatePartner(input: PartnerInput): string | null {
   if (!input.name.trim()) return "Give the partner a name.";
@@ -178,7 +218,9 @@ export function addPartner(input: PartnerInput): Partner {
     id: `partner-${Date.now()}-${++counter}`,
     createdAt: new Date().toISOString(),
   };
-  save(claimCodes([...readPartners(), p], p.id, p.promoCodes));
+  const now = cache.read();
+  cache.publish(relink({ ...now, partners: claimCodes([...now.partners, p], p.id, p.promoCodes) }));
+  cache.persist(() => savePartnerFn({ data: { partner: p, create: true } }), applyServer);
   logChange({
     area: "partners",
     entityId: p.id,
@@ -190,17 +232,21 @@ export function addPartner(input: PartnerInput): Partner {
 }
 
 export function updatePartner(id: string, input: PartnerInput) {
-  const rows = readPartners();
-  const old = rows.find((p) => p.id === id);
+  const now = cache.read();
+  const old = now.partners.find((p) => p.id === id);
   if (!old) return;
   const next: Partner = { ...old, ...clean(input) };
-  save(
-    claimCodes(
-      rows.map((p) => (p.id === id ? next : p)),
-      id,
-      next.promoCodes,
-    ),
+  cache.publish(
+    relink({
+      ...now,
+      partners: claimCodes(
+        now.partners.map((p) => (p.id === id ? next : p)),
+        id,
+        next.promoCodes,
+      ),
+    }),
   );
+  cache.persist(() => savePartnerFn({ data: { partner: next, create: false } }), applyServer);
   const changes: string[] = [];
   if (old.name !== next.name) changes.push(`name to ${next.name}`);
   if (old.contactName !== next.contactName || old.phone !== next.phone || old.email !== next.email)
@@ -218,6 +264,50 @@ export function updatePartner(id: string, input: PartnerInput) {
     entityLabel: next.name,
     action: "update",
     summary: `Edited ${next.name}${changes.length ? `: ${changes.join("; ")}` : ""}`,
+  });
+}
+
+/* ── Promo codes (definitions in the database; `uses` stay demo data) ── */
+const promoDetail = (p: Pick<Promo, "code" | "value" | "type" | "limit" | "ends">) =>
+  `${p.type === "percent" ? `${p.value}% off` : `K${p.value} off`}${p.limit ? `, max ${p.limit} uses` : ""}, until ${p.ends}`;
+
+/** Creates a code. A code belongs to one partner at most, so a linked partner gains it. */
+export function addPromo(p: Promo) {
+  const now = cache.read();
+  const next: Promo = { ...p, uses: [] };
+  const partners = p.partnerId
+    ? now.partners.map((x) =>
+        x.id === p.partnerId ? { ...x, promoCodes: [...new Set([...x.promoCodes, p.code])] } : x,
+      )
+    : now.partners;
+  cache.publish(relink({ partners, promos: [next, ...now.promos] }));
+  const { uses: _uses, partner: _partner, ...record } = next;
+  cache.persist(() => createPromoFn({ data: { promo: record } }), applyServer);
+  logChange({
+    area: "promos",
+    entityId: p.code,
+    entityLabel: p.code,
+    action: "create",
+    summary: `Created promo code ${p.code} (${promoDetail(p)}${next.partner ? `, partner ${next.partner}` : ""})`,
+  });
+}
+
+/** Pauses or resumes a code. */
+export function setPromoActive(code: string, active: boolean) {
+  const now = cache.read();
+  const p = now.promos.find((x) => x.code === code);
+  if (!p || p.active === active) return;
+  cache.publish({
+    ...now,
+    promos: now.promos.map((x) => (x.code === code ? { ...x, active } : x)),
+  });
+  cache.persist(() => setPromoActiveFn({ data: { code, active } }), applyServer);
+  logChange({
+    area: "promos",
+    entityId: code,
+    entityLabel: code,
+    action: active ? "resume" : "pause",
+    summary: active ? `Turned ${code} back on` : `Paused ${code}`,
   });
 }
 

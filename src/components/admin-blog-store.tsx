@@ -1,11 +1,22 @@
-// DEMO blog posts for the admin (the posts table): starts from the published guides and keeps
-// edits, new drafts, publishing and deleting in this browser. Every change is written to the
-// activity log. The public /blog pages still read the guides in guides-content.ts.
+// Blog posts for the admin, in the database (src/lib/db/blog.ts: server functions on the
+// service-role client). This file keeps the exported types and pure helpers plus a client cache,
+// so the pages keep their synchronous API: `usePosts()` reads the cache and every action updates
+// it at once, then saves through a server function. Without Supabase env vars (tests, plain
+// previews) it runs on the written guides, in memory only. Every change is written to the
+// activity log. The public /blog pages read published posts with `publicGuides`.
 import { logChange } from "@/lib/admin-audit";
+import { createCache } from "@/lib/admin-cache";
 import { adminPosts } from "@/lib/admin-sample";
 import { slugify } from "@/lib/guides";
-import { guideCategories, type GuideBlock, type GuideCategory } from "@/lib/guides-content";
-import { readJson, useJson, writeJson } from "@/lib/store";
+import {
+  blocksToText,
+  guideCategories,
+  readingMinutes,
+  textToBlocks,
+  wordCount,
+  type GuideCategory,
+} from "@/lib/guides-content";
+import { deletePostFn, fetchAdminPosts, savePostFn, setPostStatusFn } from "@/lib/db/blog";
 
 export type PostStatus = "draft" | "published";
 export type AdminPost = {
@@ -22,18 +33,7 @@ export type AdminPost = {
   updatedAt: string; // ISO
 };
 
-/** Turns an article's blocks into the editor's plain text. */
-export const blocksToText = (blocks: GuideBlock[]) =>
-  blocks
-    .map((b) => {
-      if (b.type === "h2") return `## ${b.text}`;
-      if (b.type === "quote") return `> ${b.text}`;
-      if (b.type === "p") return b.text;
-      return b.items
-        .map((i) => `- ${typeof i === "string" ? i : `${i.lead} ${i.text}`}`)
-        .join("\n");
-    })
-    .join("\n\n");
+export { blocksToText, textToBlocks, wordCount, readingMinutes };
 
 const seed: AdminPost[] = adminPosts.map((p) => ({
   slug: p.slug,
@@ -48,18 +48,28 @@ const seed: AdminPost[] = adminPosts.map((p) => ({
   updatedAt: `${p.published}T09:00:00Z`,
 }));
 
-const KEY = "instayhomes-admin-blog-demo";
-export const usePosts = () => useJson<AdminPost[]>(KEY, seed);
-export const readPosts = () => readJson<AdminPost[]>(KEY, seed);
-const save = (posts: AdminPost[]) => writeJson(KEY, posts);
-export const resetPosts = () => writeJson(KEY, null);
+/* ── Client cache ── */
+const cache = createCache<AdminPost[]>({
+  seed,
+  empty: [],
+  load: () => fetchAdminPosts(),
+  what: "blog posts",
+});
+export const usePosts = () => cache.use((s) => s);
+export const readPosts = () => cache.read();
+export const resetPosts = () => cache.reset();
+const put = (p: AdminPost) => {
+  const rows = cache.read();
+  cache.publish(
+    rows.some((x) => x.slug === p.slug)
+      ? rows.map((x) => (x.slug === p.slug ? p : x))
+      : [p, ...rows],
+  );
+};
 export const postBySlug = (posts: AdminPost[], slug: string) =>
   posts.find((p) => p.slug === slug) ?? null;
 
 export const categories = guideCategories;
-export const wordCount = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0);
-/** About 200 words a minute, at least one. */
-export const readingMinutes = (text: string) => Math.max(1, Math.round(wordCount(text) / 200));
 
 export type PostInput = Pick<AdminPost, "title" | "dek" | "category" | "body">;
 
@@ -104,7 +114,8 @@ export function savePost(slug: string | null, input: PostInput): string {
       published: null,
       updatedAt: now,
     };
-    save([post, ...posts]);
+    put(post);
+    cache.persist(() => savePostFn({ data: { post, create: true } }), put);
     log(post, "create", "Started a new draft");
     return post.slug;
   }
@@ -113,7 +124,8 @@ export function savePost(slug: string | null, input: PostInput): string {
   );
   if (changed.length === 0) return existing.slug;
   const next = { ...existing, ...clean, updatedAt: now };
-  save(posts.map((p) => (p.slug === existing.slug ? next : p)));
+  put(next);
+  cache.persist(() => savePostFn({ data: { post: next, create: false } }), put);
   const names = { title: "title", dek: "summary", category: "category", body: "text" } as const;
   log(next, "update", `Changed the ${changed.map((k) => names[k]).join(", ")}`);
   return existing.slug;
@@ -130,7 +142,8 @@ export function setPostStatus(slug: string, status: PostStatus, reason: string |
     updatedAt: now,
     published: status === "published" ? (p.published ?? now.slice(0, 10)) : p.published,
   };
-  save(posts.map((x) => (x.slug === slug ? next : x)));
+  put(next);
+  cache.persist(() => setPostStatusFn({ data: { slug, status } }), put);
   log(
     next,
     status === "published" ? "publish" : "unpublish",
@@ -143,6 +156,7 @@ export function deletePost(slug: string, reason: string | null = null) {
   const posts = readPosts();
   const p = postBySlug(posts, slug);
   if (!p) return;
-  save(posts.filter((x) => x.slug !== slug));
+  cache.publish(posts.filter((x) => x.slug !== slug));
+  cache.persist(() => deletePostFn({ data: { slug } }));
   log(p, "delete", `Deleted ${p.status === "published" ? "a published post" : "a draft"}`, reason);
 }

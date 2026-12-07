@@ -21,6 +21,17 @@ export function serviceClient() {
 export async function adminClient() {
   const { getRequest } = await import("@tanstack/react-start/server");
   const { requireAdmin } = await import("@/lib/db/auth-server");
-  await requireAdmin(getRequest());
-  return serviceClient();
+  return asAdmin(await requireAdmin(getRequest()));
 }
+
+/** A service-role client tied to an already VERIFIED admin (so audit rows name them). */
+export function asAdmin(user: { id: string; email: string | null }) {
+  const sb = serviceClient();
+  verifiedAdmins.set(sb, user);
+  return sb;
+}
+
+// Which verified admin each adminClient() belongs to, so audit rows can name the real actor
+// without every caller passing it around (and without trusting anything from the client).
+const verifiedAdmins = new WeakMap<object, { id: string; email: string | null }>();
+export const adminUserOf = (sb: object) => verifiedAdmins.get(sb) ?? null;

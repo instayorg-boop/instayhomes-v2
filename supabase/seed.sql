@@ -153,3 +153,133 @@ insert into public.listing_campuses (listing_id,campus_id,distance_km,manual) va
 ('riverside-rooms','cbu-riverside',3,false),
 ('chalala-annex','cavendish-villa-elizabetta',4.6,false)
 on conflict (listing_id,campus_id) do update set distance_km=excluded.distance_km, manual=excluded.manual;
+
+-- Phase 3 admin data: blog posts, partners, promo codes, campaigns (idempotent).
+insert into public.blog_posts (slug,title,dek,category,image,image_alt,body,status,published_on) values
+('how-to-spot-a-rental-scam','How to spot a rental scam','Five warning signs, and what to check before you pay anything.','Renting safely','https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=1400&q=80','A furnished bedroom','Most rooms advertised to students are real. But every year some students lose a deposit to someone who doesn''t own the room. Scams nearly always follow the same pattern, and a few checks stop almost all of them.
+
+## Five warning signs
+
+- They want money before a viewing. A "holding fee" by mobile money before you''ve seen the room is the most common trick.
+- The price is far below the area. If a room near campus costs half what others do, ask why.
+- They won''t meet or video call. Someone who is always "travelling" and can only text is a red flag.
+- They rush you. "Five other students want it, pay today" is pressure, not information.
+- The payment name doesn''t match. If the mobile money account is in someone else''s name, stop.
+
+> Never pay a deposit before you''ve seen the room and met the landlord, in person or on a video call.
+
+## What to check before you pay
+
+- Visit the room, or ask for a live video walk-through.
+- Ask for the landlord''s NRC and check it matches the payment account.
+- Get the rent, deposit and move-in date in writing.
+- Ask a current or past tenant what it''s like to live there.
+
+## If something feels wrong
+
+Stop and don''t send money. If you found the home on Instayhomes, report it from the listing or message our team on WhatsApp. If a home you contacted turns out fake, taken or not as shown, tell us within your 30 days. Once we''ve checked, you choose your money back or 30 free days.','published','2026-11-12'),
+('questions-to-ask-a-landlord-on-whatsapp','Questions to ask a landlord on WhatsApp','What to ask before a viewing, so there are no surprises on move-in day.','Renting safely','https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1400&q=80','A bright open-plan living room','Your first message sets the tone. Be clear about who you are and when you want to move in, then ask the questions that decide whether the room works for you.
+
+## Start with the basics
+
+- Is the room still available for my dates? Give your move-in month and how long you''ll stay.
+- What does the rent include? Water, electricity, Wi-Fi and cleaning are often extra. Ask for a rough monthly total.
+- How much is the deposit, and when do I get it back? Ask what could be taken from it.
+- Who else lives there? How many housemates, and are they students too?
+- When can I see it? In person, or on a live video call if you''re not in town yet.
+
+> A landlord who answers clearly in writing is usually a landlord who will be easy to live with.
+
+## Before you agree
+
+- Keep the whole conversation in one WhatsApp chat, so you have a record.
+- Ask for the agreement in writing before you pay anything.
+- Check the name on the payment account matches the landlord.','draft',null),
+('what-to-check-before-you-rent','What to check before you rent','A viewing checklist for water, power, security and the walk to campus.','Renting safely','https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1400&q=80','A double bedroom with bedside tables','A viewing is your chance to see what the photos don''t show. Take your time, and don''t be shy about opening cupboards and turning things on.
+
+## In the room
+
+- Turn on the taps and shower. Is there water, and is it hot?
+- Switch on the lights and sockets. Ask how often the power goes off.
+- Check the door and window locks work.
+- Look for damp, cracks and signs of insects.
+- Make sure the bed, desk and storage listed are really there.
+
+## Around the home
+
+- Is there a security guard, wall or gate at night?
+- Is the kitchen shared, and how many people use it?
+- Is there space to study quietly?
+
+## Getting to campus
+
+Do the trip at the time you''d leave for a morning lecture. A room that''s cheap but an hour away can cost more in transport than you save.','published','2026-11-02'),
+('moving-to-university-in-zambia','Moving to university in Zambia','What to sort out before you arrive, from your room to your first week.','Moving to uni','https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1400&q=80','Students working together at a table','Moving away for university is exciting and a lot to organise. Getting your room sorted early makes everything else easier.
+
+## Before you travel
+
+- Find your room. Start looking a month or two before term, when there''s the most choice.
+- Agree your move-in date in writing. Make sure the room will be ready the day you arrive.
+- Pack your documents. Your NRC, admission letter and any payment receipts.
+
+## Your first week
+
+- Register at the university and get your student ID.
+- Walk the route between your room and your lecture halls.
+- Agree house rules with your housemates early.','published','2026-10-28'),
+('budgeting-for-your-first-year-away-from-home','Budgeting for your first year away from home','Rent is only part of it. Here''s how to plan the rest of your money.','Money','https://images.unsplash.com/photo-1560185127-6ed189bf02f4?auto=format&fit=crop&w=1400&q=80','A shared lounge','Most students budget for rent and forget everything around it. A simple monthly plan stops the money running out before the term does.
+
+## Costs to plan for
+
+- Rent, and the deposit up front.
+- Electricity, water and Wi-Fi if they''re not included.
+- Food and cooking gas.
+- Transport to campus.
+- Data and airtime.
+- Books, printing and stationery.
+
+> Put a little aside every month for the things you didn''t plan for. Something always comes up.
+
+## Make it stick
+
+Write your plan down, check it at the end of every month, and adjust. Sharing big costs such as gas and Wi-Fi with housemates is one of the easiest ways to save.','published','2026-10-20'),
+('shared-housing-what-to-agree-with-housemates','Shared housing: what to agree with housemates','Five things to agree on in week one, so the rest of the year is easy.','Housemates','https://images.unsplash.com/photo-1560185008-b033106af5c3?auto=format&fit=crop&w=1400&q=80','A shared dining area','Most housemate problems come from things nobody talked about. A short conversation in your first week saves a lot of arguments later.
+
+## Five things to agree
+
+- Bills. Who pays what, and when. Keep a shared note of payments.
+- Cleaning. A simple weekly rota for the kitchen, bathroom and bins.
+- Food. What''s shared and what isn''t.
+- Guests. How often, and whether they can stay over.
+- Quiet hours. Especially before exams.
+
+> Write your agreement down and put it somewhere everyone can see it.','published','2026-10-14'),
+('how-instay-plus-works','How Instay Plus works','One payment, 30 days to message every landlord on WhatsApp.','Using Instayhomes','https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80','A modern living room','You can browse every home on Instayhomes for free. When you find one you like, Instay Plus lets you message the landlord on WhatsApp.
+
+## The plans
+
+- Self-service, K199. Message every landlord on Instayhomes for 30 days.
+- Assisted, K399. Everything in Self-service, plus an Instayhomes helper who shortlists rooms and arranges viewings for you.
+- International, $50. For students moving from abroad. Talk to our team first, and you''re invoiced once you''ve chosen a home.
+
+## Paying
+
+Pay with Airtel Money, MTN MoMo or Zamtel Kwacha. As soon as the payment goes through, WhatsApp opens with your message to the landlord ready to send.
+
+> If a home you contacted turns out fake, already taken or not as shown, tell us within your 30 days. Once we''ve checked, you choose your money back or 30 free days.','published','2026-10-06')
+on conflict (slug) do nothing;
+insert into public.partners (id,name,contact_name,phone,email,rule,notes,created_at) values
+('partner-unza-su','UNZA Students'' Union','Natasha (SU welfare secretary)','+260 977 100 245','welfare@unzasu.example','{"kind":"percent","percent":10}'::jsonb,'Posters on campus and the SU WhatsApp channel.','2026-10-01T08:00:00.000Z'),
+('partner-mwila','Mwila (TikTok)','Mwila Chanda','+260 966 552 013','mwila@mail.com','{"kind":"per-signup","amount":30}'::jsonb,'TikTok creator, Kitwe. Paid by Airtel Money.','2026-10-01T08:01:00.000Z')
+on conflict (id) do nothing;
+insert into public.promo_codes (code,type,value,plans,usage_limit,starts,ends,partner_id,active) values
+('UNZA25','percent','25',array['self-service','assisted']::text[],200,'2026-10-01','2026-12-31','partner-unza-su',true),
+('MWILA10','percent','10',array['self-service']::text[],null,'2026-11-01','2027-01-31','partner-mwila',true),
+('ABROAD15','percent','15',array['international']::text[],50,'2026-09-01','2026-11-30',null,true),
+('WELCOME','fixed','50',array['self-service','assisted']::text[],100,'2026-06-01','2026-09-30',null,false)
+on conflict (code) do nothing;
+insert into public.campaigns (id,source,name,slug,created_by,created_at) values
+('camp-1','instagram','Story ad, November','ig-nov','Mwansa K.','2026-11-03T09:00:00Z'),
+('camp-2','tiktok','Mwila''s video','tt-mwila','Mwansa K.','2026-11-01T09:00:00Z'),
+('camp-3','promo','UNZA Students'' Union poster','unza-poster','Mwansa K.','2026-10-02T09:00:00Z')
+on conflict (id) do nothing;

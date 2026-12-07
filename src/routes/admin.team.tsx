@@ -16,6 +16,7 @@ import {
 } from "@/components/admin-team-parts";
 import { RolesSection } from "@/components/admin-team-roles";
 import { cn } from "@/lib/utils";
+import { dbConfigured } from "@/lib/db/client";
 import {
   ago,
   dateTime,
@@ -361,17 +362,23 @@ function TeamPage() {
           active owner.
         </p>
         <p>
-          Sample data. Invites don't send email yet.{" "}
-          <button
-            type="button"
-            onClick={resetTeam}
-            className={cn(
-              "inline-flex min-h-11 items-center rounded-sm font-semibold text-foreground underline underline-offset-4 md:min-h-0",
-              press,
-            )}
-          >
-            Reset team
-          </button>
+          {dbConfigured ? (
+            "Invites don't send email yet. Ask them to sign in with the invited email address and they join the team."
+          ) : (
+            <>
+              Sample data. Invites don't send email yet.{" "}
+              <button
+                type="button"
+                onClick={resetTeam}
+                className={cn(
+                  "inline-flex min-h-11 items-center rounded-sm font-semibold text-foreground underline underline-offset-4 md:min-h-0",
+                  press,
+                )}
+              >
+                Reset team
+              </button>
+            </>
+          )}
         </p>
       </div>
 

@@ -85,7 +85,8 @@ function MoveModal({
   const [error, setError] = useState("");
   const formId = "report-move-form";
   const ids = useId();
-  const reporter = users.users.find((u) => u.id === r.userId);
+  const found = users.users.find((u) => u.id === r.userId);
+  const reporter = found ?? (r.userName ? { name: r.userName } : undefined);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();

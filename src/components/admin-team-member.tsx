@@ -13,7 +13,7 @@ import {
   You,
   type TeamTask,
 } from "@/components/admin-team-parts";
-import { entriesFor, useAuditLog, type AuditEntry } from "@/lib/admin-audit";
+import { entriesFor, isBy, useAuditLog, type AuditEntry } from "@/lib/admin-audit";
 import { cn } from "@/lib/utils";
 import {
   ago,
@@ -115,7 +115,7 @@ export function MemberDrawer({
   const perms = rolePermissions[member.role];
   const toThem = entriesFor(log, "team", member.id).slice(0, 4);
   const byThem = log
-    .filter((e) => e.byId === member.id)
+    .filter((e) => isBy(e, member))
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, 4);
 

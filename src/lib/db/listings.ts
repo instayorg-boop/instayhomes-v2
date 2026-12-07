@@ -192,17 +192,21 @@ async function audit(
   summary: string,
   reason: string | null = null,
 ) {
-  // actor stays null for now (could be the admin's user id). The audit log is best effort: it never blocks the change.
-  const { error } = await db.from("audit_log").insert({
-    area: "listings",
-    entity_id: target.id,
-    entity_label: labelOf(target.title),
-    action,
-    summary,
-    reason,
-    actor: null,
-  });
-  if (error) console.error("audit_log insert failed", error.message);
+  // The actor (by_name, by_id) is the verified admin behind `db`, never client input. The audit log
+  // is best effort: it never blocks the change.
+  try {
+    const { insertAudit } = await import("@/lib/db/audit");
+    await insertAudit(db, {
+      area: "listings",
+      entityId: target.id,
+      entityLabel: labelOf(target.title),
+      action,
+      summary,
+      reason,
+    });
+  } catch (e) {
+    console.error("audit_log insert failed", e instanceof Error ? e.message : e);
+  }
 }
 
 /** id -> title for audit labels. Best effort: a failed lookup just yields an "Untitled listing" label. */

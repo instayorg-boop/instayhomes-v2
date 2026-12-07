@@ -2,6 +2,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/db/types";
 import { parseBearer } from "@/lib/auth-core";
+import { can, isRole, type Permission, type Role, type MemberStatus } from "@/lib/team-core";
 
 export type AuthedUser = { id: string; email: string | null };
 
@@ -44,6 +45,48 @@ export async function requireAdmin(request: Request): Promise<AuthedUser> {
   if (error) throw new Error(error.message);
   if (!data) throw new AuthError(403, "Admin access required.");
   return user;
+}
+
+export type VerifiedMember = {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  status: MemberStatus;
+};
+
+/** The signed-in user's team_members row (service role), or null when they have none. */
+export async function findTeamMember(userId: string): Promise<VerifiedMember | null> {
+  const { serviceClient } = await import("@/lib/db/server");
+  const { data, error } = await serviceClient()
+    .from("team_members")
+    .select("id, name, email, role, status")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data || !isRole(data.role)) return null;
+  return {
+    id: data.id,
+    name: data.name,
+    email: data.email,
+    role: data.role,
+    status: data.status as MemberStatus,
+  };
+}
+
+/**
+ * Admin AND an active team member whose role grants `permission`. The role comes from the
+ * database row of the verified user, never from the request. Throws 401/403 otherwise.
+ */
+export async function requirePermission(
+  request: Request,
+  permission: Permission,
+): Promise<{ user: AuthedUser; member: VerifiedMember }> {
+  const user = await requireAdmin(request);
+  const member = await findTeamMember(user.id);
+  if (!member || !can(member, permission))
+    throw new AuthError(403, "You don't have permission to do this.");
+  return { user, member };
 }
 
 /** Like requireUser, but a missing or invalid token means "guest" (null) instead of an error. */

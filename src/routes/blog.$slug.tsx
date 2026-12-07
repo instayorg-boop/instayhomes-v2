@@ -5,18 +5,25 @@ import { GuideRow } from "@/components/guide-row";
 import { TickList } from "@/components/page-bits";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { fetchPublishedPosts } from "@/lib/db/blog";
 import { guideTitle } from "@/lib/guides";
 import {
   formatGuideDate,
   guideBySlug,
+  publicGuides,
   relatedGuides,
   type Guide,
   type GuideBlock,
 } from "@/lib/guides-content";
 
 export const Route = createFileRoute("/blog/$slug")({
-  head: ({ params }) => {
-    const guide = guideBySlug(params.slug);
+  // Read on the server (anon read of published posts) so the first HTML has the article and its
+  // meta. Without a database, or if it can't be read, the written articles are used.
+  loader: async (): Promise<{ guides: Guide[] }> => ({
+    guides: publicGuides(await fetchPublishedPosts()),
+  }),
+  head: ({ params, loaderData }) => {
+    const guide = guideBySlug(params.slug, loaderData?.guides);
     return {
       meta: guide
         ? [
@@ -59,17 +66,18 @@ export const Route = createFileRoute("/blog/$slug")({
 
 function GuidePage() {
   const { slug } = Route.useParams();
-  const guide = guideBySlug(slug);
+  const { guides } = Route.useLoaderData();
+  const guide = guideBySlug(slug, guides);
   return (
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader />
-      {guide ? <Article guide={guide} /> : <GuideComingSoon slug={slug} />}
+      {guide ? <Article guide={guide} pool={guides} /> : <GuideComingSoon slug={slug} />}
       <SiteFooter />
     </div>
   );
 }
 
-function Article({ guide }: { guide: Guide }) {
+function Article({ guide, pool }: { guide: Guide; pool: Guide[] }) {
   const [shared, setShared] = useState(false);
 
   const share = async () => {
@@ -135,10 +143,12 @@ function Article({ guide }: { guide: Guide }) {
       />
 
       <div className="mx-auto max-w-[700px] px-4 sm:px-0">
-        <div className="mt-7 rounded-2xl bg-primary/10 p-5 md:p-7">
-          <p className="text-lg font-medium tracking-[-0.03em]">In short</p>
-          <TickList className="mt-4" items={guide.inShort} />
-        </div>
+        {guide.inShort.length > 0 && (
+          <div className="mt-7 rounded-2xl bg-primary/10 p-5 md:p-7">
+            <p className="text-lg font-medium tracking-[-0.03em]">In short</p>
+            <TickList className="mt-4" items={guide.inShort} />
+          </div>
+        )}
 
         <div className="mt-2 text-[17px] leading-[1.7] text-pretty text-foreground/90 md:text-lg">
           {guide.body.map((block, i) => (
@@ -169,7 +179,7 @@ function Article({ guide }: { guide: Guide }) {
           <h2 className="text-[22px] font-medium tracking-[-0.04em] lg:text-[28px]">
             Keep reading
           </h2>
-          {relatedGuides(guide).map((g) => (
+          {relatedGuides(guide, 2, pool).map((g) => (
             <GuideRow key={g.slug} guide={g} />
           ))}
         </section>

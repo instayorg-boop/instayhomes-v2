@@ -36,6 +36,7 @@ import {
   type AuditPeriod,
 } from "@/lib/admin-audit";
 import { useTeam } from "@/lib/admin-team";
+import { dbConfigured } from "@/lib/db/client";
 import { fmtDateTime, todayIso } from "@/lib/admin-users";
 import { cn } from "@/lib/utils";
 
@@ -335,9 +336,13 @@ function ActivityLog() {
         </>
       )}
 
-      <SampleNote onReset={resetAuditLog} resetLabel="Reset log">
-        Sample data, kept in this browser. Dates are in UTC for filtering.
-      </SampleNote>
+      {dbConfigured ? (
+        <p className="mt-8 text-[13px] text-muted-foreground">Dates are in UTC for filtering.</p>
+      ) : (
+        <SampleNote onReset={resetAuditLog} resetLabel="Reset log">
+          Sample data, kept in this browser. Dates are in UTC for filtering.
+        </SampleNote>
+      )}
 
       <EntryDrawer
         entryId={drawer.shown}

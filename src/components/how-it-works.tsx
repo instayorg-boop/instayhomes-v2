@@ -18,13 +18,13 @@ const photo = (id: string) =>
 
 const steps: { title: string; text: string; picture: ReactNode; tint: string }[] = [
   {
-    title: "Find a verified room near campus",
-    text: "Every landlord is checked by our team before their home goes live. Browse for free.",
+    title: "Find a room near campus",
+    text: "Browse rooms near your university for free. Landlords who pass our checks get a blue tick.",
     picture: <SearchPicture />,
     tint: "bg-muted",
   },
   {
-    title: "One payment. Every checked landlord. 30 days.",
+    title: "One payment. Every landlord. 30 days.",
     text: "Pay K199 with MTN MoMo or Airtel Money to unlock WhatsApp contact for 30 days. Approve the payment on your own phone.",
     picture: <PlusPicture />,
     tint: "bg-muted",

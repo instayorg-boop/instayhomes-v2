@@ -396,7 +396,7 @@ function PayScreen({
             <span className="truncate">
               {room ? `${room.shortName} · ${formatKwacha(room.price)}` : home.title}
             </span>
-            <VerifiedIcon className="size-4 shrink-0" />
+            {home.landlordVerified && <VerifiedIcon className="size-4 shrink-0" />}
           </p>
           <p className="truncate text-xs text-muted-foreground">
             {room ? `Per month · ${placeName(home)}` : placeName(home)}

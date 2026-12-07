@@ -114,7 +114,7 @@ export const Route = createFileRoute("/listing")({
         { title: `${home.title}${near} | Instayhomes` },
         {
           name: "description",
-          content: `${home.type} in ${placeName(home)}${near}, from ${formatKwacha(homeFromPrice(home))} a month. Verified landlord, covered by our Money-back Promise.`,
+          content: `${home.type} in ${placeName(home)}${near}, from ${formatKwacha(homeFromPrice(home))} a month. ${home.landlordVerified ? "Verified landlord, c" : "C"}overed by our Money-back Promise.`,
         },
         { property: "og:title", content: `${home.title} | Instayhomes` },
         {
@@ -659,12 +659,20 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
               <TenantProtectionLink
                 className={`mx-auto mt-5 flex max-w-sm items-center gap-3 rounded-2xl bg-muted p-3.5 hover:bg-foreground/[0.07] lg:hidden ${press} w-full text-left`}
               >
-                <VerifiedIcon className="size-7 shrink-0" />
+                {home.landlordVerified && <VerifiedIcon className="size-7 shrink-0" />}
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">Verified landlord</span>
-                  <span className="block text-xs text-muted-foreground">
-                    Covered by our Money-back Promise
-                  </span>
+                  {home.landlordVerified ? (
+                    <>
+                      <span className="block text-sm font-semibold">Verified landlord</span>
+                      <span className="block text-xs text-muted-foreground">
+                        Covered by our Money-back Promise
+                      </span>
+                    </>
+                  ) : (
+                    <span className="block text-sm font-semibold">
+                      Covered by our Money-back Promise
+                    </span>
+                  )}
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
               </TenantProtectionLink>
@@ -878,12 +886,20 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
               <TenantProtectionLink
                 className={`group -mx-2 mt-5 flex w-[calc(100%+1rem)] items-center gap-3 rounded-xl border-t-0 px-2 py-2.5 text-left transition-colors hover:bg-muted ${press}`}
               >
-                <VerifiedIcon className="size-6 shrink-0" />
+                {home.landlordVerified && <VerifiedIcon className="size-6 shrink-0" />}
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">Verified landlord</span>
-                  <span className="block text-xs text-muted-foreground">
-                    Covered by our Money-back Promise
-                  </span>
+                  {home.landlordVerified ? (
+                    <>
+                      <span className="block text-sm font-semibold">Verified landlord</span>
+                      <span className="block text-xs text-muted-foreground">
+                        Covered by our Money-back Promise
+                      </span>
+                    </>
+                  ) : (
+                    <span className="block text-sm font-semibold">
+                      Covered by our Money-back Promise
+                    </span>
+                  )}
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-[translate] duration-200 ease-out group-hover:translate-x-0.5" />
               </TenantProtectionLink>
@@ -1361,29 +1377,37 @@ function LandlordRow({
               className="line-clamp-2 text-lg font-medium tracking-[-0.03em] wrap-anywhere"
               title={landlord.firstName}
             >
-              {landlord.firstName.trim() ? `Listed by ${landlord.firstName}` : "Verified landlord"}
+              {landlord.firstName.trim()
+                ? `Listed by ${landlord.firstName}`
+                : home.landlordVerified
+                  ? "Verified landlord"
+                  : "Landlord"}
             </h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              {/* Tap the badge to see what "verified" means for this landlord. */}
-              <Popover>
-                <PopoverTrigger className="inline-flex items-center gap-1 font-medium text-foreground underline decoration-dotted underline-offset-4">
-                  <VerifiedIcon className="size-4 shrink-0" /> Verified landlord
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-72 text-sm">
-                  <p className="flex items-center gap-1.5 font-semibold">
-                    <VerifiedIcon className="size-4 shrink-0" /> What we checked
-                  </p>
-                  <p className="mt-1.5 text-muted-foreground">
-                    Before this home went live, we checked{" "}
-                    {landlord.firstName.trim() ? `${landlord.firstName}'s` : "the landlord's"} NRC
-                    and proof they own or manage it, and reviewed the photos.
-                  </p>
-                  <p className="mt-2 text-muted-foreground">
-                    Still, see the room before you pay any rent or deposit.
-                  </p>
-                </PopoverContent>
-              </Popover>{" "}
-              ·{" "}
+              {home.landlordVerified && (
+                <>
+                  {/* Tap the badge to see what "verified" means for this landlord. */}
+                  <Popover>
+                    <PopoverTrigger className="inline-flex items-center gap-1 font-medium text-foreground underline decoration-dotted underline-offset-4">
+                      <VerifiedIcon className="size-4 shrink-0" /> Verified landlord
+                    </PopoverTrigger>
+                    <PopoverContent align="start" className="w-72 text-sm">
+                      <p className="flex items-center gap-1.5 font-semibold">
+                        <VerifiedIcon className="size-4 shrink-0" /> What we checked
+                      </p>
+                      <p className="mt-1.5 text-muted-foreground">
+                        Before this home went live, we checked{" "}
+                        {landlord.firstName.trim() ? `${landlord.firstName}'s` : "the landlord's"}{" "}
+                        NRC and proof they own or manage it, and reviewed the photos.
+                      </p>
+                      <p className="mt-2 text-muted-foreground">
+                        Still, see the room before you pay any rent or deposit.
+                      </p>
+                    </PopoverContent>
+                  </Popover>{" "}
+                  ·{" "}
+                </>
+              )}
               {years > 0
                 ? `${years} ${years === 1 ? "year" : "years"} on Instayhomes`
                 : "New on Instayhomes"}

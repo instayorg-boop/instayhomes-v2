@@ -221,7 +221,7 @@ function ComposeBody({ home, initialMessage, room, onSend, onCancel }: ComposePr
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1 text-sm font-semibold">
             <span className="truncate">{firstName || "Landlord"}</span>{" "}
-            <VerifiedIcon className="size-4 shrink-0" />
+            {home.landlordVerified && <VerifiedIcon className="size-4 shrink-0" />}
           </span>
           <span className="block truncate text-xs text-muted-foreground">
             {room ? `${room.shortName} · ` : ""}
@@ -296,7 +296,7 @@ function ComposeDesktop({ home, initialMessage, room, onSend, onCancel }: Compos
         <div className="mt-8">
           <p className="flex min-w-0 items-center gap-1 text-[15px] font-semibold">
             <span className="truncate">{firstName || "Landlord"}</span>{" "}
-            <VerifiedIcon className="size-4 shrink-0" />
+            {home.landlordVerified && <VerifiedIcon className="size-4 shrink-0" />}
           </p>
           <p className="mt-0.5 truncate text-sm text-muted-foreground">
             {room ? `${room.shortName} · ` : ""}

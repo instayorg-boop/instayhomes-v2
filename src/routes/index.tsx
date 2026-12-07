@@ -17,7 +17,13 @@ import { UniversityMark } from "@/components/university-mark";
 import { UniversityPicker } from "@/components/university-picker";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { rememberSearch, useRecentListing, useRecentSearch } from "@/lib/recent";
-import { listingCount, matchUniversities, universities, type University } from "@/lib/universities";
+import {
+  cityAndCount,
+  listingCount,
+  matchUniversities,
+  useUniversities,
+  type University,
+} from "@/lib/universities";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,13 +32,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Student accommodation near universities in Zambia: hostels, boarding houses and student apartments from checked landlords. Browse free, then chat with them on WhatsApp.",
+          "Student accommodation near universities in Zambia: hostels, boarding houses and student apartments from landlords. Browse free, then chat with them on WhatsApp.",
       },
       { property: "og:title", content: "Student accommodation near your university | Instayhomes" },
       {
         property: "og:description",
         content:
-          "Hostels, boarding houses and student apartments near universities in Zambia, from verified landlords you chat with on WhatsApp.",
+          "Hostels, boarding houses and student apartments near universities in Zambia, from landlords you chat with on WhatsApp.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -44,7 +50,7 @@ export const Route = createFileRoute("/")({
 const faqs = [
   [
     "Is Instayhomes a rental agency?",
-    "No. We list homes near universities from landlords we've checked, and connect you with them directly on WhatsApp.",
+    "No. We list homes near universities from landlords, and connect you with them directly on WhatsApp.",
   ],
   [
     "How does it work?",
@@ -60,7 +66,7 @@ const faqs = [
   ],
   [
     "Why do I pay to chat with landlords?",
-    "Landlords list for free, so more of them list and you get more rooms to choose from. Your payment goes to Instay Homes Limited, a company registered with PACRA, never to a person's number. It pays for the team that checks every landlord before they list, takes down homes that break our rules, and answers you on WhatsApp.",
+    "Landlords list for free, so more of them list and you get more rooms to choose from. Your payment goes to Instay Homes Limited, a company registered with PACRA, never to a person's number. It pays for the team that checks landlords before they list, takes down homes that break our rules, and answers you on WhatsApp.",
   ],
   [
     "What if the listing is fake or not as shown?",
@@ -70,9 +76,9 @@ const faqs = [
 
 /** At most 10 tiles (two rows on desktop), in the order of the list. The rest are one tap away. */
 const UNIVERSITY_TILES = 10;
-const featuredUniversities = universities.slice(0, UNIVERSITY_TILES);
 
 function AllUniversitiesButton() {
+  const universities = useUniversities();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   return (
@@ -105,6 +111,8 @@ const faqEase = [0.32, 0.72, 0, 1] as const;
 
 function Index() {
   const [open, setOpen] = useState<number | null>(0);
+  const universities = useUniversities();
+  const featuredUniversities = universities.slice(0, UNIVERSITY_TILES);
   return (
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader overlay />
@@ -179,12 +187,16 @@ function Index() {
                 </p>
                 <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
                   <span className="min-w-0 truncate">{uni.city}</span>
-                  <span className="size-1 rounded-full bg-current" aria-hidden />
-                  <span
-                    className={`tabular-nums ${uni.listings > 0 ? "font-medium text-foreground" : ""}`}
-                  >
-                    {listingCount(uni.listings)}
-                  </span>
+                  {uni.listings !== undefined && (
+                    <>
+                      <span className="size-1 rounded-full bg-current" aria-hidden />
+                      <span
+                        className={`tabular-nums ${uni.listings > 0 ? "font-medium text-foreground" : ""}`}
+                      >
+                        {listingCount(uni.listings)}
+                      </span>
+                    </>
+                  )}
                 </p>
               </Link>
             ))}
@@ -358,7 +370,7 @@ function UniversitySearch() {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const matches = matchUniversities(query).slice(0, 6);
+  const matches = matchUniversities(query, useUniversities()).slice(0, 6);
   // Desktop opens the search window instead of the inline dropdown.
   const isMobile = useIsMobile();
   const [picker, setPicker] = useState(false);
@@ -482,7 +494,7 @@ function UniversitySearch() {
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold">{uni.name}</span>
                   <span className="block text-xs tabular-nums text-muted-foreground">
-                    {uni.city} · {listingCount(uni.listings)}
+                    {cityAndCount(uni)}
                   </span>
                 </span>
               </li>

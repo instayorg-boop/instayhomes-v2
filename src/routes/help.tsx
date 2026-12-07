@@ -180,7 +180,7 @@ const faqs: Faq[] = [
     id: "checks",
     topic: "safety",
     q: "How do you check landlords?",
-    a: "Before a home goes live, we check the landlord's NRC and proof they own or manage it, and review the photos. Verified landlords have a blue tick.",
+    a: "Before a home goes live, we check the landlord's NRC and proof they own or manage it, and review the photos. Landlords who pass these checks get a blue tick, so only homes with the tick are from a verified landlord.",
   },
   {
     id: "list-property",

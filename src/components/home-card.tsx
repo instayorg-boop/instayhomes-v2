@@ -77,11 +77,11 @@ export function HomeCard({ card, footer }: { card: Card; footer?: ReactNode }) {
           <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-foreground px-2.5 py-1 text-[11px] font-semibold text-background">
             No longer listed
           </span>
-        ) : (
+        ) : card.landlordVerified ? (
           <span className="pointer-events-none absolute left-3 top-3 flex items-center gap-1 rounded-full bg-background/95 px-2.5 py-1 text-[11px] font-semibold shadow-sm">
             <VerifiedIcon className="size-3.5" /> Verified landlord
           </span>
-        )}
+        ) : null}
         <SaveHeart homeId={card.id} title={card.title} className="absolute right-3 top-3" />
       </div>
       <Link

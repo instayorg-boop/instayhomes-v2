@@ -113,6 +113,7 @@ export function mapListing(row: Row): Home {
     deposit: row.deposit,
     minStay: row.min_stay,
     bills: row.bills,
+    ...(row.landlord_verified ? { landlordVerified: true } : {}),
     landlord: emptyLandlord,
     fromDb: true,
   };

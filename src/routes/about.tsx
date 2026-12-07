@@ -30,14 +30,14 @@ export const Route = createFileRoute("/about")({
       {
         property: "og:description",
         content:
-          "Instayhomes helps students in Zambia find student accommodation near campus, from verified landlords, with real people on WhatsApp.",
+          "Instayhomes helps students in Zambia find student accommodation near campus, with real people on WhatsApp.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       {
         name: "description",
         content:
-          "Instayhomes helps students in Zambia find student accommodation near campus, from verified landlords, with real people on WhatsApp.",
+          "Instayhomes helps students in Zambia find student accommodation near campus, with real people on WhatsApp.",
       },
     ],
   }),
@@ -47,8 +47,8 @@ export const Route = createFileRoute("/about")({
 const promises = [
   {
     icon: BadgeCheck,
-    title: "Verified landlords",
-    text: "We check the landlord's NRC and proof they own or manage the home before it goes up.",
+    title: "Landlord checks",
+    text: "We check the landlord's NRC and proof they own or manage the home. Landlords who pass get a blue tick.",
   },
   {
     icon: CreditCard,
@@ -78,7 +78,7 @@ function AboutPage() {
         <PageHero
           title="Real homes near campus."
           accent="Real people on WhatsApp."
-          sub="Instayhomes helps students in Zambia find hostels, boarding houses and student apartments from verified landlords. Made in Lusaka."
+          sub="Instayhomes helps students in Zambia find hostels, boarding houses and student apartments with landlords you chat with directly. Made in Lusaka."
         />
 
         <PhotoBand photo={bandPhoto} alt="Four friends laughing at something on a phone" />

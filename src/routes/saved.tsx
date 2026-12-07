@@ -76,7 +76,7 @@ function SavedPage() {
               favourites.
             </p>
             <div className="mt-6">
-              <FindRoomButton label="Browse verified homes" />
+              <FindRoomButton label="Browse homes" />
             </div>
           </div>
         ) : (

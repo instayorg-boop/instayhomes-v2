@@ -26,7 +26,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { HomeCard, HomeCardSkeleton } from "@/components/home-card";
 import { rememberSearch } from "@/lib/recent";
 import {
-  listingCount,
+  cityAndCount,
+  useUniversities,
   matchUniversities,
   universities,
   universityById,
@@ -67,12 +68,12 @@ export const Route = createFileRoute("/search")({
         { title: `Student accommodation ${place} | Instayhomes` },
         {
           name: "description",
-          content: `Hostels, boarding houses and student apartments ${place} from verified landlords. Browse for free, then chat with landlords on WhatsApp.`,
+          content: `Hostels, boarding houses and student apartments ${place}. Browse for free, then chat with landlords on WhatsApp.`,
         },
         { property: "og:title", content: `Student accommodation ${place} | Instayhomes` },
         {
           property: "og:description",
-          content: `Rooms ${place} from verified landlords, covered by our Money-back Promise.`,
+          content: `Rooms ${place}, covered by our Money-back Promise.`,
         },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
@@ -452,7 +453,8 @@ function SearchBox({
   const [picker, setPicker] = useState(false);
   const [active, setActive] = useState(0);
   const typed = text.trim();
-  const matches = matchUniversities(text).slice(0, 6);
+  const universities = useUniversities();
+  const matches = matchUniversities(text, universities).slice(0, 6);
   // The last row searches the typed text itself, when it's not exactly a university.
   const offerText = typed.length > 0;
   const rows = matches.length + (offerText ? 1 : 0);
@@ -600,7 +602,7 @@ function SearchBox({
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{uni.name}</span>
                 <span className="block text-xs tabular-nums text-muted-foreground">
-                  {uni.city} · {listingCount(uni.listings)}
+                  {cityAndCount(uni)}
                 </span>
               </span>
               {uni.id === university?.id && <Check className="size-4 shrink-0" aria-hidden />}
@@ -644,6 +646,7 @@ function EmptyState({ title, text, action }: { title: string; text: string; acti
 }
 
 function UnknownUniversity() {
+  const universities = useUniversities();
   return (
     <div className="mt-6">
       <p className="max-w-lg text-pretty text-[15px] leading-6 text-muted-foreground">
@@ -673,6 +676,7 @@ function NoHomesYet({ university }: { university: University }) {
   const [contact, setContact] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const universities = useUniversities();
   const nearby = universities.filter(
     (u) => u.city === university.city && u.id !== university.id && homesNear(u.id).length > 0,
   );

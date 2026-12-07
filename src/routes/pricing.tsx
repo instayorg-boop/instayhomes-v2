@@ -48,7 +48,7 @@ const free = [
   "Guides on renting safely",
 ];
 const withPlus = [
-  "Chat with every verified landlord on WhatsApp",
+  "Chat with every landlord on WhatsApp",
   "Book viewings directly with landlords",
   "Covered by our Money-back Promise",
 ];
@@ -90,8 +90,8 @@ function PricingPage() {
             A plan for you
           </h1>
           <p className="mx-auto mt-4 max-w-md text-[15px] text-pretty text-muted-foreground md:mt-6 md:text-lg">
-            Browse for free. Pay once with mobile money to chat with every verified landlord for 30
-            days. Nothing renews.
+            Browse for free. Pay once with mobile money to chat with every landlord for 30 days.
+            Nothing renews.
           </p>
         </section>
 

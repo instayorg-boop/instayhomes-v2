@@ -71,13 +71,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Student accommodation near universities in Zambia, from verified landlords you chat with on WhatsApp.",
+          "Student accommodation near universities in Zambia, from landlords you chat with on WhatsApp.",
       },
       { name: "author", content: "Instayhomes" },
       { property: "og:title", content: "Instayhomes" },
       {
         property: "og:description",
-        content: "Student accommodation near universities in Zambia, from verified landlords.",
+        content:
+          "Student accommodation near universities in Zambia, from landlords you chat with on WhatsApp.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

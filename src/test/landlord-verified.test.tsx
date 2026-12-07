@@ -1,0 +1,38 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children?: unknown }) => <a href="#">{children as never}</a>,
+}));
+import { HomeCard } from "@/components/home-card";
+import { defaultHome, homeCard } from "@/lib/homes";
+import { cityAndCount, listingCount, universities } from "@/lib/universities";
+
+describe("Verified landlord badge", () => {
+  it("maps landlordVerified onto the card, missing meaning not verified", () => {
+    expect(homeCard(defaultHome).landlordVerified).toBe(true);
+    const { landlordVerified: _omit, ...unverified } = defaultHome;
+    expect(homeCard(unverified).landlordVerified).toBeUndefined();
+  });
+
+  it("shows the badge only when the landlord is verified", () => {
+    const base = homeCard(defaultHome);
+    const { rerender } = render(<HomeCard card={{ ...base, landlordVerified: true }} />);
+    expect(screen.queryByText(/Verified landlord/)).not.toBeNull();
+    rerender(<HomeCard card={{ ...base, landlordVerified: false }} />);
+    expect(screen.queryByText(/Verified landlord/)).toBeNull();
+    const { landlordVerified: _omit, ...noFlag } = base;
+    rerender(<HomeCard card={noFlag} />);
+    expect(screen.queryByText(/Verified landlord/)).toBeNull();
+  });
+});
+
+describe("University listing counts", () => {
+  it("the static fallback carries no fake counts", () => {
+    expect(universities.every((u) => u.listings === undefined)).toBe(true);
+    expect(listingCount(undefined)).toBe("");
+    expect(cityAndCount({ city: "Lusaka" })).toBe("Lusaka");
+    expect(cityAndCount({ city: "Lusaka", listings: 0 })).toBe("Lusaka · No listings yet");
+    expect(cityAndCount({ city: "Lusaka", listings: 3 })).toBe("Lusaka · 3 listings");
+  });
+});

@@ -161,7 +161,7 @@ function Article({ guide, pool }: { guide: Guide; pool: Guide[] }) {
         <div className="mt-7 flex flex-wrap items-center gap-4 rounded-2xl bg-muted p-5 md:p-6">
           <div className="min-w-0 flex-1">
             <p className="text-lg font-medium leading-snug tracking-[-0.03em] text-balance">
-              Every landlord on Instayhomes is verified
+              Look for the blue tick on verified landlords
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
               Browse rooms near your university for free.

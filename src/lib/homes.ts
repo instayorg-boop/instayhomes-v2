@@ -61,6 +61,8 @@ export type Home = {
   deposit: string;
   minStay: string;
   bills: string;
+  /** The landlord is verified AND active (from listings.landlord_verified). Missing means not verified. */
+  landlordVerified?: boolean;
   landlord: {
     firstName: string;
     photo: string;
@@ -203,6 +205,7 @@ export const homes: Home[] = [
     deposit: "1 month's rent",
     minStay: "1 semester",
     bills: "Water and electricity included",
+    landlordVerified: true,
     landlord: {
       firstName: "Chanda",
       photo: face("photo-1531123897727-8f129e1688ce"),
@@ -240,6 +243,7 @@ export const homes: Home[] = [
     deposit: "K500",
     minStay: "1 semester",
     bills: "Wi-Fi, water and electricity included",
+    landlordVerified: true,
     landlord: {
       firstName: "Mutale",
       photo: face("photo-1573496359142-b8d87734a5a2"),
@@ -277,6 +281,7 @@ export const homes: Home[] = [
     minStay: "3 months",
     bills: "Electricity extra (prepaid meter)",
     // No WhatsApp: this landlord only takes calls.
+    landlordVerified: true,
     landlord: {
       firstName: "Bwalya",
       photo: face("photo-1507003211169-0a1dd7228f2d"),
@@ -317,6 +322,7 @@ export const homes: Home[] = [
     deposit: "1 month's rent",
     minStay: "6 months",
     bills: "Bills split between tenants",
+    landlordVerified: true,
     landlord: {
       firstName: "Natasha",
       photo: face("photo-1544005313-94ddf0286df2"),
@@ -351,6 +357,7 @@ export const homes: Home[] = [
     deposit: "1 month's rent",
     minStay: "6 months",
     bills: "Water included, electricity prepaid",
+    landlordVerified: true,
     landlord: {
       firstName: "Joseph",
       photo: face("photo-1500648767791-00dcc994a43e"),
@@ -390,6 +397,7 @@ export const homes: Home[] = [
     deposit: "K400",
     minStay: "1 semester",
     bills: "Included",
+    landlordVerified: true,
     landlord: {
       firstName: "Mwansa",
       photo: face("photo-1506794778202-cad84cf45f1d"),
@@ -425,6 +433,7 @@ export const homes: Home[] = [
     deposit: "1 month's rent",
     minStay: "1 semester",
     bills: "Included",
+    landlordVerified: true,
     landlord: {
       firstName: "Grace",
       photo: face("photo-1580489944761-15a19d654956"),
@@ -457,6 +466,7 @@ export const homes: Home[] = [
     deposit: "K300",
     minStay: "1 semester",
     bills: "Included",
+    landlordVerified: true,
     landlord: {
       firstName: "Peter",
       photo: face("photo-1472099645785-5658abf4ff4e"),
@@ -487,6 +497,7 @@ export const homes: Home[] = [
     deposit: "1 month's rent",
     minStay: "6 months",
     bills: "Included",
+    landlordVerified: true,
     landlord: {
       firstName: "Esther",
       photo: face("photo-1438761681033-6461ffad8d80"),
@@ -661,6 +672,8 @@ export type HomeCard = {
   rating: string;
   image: string;
   removed?: boolean;
+  /** The landlord is verified (and active). The card shows its badge only then. */
+  landlordVerified?: boolean;
   /** Who the home is for. Missing on dev stress-test cards. */
   gender?: Gender;
   /** Rooms with space (or all rooms when it's full), for the room-type and price filters. */
@@ -681,6 +694,7 @@ export function homeCard(home: Home): HomeCard {
     rating: home.rating,
     image: home.photos[0]?.src ?? "",
     removed: home.status === "removed",
+    ...(home.landlordVerified ? { landlordVerified: true } : {}),
     gender: home.gender,
     rooms: (openRooms(home).length ? openRooms(home) : home.rooms).map((r) => ({
       sharing: r.sharing ?? 1,

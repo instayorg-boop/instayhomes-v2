@@ -6,7 +6,8 @@ import { universityDbQuery } from "@/lib/db/universities";
 // `logo` points at each university's own website (UNILUS: a Google image thumbnail, which can
 // change; swap in an official file when you have one). A logo that fails to load shows the
 // short name instead.
-// `listings` is PLACEHOLDER: replace with the real count of homes near each university.
+// This list is only the fallback while the database is unavailable: it carries no listing counts
+// (the real, live counts come from the database through useUniversities()).
 export const universities: readonly University[] = [
   {
     id: "unza",
@@ -14,7 +15,6 @@ export const universities: readonly University[] = [
     name: "University of Zambia",
     city: "Lusaka",
     logo: "https://www.unza.zm/sites/default/files/Unza%20Logo%20sm_0.png",
-    listings: 42,
   },
   {
     id: "cbu",
@@ -22,7 +22,6 @@ export const universities: readonly University[] = [
     name: "Copperbelt University",
     city: "Kitwe",
     logo: "https://www.cbu.ac.zm/images/cbu.webp",
-    listings: 28,
   },
   {
     id: "unilus",
@@ -30,7 +29,6 @@ export const universities: readonly University[] = [
     name: "University of Lusaka",
     city: "Lusaka",
     logo: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR6hoak0oL9VYRey17B3FMitsrcG1LZBPySEucJzfSAqA&s=10",
-    listings: 19,
   },
   {
     id: "mulungushi",
@@ -38,7 +36,6 @@ export const universities: readonly University[] = [
     name: "Mulungushi University",
     city: "Kabwe",
     logo: "https://www.mu.ac.zm/static/assets/images/logo.png",
-    listings: 9,
   },
   {
     id: "cavendish",
@@ -46,7 +43,6 @@ export const universities: readonly University[] = [
     name: "Cavendish University Zambia",
     city: "Lusaka",
     logo: "https://www.cavendishza.org/wp-content/themes/CUU_wp_2024-child/img/logo.png",
-    listings: 14,
   },
   {
     id: "zcas",
@@ -54,7 +50,6 @@ export const universities: readonly University[] = [
     name: "ZCAS University",
     city: "Lusaka",
     logo: "https://zcasu.edu.zm/images/zcasu/logo-shield-transparent.png",
-    listings: 11,
   },
   {
     id: "chreso",
@@ -62,7 +57,6 @@ export const universities: readonly University[] = [
     name: "Chreso University",
     city: "Lusaka",
     logo: "https://chresouniversity.edu.zm/wp-content/uploads/2020/08/CU-Logo.png",
-    listings: 7,
   },
   {
     id: "northrise",
@@ -70,7 +64,6 @@ export const universities: readonly University[] = [
     name: "Northrise University",
     city: "Ndola",
     logo: "https://northrise.edu.zm/wp-content/uploads/2021/01/NR_Logo_Retina.png",
-    listings: 0,
   },
   {
     id: "mukuba",
@@ -78,7 +71,6 @@ export const universities: readonly University[] = [
     name: "Mukuba University",
     city: "Kitwe",
     logo: "https://mukuba.edu.zm/wp-content/uploads/2020/11/cropped-MukubaLogo.png",
-    listings: 4,
   },
   {
     id: "kwame-nkrumah",
@@ -86,7 +78,6 @@ export const universities: readonly University[] = [
     name: "Kwame Nkrumah University",
     city: "Kabwe",
     logo: "https://www.nkrumah.edu.zm/home/assets/img/logo.png",
-    listings: 0,
   },
 ];
 
@@ -96,7 +87,8 @@ export type University = {
   name: string;
   city: string;
   logo: string;
-  listings: number;
+  /** Live homes near this university, from the database. Missing: unknown, so no count is shown. */
+  listings?: number;
 };
 
 /** The live universities from the database (with real listing counts); the rows above until it answers. */
@@ -135,8 +127,14 @@ export function matchUniversities(query: string, list: readonly University[] = u
   );
 }
 
-/** "1 listing", "42 listings", "No listings yet". */
-export const listingCount = (count: number) =>
-  count === 0
-    ? "No listings yet"
-    : `${count.toLocaleString("en")} ${count === 1 ? "listing" : "listings"}`;
+/** "1 listing", "42 listings", "No listings yet". Empty when the count is unknown (database unavailable). */
+export const listingCount = (count: number | undefined) =>
+  count === undefined
+    ? ""
+    : count === 0
+      ? "No listings yet"
+      : `${count.toLocaleString("en")} ${count === 1 ? "listing" : "listings"}`;
+
+/** "Lusaka · 12 listings", or just "Lusaka" when the count is unknown. */
+export const cityAndCount = (uni: Pick<University, "city" | "listings">) =>
+  [uni.city, listingCount(uni.listings)].filter(Boolean).join(" · ");

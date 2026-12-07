@@ -6,7 +6,7 @@ import { ArrowRight, CornerDownLeft, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { UniversityMark } from "@/components/university-mark";
 import {
-  listingCount,
+  cityAndCount,
   matchUniversities,
   useUniversities,
   type University,
@@ -153,7 +153,7 @@ export function UniversityPicker({
                             {uni.name}
                           </span>
                           <span className="block text-[13px] tabular-nums text-muted-foreground">
-                            {uni.city} · {listingCount(uni.listings)}
+                            {cityAndCount(uni)}
                           </span>
                         </span>
                         <ArrowRight

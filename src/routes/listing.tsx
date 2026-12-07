@@ -42,14 +42,16 @@ import { LoadError } from "@/components/load-error";
 import { ReportHomeButton } from "@/components/report-home";
 import { toggleSaved, useSavedIds } from "@/lib/activity";
 import {
-  defaultHome,
+  currentDefaultHome,
   formatKwacha,
   fromPrice as homeFromPrice,
   homeById,
   homeCard,
+  isCatalogReady,
   openRooms as homeOpenRooms,
   placeName,
   similarHomes,
+  useCatalog,
   type Gender,
   type Home,
   type Photo,
@@ -75,7 +77,11 @@ export const Route = createFileRoute("/listing")({
     home: typeof search["home"] === "string" ? search["home"] : undefined,
   }),
   head: ({ match }) => {
-    const home = match.search.home ? homeById(match.search.home) : defaultHome;
+    const home = match.search.home ? homeById(match.search.home) : currentDefaultHome();
+    // Homes load in the browser, so there is nothing to describe yet on the server.
+    if (!home && match.search.home && !isCatalogReady()) {
+      return { meta: [{ title: "Student home | Instayhomes" }] };
+    }
     if (!home || home.status === "removed") {
       return {
         meta: [
@@ -180,8 +186,10 @@ const photoZoom = "transition-transform duration-250 ease-out hover:scale-[1.02]
 /** Picks the home from ?home=, then shows it, or the state for a missing or removed home. */
 function ListingPage() {
   const { home: homeId } = Route.useSearch();
-  const dataMode = useDataMode();
-  const home = homeId ? homeById(homeId) : defaultHome;
+  const devMode = useDataMode();
+  const catalog = useCatalog(homeId ? [homeId] : [currentDefaultHome().id]);
+  const dataMode = devMode === "demo" && catalog.loading ? "loading" : devMode;
+  const home = homeId ? homeById(homeId) : currentDefaultHome();
 
   if (dataMode === "loading")
     return (
@@ -247,7 +255,7 @@ function ListingSkeleton() {
 function HomeUnavailable({ home }: { home: Home | null }) {
   const similar = home
     ? similarHomes(home)
-    : similarHomes(defaultHome).concat(defaultHome).slice(0, 3);
+    : similarHomes(currentDefaultHome()).concat(currentDefaultHome()).slice(0, 3);
   const uni = home ? universityById(home.universities[0]?.id) : null;
   return (
     <div className="pt-6 md:pt-12">

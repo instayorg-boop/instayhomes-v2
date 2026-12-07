@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, CornerDownLeft, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { UniversityMark } from "@/components/university-mark";
-import { listingCount, matchUniversities, type University } from "@/lib/universities";
+import { listingCount, matchUniversities, useUniversities, type University } from "@/lib/universities";
 
 export function UniversityPicker({
   open,
@@ -25,7 +25,7 @@ export function UniversityPicker({
   const listRef = useRef<HTMLUListElement>(null);
   const [query, setQuery] = useState(initialQuery);
   const [active, setActive] = useState(0);
-  const matches = matchUniversities(query);
+  const matches = matchUniversities(query, useUniversities());
 
   // Each time it opens, start from what was typed into the hero box.
   useEffect(() => {

@@ -17,7 +17,7 @@ import {
   type ClaimOutcome,
   type ClaimProblem,
 } from "@/lib/activity";
-import { homeById } from "@/lib/homes";
+import { homeById, useCatalog } from "@/lib/homes";
 import { rememberedMomoNumber, shortDate, teamReplyTime, teamWhatsApp, usePlusStatus, usePlusUser } from "@/lib/plus";
 
 // Money-back Promise: within the 30 days of Plus, a student whose home was fake, already taken
@@ -162,6 +162,7 @@ function ClaimForm({
   onSent: (claim: Claim) => void;
 }) {
   const contacted = useContacted();
+  useCatalog([initialHome, ...contacted.map((c) => c.homeId)]);
   // The homes they messaged, plus the one they came from (even if they never messaged it).
   const homeIds = [...new Set([...(initialHome ? [initialHome] : []), ...contacted.map((c) => c.homeId)])];
   const options = homeIds.flatMap((id) => {

@@ -1,10 +1,14 @@
-// DEMO admin data for Universities and campuses, shaped like the future tables
-// (universities, campuses). Kept in this browser only. When the database is connected, swap
-// `useUniversityDb` and the actions below for real queries; the pages only use what this
-// file exports. Seeded from src/lib/universities.ts plus realistic campuses.
-import { readJson, useJson, writeJson } from "@/lib/store";
+// Admin data for Universities and campuses. Reads come from the database (src/lib/db/universities.ts);
+// writes go through server functions that also write the audit_log table. The sample rows below
+// are only a fallback while the database loads or is unreachable, and seed other demo stores.
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { universities as publicUniversities } from "@/lib/universities";
 import { logChange } from "@/lib/admin-audit";
+import { getCurrentAdmin } from "@/lib/admin-team";
+import {
+  createCampusFn, createUniversityFn, deleteCampusFn, LOGO_MAX_BYTES, universityDbKey, universityDbQuery, updateCampusFn, updateUniversityFn,
+  uploadUniversityLogoFn,
+} from "@/lib/db/universities";
 
 /* ── Table shapes ── */
 export type AdminUniversity = {
@@ -13,6 +17,8 @@ export type AdminUniversity = {
   short: string;
   /** An image URL, or an uploaded image kept as a data URL. Empty for none. */
   logo: string;
+  /** Main city, shown on the public site. May be empty. */
+  city: string;
   createdAt: string; // ISO
   updatedAt: string; // ISO
 };
@@ -28,7 +34,12 @@ export type Campus = {
   updatedAt: string;
 };
 
-export type UniversityDb = { universities: AdminUniversity[]; campuses: Campus[] };
+export type UniversityDb = {
+  universities: AdminUniversity[];
+  campuses: Campus[];
+  /** Live listings per university id, when read from the database. */
+  listingCounts?: Record<string, number>;
+};
 
 /* ── Maths and map links ── */
 export type LatLng = { lat: number; lng: number };
@@ -61,7 +72,7 @@ const campus = (universityId: string, slug: string, name: string, city: string, 
 
 function seed(): UniversityDb {
   return {
-    universities: publicUniversities.map((u) => ({ id: u.id, name: u.name, short: u.short, logo: u.logo, createdAt: SEEDED, updatedAt: SEEDED })),
+    universities: publicUniversities.map((u) => ({ id: u.id, name: u.name, short: u.short, logo: u.logo, city: u.city, createdAt: SEEDED, updatedAt: SEEDED })),
     campuses: [
       campus("unza", "great-east-road", "Great East Road", "Lusaka", -15.3925, 28.3283),
       campus("unza", "ridgeway", "Ridgeway", "Lusaka", -15.4305, 28.3135),
@@ -84,12 +95,17 @@ const seedDb = seed();
 /** The sample rows, for other demo stores to seed from. */
 export const seedUniversityDb: UniversityDb = seedDb;
 
-/* ── Store ── */
-const KEY = "instayhomes-admin-universities-demo";
-export const useUniversityDb = () => useJson<UniversityDb>(KEY, seedDb);
-export const readUniversityDb = () => readJson<UniversityDb>(KEY, seedDb);
-const save = (db: UniversityDb) => writeJson(KEY, db);
-export const resetUniversityDb = () => writeJson(KEY, null);
+/* ── Store: the database, with the sample rows as a fallback while loading or offline ── */
+let activeClient: QueryClient | null = null;
+/** The universities and campuses. Falls back to the sample rows until the database answers. */
+export function useUniversityDb(): UniversityDb {
+  const client = useQueryClient();
+  activeClient = client;
+  const { data } = useQuery(universityDbQuery);
+  return data ?? seedDb;
+}
+const refresh = () => activeClient?.invalidateQueries({ queryKey: universityDbKey });
+const actor = () => getCurrentAdmin().name;
 
 /* ── Lookups ── */
 export const campusesOf = (db: UniversityDb, universityId: string) =>
@@ -103,82 +119,70 @@ export const campusLabel = (db: UniversityDb, campusId: string) => {
   return `${u?.short ?? "?"} ${c.name}`;
 };
 
-const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";
-const uniqueId = (base: string, taken: string[]) => {
-  let id = base;
-  for (let i = 2; taken.includes(id); i++) id = `${base}-${i}`;
-  return id;
-};
+/* ── Actions (each writes to audit_log on the server, and to the local activity page for now) ── */
+export type UniversityInput = { name: string; short: string; logo: string; city?: string };
 
-/* ── Actions (each writes to the audit log, area "universities") ── */
-export type UniversityInput = { name: string; short: string; logo: string };
+const readCache = () => activeClient?.getQueryData<UniversityDb>(universityDbKey) ?? null;
 
-export function createUniversity(input: UniversityInput): string {
-  const db = readUniversityDb();
-  const now = new Date().toISOString();
-  const id = uniqueId(slugify(input.short || input.name), [...db.universities.map((u) => u.id), "new"]);
-  const u: AdminUniversity = { id, name: input.name.trim(), short: input.short.trim(), logo: input.logo, createdAt: now, updatedAt: now };
-  db.universities.push(u);
-  save(db);
-  logChange({ area: "universities", entityId: id, entityLabel: u.name, action: "create", summary: `Added ${u.name} (${u.short})` });
+/** A logo picked from disk is a data URL: upload it to Storage and use the public link instead. */
+async function resolveLogo(logo: string, key: string) {
+  const m = /^data:([^;,]+);base64,(.*)$/s.exec(logo);
+  if (!m) return logo;
+  const { url } = await uploadUniversityLogoFn({ data: { universityKey: key, contentType: m[1]!, base64: m[2]! } });
+  return url;
+}
+
+export async function createUniversity(input: UniversityInput): Promise<string> {
+  const logo = await resolveLogo(input.logo, input.short || input.name);
+  const { id } = await createUniversityFn({ data: { name: input.name, short: input.short, city: input.city ?? "", logo, actor: actor() } });
+  await refresh();
+  logChange({ area: "universities", entityId: id, entityLabel: input.name.trim(), action: "create", summary: `Added ${input.name.trim()} (${input.short.trim()})` });
   return id;
 }
 
-export function updateUniversity(id: string, input: UniversityInput) {
-  const db = readUniversityDb();
-  const u = db.universities.find((x) => x.id === id);
-  if (!u) return;
+export async function updateUniversity(id: string, input: UniversityInput) {
+  const u = readCache()?.universities.find((x) => x.id === id);
+  const logo = await resolveLogo(input.logo, id);
   const changed: string[] = [];
-  if (u.name !== input.name.trim()) changed.push(`name to "${input.name.trim()}"`);
-  if (u.short !== input.short.trim()) changed.push(`short name to "${input.short.trim()}"`);
-  if (u.logo !== input.logo) changed.push("the logo");
+  if (!u || u.name !== input.name.trim()) changed.push(`name to "${input.name.trim()}"`);
+  if (!u || u.short !== input.short.trim()) changed.push(`short name to "${input.short.trim()}"`);
+  if (!u || u.logo !== logo) changed.push("the logo");
   if (!changed.length) return;
-  Object.assign(u, { name: input.name.trim(), short: input.short.trim(), logo: input.logo, updatedAt: new Date().toISOString() });
-  save(db);
-  logChange({ area: "universities", entityId: id, entityLabel: u.name, action: "update", summary: `Changed ${changed.join(", ")}` });
+  await updateUniversityFn({ data: { id, name: input.name, short: input.short, city: input.city ?? u?.city ?? "", logo, actor: actor() } });
+  await refresh();
+  logChange({ area: "universities", entityId: id, entityLabel: input.name.trim(), action: "update", summary: `Changed ${changed.join(", ")}` });
 }
 
 export type CampusInput = { name: string; city: string; lat: number; lng: number };
 
-export function createCampus(universityId: string, input: CampusInput): string {
-  const db = readUniversityDb();
-  const now = new Date().toISOString();
-  const id = uniqueId(`${universityId}-${slugify(input.name)}`, db.campuses.map((c) => c.id));
-  db.campuses.push({ id, universityId, name: input.name.trim(), city: input.city.trim(), lat: input.lat, lng: input.lng, createdAt: now, updatedAt: now });
-  const u = db.universities.find((x) => x.id === universityId);
-  if (u) u.updatedAt = now;
-  save(db);
+export async function createCampus(universityId: string, input: CampusInput): Promise<string> {
+  const { id } = await createCampusFn({ data: { universityId, ...input, actor: actor() } });
+  await refresh();
+  const u = readCache()?.universities.find((x) => x.id === universityId);
   logChange({ area: "universities", entityId: universityId, entityLabel: u?.name ?? universityId, action: "campus-create", summary: `Added campus ${input.name.trim()} (${input.city.trim()})` });
   return id;
 }
 
-export function updateCampus(campusId: string, input: CampusInput) {
-  const db = readUniversityDb();
-  const c = db.campuses.find((x) => x.id === campusId);
-  if (!c) return;
+export async function updateCampus(campusId: string, input: CampusInput) {
+  const c = readCache()?.campuses.find((x) => x.id === campusId);
   const changed: string[] = [];
-  if (c.name !== input.name.trim()) changed.push(`name to "${input.name.trim()}"`);
-  if (c.city !== input.city.trim()) changed.push(`city to ${input.city.trim()}`);
-  if (c.lat !== input.lat || c.lng !== input.lng) changed.push(`map location to ${input.lat}, ${input.lng}`);
+  if (!c || c.name !== input.name.trim()) changed.push(`name to "${input.name.trim()}"`);
+  if (!c || c.city !== input.city.trim()) changed.push(`city to ${input.city.trim()}`);
+  if (!c || c.lat !== input.lat || c.lng !== input.lng) changed.push(`map location to ${input.lat}, ${input.lng}`);
   if (!changed.length) return;
-  const before = c.name;
-  const now = new Date().toISOString();
-  Object.assign(c, { name: input.name.trim(), city: input.city.trim(), lat: input.lat, lng: input.lng, updatedAt: now });
-  const u = db.universities.find((x) => x.id === c.universityId);
-  if (u) u.updatedAt = now;
-  save(db);
-  logChange({ area: "universities", entityId: c.universityId, entityLabel: u?.name ?? c.universityId, action: "campus-update", summary: `Campus ${before}: changed ${changed.join(", ")}` });
+  await updateCampusFn({ data: { id: campusId, ...input, actor: actor() } });
+  await refresh();
+  const u = c && readCache()?.universities.find((x) => x.id === c.universityId);
+  logChange({ area: "universities", entityId: c?.universityId ?? campusId, entityLabel: u?.name ?? c?.universityId ?? campusId, action: "campus-update", summary: `Campus ${c?.name ?? input.name}: changed ${changed.join(", ")}` });
 }
 
-/** Deletes the campus row only. Unlink it from listings first (see `unlinkCampus` in admin-listings). */
-export function deleteCampus(campusId: string, reason: string | null = null) {
-  const db = readUniversityDb();
-  const c = db.campuses.find((x) => x.id === campusId);
+/** Deletes the campus row (listing links cascade in the database). Also unlink it in admin-listings so the demo listing store matches. */
+export async function deleteCampus(campusId: string, reason: string | null = null) {
+  const c = readCache()?.campuses.find((x) => x.id === campusId);
+  await deleteCampusFn({ data: { id: campusId, reason, actor: actor() } });
+  await refresh();
   if (!c) return;
-  db.campuses = db.campuses.filter((x) => x.id !== campusId);
-  const u = db.universities.find((x) => x.id === c.universityId);
-  if (u) u.updatedAt = new Date().toISOString();
-  save(db);
+  const u = readCache()?.universities.find((x) => x.id === c.universityId);
   logChange({ area: "universities", entityId: c.universityId, entityLabel: u?.name ?? c.universityId, action: "campus-delete", summary: `Deleted campus ${c.name}`, reason });
 }
 
@@ -191,8 +195,8 @@ export const readFileAsDataUrl = (file: File) =>
     r.readAsDataURL(file);
   });
 
-/** Data URLs over this size make localStorage fill up fast. */
-export const BIG_IMAGE_BYTES = 1024 * 1024;
+/** Logo uploads over this size are refused by the server. */
+export const BIG_IMAGE_BYTES = LOGO_MAX_BYTES;
 
 /* ── List page helpers ── */
 export type UniversitiesSearch = { university?: string; add?: true };

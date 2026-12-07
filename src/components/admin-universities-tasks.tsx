@@ -53,22 +53,31 @@ function UniversityModal({ u, open, onOpenChange, onCreated }: { u?: AdminUniver
   const [error, setError] = useState("");
   const dirty = !u || name !== u.name || short !== u.short || logo !== u.logo;
   const formId = "university-form";
-  const submit = (e: FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !short.trim()) return setError("Add the full name and a short name.");
-    if (u) {
-      updateUniversity(u.id, { name, short, logo });
-      toast.success("Saved");
+    setBusy(true);
+    try {
+      if (u) {
+        await updateUniversity(u.id, { name, short, logo });
+        toast.success("Saved");
+        onOpenChange(false);
+        return;
+      }
+      const id = await createUniversity({ name, short, logo });
+      toast.success(`Added ${name.trim()}. Now add its campuses.`);
       onOpenChange(false);
-      return;
+      onCreated(id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save. Try again.");
+    } finally {
+      setBusy(false);
     }
-    const id = createUniversity({ name, short, logo });
-    toast.success(`Added ${name.trim()}. Now add its campuses.`);
-    onOpenChange(false);
-    onCreated(id);
   };
   const upload = async (f: File) => {
-    setWarn(f.size > BIG_IMAGE_BYTES ? `This image is ${(f.size / 1024 / 1024).toFixed(1)} MB. Over 1 MB fills this browser's storage fast; use a smaller file if you can.` : "");
+    if (f.size > BIG_IMAGE_BYTES) return setWarn(`This image is ${(f.size / 1024 / 1024).toFixed(1)} MB. Logos can be up to ${BIG_IMAGE_BYTES / 1024 / 1024} MB; use a smaller file.`);
+    setWarn("");
     setLogo(await readFileAsDataUrl(f));
   };
   return (
@@ -81,7 +90,7 @@ function UniversityModal({ u, open, onOpenChange, onCreated }: { u?: AdminUniver
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={secondaryButton}>Cancel</button>
-          <button type="submit" form={formId} disabled={!dirty} className={primaryButton}>{u ? "Save details" : "Add university"}</button>
+          <button type="submit" form={formId} disabled={!dirty || busy} className={primaryButton}>{u ? "Save details" : "Add university"}</button>
         </>
       }
     >
@@ -128,14 +137,22 @@ function CampusModal({ universityId, campus, open, onOpenChange }: { universityI
   const point = { lat: lat ?? NaN, lng: lng ?? NaN };
   const valid = isValidLatLng(point);
   const formId = "campus-form";
-  const submit = (e: FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !city.trim()) return setError("Add the campus name and city.");
     if (!valid) return setError("Add a valid map location: latitude -90 to 90, longitude -180 to 180.");
-    if (campus) updateCampus(campus.id, { name, city, ...point });
-    else createCampus(universityId, { name, city, ...point });
-    toast.success(campus ? "Campus saved" : `Added campus ${name.trim()}`);
-    onOpenChange(false);
+    setBusy(true);
+    try {
+      if (campus) await updateCampus(campus.id, { name, city, ...point });
+      else await createCampus(universityId, { name, city, ...point });
+      toast.success(campus ? "Campus saved" : `Added campus ${name.trim()}`);
+      onOpenChange(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save. Try again.");
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <ResponsiveModal
@@ -148,7 +165,7 @@ function CampusModal({ universityId, campus, open, onOpenChange }: { universityI
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={secondaryButton}>Cancel</button>
-          <button type="submit" form={formId} className={primaryButton}>{campus ? "Save campus" : "Add campus"}</button>
+          <button type="submit" form={formId} disabled={busy} className={primaryButton}>{campus ? "Save campus" : "Add campus"}</button>
         </>
       }
     >
@@ -187,13 +204,21 @@ function DeleteCampusModal({ campus, open, onOpenChange }: { campus: Campus; ope
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const formId = "delete-campus-form";
-  const submit = (e: FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (used.length > 0 && !reason.trim()) return setError("Add a reason. Listings change too, so the team needs to know why.");
-    const n = used.length ? unlinkCampus(campus.id, campus.name, reason.trim() || null) : 0;
-    deleteCampus(campus.id, reason.trim() || null);
-    toast.success(n ? `Deleted ${campus.name} and unlinked it from ${n} listing${n === 1 ? "" : "s"}` : `Deleted ${campus.name}`);
-    onOpenChange(false);
+    setBusy(true);
+    try {
+      await deleteCampus(campus.id, reason.trim() || null);
+      const n = used.length ? unlinkCampus(campus.id, campus.name, reason.trim() || null) : 0;
+      toast.success(n ? `Deleted ${campus.name} and unlinked it from ${n} listing${n === 1 ? "" : "s"}` : `Deleted ${campus.name}`);
+      onOpenChange(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't delete. Try again.");
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <ResponsiveModal
@@ -205,7 +230,7 @@ function DeleteCampusModal({ campus, open, onOpenChange }: { campus: Campus; ope
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={secondaryButton}>Cancel</button>
-          <button type="submit" form={formId} className={dangerButton}>{used.length ? "Unlink and delete" : "Delete campus"}</button>
+          <button type="submit" form={formId} disabled={busy} className={dangerButton}>{used.length ? "Unlink and delete" : "Delete campus"}</button>
         </>
       }
     >

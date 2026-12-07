@@ -5,7 +5,7 @@ import { GoogleIcon } from "@/components/google-icon";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { findAccount, safeReturnPath, saveAccount, setPlusUser, type PlusUser } from "@/lib/plus";
 import { universities } from "@/lib/universities";
-import { heroImage, homeById, type Room } from "@/lib/homes";
+import { heroImage, homeById, useCatalog, type Room } from "@/lib/homes";
 
 // One page for logging in and signing up, with no passwords: Google, or email + 6-digit code.
 // New students give their name (university optional); returning students go straight back to the
@@ -47,6 +47,7 @@ function LoginPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const returnTo = safeReturnPath(search.from);
+  useCatalog();
   const room = homeById(search.home)?.rooms.find((r) => r.id === search.room) ?? null;
 
   const [step, setStep] = useState<Step>("start");

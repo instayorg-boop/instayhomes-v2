@@ -7,7 +7,7 @@ import ctaPhoto from "@/assets/cta-students.webp";
 import heroPhoto from "@/assets/hero-house.webp";
 import protectionPhoto from "@/assets/protection-student.webp";
 import { HomeCard } from "@/components/home-card";
-import { defaultHome, homeById, homeCard } from "@/lib/homes";
+import { currentDefaultHome, homeById, homeCard, useCatalog } from "@/lib/homes";
 import { WelcomeBack } from "@/components/welcome-back";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -386,8 +386,9 @@ function ContinueSearch() {
 /** The last listing they opened, so they can pick up where they left off. Hidden until there is one. */
 function RecentlyViewed() {
   const recent = useRecentListing();
+  const { loading } = useCatalog();
   // Visits saved before homes had ids were always the first demo home.
-  const home = recent ? (homeById(recent.homeId) ?? (recent.href === "/listing" ? defaultHome : null)) : null;
+  const home = recent && !loading ? (homeById(recent.homeId) ?? (recent.href === "/listing" ? currentDefaultHome() : null)) : null;
   if (!home) return null;
   return (
     <section className="mx-auto max-w-7xl px-5 pt-8 sm:px-12 md:pt-12">

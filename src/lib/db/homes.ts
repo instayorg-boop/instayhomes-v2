@@ -1,0 +1,214 @@
+// Student-facing homes from the database (public read of status='live' listings through RLS).
+// Landlord contact details are NOT readable by the browser client (service role only), so they
+// come from the getLandlordContact server function, one home at a time.
+import { createServerFn } from "@tanstack/react-start";
+import { supabase } from "@/lib/db/client";
+import type { Gender, Home, HomeType, Photo, Room } from "@/lib/homes";
+
+export type HomeQuery = {
+  universityId?: string | undefined;
+  city?: string | undefined;
+  gender?: Gender | undefined;
+  types?: HomeType[] | undefined;
+  /** Kwacha per month: keeps homes with at least one room inside the range. */
+  min?: number | undefined;
+  max?: number | undefined;
+  /** Free text over title, area and city. */
+  q?: string | undefined;
+};
+
+const SELECT = `
+  *,
+  listing_photos(id, src, alt, position),
+  listing_rooms(*, room_photos(id, src, alt, position)),
+  listing_campuses(distance_km, campuses(university_id))
+` as const;
+
+type Row = NonNullable<Awaited<ReturnType<typeof runQuery>>["data"]>[number];
+
+const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
+const photo = (p: { src: string; alt: string }): Photo => ({ src: p.src, alt: p.alt });
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Available now" for no date or a past date, otherwise "Available from 1 Feb". */
+export function availabilityLabel(availableFrom: string | null, today = new Date()): string {
+  if (!availableFrom) return "Available now";
+  const [y, m, d] = availableFrom.split("-").map(Number);
+  if (!y || !m || !d) return "Available now";
+  const date = new Date(Date.UTC(y, m - 1, d));
+  const start = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  if (date <= start) return "Available now";
+  return `Available from ${d} ${MONTHS[m - 1]}`;
+}
+
+/** Landlord details are filled in later by getLandlordContact, so the list never carries them. */
+export const emptyLandlord: Home["landlord"] = {
+  firstName: "",
+  photo: "",
+  years: 0,
+  whatsapp: "",
+  phone: "",
+};
+
+/** One database row (with its photos, rooms and campuses) as the Home the UI already uses. */
+export function mapListing(row: Row): Home {
+  const photos = [...row.listing_photos].sort(byPosition);
+  const cover = row.cover_photo_id ? photos.findIndex((p) => p.id === row.cover_photo_id) : -1;
+  if (cover > 0) photos.unshift(...photos.splice(cover, 1));
+
+  // One entry per university, at its nearest campus.
+  const nearest = new Map<string, number>();
+  for (const lc of row.listing_campuses) {
+    const uni = lc.campuses?.university_id;
+    if (!uni) continue;
+    const km = Number(lc.distance_km);
+    nearest.set(uni, Math.min(nearest.get(uni) ?? Infinity, km));
+  }
+  const universities = [...nearest]
+    .sort((a, b) => a[1] - b[1])
+    .map(([id, km]) => ({ id, distance: `${km} km` }));
+
+  const rooms: Room[] = [...row.listing_rooms].sort(byPosition).map((r) => {
+    const room: Room = {
+      // Room ids are globally unique in the DB, so some carry the listing id as a prefix
+      // ("mulungushi-hostel-shared-two"). The UI, old links and saved homes use the short id.
+      id: r.id.startsWith(`${row.id}-`) ? r.id.slice(row.id.length + 1) : r.id,
+      name: r.name,
+      shortName: r.short_name || r.name,
+      price: r.price,
+      sharing: r.sharing,
+      size: r.size,
+      bed: r.bed,
+      floor: r.floor,
+      available: availabilityLabel(r.available_from),
+      availableRooms: r.available_rooms,
+      description: r.description,
+      features: r.features,
+      images: [...r.room_photos].sort(byPosition).map(photo),
+    };
+    if (r.deposit_months) room.deposit = "month";
+    else if (r.deposit_amount !== null) room.deposit = r.deposit_amount;
+    return room;
+  });
+
+  return {
+    id: row.id,
+    title: row.title,
+    shortTitle: row.short_title || row.title,
+    area: row.area,
+    city: row.city,
+    type: row.home_type as HomeType,
+    gender: row.gender as Gender,
+    rating: "",
+    status: "listed",
+    universities,
+    photos: photos.map(photo),
+    ...(row.video_url ? { video: { url: row.video_url } } : {}),
+    rooms,
+    ...(row.amenities.length ? { offers: row.amenities } : {}),
+    ...(row.rules.length ? { rules: row.rules } : {}),
+    about: row.description,
+    deposit: row.deposit,
+    minStay: row.min_stay,
+    bills: row.bills,
+    landlord: emptyLandlord,
+    fromDb: true,
+  };
+}
+
+/** Listing ids that satisfy the university and price filters (null = no such filter). */
+async function idsFor(query: HomeQuery): Promise<string[] | null> {
+  const sets: string[][] = [];
+  if (query.universityId) {
+    const campuses = await supabase
+      .from("campuses")
+      .select("id")
+      .eq("university_id", query.universityId);
+    if (campuses.error) throw campuses.error;
+    const campusIds = campuses.data.map((c) => c.id);
+    if (campusIds.length === 0) return [];
+    const links = await supabase
+      .from("listing_campuses")
+      .select("listing_id")
+      .in("campus_id", campusIds);
+    if (links.error) throw links.error;
+    sets.push(links.data.map((l) => l.listing_id));
+  }
+  if (query.min !== undefined || query.max !== undefined) {
+    let rooms = supabase.from("listing_rooms").select("listing_id");
+    if (query.min !== undefined) rooms = rooms.gte("price", query.min);
+    if (query.max !== undefined) rooms = rooms.lte("price", query.max);
+    const found = await rooms;
+    if (found.error) throw found.error;
+    sets.push(found.data.map((r) => r.listing_id));
+  }
+  if (sets.length === 0) return null;
+  return sets.reduce((a, b) => a.filter((id) => b.includes(id)));
+}
+
+function runQuery(query: HomeQuery, ids: string[] | null) {
+  let q = supabase.from("listings").select(SELECT).eq("status", "live");
+  if (ids) q = q.in("id", ids);
+  if (query.gender) q = q.eq("gender", query.gender);
+  if (query.types?.length) q = q.in("home_type", query.types);
+  if (query.city) q = q.ilike("city", query.city);
+  const text = query.q?.trim().replace(/[%,()]/g, " ");
+  if (text) q = q.or(`title.ilike.%${text}%,area.ilike.%${text}%,city.ilike.%${text}%`);
+  return q.order("published_at", { ascending: false, nullsFirst: false }).order("id");
+}
+
+/** Live homes, filtered in the database. Rejects on a database error. Homes with no rooms are left out. */
+export async function fetchLiveHomes(query: HomeQuery = {}): Promise<Home[]> {
+  const ids = await idsFor(query);
+  if (ids && ids.length === 0) return [];
+  const { data, error } = await runQuery(query, ids);
+  if (error) throw error;
+  return data.map(mapListing).filter((home) => home.rooms.length > 0);
+}
+
+/** One live home, or null when it doesn't exist or isn't live (RLS hides drafts and hidden ones). */
+export async function fetchLiveHome(id: string): Promise<Home | null> {
+  const { data, error } = await supabase
+    .from("listings")
+    .select(SELECT)
+    .eq("id", id)
+    .eq("status", "live")
+    .maybeSingle();
+  if (error) throw error;
+  return data ? mapListing(data as Row) : null;
+}
+
+/**
+ * Landlord details for one live home. Server-only read of the service-role landlords table,
+ * and only for a listing that is live, so numbers of drafts or hidden homes never leave.
+ */
+export const getLandlordContact = createServerFn({ method: "GET" })
+  .inputValidator((input: { listingId: string }) => ({ listingId: String(input.listingId) }))
+  .handler(async ({ data }): Promise<Home["landlord"] | null> => {
+    const { serviceClient } = await import("@/lib/db/server");
+    const db = serviceClient();
+    const listing = await db
+      .from("listings")
+      .select("landlord_id")
+      .eq("id", data.listingId)
+      .eq("status", "live")
+      .maybeSingle();
+    if (listing.error) throw listing.error;
+    if (!listing.data?.landlord_id) return null;
+    const landlord = await db
+      .from("landlords")
+      .select("first_name, photo, years, whatsapp, phone")
+      .eq("id", listing.data.landlord_id)
+      .maybeSingle();
+    if (landlord.error) throw landlord.error;
+    if (!landlord.data) return null;
+    const l = landlord.data;
+    return {
+      firstName: l.first_name,
+      photo: l.photo,
+      years: l.years,
+      whatsapp: l.whatsapp,
+      phone: l.phone,
+    };
+  });

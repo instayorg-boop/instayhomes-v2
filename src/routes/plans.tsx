@@ -40,7 +40,7 @@ import {
   type PlusUser,
 } from "@/lib/plus";
 import { recordContact } from "@/lib/activity";
-import { contactMessage, defaultHome, formatKwacha, homeById, placeName, type Home, type Room } from "@/lib/homes";
+import { contactMessage, currentDefaultHome, formatKwacha, homeById, placeName, useCatalog, type Home, type Room } from "@/lib/homes";
 import { useOnline } from "@/components/offline-banner";
 import { PaymentGuidance } from "@/components/payment-guidance";
 import { contactPlan } from "@/lib/rental-clarity";
@@ -96,14 +96,25 @@ type NotPaid = "failed" | "declined" | "cancelled";
 type Result = { kind: "paid"; receipt: Receipt } | { kind: NotPaid; plan: Plan; phone: string };
 type IntlRequest = { reference: string; whatsapp: string; university: string; arriving: string; budget: string; roomName: string | null };
 
+/** Waits for the homes (and the landlord's number) before the page reads a contact from them. */
 function PlansPage() {
+  const { home } = Route.useSearch();
+  const catalog = useCatalog([home ?? currentDefaultHome().id]);
+  if (catalog.loading) {
+    return <div className="min-h-svh bg-background" aria-busy="true" aria-label="Loading" />;
+  }
+  return <PlansContent />;
+}
+
+function PlansContent() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/plans" });
   const user = usePlusUser();
   const currentPlan = usePlus();
   const status = usePlusStatus();
   const returnTo = safeReturnPath(search.from);
-  const home = homeById(search.home) ?? defaultHome;
+  useCatalog();
+  const home = homeById(search.home) ?? currentDefaultHome();
   const room = home.rooms.find((item) => item.id === search.room) ?? null;
   const basePlan = contactPlan(search.plan);
   // An applied promo code lowers the price everywhere on the payment screen.

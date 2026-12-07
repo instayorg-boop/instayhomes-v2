@@ -5,7 +5,7 @@ import { PlusStatusCard } from "@/components/plus-status";
 import { whatsappLink } from "@/components/contact-landlord";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { useContacted, type Contacted } from "@/lib/activity";
-import { contactMessage, homeById } from "@/lib/homes";
+import { contactMessage, homeById, useCatalog } from "@/lib/homes";
 import { firstName, usePlus, usePlusStatus, usePlusUser } from "@/lib/plus";
 
 /** "today", "yesterday", "3 days ago" */
@@ -33,6 +33,7 @@ export function WelcomeBack() {
 
 export function MessagedLandlords({ contacted, title = "Landlords you've messaged" }: { contacted: Contacted[]; title?: string }) {
   const plan = usePlus();
+  useCatalog(contacted.slice(0, 4).map((c) => c.homeId));
   const rows = contacted.flatMap((c) => {
     const home = homeById(c.homeId);
     return home ? [{ ...c, home, room: home.rooms.find((r) => r.id === c.roomId) ?? null }] : [];

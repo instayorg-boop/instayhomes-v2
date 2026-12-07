@@ -4,14 +4,14 @@ import { Plus } from "lucide-react";
 import { adminHead, StatusPill } from "@/components/admin-ui";
 import { primaryButton, ResponsiveModal, secondaryButton } from "@/components/admin-overlay";
 import {
-  cardNameCls, EmptyList, FiltersButton, ListNote, ListTable, nameLinkCls, PageTop, plainClick, rowCls, SampleNote, SearchBox, stop,
+  cardNameCls, EmptyList, FiltersButton, ListNote, ListTable, nameLinkCls, PageTop, plainClick, rowCls, SearchBox, stop,
 } from "@/components/admin-listings-kit";
 import { UniLogo, UniversityDrawer, UniversityMenu } from "@/components/admin-universities-drawer";
 import { UniversityTasks, type UniversityTask } from "@/components/admin-universities-tasks";
 import { ChipMenu, OptionPills, pillSoft } from "@/components/admin-users-kit";
 import { useListingDb } from "@/lib/admin-listings";
 import {
-  campusCities, campusesOf, resetUniversityDb, universitiesSearch, useUniversityDb, type AdminUniversity, type Campus, type UniversitiesSearch,
+  campusCities, campusesOf, universitiesSearch, useUniversityDb, type AdminUniversity, type Campus, type UniversitiesSearch,
 } from "@/lib/admin-universities";
 import { useCan } from "@/lib/admin-team";
 import { fmtShortDate } from "@/lib/admin-users";
@@ -158,8 +158,6 @@ function Universities() {
           </ListTable>
         </>
       )}
-
-      <SampleNote onReset={resetUniversityDb} />
 
       <UniversityDrawer universityId={shown} open={Boolean(search.university)} onOpenChange={(o) => { if (!o) closeUni(); }} onTask={setTask} />
       <UniversityTasks task={task} onClose={closeTask} onCreated={openUni} />

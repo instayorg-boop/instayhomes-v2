@@ -1,7 +1,11 @@
-// Homes students can browse. DEMO DATA: every home, room, landlord and number below is a
-// placeholder until listings come from the database. The pages only use the helpers at the
-// bottom (homeById, searchHomes, homeCard...), so swapping in real data touches this file only.
+// Homes students can browse. They come from the database (src/lib/db/homes.ts) into a small
+// in-memory catalog; the helpers at the bottom (homeById, searchHomes, homeCard...) read it.
+// The hard-coded `homes` array below is DEMO DATA, kept ONLY as a fallback for when the database
+// is not configured, errors or has no live listings yet (and as the tests' fixture).
+import { useEffect, useSyncExternalStore } from "react";
 import { universityById } from "@/lib/universities";
+import { dbConfigured } from "@/lib/db/client";
+import { fetchLiveHomes, getLandlordContact } from "@/lib/db/homes";
 import type { VideoTour } from "@/lib/video";
 
 export type Photo = { src: string; alt: string };
@@ -48,6 +52,8 @@ export type Home = {
   /** One video tour of the home (a YouTube link). Optional: most homes start with photos only. */
   video?: VideoTour;
   rooms: Room[];
+  /** True for homes loaded from the database (their landlord contact is fetched separately). */
+  fromDb?: boolean;
   /** What the home offers and its rules. Missing: the listing shows the standard set below. */
   offers?: string[];
   rules?: string[];
@@ -164,6 +170,7 @@ function room(
   };
 }
 
+/** DEMO FALLBACK: shown only when the database has nothing to show. Not real listings. */
 export const homes: Home[] = [
   {
     id: "kalundu-house",
@@ -490,10 +497,124 @@ export const homes: Home[] = [
   },
 ];
 
+/** The demo's first home (fallback and test fixture). Pages use currentDefaultHome(). */
 export const defaultHome = homes[0]!;
 
+// ---------- the catalog: database homes, with the demo array as a fallback ----------
+
+type CatalogState = {
+  status: "loading" | "ready";
+  /** "database" when live listings were found, otherwise the demo fallback is showing. */
+  source: "database" | "demo";
+  /** The database call failed (the demo fallback is showing). */
+  failed: boolean;
+};
+
+const initialState: CatalogState = { status: "loading", source: "demo", failed: false };
+let catalog: Home[] = homes;
+let state: CatalogState = initialState;
+let loadedAt = 0;
+let inflight: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+/** Homes whose landlord contact has been fetched (or failed), so each is asked for once. */
+const landlordDone = new Set<string>();
+const landlordInflight = new Map<string, Promise<void>>();
+
+function setState(next: Partial<CatalogState>) {
+  state = { ...state, ...next };
+  for (const listener of listeners) listener();
+}
+
+const REFRESH_MS = 60_000;
+
+/** Loads live homes into the catalog (once, then again after a minute). Never rejects. */
+export function loadCatalog(force = false): Promise<void> {
+  if (inflight) return inflight;
+  if (!force && state.status === "ready" && Date.now() - loadedAt < REFRESH_MS) {
+    return Promise.resolve();
+  }
+  inflight = (async () => {
+    if (!dbConfigured) {
+      catalog = homes;
+      setState({ status: "ready", source: "demo", failed: false });
+      return;
+    }
+    try {
+      const live = await fetchLiveHomes();
+      if (live.length > 0) {
+        const contacts = new Map(catalog.filter((h) => landlordDone.has(h.id)).map((h) => [h.id, h.landlord]));
+        catalog = live.map((h) => (contacts.has(h.id) ? { ...h, landlord: contacts.get(h.id)! } : h));
+        setState({ status: "ready", source: "database", failed: false });
+      } else {
+        catalog = homes;
+        setState({ status: "ready", source: "demo", failed: false });
+      }
+    } catch (error) {
+      console.warn("Could not load homes from the database; showing demo homes.", error);
+      catalog = homes;
+      setState({ status: "ready", source: "demo", failed: true });
+    }
+    loadedAt = Date.now();
+  })().finally(() => {
+    inflight = null;
+  });
+  return inflight;
+}
+
+/** Fetches the landlord's contact for one database home (server function) and stores it. */
+function ensureLandlord(id: string): Promise<void> {
+  const home = catalog.find((h) => h.id === id);
+  if (!home?.fromDb || landlordDone.has(id)) return Promise.resolve();
+  const running = landlordInflight.get(id);
+  if (running) return running;
+  const job = getLandlordContact({ data: { listingId: id } })
+    .then((landlord) => {
+      if (landlord) catalog = catalog.map((h) => (h.id === id ? { ...h, landlord } : h));
+    })
+    .catch((error) => console.warn("Could not load the landlord's details.", error))
+    .finally(() => {
+      landlordDone.add(id);
+      landlordInflight.delete(id);
+      setState({});
+    });
+  landlordInflight.set(id, job);
+  return job;
+}
+
+/**
+ * Subscribes a component to the catalog and starts loading it. `loading` is true until homes
+ * have loaded and, for each id in `withLandlords`, until that home's landlord contact has too.
+ * Render a skeleton while `loading`; the helpers below read the catalog.
+ */
+export function useCatalog(withLandlords: (string | null | undefined)[] = []) {
+  const snapshot = useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => state,
+    () => initialState,
+  );
+  const key = withLandlords.join(",");
+  useEffect(() => {
+    void loadCatalog().then(() => {
+      for (const id of key.split(",")) if (id) void ensureLandlord(id);
+    });
+  }, [key]);
+  const waiting = withLandlords.some((id) => {
+    const home = id ? catalog.find((h) => h.id === id) : null;
+    return Boolean(home?.fromDb) && !landlordDone.has(home!.id);
+  });
+  return { ...snapshot, loading: snapshot.status === "loading" || waiting };
+}
+
+export const isCatalogReady = () => state.status === "ready";
+
+/** The home shown when a link names none: the first in the catalog. */
+export const currentDefaultHome = () => catalog[0] ?? defaultHome;
+
 export const homeById = (id: string | null | undefined) =>
-  homes.find((home) => home.id === id) ?? null;
+  catalog.find((home) => home.id === id) ?? null;
 
 export const isListed = (home: Home) => home.status === "listed";
 
@@ -504,7 +625,9 @@ export const roomsLeft = (home: Home) =>
 export const soonestRoom = (home: Home) =>
   openRooms(home).find((r) => r.available === "Available now") ?? openRooms(home)[0] ?? null;
 export const fromPrice = (home: Home) =>
-  Math.min(...(openRooms(home).length ? openRooms(home) : home.rooms).map((r) => r.price));
+  home.rooms.length === 0
+    ? 0
+    : Math.min(...(openRooms(home).length ? openRooms(home) : home.rooms).map((r) => r.price));
 
 export const formatKwacha = (amount: number) => `K${amount.toLocaleString("en")}`;
 export const placeName = (home: Home) => `${home.area}, ${home.city}`;
@@ -554,7 +677,7 @@ export function homeCard(home: Home): HomeCard {
 export function homesNear(universityId: string) {
   const km = (home: Home) =>
     parseFloat(home.universities.find((u) => u.id === universityId)?.distance ?? "99");
-  return homes
+  return catalog
     .filter((home) => isListed(home) && home.universities.some((u) => u.id === universityId))
     .sort((a, b) => km(a) - km(b));
 }
@@ -562,7 +685,7 @@ export function homesNear(universityId: string) {
 /** Free-text search over title, area, city and nearby universities. Empty query: every listed home. */
 export function searchHomes(query: string) {
   const q = query.trim().toLowerCase();
-  const listed = homes.filter(isListed);
+  const listed = catalog.filter(isListed);
   if (!q) return listed;
   return listed.filter((home) => {
     const uniNames = home.universities.flatMap((u) => {
@@ -578,7 +701,7 @@ export function searchHomes(query: string) {
 /** Other listed homes for "Similar homes": same university first, then same city. */
 export function similarHomes(home: Home, count = 3) {
   const uniIds = home.universities.map((u) => u.id);
-  const others = homes.filter((h) => h.id !== home.id && isListed(h));
+  const others = catalog.filter((h) => h.id !== home.id && isListed(h));
   const score = (h: Home) =>
     (h.universities.some((u) => uniIds.includes(u.id)) ? 2 : 0) + (h.city === home.city ? 1 : 0);
   return [...others].sort((a, b) => score(b) - score(a)).slice(0, count);

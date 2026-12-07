@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Heart } from "lucide-react";
-import { HomeCard } from "@/components/home-card";
+import { HomeCard, HomeCardSkeleton } from "@/components/home-card";
 import { FindRoomButton } from "@/components/page-bits";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { removeSaved, useSavedIds } from "@/lib/activity";
-import { homeById, homeCard } from "@/lib/homes";
+import { homeById, homeCard, useCatalog } from "@/lib/homes";
 import { usePlusUser } from "@/lib/plus";
 
 export const Route = createFileRoute("/saved")({
@@ -29,6 +29,7 @@ const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-ring foc
 function SavedPage() {
   const ids = useSavedIds();
   const user = usePlusUser();
+  const catalog = useCatalog();
   const homes = ids.flatMap((id) => {
     const home = homeById(id);
     return home ? [home] : [];
@@ -41,7 +42,13 @@ function SavedPage() {
       <main className="mx-auto min-h-[60svh] max-w-7xl px-4 pb-10 pt-8 sm:px-12 md:pt-12">
         <h1 className="text-balance text-[34px] font-medium uppercase leading-[0.95] tracking-[-0.06em] md:text-6xl">Saved homes</h1>
 
-        {homes.length === 0 ? (
+        {catalog.loading && ids.length > 0 ? (
+          <div className="mt-8 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading saved homes">
+            {ids.slice(0, 6).map((id) => (
+              <HomeCardSkeleton key={id} />
+            ))}
+          </div>
+        ) : homes.length === 0 ? (
           <div className="mt-10 flex flex-col items-center border-y px-6 py-14 text-center md:py-20">
             <span className="flex size-16 items-center justify-center rounded-full bg-background shadow-sm animate-in fade-in zoom-in-90 duration-250 ease-out">
               <Heart className="size-7 fill-primary/15 text-primary" aria-hidden />

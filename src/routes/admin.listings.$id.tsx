@@ -428,7 +428,7 @@ function PhotosEditor({ photos, onChange, coverId, onCover, compact }: { photos:
   const add = (src: string, alt = "") => onChange([...photos, { id: newId("ph"), src, alt }]);
   const addFiles = async (files: FileList) => {
     const big = [...files].filter((f) => f.size > BIG_IMAGE_BYTES);
-    setWarn(big.length ? `${big.map((f) => `${f.name} (${(f.size / 1024 / 1024).toFixed(1)} MB)`).join(", ")}: over 1 MB. Photos are kept in this browser for now, which fills up fast. Smaller files or image links are better.` : "");
+    setWarn(big.length ? `${big.map((f) => `${f.name} (${(f.size / 1024 / 1024).toFixed(1)} MB)`).join(", ")}: over 1 MB. Large photos upload slowly. Smaller files or image links are better.` : "");
     const added = await Promise.all([...files].filter((f) => f.type.startsWith("image/")).map(async (f) => ({ id: newId("ph"), src: await readFileAsDataUrl(f), alt: f.name.replace(/\.[^.]+$/, "") })));
     onChange([...photos, ...added]);
   };

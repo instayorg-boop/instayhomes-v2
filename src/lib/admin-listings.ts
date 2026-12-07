@@ -1,11 +1,32 @@
-// DEMO admin data for Listings, shaped like the future tables (listings, listing_photos,
-// listing_rooms, room_photos, listing_campuses). Kept in this browser only, seeded from
-// `adminListings` in admin-sample.ts. When the database is connected, swap `useListingDb` and
-// the actions below for real queries; the pages only use what this file exports.
-import { readJson, useJson, writeJson } from "@/lib/store";
+// Admin Listings. Data lives in Supabase (see src/lib/db/listings.ts: server functions on the
+// service-role client, row mapping). This file keeps the exported types and pure helpers, plus a
+// small client cache so the pages keep their synchronous API: `useListingDb()` reads the cache,
+// and every action updates it at once, then saves through a server function (in order). The
+// cache is loaded from the database on first use. Without Supabase env vars (tests, plain
+// previews) it runs on the sample rows from admin-sample.ts, in memory only.
+import { useEffect, useSyncExternalStore } from "react";
+import { toast } from "sonner";
+import { dbConfigured } from "@/lib/db/client";
+import {
+  confirmListingFn,
+  createListingFn,
+  deleteListingFn,
+  fetchAdminListings,
+  hideLandlordListingsFn,
+  saveListingFn,
+  setListingStatusFn,
+  unlinkCampusFn,
+  updateAvailabilityFn,
+} from "@/lib/db/listings";
 import { adminListings } from "@/lib/admin-sample";
 import { logChange } from "@/lib/admin-audit";
-import { haversineKm, isValidLatLng, roundKm, seedUniversityDb, type Campus } from "@/lib/admin-universities";
+import {
+  haversineKm,
+  isValidLatLng,
+  roundKm,
+  seedUniversityDb,
+  type Campus,
+} from "@/lib/admin-universities";
 import type { HomeType } from "@/lib/homes";
 
 /* ── Table shapes ── */
@@ -55,8 +76,16 @@ export type ListingDb = { listings: Listing[] };
 
 /* ── Labels ── */
 export const homeTypes: HomeType[] = ["Hostel", "Boarding house", "Apartment"];
-export const genderLabel: Record<ListingGender, string> = { mixed: "Mixed", male: "Men only", female: "Women only" };
-export const statusLabel: Record<ListingStatus, string> = { draft: "Draft", live: "Live", hidden: "Hidden" };
+export const genderLabel: Record<ListingGender, string> = {
+  mixed: "Mixed",
+  male: "Men only",
+  female: "Women only",
+};
+export const statusLabel: Record<ListingStatus, string> = {
+  draft: "Draft",
+  live: "Live",
+  hidden: "Hidden",
+};
 
 /** The steps of "Add a listing". Step 1 is /admin/listings/new; the rest are /admin/listings/$id?step=... */
 export const listingSteps = [
@@ -71,25 +100,50 @@ export const listingSteps = [
 export type ListingStep = (typeof listingSteps)[number]["id"];
 export const isListingStep = (s: unknown): s is ListingStep => listingSteps.some((x) => x.id === s);
 
-export const suggestedAmenities = ["Wi-Fi", "Backup power", "Borehole water", "Security guard", "Washing machine", "Study room", "Parking", "Furnished", "Kitchen", "Garden"];
-export const suggestedRules = ["No smoking", "Quiet after 22:00", "Guests until 20:00", "No pets", "No parties", "Women only", "Men only"];
+export const suggestedAmenities = [
+  "Wi-Fi",
+  "Backup power",
+  "Borehole water",
+  "Security guard",
+  "Washing machine",
+  "Study room",
+  "Parking",
+  "Furnished",
+  "Kitchen",
+  "Garden",
+];
+export const suggestedRules = [
+  "No smoking",
+  "Quiet after 22:00",
+  "Guests until 20:00",
+  "No pets",
+  "No parties",
+  "Women only",
+  "Men only",
+];
 
 /* ── Pure helpers (tested) ── */
 export const STALE_DAYS = 30;
 const DAY = 24 * 60 * 60 * 1000;
 
-export const daysSinceUpdate = (l: Pick<Listing, "updatedAt">, now = Date.now()) => Math.floor((now - Date.parse(l.updatedAt)) / DAY);
+export const daysSinceUpdate = (l: Pick<Listing, "updatedAt">, now = Date.now()) =>
+  Math.floor((now - Date.parse(l.updatedAt)) / DAY);
 /** Not updated for 30 days or more. Drafts count too: they're probably forgotten. */
-export const isStale = (l: Pick<Listing, "updatedAt">, now = Date.now()) => daysSinceUpdate(l, now) >= STALE_DAYS;
+export const isStale = (l: Pick<Listing, "updatedAt">, now = Date.now()) =>
+  daysSinceUpdate(l, now) >= STALE_DAYS;
 
-export const totalAvailable = (l: Pick<Listing, "rooms">) => l.rooms.reduce((t, r) => t + r.available, 0);
-export const coverPhoto = (l: Pick<Listing, "photos" | "coverPhotoId">) => l.photos.find((p) => p.id === l.coverPhotoId) ?? l.photos[0] ?? null;
+export const totalAvailable = (l: Pick<Listing, "rooms">) =>
+  l.rooms.reduce((t, r) => t + r.available, 0);
+export const coverPhoto = (l: Pick<Listing, "photos" | "coverPhotoId">) =>
+  l.photos.find((p) => p.id === l.coverPhotoId) ?? l.photos[0] ?? null;
 export const priceRange = (l: Pick<Listing, "rooms">) => {
   const prices = l.rooms.map((r) => r.price).filter((p) => p > 0);
   return prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null;
 };
 export const availableFromLabel = (iso: string, now = Date.now()) =>
-  !iso || Date.parse(iso) <= now ? "Available now" : `From ${new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+  !iso || Date.parse(iso) <= now
+    ? "Available now"
+    : `From ${new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
 
 /** What's stopping the listing going live. Empty means it can go live. */
 export function goLiveProblems(l: Listing, campuses: Pick<Campus, "id">[] | null = null): string[] {
@@ -102,7 +156,9 @@ export function goLiveProblems(l: Listing, campuses: Pick<Campus, "id">[] | null
     if (!r.name.trim()) p.push(`Room ${i + 1} needs a name`);
     if (!(r.price > 0)) p.push(`Set a price for ${r.name.trim() || `room ${i + 1}`}`);
   });
-  const linked = campuses ? l.campuses.filter((c) => campuses.some((x) => x.id === c.campusId)) : l.campuses;
+  const linked = campuses
+    ? l.campuses.filter((c) => campuses.some((x) => x.id === c.campusId))
+    : l.campuses;
   if (linked.length === 0) p.push("Link at least one nearby campus");
   return p;
 }
@@ -117,7 +173,10 @@ export function moveItem<T>(items: T[], from: number, to: number): T[] {
 }
 
 /** Straight-line distance from the listing to a campus, or null without a map location. */
-export function computedDistance(l: Pick<Listing, "lat" | "lng">, campus: Pick<Campus, "lat" | "lng">): number | null {
+export function computedDistance(
+  l: Pick<Listing, "lat" | "lng">,
+  campus: Pick<Campus, "lat" | "lng">,
+): number | null {
   const at = { lat: l.lat ?? NaN, lng: l.lng ?? NaN };
   return isValidLatLng(at) ? roundKm(haversineKm(at, campus)) : null;
 }
@@ -136,132 +195,346 @@ export function withComputedDistances(l: Listing, campuses: Campus[]): Listing {
 }
 
 /** Pure: sets how many of one room type are free. Clamps to whole numbers of 0 or more. */
-export function setRoomAvailability(l: Listing, roomId: string, available: number, now = new Date().toISOString()): Listing {
+export function setRoomAvailability(
+  l: Listing,
+  roomId: string,
+  available: number,
+  now = new Date().toISOString(),
+): Listing {
   const n = Math.max(0, Math.floor(Number.isFinite(available) ? available : 0));
   const room = l.rooms.find((r) => r.id === roomId);
   if (!room || room.available === n) return l;
-  return { ...l, updatedAt: now, rooms: l.rooms.map((r) => (r.id === roomId ? { ...r, available: n } : r)) };
+  return {
+    ...l,
+    updatedAt: now,
+    rooms: l.rooms.map((r) => (r.id === roomId ? { ...r, available: n } : r)),
+  };
 }
 
 /** Which statuses a listing can move to from here. */
-export const nextStatuses = (s: ListingStatus): ListingStatus[] => (s === "draft" ? ["live"] : s === "live" ? ["hidden"] : ["live", "draft"]);
+export const nextStatuses = (s: ListingStatus): ListingStatus[] =>
+  s === "draft" ? ["live"] : s === "live" ? ["hidden"] : ["live", "draft"];
 
 /** Short list of which parts changed, for the audit log. */
 export function changedParts(a: Listing, b: Listing): string[] {
   const parts: [string, (l: Listing) => unknown][] = [
-    ["name", (l) => l.title], ["area or city", (l) => [l.area, l.city]], ["gender", (l) => l.gender], ["home type", (l) => l.homeType],
-    ["landlord", (l) => l.landlordId], ["description", (l) => l.description], ["map location", (l) => [l.lat, l.lng]],
-    ["photos", (l) => [l.photos, l.coverPhotoId]], ["rooms", (l) => l.rooms], ["amenities", (l) => l.amenities],
-    ["house rules", (l) => l.rules], ["nearby campuses", (l) => l.campuses],
+    ["name", (l) => l.title],
+    ["area or city", (l) => [l.area, l.city]],
+    ["gender", (l) => l.gender],
+    ["home type", (l) => l.homeType],
+    ["landlord", (l) => l.landlordId],
+    ["description", (l) => l.description],
+    ["map location", (l) => [l.lat, l.lng]],
+    ["photos", (l) => [l.photos, l.coverPhotoId]],
+    ["rooms", (l) => l.rooms],
+    ["amenities", (l) => l.amenities],
+    ["house rules", (l) => l.rules],
+    ["nearby campuses", (l) => l.campuses],
   ];
-  return parts.filter(([, f]) => JSON.stringify(f(a)) !== JSON.stringify(f(b))).map(([name]) => name);
+  return parts
+    .filter(([, f]) => JSON.stringify(f(a)) !== JSON.stringify(f(b)))
+    .map(([name]) => name);
 }
 
 /* ── Sample rows (from admin-sample.ts) ── */
 const img = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=70`;
 const pool = [
-  "photo-1505693416388-ac5ce068fe85", "photo-1560185893-a55cbc8c57e8", "photo-1522771739844-6a9f6d5f14af",
-  "photo-1616594039964-ae9021a400a0", "photo-1590490360182-c33d57733427", "photo-1618773928121-c32242e63f39",
+  "photo-1505693416388-ac5ce068fe85",
+  "photo-1560185893-a55cbc8c57e8",
+  "photo-1522771739844-6a9f6d5f14af",
+  "photo-1616594039964-ae9021a400a0",
+  "photo-1590490360182-c33d57733427",
+  "photo-1618773928121-c32242e63f39",
 ];
 const extra = ["photo-1556909114-f6e7ad7d3136", "photo-1584622650111-993a426fbf0a"]; // kitchen, bathroom
 
-const landlordIdByName: Record<string, string> = { "Daniel Mwale": "ll-daniel", "Grace Banda": "ll-grace", "Peter Chanda": "ll-peter", "Ruth Phiri": "ll-ruth" };
-const seedExtra: Record<string, Pick<Listing, "lat" | "lng" | "homeType" | "updatedAt" | "createdAt" | "description"> & { campuses: ListingCampus[]; noPhotos?: boolean }> = {
-  "kabulonga-house": { lat: -15.4195, lng: 28.3420, homeType: "Boarding house", createdAt: "2026-08-14T09:00:00Z", updatedAt: "2026-11-21T10:00:00Z", description: "A quiet shared house on a tarred road, a short bus ride from UNZA.",
-    campuses: [{ campusId: "unza-great-east-road", distanceKm: 3.1, manual: false }, { campusId: "unza-ridgeway", distanceKm: 3.5, manual: false }] },
-  "rhodes-park-flat": { lat: -15.4090, lng: 28.3010, homeType: "Apartment", createdAt: "2026-09-03T09:00:00Z", updatedAt: "2026-10-20T12:00:00Z", description: "A women-only flat with a study room, walking distance to UNILUS.",
-    campuses: [{ campusId: "unilus-main", distanceKm: 0.8, manual: true }] },
-  "riverside-rooms": { lat: -12.8150, lng: 28.2290, homeType: "Hostel", createdAt: "2026-10-04T09:00:00Z", updatedAt: "2026-10-12T15:00:00Z", description: "Ensuite rooms for men near CBU's Riverside campus.",
-    campuses: [{ campusId: "cbu-riverside", distanceKm: 1.9, manual: false }] },
-  "chalala-annex": { lat: -15.4640, lng: 28.3630, homeType: "Boarding house", createdAt: "2026-11-18T09:00:00Z", updatedAt: "2026-11-26T09:00:00Z", description: "",
-    campuses: [{ campusId: "cavendish-longacres", distanceKm: 7.4, manual: false }], noPhotos: true },
+const landlordIdByName: Record<string, string> = {
+  "Daniel Mwale": "ll-daniel",
+  "Grace Banda": "ll-grace",
+  "Peter Chanda": "ll-peter",
+  "Ruth Phiri": "ll-ruth",
 };
-const fromMap: Record<string, string> = { Now: "", "15 Jan": "2027-01-15", "1 Feb": "2027-02-01", "1 Mar": "2027-03-01", "1 Apr": "2027-04-01" };
+const seedExtra: Record<
+  string,
+  Pick<Listing, "lat" | "lng" | "homeType" | "updatedAt" | "createdAt" | "description"> & {
+    campuses: ListingCampus[];
+    noPhotos?: boolean;
+  }
+> = {
+  "kabulonga-house": {
+    lat: -15.4195,
+    lng: 28.342,
+    homeType: "Boarding house",
+    createdAt: "2026-08-14T09:00:00Z",
+    updatedAt: "2026-11-21T10:00:00Z",
+    description: "A quiet shared house on a tarred road, a short bus ride from UNZA.",
+    campuses: [
+      { campusId: "unza-great-east-road", distanceKm: 3.1, manual: false },
+      { campusId: "unza-ridgeway", distanceKm: 3.5, manual: false },
+    ],
+  },
+  "rhodes-park-flat": {
+    lat: -15.409,
+    lng: 28.301,
+    homeType: "Apartment",
+    createdAt: "2026-09-03T09:00:00Z",
+    updatedAt: "2026-10-20T12:00:00Z",
+    description: "A women-only flat with a study room, walking distance to UNILUS.",
+    campuses: [{ campusId: "unilus-main", distanceKm: 0.8, manual: true }],
+  },
+  "riverside-rooms": {
+    lat: -12.815,
+    lng: 28.229,
+    homeType: "Hostel",
+    createdAt: "2026-10-04T09:00:00Z",
+    updatedAt: "2026-10-12T15:00:00Z",
+    description: "Ensuite rooms for men near CBU's Riverside campus.",
+    campuses: [{ campusId: "cbu-riverside", distanceKm: 1.9, manual: false }],
+  },
+  "chalala-annex": {
+    lat: -15.464,
+    lng: 28.363,
+    homeType: "Boarding house",
+    createdAt: "2026-11-18T09:00:00Z",
+    updatedAt: "2026-11-26T09:00:00Z",
+    description: "",
+    campuses: [{ campusId: "cavendish-longacres", distanceKm: 7.4, manual: false }],
+    noPhotos: true,
+  },
+};
+const fromMap: Record<string, string> = {
+  Now: "",
+  "15 Jan": "2027-01-15",
+  "1 Feb": "2027-02-01",
+  "1 Mar": "2027-03-01",
+  "1 Apr": "2027-04-01",
+};
 const genderMap = { Male: "male", Female: "female", Mixed: "mixed" } as const;
 
 function seed(): ListingDb {
   return {
-    listings: adminListings.map((s) => withComputedDistances(seedOne(s), seedUniversityDb.campuses)),
+    listings: adminListings.map((s) =>
+      withComputedDistances(seedOne(s), seedUniversityDb.campuses),
+    ),
   };
 }
 
 function seedOne(s: (typeof adminListings)[number]): Listing {
-      const x = seedExtra[s.id];
-      const photos: ListingPhoto[] = x?.noPhotos ? [] : [
+  const x = seedExtra[s.id];
+  const photos: ListingPhoto[] = x?.noPhotos
+    ? []
+    : [
         { id: `${s.id}-p1`, src: s.image, alt: `${s.title}, outside` },
-        ...extra.map((e, i) => ({ id: `${s.id}-p${i + 2}`, src: img(e), alt: i === 0 ? "Kitchen" : "Bathroom" })),
-      ];
-      return {
-        id: s.id, title: s.title, area: s.area, city: s.city, gender: genderMap[s.gender], homeType: x?.homeType ?? "Boarding house",
-        landlordId: landlordIdByName[s.landlord] ?? null, description: x?.description ?? "", lat: x?.lat ?? null, lng: x?.lng ?? null,
-        photos, coverPhotoId: photos[0]?.id ?? null,
-        rooms: s.rooms.map((r) => ({
-          id: r.id, name: r.name, price: r.price, available: r.available, availableFrom: fromMap[r.availableFrom] ?? "",
-          photos: Array.from({ length: r.photos }, (_, i) => ({ id: `${s.id}-${r.id}-p${i + 1}`, src: img(pool[i % pool.length]!), alt: `${r.name} room` })),
+        ...extra.map((e, i) => ({
+          id: `${s.id}-p${i + 2}`,
+          src: img(e),
+          alt: i === 0 ? "Kitchen" : "Bathroom",
         })),
-        amenities: [...s.amenities], rules: [...s.rules], campuses: x?.campuses ?? [], status: s.status,
-        createdAt: x?.createdAt ?? "2026-08-01T09:00:00Z", updatedAt: x?.updatedAt ?? "2026-08-01T09:00:00Z",
-        publishedAt: s.status === "draft" ? null : x?.createdAt ?? "2026-08-01T09:00:00Z",
-      };
+      ];
+  return {
+    id: s.id,
+    title: s.title,
+    area: s.area,
+    city: s.city,
+    gender: genderMap[s.gender],
+    homeType: x?.homeType ?? "Boarding house",
+    landlordId: landlordIdByName[s.landlord] ?? null,
+    description: x?.description ?? "",
+    lat: x?.lat ?? null,
+    lng: x?.lng ?? null,
+    photos,
+    coverPhotoId: photos[0]?.id ?? null,
+    rooms: s.rooms.map((r) => ({
+      id: r.id,
+      name: r.name,
+      price: r.price,
+      available: r.available,
+      availableFrom: fromMap[r.availableFrom] ?? "",
+      photos: Array.from({ length: r.photos }, (_, i) => ({
+        id: `${s.id}-${r.id}-p${i + 1}`,
+        src: img(pool[i % pool.length]!),
+        alt: `${r.name} room`,
+      })),
+    })),
+    amenities: [...s.amenities],
+    rules: [...s.rules],
+    campuses: x?.campuses ?? [],
+    status: s.status,
+    createdAt: x?.createdAt ?? "2026-08-01T09:00:00Z",
+    updatedAt: x?.updatedAt ?? "2026-08-01T09:00:00Z",
+    publishedAt: s.status === "draft" ? null : (x?.createdAt ?? "2026-08-01T09:00:00Z"),
+  };
 }
 
 const seedDb = seed();
 
-/* ── Store ── */
-const KEY = "instayhomes-admin-listings-demo";
-export const useListingDb = () => useJson<ListingDb>(KEY, seedDb);
-export const readListingDb = () => readJson<ListingDb>(KEY, seedDb);
-const save = (db: ListingDb) => writeJson(KEY, db);
-export const resetListingDb = () => writeJson(KEY, null);
+/* ── Client cache ── */
+let state: ListingDb = dbConfigured ? { listings: [] } : seedDb;
+let loadStarted = false;
+const subs = new Set<() => void>();
+const publish = (next: ListingDb) => {
+  state = next;
+  subs.forEach((f) => f());
+};
+const subscribe = (f: () => void) => {
+  subs.add(f);
+  return () => {
+    subs.delete(f);
+  };
+};
 
-export const listingById = (db: ListingDb, id: string) => db.listings.find((l) => l.id === id) ?? null;
-export const listingsUsingCampus = (db: ListingDb, campusId: string) => db.listings.filter((l) => l.campuses.some((c) => c.campusId === campusId));
-export const listingsOfLandlord = (db: ListingDb, landlordId: string) => db.listings.filter((l) => l.landlordId === landlordId);
+/** Replaces one listing in the cache (or adds it). */
+const putListing = (l: Listing) =>
+  publish({
+    listings: state.listings.some((x) => x.id === l.id)
+      ? state.listings.map((x) => (x.id === l.id ? l : x))
+      : [l, ...state.listings],
+  });
 
-const log = (l: Pick<Listing, "id" | "title">, action: string, summary: string, reason: string | null = null) =>
-  logChange({ area: "listings", entityId: l.id, entityLabel: l.title || "Untitled listing", action, summary, reason });
+async function reload() {
+  try {
+    publish({ listings: await fetchAdminListings() });
+  } catch (e) {
+    console.error("Could not load listings", e);
+    toast.error("Could not load listings");
+  }
+}
 
-export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+// Saves run one after another, so "save, then go live" always reaches the database in that order.
+let queue: Promise<unknown> = Promise.resolve();
+function persist<T>(job: () => Promise<T>, onDone?: (r: T) => void) {
+  if (!dbConfigured) return;
+  queue = queue.then(job).then(
+    (r) => onDone?.(r),
+    (e) => {
+      console.error("Saving listing failed", e);
+      toast.error("Could not save to the database. Showing what is stored.");
+      return reload();
+    },
+  );
+}
+
+export const useListingDb = (): ListingDb => {
+  useEffect(() => {
+    if (dbConfigured && !loadStarted) {
+      loadStarted = true;
+      void reload();
+    }
+  }, []);
+  return useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => state,
+  );
+};
+export const readListingDb = (): ListingDb => state;
+/** Back to the stored data (the database, or the sample rows without one). */
+export const resetListingDb = () => {
+  if (dbConfigured) void reload();
+  else publish(seedDb);
+};
+
+export const listingById = (db: ListingDb, id: string) =>
+  db.listings.find((l) => l.id === id) ?? null;
+export const listingsUsingCampus = (db: ListingDb, campusId: string) =>
+  db.listings.filter((l) => l.campuses.some((c) => c.campusId === campusId));
+export const listingsOfLandlord = (db: ListingDb, landlordId: string) =>
+  db.listings.filter((l) => l.landlordId === landlordId);
+
+const log = (
+  l: Pick<Listing, "id" | "title">,
+  action: string,
+  summary: string,
+  reason: string | null = null,
+) =>
+  logChange({
+    area: "listings",
+    entityId: l.id,
+    entityLabel: l.title || "Untitled listing",
+    action,
+    summary,
+    reason,
+  });
+
+/** A client-side id for new photos and rooms (ids are text in the database). */
+export const newId = (prefix: string) =>
+  `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /* ── Actions (each writes to the audit log, area "listings") ── */
-export type ListingBasics = Pick<Listing, "title" | "area" | "city" | "gender" | "homeType" | "landlordId">;
+export type ListingBasics = Pick<
+  Listing,
+  "title" | "area" | "city" | "gender" | "homeType" | "landlordId"
+>;
 
 /** Creates a draft from the basics and returns its id. */
 export function createListing(basics: ListingBasics): string {
-  const db = readListingDb();
   const now = new Date().toISOString();
-  const slug = basics.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "listing";
+  const slug =
+    basics.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 40) || "listing";
   let id = slug;
-  for (let i = 2; db.listings.some((l) => l.id === id); i++) id = `${slug}-${i}`;
+  for (let i = 2; state.listings.some((l) => l.id === id); i++) id = `${slug}-${i}`;
   const l: Listing = {
-    ...basics, title: basics.title.trim(), area: basics.area.trim(), city: basics.city.trim(), id, description: "", lat: null, lng: null,
-    photos: [], coverPhotoId: null, rooms: [], amenities: [], rules: [], campuses: [], status: "draft", createdAt: now, updatedAt: now, publishedAt: null,
+    ...basics,
+    title: basics.title.trim(),
+    area: basics.area.trim(),
+    city: basics.city.trim(),
+    id,
+    description: "",
+    lat: null,
+    lng: null,
+    photos: [],
+    coverPhotoId: null,
+    rooms: [],
+    amenities: [],
+    rules: [],
+    campuses: [],
+    status: "draft",
+    createdAt: now,
+    updatedAt: now,
+    publishedAt: null,
   };
-  db.listings.push(l);
-  save(db);
+  putListing(l);
+  persist(() => createListingFn({ data: { listing: l } }), putListing);
   log(l, "create", "Created as a draft");
   return id;
 }
 
 /** Saves an edited listing. Recomputes automatic distances. Status is changed with `setListingStatus`. */
 export function saveListing(next: Listing, campuses: Campus[]): boolean {
-  const db = readListingDb();
-  const i = db.listings.findIndex((l) => l.id === next.id);
+  const i = state.listings.findIndex((l) => l.id === next.id);
   if (i < 0) return false;
-  const before = db.listings[i]!;
-  const merged = withComputedDistances({ ...next, status: before.status, publishedAt: before.publishedAt, createdAt: before.createdAt }, campuses);
+  const before = state.listings[i]!;
+  const merged = withComputedDistances(
+    {
+      ...next,
+      status: before.status,
+      publishedAt: before.publishedAt,
+      createdAt: before.createdAt,
+    },
+    campuses,
+  );
   const parts = changedParts(before, merged);
   if (!parts.length) return false;
-  db.listings[i] = { ...merged, updatedAt: new Date().toISOString() };
-  save(db);
+  const saved = { ...merged, updatedAt: new Date().toISOString() };
+  putListing(saved);
+  // The server uploads new (data: URL) photos and returns the listing with their Storage URLs.
+  persist(() => saveListingFn({ data: { listing: saved, changed: parts } }), putListing);
   log(merged, "update", `Changed ${parts.join(", ")}`);
   return true;
 }
 
 /** Moves between draft, live and hidden. Going live is checked first; returns the problems if it can't. */
-export function setListingStatus(id: string, status: ListingStatus, campuses: Campus[], reason: string | null = null): string[] {
-  const db = readListingDb();
-  const l = listingById(db, id);
+export function setListingStatus(
+  id: string,
+  status: ListingStatus,
+  campuses: Campus[],
+  reason: string | null = null,
+): string[] {
+  const l = listingById(state, id);
   if (!l) return ["Listing not found"];
   if (l.status === status) return [];
   if (status === "live") {
@@ -269,62 +542,89 @@ export function setListingStatus(id: string, status: ListingStatus, campuses: Ca
     if (problems.length) return problems;
   }
   const now = new Date().toISOString();
-  const from = l.status;
-  Object.assign(l, { status, updatedAt: now, publishedAt: status === "live" ? l.publishedAt ?? now : l.publishedAt });
-  save(db);
-  log(l, "status", `${statusLabel[from]} → ${statusLabel[status]}`, reason);
+  putListing({
+    ...l,
+    status,
+    updatedAt: now,
+    publishedAt: status === "live" ? (l.publishedAt ?? now) : l.publishedAt,
+  });
+  persist(
+    () => setListingStatusFn({ data: { id, status, reason } }),
+    (r) => {
+      if (r.listing) putListing(r.listing);
+      if (r.problems.length) toast.error(r.problems.join(". "));
+    },
+  );
+  log(l, "status", `${statusLabel[l.status]} → ${statusLabel[status]}`, reason);
   return [];
 }
 
 /** Quick edit from the table: how many of one room type are free. */
 export function updateAvailability(listingId: string, roomId: string, available: number) {
-  const db = readListingDb();
-  const i = db.listings.findIndex((l) => l.id === listingId);
-  if (i < 0) return;
-  const before = db.listings[i]!;
+  const before = listingById(state, listingId);
+  if (!before) return;
   const after = setRoomAvailability(before, roomId, available);
   if (after === before) return;
-  db.listings[i] = after;
-  save(db);
+  putListing(after);
   const room = after.rooms.find((r) => r.id === roomId)!;
   const was = before.rooms.find((r) => r.id === roomId)!.available;
+  persist(() => updateAvailabilityFn({ data: { listingId, roomId, available: room.available } }));
   log(after, "availability", `${room.name}: ${was} → ${room.available} free`);
 }
 
 /** Marks a listing as checked and still correct, without changing anything else. */
 export function confirmUpToDate(listingId: string) {
-  const db = readListingDb();
-  const l = listingById(db, listingId);
+  const l = listingById(state, listingId);
   if (!l) return;
-  l.updatedAt = new Date().toISOString();
-  save(db);
+  putListing({ ...l, updatedAt: new Date().toISOString() });
+  persist(() => confirmListingFn({ data: { id: listingId } }));
   log(l, "confirm", "Checked with the landlord: still correct");
 }
 
+/** Deletes a listing with its photos, rooms and campus links. */
+export function deleteListing(id: string, reason: string | null = null) {
+  const l = listingById(state, id);
+  if (!l) return;
+  publish({ listings: state.listings.filter((x) => x.id !== id) });
+  persist(() => deleteListingFn({ data: { id, reason } }));
+  log(l, "delete", "Deleted the listing", reason);
+}
+
 /** Before deleting a campus: removes it from every listing that uses it. Returns how many changed. */
-export function unlinkCampus(campusId: string, campusName: string, reason: string | null = null): number {
-  const db = readListingDb();
+export function unlinkCampus(
+  campusId: string,
+  campusName: string,
+  reason: string | null = null,
+): number {
   const now = new Date().toISOString();
-  const hit = listingsUsingCampus(db, campusId);
-  hit.forEach((l) => {
-    l.campuses = l.campuses.filter((c) => c.campusId !== campusId);
-    l.updatedAt = now;
-    log(l, "campus-unlink", `Unlinked campus ${campusName} (campus deleted)`, reason);
+  const hit = listingsUsingCampus(state, campusId);
+  if (!hit.length) return 0;
+  publish({
+    listings: state.listings.map((l) =>
+      hit.includes(l)
+        ? { ...l, campuses: l.campuses.filter((c) => c.campusId !== campusId), updatedAt: now }
+        : l,
+    ),
   });
-  if (hit.length) save(db);
+  persist(() => unlinkCampusFn({ data: { campusId, reason } }));
+  hit.forEach((l) =>
+    log(l, "campus-unlink", `Unlinked campus ${campusName} (campus deleted)`, reason),
+  );
   return hit.length;
 }
 
 /** When a landlord is deactivated: hides their live listings. Returns how many. */
 export function hideListingsOfLandlord(landlordId: string, reason: string): number {
-  const db = readListingDb();
   const now = new Date().toISOString();
-  const hit = listingsOfLandlord(db, landlordId).filter((l) => l.status === "live");
-  hit.forEach((l) => {
-    Object.assign(l, { status: "hidden", updatedAt: now });
-    log(l, "status", "Live → Hidden (landlord deactivated)", reason);
+  const hit = listingsOfLandlord(state, landlordId).filter((l) => l.status === "live");
+  if (!hit.length) return 0;
+  publish({
+    listings: state.listings.map((l) =>
+      hit.includes(l) ? { ...l, status: "hidden" as const, updatedAt: now } : l,
+    ),
   });
-  if (hit.length) save(db);
+  persist(() => hideLandlordListingsFn({ data: { landlordId, reason } }));
+  hit.forEach((l) => log(l, "status", "Live → Hidden (landlord deactivated)", reason));
   return hit.length;
 }
 
@@ -335,7 +635,8 @@ export type ListingsSearch = { status?: ListingStatus; listing?: string; add?: t
 /** Search params of /admin/listings: ?status=, ?listing=<id> (opens the drawer) and ?add=1 (opens "Add a listing"). */
 export function listingsSearch(s: Record<string, unknown>): ListingsSearch {
   const out: ListingsSearch = {};
-  if (s["status"] === "live" || s["status"] === "hidden" || s["status"] === "draft") out.status = s["status"];
+  if (s["status"] === "live" || s["status"] === "hidden" || s["status"] === "draft")
+    out.status = s["status"];
   if (typeof s["listing"] === "string" && s["listing"]) out.listing = s["listing"];
   if (flag(s["add"])) out.add = true;
   return out;
@@ -346,14 +647,19 @@ export function sortListings(rows: Listing[], sort: ListingSort): Listing[] {
   return [...rows].sort((a, b) => {
     if (sort === "newest-update") return b.updatedAt.localeCompare(a.updatedAt);
     if (sort === "name") return a.title.localeCompare(b.title);
-    if (sort === "most-free") return totalAvailable(b) - totalAvailable(a) || a.title.localeCompare(b.title);
+    if (sort === "most-free")
+      return totalAvailable(b) - totalAvailable(a) || a.title.localeCompare(b.title);
     return a.updatedAt.localeCompare(b.updatedAt); // oldest update first: those need checking
   });
 }
 
 /** Rooms whose free count differs between the listing and `counts` (room id → count). */
 export const availabilityChanges = (l: Pick<Listing, "rooms">, counts: Record<string, number>) =>
-  l.rooms.filter((r) => counts[r.id] !== undefined && Math.max(0, Math.floor(counts[r.id]!)) !== r.available).map((r) => ({ roomId: r.id, available: Math.max(0, Math.floor(counts[r.id]!)) }));
+  l.rooms
+    .filter(
+      (r) => counts[r.id] !== undefined && Math.max(0, Math.floor(counts[r.id]!)) !== r.available,
+    )
+    .map((r) => ({ roomId: r.id, available: Math.max(0, Math.floor(counts[r.id]!)) }));
 
 /** A friendly WhatsApp message to check a listing is still right. */
 export function checkInText(landlordName: string, listingTitle: string, from: string) {

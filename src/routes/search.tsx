@@ -35,7 +35,7 @@ import {
 import { UniversityMark } from "@/components/university-mark";
 import { UniversityPicker } from "@/components/university-picker";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { homeCard, homesNear, searchHomes, type HomeCard as Card } from "@/lib/homes";
+import { homeCard, homesNear, searchHomes, useCatalog, type HomeCard as Card } from "@/lib/homes";
 import { FilterBar } from "@/components/search-filters";
 import {
   applyFilters,
@@ -96,7 +96,9 @@ function SearchPage() {
   const navigate = useNavigate({ from: "/search" });
   const filters = useMemo(() => readFilters(params), [params]);
   const [sort, setSort] = useState<Sort>("recommended");
-  const dataMode = useDataMode();
+  const devMode = useDataMode();
+  const catalog = useCatalog();
+  const dataMode = devMode === "demo" && catalog.loading ? "loading" : devMode;
   const university = universityById(params.university);
   // A ?university= link we don't recognise (old link, typo).
   const unknownUniversity = Boolean(params.university) && !university;
@@ -108,9 +110,10 @@ function SearchPage() {
   }, [university]);
 
   const found: Card[] = useMemo(() => {
+    if (catalog.status === "loading") return [];
     const homes = university ? homesNear(university.id) : searchHomes(params.q ?? "");
     return homes.map(homeCard);
-  }, [university, params.q]);
+  }, [university, params.q, catalog.status]);
   const dataset = pickDataset(dataMode, found);
 
   const matches = useMemo(() => applyFilters(dataset, filters), [dataset, filters]);
@@ -283,7 +286,7 @@ function SearchPage() {
       </main>
 
       <SiteFooter />
-      <DataToggle mode={dataMode} />
+      <DataToggle mode={devMode} />
     </div>
   );
 }

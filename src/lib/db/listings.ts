@@ -1,0 +1,449 @@
+// Listings in the database. The pure row <-> Listing mapping lives here, in one place, and the
+// admin reads/writes are createServerFn handlers that use the service-role client (drafts and
+// hidden listings are not readable with the anon key). Never import `adminClient` elsewhere
+// in client code. The UI-facing wrapper is src/lib/admin-listings.ts.
+import { createServerFn } from "@tanstack/react-start";
+import { adminClient } from "@/lib/db/server";
+import type { Tables, TablesInsert } from "@/lib/db/types";
+import {
+  goLiveProblems,
+  type Listing,
+  type ListingGender,
+  type ListingPhoto,
+  type ListingRoom,
+  type ListingStatus,
+} from "@/lib/admin-listings";
+import type { HomeType } from "@/lib/homes";
+
+/* ── Row <-> Listing mapping (pure) ── */
+type ListingRow = Tables<"listings">;
+type PhotoRow = Tables<"listing_photos">;
+type RoomRow = Tables<"listing_rooms">;
+type RoomPhotoRow = Tables<"room_photos">;
+type CampusLinkRow = Tables<"listing_campuses">;
+
+export type ListingRows = {
+  listing: ListingRow;
+  photos: PhotoRow[];
+  rooms: RoomRow[];
+  roomPhotos: RoomPhotoRow[];
+  campuses: CampusLinkRow[];
+};
+
+/** DB deposit columns -> the UI's one value: "month" (one month's rent), a kwacha amount, or undefined (not given). */
+export const depositFromRow = (
+  r: Pick<RoomRow, "deposit_months" | "deposit_amount">,
+): ListingRoom["deposit"] => (r.deposit_months ? "month" : (r.deposit_amount ?? undefined));
+export const depositToRow = (
+  d: ListingRoom["deposit"],
+): Pick<RoomRow, "deposit_months" | "deposit_amount"> =>
+  d === "month"
+    ? { deposit_months: true, deposit_amount: null }
+    : { deposit_months: false, deposit_amount: typeof d === "number" ? d : null };
+
+const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
+const toPhoto = (p: { id: string; src: string; alt: string }): ListingPhoto => ({
+  id: p.id,
+  src: p.src,
+  alt: p.alt,
+});
+
+export function listingFromRows({
+  listing: l,
+  photos,
+  rooms,
+  roomPhotos,
+  campuses,
+}: ListingRows): Listing {
+  return {
+    id: l.id,
+    title: l.title,
+    area: l.area,
+    city: l.city,
+    gender: l.gender as ListingGender,
+    homeType: l.home_type as HomeType,
+    landlordId: l.landlord_id,
+    description: l.description,
+    lat: l.lat,
+    lng: l.lng,
+    photos: photos
+      .filter((p) => p.listing_id === l.id)
+      .sort(byPosition)
+      .map(toPhoto),
+    coverPhotoId: l.cover_photo_id,
+    rooms: rooms
+      .filter((r) => r.listing_id === l.id)
+      .sort(byPosition)
+      .map((r) => {
+        const room: ListingRoom = {
+          id: r.id,
+          name: r.name,
+          price: r.price,
+          available: r.available_rooms,
+          availableFrom: r.available_from ?? "",
+          photos: roomPhotos
+            .filter((p) => p.room_id === r.id)
+            .sort(byPosition)
+            .map(toPhoto),
+        };
+        const deposit = depositFromRow(r);
+        if (deposit !== undefined) room.deposit = deposit;
+        return room;
+      }),
+    amenities: l.amenities,
+    rules: l.rules,
+    campuses: campuses
+      .filter((c) => c.listing_id === l.id)
+      .map((c) => ({ campusId: c.campus_id, distanceKm: Number(c.distance_km), manual: c.manual })),
+    status: l.status as ListingStatus,
+    createdAt: l.created_at,
+    updatedAt: l.updated_at,
+    publishedAt: l.published_at,
+  };
+}
+
+/** The editable columns of a listing (everything the admin form owns). Status and dates are set elsewhere. */
+export function listingToRow(
+  l: Listing,
+): Omit<TablesInsert<"listings">, "status" | "published_at"> {
+  return {
+    id: l.id,
+    title: l.title,
+    area: l.area,
+    city: l.city,
+    gender: l.gender,
+    home_type: l.homeType,
+    landlord_id: l.landlordId,
+    description: l.description,
+    lat: l.lat,
+    lng: l.lng,
+    cover_photo_id: l.coverPhotoId,
+    amenities: l.amenities,
+    rules: l.rules,
+  };
+}
+
+/** Only the columns the admin form edits, so other room columns (size, bed, features...) are kept on update. */
+export const roomToRow = (
+  listingId: string,
+  r: ListingRoom,
+  position: number,
+): TablesInsert<"listing_rooms"> => ({
+  id: r.id,
+  listing_id: listingId,
+  name: r.name,
+  price: Math.max(0, Math.round(r.price)),
+  available_rooms: Math.max(0, Math.floor(r.available)),
+  available_from: r.availableFrom || null,
+  position,
+  ...depositToRow(r.deposit),
+});
+
+/* ── Server helpers ── */
+// TODO(phase 4): reject non-admins here. Until auth lands the UI is the only gate, so these
+// handlers must not be exposed beyond a trusted preview.
+const assertAdmin = () => {};
+
+const MEDIA = "media";
+const EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/avif": "avif",
+};
+
+/** Uploads a `data:` URL to Storage and returns its public URL; other values (http links) pass through. */
+async function ensureHosted(
+  db: ReturnType<typeof adminClient>,
+  src: string,
+  folder: string,
+  id: string,
+): Promise<string> {
+  const m = /^data:([^;,]+);base64,(.*)$/s.exec(src);
+  if (!m) return src;
+  const [, type = "image/jpeg", b64 = ""] = m;
+  const path = `listings/${folder}/${id}.${EXT[type] ?? "jpg"}`;
+  const { error } = await db.storage
+    .from(MEDIA)
+    .upload(path, Buffer.from(b64, "base64"), { contentType: type, upsert: true });
+  if (error) throw new Error(`Photo upload failed: ${error.message}`);
+  return db.storage.from(MEDIA).getPublicUrl(path).data.publicUrl;
+}
+
+const must = <T>(r: { data: T | null; error: { message: string } | null }): T => {
+  if (r.error) throw new Error(r.error.message);
+  return r.data as T;
+};
+const ok = (r: { error: { message: string } | null }) => {
+  if (r.error) throw new Error(r.error.message);
+};
+
+async function audit(
+  db: ReturnType<typeof adminClient>,
+  entityId: string,
+  action: string,
+  reason: string | null = null,
+) {
+  // actor stays null until auth (phase 4). The audit log is best effort: it never blocks the change.
+  const { error } = await db
+    .from("audit_log")
+    .insert({ area: "listings", entity_id: entityId, action, reason, actor: null });
+  if (error) console.error("audit_log insert failed", error.message);
+}
+
+async function loadRows(db: ReturnType<typeof adminClient>, ids?: string[]): Promise<Listing[]> {
+  const q = db.from("listings").select("*").order("updated_at", { ascending: false });
+  const listings = must(await (ids ? q.in("id", ids) : q));
+  if (!listings.length) return [];
+  const lid = listings.map((l) => l.id);
+  const [photos, rooms, campuses] = await Promise.all([
+    db.from("listing_photos").select("*").in("listing_id", lid),
+    db.from("listing_rooms").select("*").in("listing_id", lid),
+    db.from("listing_campuses").select("*").in("listing_id", lid),
+  ]);
+  const roomRows = must(rooms);
+  const roomPhotos = roomRows.length
+    ? must(
+        await db
+          .from("room_photos")
+          .select("*")
+          .in(
+            "room_id",
+            roomRows.map((r) => r.id),
+          ),
+      )
+    : [];
+  const [p, c] = [must(photos), must(campuses)];
+  return listings.map((listing) =>
+    listingFromRows({ listing, photos: p, rooms: roomRows, roomPhotos, campuses: c }),
+  );
+}
+
+/* ── Server functions ── */
+/** Every listing in every status, with photos, rooms and campus links. */
+export const fetchAdminListings = createServerFn({ method: "GET" }).handler(
+  async (): Promise<Listing[]> => {
+    assertAdmin();
+    return loadRows(adminClient());
+  },
+);
+
+export const createListingFn = createServerFn({ method: "POST" })
+  .inputValidator((d: { listing: Listing }) => d)
+  .handler(async ({ data }): Promise<Listing> => {
+    assertAdmin();
+    const db = adminClient();
+    ok(await db.from("listings").insert({ ...listingToRow(data.listing), status: "draft" }));
+    await audit(db, data.listing.id, "create");
+    return (await loadRows(db, [data.listing.id]))[0]!;
+  });
+
+/**
+ * Saves the whole edited listing: the listing row, photos (order = array order, data: URLs are
+ * uploaded to Storage), rooms and room photos, and campus links. Rows missing from `listing` are
+ * deleted. Status and published_at are never changed here (see `setListingStatusFn`).
+ */
+export const saveListingFn = createServerFn({ method: "POST" })
+  .inputValidator((d: { listing: Listing; changed: string[] }) => d)
+  .handler(async ({ data }): Promise<Listing> => {
+    assertAdmin();
+    const db = adminClient();
+    const l = data.listing;
+    ok(await db.from("listings").update(listingToRow(l)).eq("id", l.id));
+
+    const photos = await Promise.all(
+      l.photos.map(async (p, i) => ({
+        listing_id: l.id,
+        id: p.id,
+        alt: p.alt,
+        position: i,
+        src: await ensureHosted(db, p.src, l.id, p.id),
+      })),
+    );
+    const roomPhotos = await Promise.all(
+      l.rooms.flatMap((r) =>
+        r.photos.map(async (p, i) => ({
+          room_id: r.id,
+          id: p.id,
+          alt: p.alt,
+          position: i,
+          src: await ensureHosted(db, p.src, `${l.id}/rooms`, p.id),
+        })),
+      ),
+    );
+
+    // Rooms first so room photos have a parent; deletes cascade to room photos.
+    const keepRooms = l.rooms.map((r) => r.id);
+    const oldRooms = must(await db.from("listing_rooms").select("id").eq("listing_id", l.id)).map(
+      (r) => r.id,
+    );
+    const dropRooms = oldRooms.filter((id) => !keepRooms.includes(id));
+    if (dropRooms.length) ok(await db.from("listing_rooms").delete().in("id", dropRooms));
+    if (l.rooms.length)
+      ok(await db.from("listing_rooms").upsert(l.rooms.map((r, i) => roomToRow(l.id, r, i))));
+
+    const oldPhotos = must(await db.from("listing_photos").select("id").eq("listing_id", l.id)).map(
+      (r) => r.id,
+    );
+    const dropPhotos = oldPhotos.filter((id) => !photos.some((p) => p.id === id));
+    if (dropPhotos.length) ok(await db.from("listing_photos").delete().in("id", dropPhotos));
+    if (photos.length) ok(await db.from("listing_photos").upsert(photos));
+
+    if (keepRooms.length) {
+      const oldRoomPhotos = must(
+        await db.from("room_photos").select("id").in("room_id", keepRooms),
+      ).map((r) => r.id);
+      const dropRoomPhotos = oldRoomPhotos.filter((id) => !roomPhotos.some((p) => p.id === id));
+      if (dropRoomPhotos.length) ok(await db.from("room_photos").delete().in("id", dropRoomPhotos));
+    }
+    if (roomPhotos.length) ok(await db.from("room_photos").upsert(roomPhotos));
+
+    // The cover is a photo id; if its src was re-hosted the id is unchanged. Clear it if the photo is gone.
+    if (l.coverPhotoId && !photos.some((p) => p.id === l.coverPhotoId))
+      ok(await db.from("listings").update({ cover_photo_id: null }).eq("id", l.id));
+
+    ok(await db.from("listing_campuses").delete().eq("listing_id", l.id));
+    if (l.campuses.length)
+      ok(
+        await db.from("listing_campuses").insert(
+          l.campuses.map((c) => ({
+            listing_id: l.id,
+            campus_id: c.campusId,
+            distance_km: c.distanceKm,
+            manual: c.manual,
+          })),
+        ),
+      );
+
+    await audit(
+      db,
+      l.id,
+      "update",
+      data.changed.length ? `Changed ${data.changed.join(", ")}` : null,
+    );
+    return (await loadRows(db, [l.id]))[0]!;
+  });
+
+/** Moves between draft/live/hidden. Going live is re-checked here against the campuses in the database. */
+export const setListingStatusFn = createServerFn({ method: "POST" })
+  .inputValidator((d: { id: string; status: ListingStatus; reason: string | null }) => d)
+  .handler(async ({ data }): Promise<{ problems: string[]; listing: Listing | null }> => {
+    assertAdmin();
+    const db = adminClient();
+    const current = (await loadRows(db, [data.id]))[0];
+    if (!current) return { problems: ["Listing not found"], listing: null };
+    if (current.status === data.status) return { problems: [], listing: current };
+    if (data.status === "live") {
+      const campuses = must(await db.from("campuses").select("id"));
+      const problems = goLiveProblems(current, campuses);
+      if (problems.length) return { problems, listing: current };
+    }
+    const patch: { status: ListingStatus; published_at?: string } = { status: data.status };
+    if (data.status === "live" && !current.publishedAt)
+      patch.published_at = new Date().toISOString();
+    ok(await db.from("listings").update(patch).eq("id", data.id));
+    await audit(
+      db,
+      data.id,
+      "status",
+      `${current.status} -> ${data.status}${data.reason ? `: ${data.reason}` : ""}`,
+    );
+    return { problems: [], listing: (await loadRows(db, [data.id]))[0]! };
+  });
+
+export const updateAvailabilityFn = createServerFn({ method: "POST" })
+  .inputValidator((d: { listingId: string; roomId: string; available: number }) => d)
+  .handler(async ({ data }) => {
+    assertAdmin();
+    const db = adminClient();
+    const available = Math.max(0, Math.floor(data.available));
+    ok(
+      await db
+        .from("listing_rooms")
+        .update({ available_rooms: available })
+        .eq("id", data.roomId)
+        .eq("listing_id", data.listingId),
+    );
+    ok(
+      await db
+        .from("listings")
+        .update({ updated_at: new Date().toISOString() })
+        .eq("id", data.listingId),
+    ); // trigger bumps updated_at
+    await audit(db, data.listingId, "availability", `${data.roomId}: ${available} free`);
+  });
+
+/** "Still correct": bumps updated_at without changing anything else. */
+export const confirmListingFn = createServerFn({ method: "POST" })
+  .inputValidator((d: { id: string }) => d)
+  .handler(async ({ data }) => {
+    assertAdmin();
+    const db = adminClient();
+    ok(
+      await db.from("listings").update({ updated_at: new Date().toISOString() }).eq("id", data.id),
+    );
+    await audit(db, data.id, "confirm");
+  });
+
+/** Before a campus is deleted: removes its links from every listing. */
+export const unlinkCampusFn = createServerFn({ method: "POST" })
+  .inputValidator((d: { campusId: string; reason: string | null }) => d)
+  .handler(async ({ data }) => {
+    assertAdmin();
+    const db = adminClient();
+    const links = must(
+      await db
+        .from("listing_campuses")
+        .delete()
+        .eq("campus_id", data.campusId)
+        .select("listing_id"),
+    );
+    const ids = [...new Set(links.map((x) => x.listing_id))];
+    if (ids.length)
+      ok(await db.from("listings").update({ updated_at: new Date().toISOString() }).in("id", ids));
+    await Promise.all(ids.map((id) => audit(db, id, "campus-unlink", data.reason)));
+    return ids.length;
+  });
+
+/** Landlord deactivated: hides their live listings. */
+export const hideLandlordListingsFn = createServerFn({ method: "POST" })
+  .inputValidator((d: { landlordId: string; reason: string }) => d)
+  .handler(async ({ data }) => {
+    assertAdmin();
+    const db = adminClient();
+    const hit = must(
+      await db
+        .from("listings")
+        .update({ status: "hidden" })
+        .eq("landlord_id", data.landlordId)
+        .eq("status", "live")
+        .select("id"),
+    );
+    await Promise.all(
+      hit.map((x) =>
+        audit(db, x.id, "status", `live -> hidden (landlord deactivated): ${data.reason}`),
+      ),
+    );
+    return hit.length;
+  });
+
+export const deleteListingFn = createServerFn({ method: "POST" })
+  .inputValidator((d: { id: string; reason: string | null }) => d)
+  .handler(async ({ data }) => {
+    assertAdmin();
+    const db = adminClient();
+    ok(await db.from("listings").delete().eq("id", data.id)); // photos, rooms, links cascade
+    const { data: files } = await db.storage
+      .from(MEDIA)
+      .list(`listings/${data.id}`, { limit: 1000 });
+    const { data: roomFiles } = await db.storage
+      .from(MEDIA)
+      .list(`listings/${data.id}/rooms`, { limit: 1000 });
+    const paths = [
+      ...(files ?? []).filter((f) => f.id).map((f) => `listings/${data.id}/${f.name}`),
+      ...(roomFiles ?? []).map((f) => `listings/${data.id}/rooms/${f.name}`),
+    ];
+    if (paths.length) await db.storage.from(MEDIA).remove(paths);
+    await audit(db, data.id, "delete", data.reason);
+  });

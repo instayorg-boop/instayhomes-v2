@@ -158,7 +158,7 @@ export function receiptHtml(p: Record<string, any>, endsAt: string) {
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f7f6f5">We received your payment of ${f.total}. Receipt ${esc(p.reference)}.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f6f5"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
-<tr><td style="padding:0 4px 14px;font-family:${display};font-size:18px;line-height:24px;font-weight:500;letter-spacing:-0.025em;color:#c41e45">Instay Homes</td></tr>
+<tr><td align="center" style="padding:28px 4px 24px;text-align:center;font-family:${display};font-size:18px;line-height:24px;font-weight:500;letter-spacing:-0.025em;color:#c41e45">Instay Homes</td></tr>
 <tr><td style="background:#ffffff;border:1px solid #e7e6e4;border-radius:16px;padding:24px">
 <span style="display:inline-block;background:#e8f3ec;border:1px solid #c9e3d3;color:#1f6b44;border-radius:6px;padding:2px 8px;font-size:12px;line-height:16px;font-weight:500">Payment received</span>
 <p style="margin:14px 0 0;font-family:${display};font-size:28px;line-height:36px;font-weight:500;letter-spacing:-0.03em;color:#232323">${f.total}</p>

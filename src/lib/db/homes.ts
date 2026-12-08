@@ -208,11 +208,17 @@ export const getLandlordContact = createServerFn({ method: "GET" })
     // A deactivated landlord's number must not be returned (their live listings are hidden too).
     if (!landlord.data || !landlord.data.active) return null;
     const l = landlord.data;
+    // Numbers only leave the server for someone with a running plan. Everyone else gets a masked
+    // placeholder (still truthy, so the page knows the landlord has WhatsApp or a phone).
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { hasActivePlus } = await import("@/lib/db/access.server");
+    const open = await hasActivePlus(getRequest());
+    const mask = (n: string) => (n ? "+260 ••• ••• •••" : "");
     return {
       firstName: l.first_name,
       photo: l.photo,
       years: l.years,
-      whatsapp: l.whatsapp,
-      phone: l.phone,
+      whatsapp: open ? l.whatsapp : mask(l.whatsapp),
+      phone: open ? l.phone : mask(l.phone),
     };
   });

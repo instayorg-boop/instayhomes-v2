@@ -36,8 +36,12 @@ export class PaymentError extends Error {
   }
 }
 
-export const startPayment = (input: { plan: string; phone: string; email: string }) =>
-  call(base(), { method: "POST", body: JSON.stringify(input) });
+export const startPayment = (input: {
+  plan: string;
+  phone: string;
+  email: string;
+  promo?: string | undefined;
+}) => call(base(), { method: "POST", body: JSON.stringify(input) });
 
 export const checkPayment = (reference: string) =>
   call(`${base()}?reference=${encodeURIComponent(reference)}`);

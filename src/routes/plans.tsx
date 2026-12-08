@@ -49,8 +49,9 @@ import {
   plusPromise,
   rememberMomoNumber,
   rememberedMomoNumber,
-  safeReturnPath,
   setPlus,
+  syncPlus,
+  safeReturnPath,
   shortDate,
   usePlus,
   usePlusStatus,
@@ -60,7 +61,8 @@ import {
   type PlusUser,
 } from "@/lib/plus";
 import { recordContact } from "@/lib/activity";
-import { signOut } from "@/lib/auth";
+import { checkPayment, startPayment, wasDeclined, type PaymentView } from "@/lib/payments";
+import { getAuthState, signOut } from "@/lib/auth";
 import {
   contactMessage,
   formatKwacha,
@@ -315,24 +317,52 @@ function PayScreen({
     if (user) setEmail((current) => current || user.email);
   }, [user]);
 
-  // DEMO payment: the real provider sends a prompt to the phone and reports success, failure
-  // or a decline once the customer responds. Swap this timer for that callback.
-  // To try the other outcomes: a number ending 0000 fails, one ending 1111 is declined.
+  // Real payment: start it on the server (Lenco sends the prompt to the phone), then watch it.
+  // The webhook confirms it and grants access; we also poll, so the page updates within ~2s.
   useEffect(() => {
-    // Offline: wait. The provider still has the request; we ask again once the phone reconnects.
-    if (!pending || !user || !online) return;
-    const digits = phone.replace(/\D/g, "");
-    const timer = window.setTimeout(() => {
+    if (!pending || !user) return;
+    let stop = false;
+    const receiptEmail = email || user.email;
+    const finish = (result: Result) => {
+      if (stop) return;
+      stop = true;
       setPending(false);
-      if (digits.endsWith("0000")) return resultRef.current({ kind: "failed", plan, phone });
-      if (digits.endsWith("1111")) return resultRef.current({ kind: "declined", plan, phone });
-      const reference = `IH-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-      const receiptEmail = email || user.email;
-      setPlus(plan.id, { reference, price: plan.price, phone, email: receiptEmail });
-      resultRef.current({ kind: "paid", receipt: { reference, plan, email: receiptEmail, phone } });
-    }, 3200);
-    return () => window.clearTimeout(timer);
-  }, [pending, attempt, plan, user, email, phone, online]);
+      resultRef.current(result);
+    };
+    const handle = async (view: PaymentView) => {
+      if (view.status === "succeeded") {
+        await syncPlus(getAuthState().user?.id ?? "");
+        finish({
+          kind: "paid",
+          receipt: { reference: view.reference, plan, email: receiptEmail, phone },
+        });
+      } else if (view.status === "failed") {
+        finish({ kind: wasDeclined(view.reason) ? "declined" : "failed", plan, phone });
+      }
+    };
+    void (async () => {
+      let reference: string | null = null;
+      try {
+        const started = await startPayment({ plan: plan.id, phone, email: receiptEmail });
+        reference = started.reference;
+        await handle(started);
+      } catch {
+        return finish({ kind: "failed", plan, phone });
+      }
+      while (!stop) {
+        await new Promise((r) => window.setTimeout(r, 2000));
+        if (stop || !navigator.onLine) continue; // offline: keep waiting, Lenco still has the request
+        try {
+          await handle(await checkPayment(reference));
+        } catch {
+          // A blip: try again on the next tick.
+        }
+      }
+    })();
+    return () => {
+      stop = true;
+    };
+  }, [pending, attempt, plan, user, email, phone]);
 
   const isIntl = plan.id === "international";
   const badNumber = networkFor(phone) === "unknown";

@@ -718,6 +718,67 @@ export type Database = {
         };
         Relationships: [];
       };
+      payments: {
+        Row: {
+          amount: number;
+          completed_at: string | null;
+          created_at: string;
+          currency: string;
+          email: string;
+          failure_reason: string | null;
+          id: string;
+          method: string;
+          operator: string | null;
+          phone: string | null;
+          plan: string;
+          promo_code: string | null;
+          provider_reference: string | null;
+          receipt_sent_at: string | null;
+          reference: string;
+          status: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          completed_at?: string | null;
+          created_at?: string;
+          currency?: string;
+          email: string;
+          failure_reason?: string | null;
+          id?: string;
+          method?: string;
+          operator?: string | null;
+          phone?: string | null;
+          plan: string;
+          promo_code?: string | null;
+          provider_reference?: string | null;
+          receipt_sent_at?: string | null;
+          reference: string;
+          status?: string;
+          user_id: string;
+        };
+        Update: {
+          amount?: number;
+          completed_at?: string | null;
+          created_at?: string;
+          currency?: string;
+          email?: string;
+          failure_reason?: string | null;
+          id?: string;
+          method?: string;
+          operator?: string | null;
+          phone?: string | null;
+          plan?: string;
+          promo_code?: string | null;
+          provider_reference?: string | null;
+          receipt_sent_at?: string | null;
+          reference?: string;
+          status?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -908,6 +969,34 @@ export type Database = {
           },
         ];
       };
+      subscriptions: {
+        Row: {
+          ends_at: string;
+          id: string;
+          payment_id: string;
+          plan: string;
+          starts_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ends_at: string;
+          id?: string;
+          payment_id: string;
+          plan: string;
+          starts_at: string;
+          user_id: string;
+        };
+        Update: {
+          ends_at?: string;
+          id?: string;
+          payment_id?: string;
+          plan?: string;
+          starts_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       team_members: {
         Row: {
           email: string;
@@ -1011,7 +1100,14 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      confirm_payment: {
+        Args: { p_provider_reference: string; p_reference: string };
+        Returns: boolean;
+      };
+      fail_payment: {
+        Args: { p_reason: string; p_reference: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       app_role: "student" | "landlord" | "admin";

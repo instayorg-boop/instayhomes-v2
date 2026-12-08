@@ -73,3 +73,11 @@ Guard: `bun run check:bundle` builds, then `scripts/check-bundle.mjs` fails if `
 contains our server identifiers or a `.server-*` chunk (supabase-js's own `auth.admin` code is
 expected in the browser client and not matched). `src/test/bundle-boundary.test.ts` runs the same
 check when a build exists.
+
+## Payments: how it works (Lenco, mobile money)
+
+- Tables `payments` and `subscriptions` (migration `20261208120000_payments.sql`). Clients can only read their own rows; every write is server-side. `confirm_payment` (service role only) is atomic and idempotent and is the only thing that grants 30 days.
+- Edge functions (`supabase/functions`): `payments` (POST starts a collection with a server-fixed amount; GET polls status and asks Lenco directly if the webhook is late) and `lenco-webhook` (verifies `X-Lenco-Signature`, then re-checks the payment with Lenco before granting access, then sends the receipt via Resend, once).
+- Secrets to set in Supabase (Edge Functions -> Secrets): `LENCO_API_TOKEN` (secret key), `RESEND_API_KEY`, `RECEIPT_FROM` (e.g. `Instay Homes <receipts@yourdomain>`; the domain must be verified in Resend).
+- Webhook URL to paste in Lenco: `https://zkvrgedjueguagoxruye.supabase.co/functions/v1/lenco-webhook`.
+- Not done yet: card payments (Lenco's card API needs PCI + encryption; use their popup widget later), promo codes, international plan (invoiced by the team).

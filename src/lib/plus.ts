@@ -1,7 +1,8 @@
 // Instay Plus: the paid plans that unlock direct WhatsApp contact with landlords.
 import { company } from "@/lib/company";
 import { safePath } from "@/lib/auth-core";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import { supabase } from "@/lib/db/client";
 import { useAuth } from "@/lib/auth";
 import { toSignedInUser } from "@/lib/signin";
 import { readRaw, useRaw, writeJson, writeRaw } from "@/lib/store";
@@ -121,8 +122,43 @@ function statusOf(record: PlusRecord | null, signedIn: boolean): PlusStatus {
 /** Plus for the signed-in student: none, active, ending soon or ended. */
 export function usePlusStatus(): PlusStatus {
   const raw = useRaw(KEY);
-  const { status } = useAuth();
+  const { status, user } = useAuth();
+  const userId = user?.id;
+  useEffect(() => {
+    if (status === "signedIn" && userId) void syncPlus(userId);
+    else if (status === "signedOut") writeRaw(KEY, null);
+  }, [status, userId]);
   return useMemo(() => statusOf(parseRecord(raw), status === "signedIn"), [raw, status]);
+}
+
+/**
+ * Loads the real subscription (written only by the server after Lenco confirms payment) and
+ * caches it for instant display. The cache is for speed only; the database row is the truth.
+ */
+export async function syncPlus(userId: string): Promise<void> {
+  if (!userId) return;
+  const { data } = await supabase
+    .from("subscriptions")
+    .select(
+      "plan, starts_at, ends_at, payments(reference, amount, currency, phone, email, completed_at)",
+    )
+    .eq("user_id", userId)
+    .order("ends_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data || !planById(data.plan)) return void writeRaw(KEY, null);
+  const pay = Array.isArray(data.payments) ? data.payments[0] : data.payments;
+  const record: PlusRecord = {
+    plan: data.plan as PlanId,
+    paidAt: Date.parse(pay?.completed_at ?? data.starts_at),
+    endsAt: Date.parse(data.ends_at),
+    reference: pay?.reference ?? "",
+    price: planById(data.plan)!.price,
+    phone: pay?.phone ?? "",
+    email: pay?.email ?? "",
+  };
+  const next = JSON.stringify(record);
+  if (readRaw(KEY) !== next) writeRaw(KEY, next);
 }
 
 /** The current plan while Plus is running, or null. */

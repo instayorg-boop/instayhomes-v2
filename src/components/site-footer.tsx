@@ -102,7 +102,7 @@ const socialPath: Record<string, { label: string; d: string }> = {
 };
 
 /** Round icon links to the brand's profiles. Renders nothing until at least one is set. */
-function SocialLinks() {
+export function SocialLinks() {
   const links = socialLinks();
   if (links.length === 0) return null;
   return (

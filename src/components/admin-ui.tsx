@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { formatMoney } from "@/lib/admin-sample";
+import { formatMoney } from "@/lib/admin-format";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------------------------------------

@@ -1,10 +1,9 @@
 // The Team page's task windows: invite someone, change a role, and the yes/no confirmations
-// (resend, mark accepted, cancel invite, deactivate, reactivate). Each is a centred window on
+// (resend, cancel invite, deactivate, reactivate). Each is a centred window on
 // desktop and a bottom drawer on phones (ResponsiveModal).
 import {
   AlertTriangle,
   Mail,
-  MailCheck,
   RotateCcw,
   UserMinus,
   UserPlus,
@@ -24,7 +23,6 @@ import {
 import { RoleOptions, type TeamTask } from "@/components/admin-team-parts";
 import { cn } from "@/lib/utils";
 import {
-  acceptInvite,
   changeRole,
   deactivateError,
   deactivateMember,
@@ -346,18 +344,6 @@ function confirmCopy(task: Exclude<TeamTask, { kind: "role" }>): ConfirmCopy {
         note: "They join the team as soon as they set up their account.",
         success: `Invite sent again to ${m.email}`,
         run: () => resendInvite(m.id),
-      };
-    case "accept":
-      return {
-        icon: MailCheck,
-        tone: "neutral",
-        title: `Mark ${m.name}'s invite as accepted?`,
-        reason: false,
-        description: `Demo only. They become active as ${roleLabel[m.role]}.`,
-        confirm: "Mark accepted",
-        note: `They can sign in straight away and do what a ${roleLabel[m.role]} can.`,
-        success: `${m.name} is now active`,
-        run: () => acceptInvite(m.id),
       };
     case "cancel":
       return {

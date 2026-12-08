@@ -3,7 +3,6 @@
 import {
   Check,
   Mail,
-  MailCheck,
   MoreHorizontal,
   PanelRightOpen,
   RotateCcw,
@@ -40,7 +39,7 @@ import {
 /** Something to do to one person. Each opens a task window, except "open" (the drawer). */
 export type TeamTask =
   | { kind: "role"; member: TeamMember; role?: Role }
-  | { kind: "resend" | "accept" | "cancel" | "deactivate" | "reactivate"; member: TeamMember };
+  | { kind: "resend" | "cancel" | "deactivate" | "reactivate"; member: TeamMember };
 export type TeamAction = "open" | TeamTask["kind"];
 
 /* ── Pills ── */
@@ -212,12 +211,6 @@ export function MemberMenu({
   }[] = [
     { action: "role", label: "Change role", icon: <ShieldCheck />, show: can.changeRole },
     { action: "resend", label: "Resend invite", icon: <Mail />, show: can.resendInvite },
-    {
-      action: "accept",
-      label: "Mark invite accepted (demo)",
-      icon: <MailCheck />,
-      show: can.acceptInvite,
-    },
     { action: "reactivate", label: "Reactivate", icon: <RotateCcw />, show: can.reactivate },
     {
       action: "cancel",

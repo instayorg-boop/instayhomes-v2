@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient } from "@/lib/db/service.server";
 import { validatePartner, type Partner, type PayoutRule } from "@/lib/admin-partners";
-import { validatePromo, type Promo } from "@/lib/admin-sample";
+import { validatePromo, type Promo } from "@/lib/admin-promos";
 import { plans, type PlanId } from "@/lib/plus";
 
 // TODO: drop these local row types and casts once src/lib/db/types.ts is regenerated with

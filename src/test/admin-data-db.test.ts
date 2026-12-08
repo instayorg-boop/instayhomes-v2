@@ -15,9 +15,11 @@ import {
   readPartners,
   readPromos,
   resetPartners,
+  setPartnersForTests,
   setPromoActive,
 } from "@/lib/admin-partners";
-import { promos } from "@/lib/admin-sample";
+import { samplePromos as promos } from "./fixtures/admin-promos";
+import { samplePartners } from "./fixtures/admin-partners";
 
 describe("blog text and blocks", () => {
   it("turns editor text into blocks", () => {
@@ -29,30 +31,34 @@ describe("blog text and blocks", () => {
     ]);
   });
   it("round-trips text made from blocks", () => {
-    const text = blocksToText(guides[0]!.body);
+    const text = blocksToText([
+      { type: "h2", text: "Title" },
+      { type: "p", text: "Intro line" },
+      { type: "checklist", items: ["a", "b"] },
+      { type: "quote", text: "Quote" },
+    ]);
     expect(blocksToText(textToBlocks(text))).toBe(text);
   });
-  it("shows the written articles without a database, and rows from the database with one", () => {
-    expect(publicGuides(null)).toBe(guides);
-    const g = guides[0]!;
-    const same: PublishedPost = {
-      slug: g.slug,
-      title: "New title",
-      dek: g.dek,
-      category: g.category,
+  it("shows only published rows from the database, newest first, and nothing without one", () => {
+    expect(publicGuides(null)).toEqual([]);
+    expect(publicGuides([])).toEqual([]);
+    const post = (slug: string, published: string, body = "Some text."): PublishedPost => ({
+      slug,
+      title: `Title ${slug}`,
+      dek: "d",
+      category: "Money",
       image: null,
       imageAlt: "",
-      body: blocksToText(g.body),
-      published: g.published,
-    };
-    const [rich] = publicGuides([same]);
-    expect(rich!.title).toBe("New title");
-    expect(rich!.inShort).toEqual(g.inShort); // text unchanged: keeps the written layout
-    const [edited] = publicGuides([{ ...same, body: "Rewritten text." }]);
-    expect(edited!.inShort).toEqual([]);
-    expect(edited!.body).toEqual([{ type: "p", text: "Rewritten text." }]);
-    expect(publicGuides([])).toEqual([]);
-    expect(guideFromPost(same).image).toMatch(/^https:/);
+      body,
+      published,
+    });
+    const rows = publicGuides([post("old", "2026-10-01"), post("new", "2026-11-01")]);
+    expect(rows.map((g) => g.slug)).toEqual(["new", "old"]);
+    expect(rows[0]!.title).toBe("Title new");
+    expect(guideFromPost(post("x", "2026-11-01", "Rewritten text.")).body).toEqual([
+      { type: "p", text: "Rewritten text." },
+    ]);
+    expect(guideFromPost(post("x", "2026-11-01")).image).toBe("");
   });
   it("maps rows and checks a post before saving", () => {
     const row: PostRow = {
@@ -148,6 +154,7 @@ describe("partners, promo codes and campaigns", () => {
   });
   it("a new code linked to a partner joins that partner's codes; pausing a code is kept", () => {
     resetPartners();
+    setPartnersForTests({ partners: samplePartners, promos });
     addPromo({
       ...promos[0]!,
       code: "NEWCODE",

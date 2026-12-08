@@ -13,7 +13,6 @@ import {
   PageTop,
   plainClick,
   rowCls,
-  SampleNote,
   SearchBox,
   stop,
 } from "@/components/admin-listings-kit";
@@ -200,8 +199,10 @@ function Listings() {
                 <span className="tabular-nums">{staleCount}</span> not updated for {STALE_DAYS}+
                 days
               </span>
-            ) : (
+            ) : all.length > 0 ? (
               "all up to date"
+            ) : (
+              "nothing to update yet"
             )}
           </>
         }
@@ -300,7 +301,11 @@ function Listings() {
 
       {rows.length === 0 ? (
         <EmptyList filtered={filtered} onClear={clearAll}>
-          {filtered ? "No listings match these filters." : "No listings yet."}
+          {filtered
+            ? "No listings match these filters."
+            : uniDb.universities.length === 0
+              ? "No listings yet. Add a university and its campus first, then add a listing."
+              : 'No listings yet. Use "Add listing" to create the first one.'}
         </EmptyList>
       ) : (
         <>
@@ -341,8 +346,6 @@ function Listings() {
           </ListTable>
         </>
       )}
-
-      <SampleNote onReset={resetListingDb} />
 
       <ListingDrawer
         listingId={shown}

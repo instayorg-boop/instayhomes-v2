@@ -69,7 +69,7 @@ import {
   type PartnerBalance,
   type PayoutRule,
 } from "@/lib/admin-partners";
-import { planName } from "@/lib/admin-sample";
+import { planName } from "@/lib/admin-format";
 import { useCan } from "@/lib/admin-team";
 import { fmtDateTime, telUrl, useAdminDb, type Currency } from "@/lib/admin-users";
 import { cn } from "@/lib/utils";

@@ -42,7 +42,6 @@ import { LoadError } from "@/components/load-error";
 import { ReportHomeButton } from "@/components/report-home";
 import { toggleSaved, useSavedIds } from "@/lib/activity";
 import {
-  currentDefaultHome,
   formatKwacha,
   fromPrice as homeFromPrice,
   homeById,
@@ -50,6 +49,7 @@ import {
   isCatalogReady,
   openRooms as homeOpenRooms,
   placeName,
+  searchHomes,
   seedHome,
   similarHomes,
   useCatalog,
@@ -58,13 +58,11 @@ import {
   type Photo,
   type Room,
 } from "@/lib/homes";
-import { universityById } from "@/lib/universities";
+import { universityById, useUniversities } from "@/lib/universities";
 import { dbConfigured } from "@/lib/db/client";
 import { fetchLiveHome } from "@/lib/db/homes";
 import { UniversityMark } from "@/components/university-mark";
 import { cn } from "@/lib/utils";
-import { pickListing } from "./-listing-worst-case";
-import { DataToggle, useDataMode } from "./-search-worst-case";
 import { rememberListing } from "@/lib/recent";
 import {
   homeDepositSummary,
@@ -92,8 +90,7 @@ export const Route = createFileRoute("/listing")({
     }
   },
   head: ({ match, loaderData }) => {
-    const home =
-      loaderData?.home ?? (match.search.home ? homeById(match.search.home) : currentDefaultHome());
+    const home = loaderData?.home ?? (match.search.home ? homeById(match.search.home) : null);
     // Not in the database and not in the catalog yet: nothing to describe.
     if (!home && match.search.home && !isCatalogReady()) {
       return { meta: [{ title: "Student home | Instayhomes" }] };
@@ -203,24 +200,22 @@ const photoZoom = "transition-transform duration-250 ease-out hover:scale-[1.02]
 function ListingPage() {
   const { home: homeId } = Route.useSearch();
   const loaded = Route.useLoaderData()?.home ?? null;
-  const devMode = useDataMode();
   // Declared before useCatalog so its effect finds the loaded home when it asks for the landlord.
   useEffect(() => {
     if (loaded) seedHome(loaded);
   }, [loaded]);
-  const catalog = useCatalog(homeId ? [homeId] : [currentDefaultHome().id]);
+  const catalog = useCatalog(homeId ? [homeId] : []);
   // With a loaded home there is nothing to wait for: the landlord's details fill in afterwards.
-  const dataMode = devMode === "demo" && catalog.loading && !loaded ? "loading" : devMode;
-  const inCatalog = homeId ? homeById(homeId) : currentDefaultHome();
+  const inCatalog = homeId ? homeById(homeId) : null;
   const home = loaded ? (inCatalog?.fromDb ? inCatalog : loaded) : inCatalog;
 
-  if (dataMode === "loading")
+  if (catalog.loading && !loaded)
     return (
       <ListingShell>
         <ListingSkeleton />
       </ListingShell>
     );
-  if (dataMode === "error")
+  if (catalog.failed && !home)
     return (
       <ListingShell>
         <LoadError what="this home" />
@@ -242,12 +237,10 @@ function ListingPage() {
 }
 
 function ListingShell({ children }: { children: ReactNode }) {
-  const dataMode = useDataMode();
   return (
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader />
       <main className="mx-auto max-w-7xl px-4 pb-10 pt-5 sm:px-12">{children}</main>
-      <DataToggle mode={dataMode} />
     </div>
   );
 }
@@ -276,10 +269,9 @@ function ListingSkeleton() {
 
 /** The home was taken down, or the link is wrong: say so plainly and offer similar homes. */
 function HomeUnavailable({ home }: { home: Home | null }) {
-  const similar = home
-    ? similarHomes(home)
-    : similarHomes(currentDefaultHome()).concat(currentDefaultHome()).slice(0, 3);
-  const uni = home ? universityById(home.universities[0]?.id) : null;
+  const similar = home ? similarHomes(home) : searchHomes("").slice(0, 3);
+  const allUniversities = useUniversities();
+  const uni = home ? universityById(home.universities[0]?.id, allUniversities) : null;
   return (
     <div className="pt-6 md:pt-12">
       <div className="mx-auto flex max-w-lg flex-col items-center text-center">
@@ -312,21 +304,28 @@ function HomeUnavailable({ home }: { home: Home | null }) {
           </Link>
         </div>
       </div>
-      <h2 className="mt-14 text-xl font-medium tracking-[-0.035em]">Similar homes</h2>
-      <div className="mt-5 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-        {similar.map((h) => (
-          <HomeCard key={h.id} card={homeCard(h)} />
-        ))}
-      </div>
+      {similar.length > 0 && (
+        <>
+          <h2 className="mt-14 text-xl font-medium tracking-[-0.035em]">
+            {home ? "Similar homes" : "Other homes"}
+          </h2>
+          <div className="mt-5 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {similar.map((h) => (
+              <HomeCard key={h.id} card={homeCard(h)} />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
 function HomeDetails({ home: baseHome }: { home: Home }) {
-  const dataMode = useDataMode();
-  const listing = pickListing(dataMode, baseHome);
-  const home = listing;
-  const listingRooms = listing.rooms;
+  const home = baseHome;
+  const allUniversities = useUniversities();
+  // Only universities that exist in the database are named (never a bare id).
+  const nearbyUniversities = home.universities.filter((u) => universityById(u.id, allUniversities));
+  const listingRooms = home.rooms;
   const depositSummary = homeDepositSummary(listingRooms, home.deposit);
   const openRooms = listingRooms.filter((room) => room.availableRooms > 0);
   const roomsLeft = openRooms.reduce((total, room) => total + room.availableRooms, 0);
@@ -348,7 +347,6 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
 
   // Remember this home for "Continue where you left off" on the home page.
   useEffect(() => {
-    if (dataMode !== "demo") return;
     rememberListing({
       homeId: baseHome.id,
       href: `/listing?home=${baseHome.id}`,
@@ -358,7 +356,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
       fromPrice: formatKwacha(homeFromPrice(baseHome)),
       available: homeOpenRooms(baseHome)[0]?.available ?? "Fully booked",
     });
-  }, [dataMode, baseHome]);
+  }, [baseHome]);
 
   // Load the payment page's code in the background, so "Ask" opens it instantly.
   useEffect(() => {
@@ -604,7 +602,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
             <div className="min-w-0 border-b pb-8">
               {/* Clean stack: what it is, where, when you can move in, what it's like, why trust it. */}
               <h1 className="max-w-3xl text-balance text-center text-[26px] font-medium leading-[1.05] tracking-[-0.045em] sm:text-4xl lg:text-left lg:text-[40px]">
-                {listing.title}
+                {home.title}
               </h1>
               {/* Phones and tablets: centred, location and gender side by side, availability below.
                 Desktop: location, availability and gender on one left-aligned line. */}
@@ -716,7 +714,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
 
             <ViewingSteps />
 
-            {home.universities.length > 0 && (
+            {nearbyUniversities.length > 0 && (
               <section aria-labelledby="universities-heading" className="border-b py-10">
                 <h2
                   id="universities-heading"
@@ -726,12 +724,12 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                 </h2>
                 <ShowAll
                   as="ul"
-                  items={home.universities}
+                  items={nearbyUniversities}
                   limit={LIST_LIMIT.universities}
                   noun={["university", "universities"]}
                   className="mt-5 grid gap-2 sm:grid-cols-2"
                   render={({ id, distance }) => {
-                    const uni = universityById(id);
+                    const uni = universityById(id, allUniversities);
                     const walk = walkingMinutes(distance);
                     return (
                       <li key={id} className="min-w-0">
@@ -1027,8 +1025,6 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
         />
       )}
       {sheet}
-
-      <DataToggle mode={dataMode} />
     </div>
   );
 }

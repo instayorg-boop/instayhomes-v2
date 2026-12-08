@@ -13,8 +13,6 @@ import { HOW_IT_WORKS_ID } from "@/lib/how-it-works";
 const STEP_MS = 6000;
 // The project's strong ease-out (--ease-out), for the bars settling into place.
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-const photo = (id: string) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=360&h=270&q=70`;
 
 const steps: { title: string; text: string; picture: ReactNode; tint: string }[] = [
   {
@@ -280,39 +278,30 @@ export function HowItWorks({ titleClassName }: { titleClassName: string }) {
   );
 }
 
-/** Step 1: a university search with two verified rooms. */
+/** Step 1: a university search with two verified rooms. Shapes only: no real or invented listings. */
 function SearchPicture() {
-  const rooms = [
-    ["photo-1493809842364-78817add7ffb", "Ensuite near UNZA", "K2,400"],
-    ["photo-1522708323590-d24dbb6b0267", "Twin room", "K1,350"],
-  ] as const;
   return (
     <div className="w-full max-w-[280px] space-y-2.5">
       <div className="flex h-11 items-center gap-2 rounded-xl bg-background pl-3.5 pr-2 text-sm shadow-[0_4px_14px_rgba(0,0,0,0.08)]">
-        <span className="flex-1">University of Zambia</span>
+        <span className="flex-1 text-muted-foreground">Search for your university</span>
         <span className="flex h-[30px] items-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground">
           Search
         </span>
       </div>
       <div className="grid grid-cols-2 gap-2.5">
-        {rooms.map(([id, name, price]) => (
+        {[0, 1].map((i) => (
           <div
-            key={id}
+            key={i}
             className="rounded-xl bg-background p-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.06)]"
           >
             <div className="relative">
-              <img
-                src={photo(id)}
-                alt=""
-                loading="lazy"
-                className="aspect-[4/3] w-full rounded-lg object-cover"
-              />
+              <div className="aspect-[4/3] w-full rounded-lg bg-muted-foreground/10" />
               <span className="absolute left-1.5 top-1.5 flex items-center gap-[3px] rounded-full bg-background py-0.5 pl-1 pr-1.5 text-[9.5px] font-semibold shadow-sm">
                 <VerifiedIcon className="size-[11px]" /> Verified
               </span>
             </div>
-            <p className="mx-0.5 mt-1.5 text-xs font-semibold">{name}</p>
-            <p className="mx-0.5 mb-0.5 text-xs text-muted-foreground">{price} / month</p>
+            <div className="mx-0.5 mt-2 h-2.5 w-3/4 rounded bg-muted-foreground/15" />
+            <div className="mx-0.5 mb-1 mt-1.5 h-2.5 w-1/2 rounded bg-muted-foreground/10" />
           </div>
         ))}
       </div>
@@ -322,11 +311,7 @@ function SearchPicture() {
 
 /** Step 2: the Plus pass, paid with mobile money, for chats with every landlord. */
 function PlusPicture() {
-  const landlords = [
-    ["JK", "Joseph K.", "Kalingalinga · 3 homes"],
-    ["GN", "Grace N.", "Riverside · 2 homes"],
-    ["CM", "Chileshe M.", "Jesmondine · 1 home"],
-  ] as const;
+  const landlords = [0, 1, 2];
   return (
     <div className="w-full max-w-[270px] overflow-hidden rounded-2xl border bg-background shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
       <p className="flex justify-between bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary">
@@ -366,19 +351,18 @@ function PlusPicture() {
           </svg>
           Chat with all of them for 30 days
         </p>
-        {landlords.map(([initials, name, area], i) => (
+        {landlords.map((i) => (
           <div
-            key={name}
+            key={i}
             className={`flex items-center gap-2 border-t py-[7px] ${i === landlords.length - 1 ? "opacity-45" : ""}`}
           >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-foreground/80">
-              {initials}
-            </span>
+            <span className="size-7 shrink-0 rounded-full bg-muted" />
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="flex items-center gap-[3px] text-xs font-semibold">
-                {name} <VerifiedIcon className="size-3" />
+              <span className="flex items-center gap-[3px]">
+                <span className="h-2.5 w-16 rounded bg-muted-foreground/15" />
+                <VerifiedIcon className="size-3" />
               </span>
-              <span className="block text-[10.5px] text-muted-foreground">{area}</span>
+              <span className="mt-1.5 block h-2 w-24 rounded bg-muted-foreground/10" />
             </span>
             <span className="flex h-6 items-center gap-1 rounded-full bg-[#128C4A] px-2.5 text-[10.5px] font-semibold text-white">
               <WhatsAppIcon className="size-[11px]" /> Chat
@@ -422,12 +406,10 @@ function ChatPicture() {
         >
           <path d="m15 18-6-6 6-6" />
         </svg>
-        <span className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-[#DFE5E7] text-[11px] font-semibold text-[#54656F]">
-          JK
-        </span>
+        <span className="size-[30px] shrink-0 rounded-full bg-[#DFE5E7]" />
         <span className="min-w-0 flex-1 leading-tight">
           <span className="flex items-center gap-[3px] text-[13px] font-semibold">
-            Joseph K. <VerifiedIcon className="size-[13px]" />
+            Landlord <VerifiedIcon className="size-[13px]" />
           </span>
           <span className="block text-[10.5px] text-[#667781]">Landlord · online</span>
         </span>
@@ -460,16 +442,15 @@ function ChatPicture() {
           Today
         </span>
         <span className={`${bubble} self-end rounded-[9px] rounded-tr-none bg-[#D9FDD3]`}>
-          Hi Joseph, I found your boarding house near UNZA on Instayhomes. Is there a room free for
-          January?
+          Hi! I found your place on Instayhomes. Is there a room free?
           <span className={time}>09:41 {ticks}</span>
         </span>
         <span className={`${bubble} self-start rounded-[9px] rounded-tl-none bg-white`}>
-          Yes, one room is free. Come and see it on Saturday at 10?
+          Yes, there is. Would you like to come and see it?
           <span className={time}>09:44</span>
         </span>
         <span className={`${bubble} self-end rounded-[9px] rounded-tr-none bg-[#D9FDD3]`}>
-          Perfect, see you Saturday!
+          Yes please, when suits you?
           <span className={time}>09:45 {ticks}</span>
         </span>
       </div>

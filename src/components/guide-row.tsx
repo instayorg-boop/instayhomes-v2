@@ -16,11 +16,13 @@ export function GuideRow({ guide }: { guide: Guide }) {
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">{guide.minutes} min read</p>
       </div>
-      <img
-        src={guide.image.replace("w=1400", "w=300")}
-        alt=""
-        className="size-20 shrink-0 rounded-xl bg-muted object-cover"
-      />
+      {guide.image && (
+        <img
+          src={guide.image}
+          alt=""
+          className="size-20 shrink-0 rounded-xl bg-muted object-cover"
+        />
+      )}
     </Link>
   );
 }

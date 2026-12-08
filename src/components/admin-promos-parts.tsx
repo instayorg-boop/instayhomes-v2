@@ -1,5 +1,5 @@
 // Promo codes: one code in a drawer (?code=UNZA25), the new-code window (landscape on desktop,
-// three columns) and the pause window. Codes live in the page's state: the demo doesn't save them.
+// three columns) and the pause window.
 import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownLeft, Pause, Play, Shuffle, Ticket } from "lucide-react";
@@ -29,10 +29,9 @@ import {
 import { Label, OptionPills, pillSoft } from "@/components/admin-users-kit";
 import { fmtDay } from "@/lib/admin-finance";
 import { partnerForCode, usePartners, type Partner } from "@/lib/admin-partners";
+import { formatMoney, planName } from "@/lib/admin-format";
 import {
-  formatMoney,
   generatePromoCode,
-  planName,
   promoDiscount,
   promoStats,
   promoStatus,
@@ -41,7 +40,7 @@ import {
   PROMO_TODAY,
   type Promo,
   type PromoStatus,
-} from "@/lib/admin-sample";
+} from "@/lib/admin-promos";
 import { useCan } from "@/lib/admin-team";
 import { plans, type PlanId } from "@/lib/plus";
 import { cn } from "@/lib/utils";
@@ -100,7 +99,7 @@ export function PromoDrawer({
               exist.{" "}
             </>
           ) : null}
-          New codes aren't saved in the demo, so they're gone after a reload.
+          It may have been removed. Go back to the list to see the codes that exist.
         </p>
       </DetailDrawer>
     );

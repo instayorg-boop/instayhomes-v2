@@ -124,6 +124,7 @@ function AddListingModal({
 }) {
   const navigate = useNavigate();
   const landlords = useLandlordDb().landlords.filter((l) => l.active);
+  const noCampuses = useUniversityDb().campuses.length === 0;
   const can = useCan();
   const [b, setB] = useState<ListingBasics>({
     title: "",
@@ -173,6 +174,26 @@ function AddListingModal({
         noValidate
         className="grid gap-6 md:grid-cols-2 md:gap-x-10"
       >
+        {noCampuses && (
+          <p
+            role="note"
+            className="rounded-2xl bg-muted px-4 py-3 text-sm text-pretty text-muted-foreground md:col-span-2"
+          >
+            There are no universities or campuses yet. You can save this draft now, but it can't go
+            live until it is linked to a nearby campus.{" "}
+            {can("universities") ? (
+              <Link
+                to="/admin/universities"
+                search={{ add: true }}
+                className="rounded-sm font-semibold text-foreground underline underline-offset-4"
+              >
+                Add a university first
+              </Link>
+            ) : (
+              "Ask someone who manages universities to add one first."
+            )}
+          </p>
+        )}
         <div className="space-y-5">
           <TextField
             id="n-title"
@@ -340,8 +361,14 @@ export function LandlordPicker({
             </label>
           );
         })}
-        {shown.length === 0 && (
-          <p className="px-1 py-2 text-sm text-muted-foreground">Nobody matches “{q}”.</p>
+        {landlords.length === 0 ? (
+          <p className="px-1 py-2 text-sm text-muted-foreground">
+            There are no landlords yet. You can pick one later, once you have added them.
+          </p>
+        ) : (
+          shown.length === 0 && (
+            <p className="px-1 py-2 text-sm text-muted-foreground">Nobody matches “{q}”.</p>
+          )
         )}
       </div>
     </fieldset>

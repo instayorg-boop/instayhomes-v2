@@ -30,7 +30,7 @@ export const Route = createFileRoute("/blog/")({
     ],
   }),
   // Published posts come from the database (read on the server too, so the first HTML has them);
-  // without a database, or if it can't be read, the written articles are shown.
+  // without a database, or if it can't be read, the blog is empty.
   loader: async (): Promise<{ guides: Guide[] }> => ({
     guides: publicGuides(await fetchPublishedPosts()),
   }),
@@ -99,13 +99,13 @@ function GuidesPage() {
           <div className="min-w-0 flex-1 pt-8 lg:pt-0">
             {featured ? (
               <FeaturedGuide guide={featured} />
-            ) : (
+            ) : category ? (
               <div className="rounded-3xl bg-muted px-6 py-16 text-center">
                 <p className="text-lg font-semibold tracking-[-0.02em]">
-                  No posts on {category?.toLowerCase()} yet
+                  No posts on {category.toLowerCase()} yet
                 </p>
                 <p className="mx-auto mt-1.5 max-w-sm text-pretty text-[15px] text-muted-foreground">
-                  We're writing them now. In the meantime, have a look at everything else.
+                  Have a look at everything else in the meantime.
                 </p>
                 <button
                   type="button"
@@ -114,6 +114,19 @@ function GuidesPage() {
                 >
                   See all posts
                 </button>
+              </div>
+            ) : (
+              <div className="rounded-3xl bg-muted px-6 py-16 text-center">
+                <p className="text-lg font-semibold tracking-[-0.02em]">No posts yet</p>
+                <p className="mx-auto mt-1.5 max-w-sm text-pretty text-[15px] text-muted-foreground">
+                  There is nothing published here yet. Check back soon.
+                </p>
+                <Link
+                  to="/search"
+                  className="mt-5 inline-flex min-h-11 items-center rounded-full bg-foreground px-5 text-sm font-semibold text-background outline-none transition-[scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.97]"
+                >
+                  Find a home
+                </Link>
               </div>
             )}
 
@@ -153,12 +166,16 @@ function GuidesPage() {
                       className="group flex items-center gap-4 rounded-2xl py-5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 lg:gap-7"
                     >
                       <span className="block w-28 shrink-0 overflow-hidden rounded-xl bg-muted sm:w-40 lg:w-[180px]">
-                        <img
-                          src={g.image}
-                          alt=""
-                          loading="lazy"
-                          className="aspect-[3/2] w-full object-cover transition-[scale] duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
-                        />
+                        {g.image ? (
+                          <img
+                            src={g.image}
+                            alt=""
+                            loading="lazy"
+                            className="aspect-[3/2] w-full object-cover transition-[scale] duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+                          />
+                        ) : (
+                          <span className="block aspect-[3/2] w-full" />
+                        )}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="text-xs font-semibold text-primary">{g.category}</span>
@@ -193,12 +210,16 @@ function PostCard({ guide }: { guide: Guide }) {
       className="group block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
     >
       <span className="relative block overflow-hidden rounded-2xl bg-muted">
-        <img
-          src={guide.image}
-          alt={guide.imageAlt}
-          loading="lazy"
-          className="aspect-[3/2] w-full object-cover transition-[scale] duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
-        />
+        {guide.image ? (
+          <img
+            src={guide.image}
+            alt={guide.imageAlt}
+            loading="lazy"
+            className="aspect-[3/2] w-full object-cover transition-[scale] duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+          />
+        ) : (
+          <span className="block aspect-[3/2] w-full" />
+        )}
         <span className="absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-background/95 px-2.5 py-1 text-xs font-semibold shadow-sm backdrop-blur-sm">
           {guide.category}
         </span>
@@ -223,11 +244,15 @@ function FeaturedGuide({ guide }: { guide: Guide }) {
       className="group grid overflow-hidden rounded-3xl bg-primary/[0.07] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
     >
       <span className="relative block overflow-hidden bg-muted">
-        <img
-          src={guide.image}
-          alt={guide.imageAlt}
-          className="aspect-[16/10] h-full w-full object-cover transition-[scale] duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none lg:aspect-auto lg:min-h-[420px]"
-        />
+        {guide.image ? (
+          <img
+            src={guide.image}
+            alt={guide.imageAlt}
+            className="aspect-[16/10] h-full w-full object-cover transition-[scale] duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none lg:aspect-auto lg:min-h-[420px]"
+          />
+        ) : (
+          <span className="block aspect-[16/10] h-full w-full lg:aspect-auto lg:min-h-[420px]" />
+        )}
         <span className="absolute left-4 top-4 rounded-full bg-background/95 px-3 py-1 text-xs font-semibold shadow-sm backdrop-blur-sm">
           Featured
         </span>

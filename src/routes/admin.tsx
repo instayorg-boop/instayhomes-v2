@@ -22,7 +22,6 @@ import {
   History,
   ChevronsUpDown,
   Lock,
-  Check,
   Menu as MenuIcon,
   X,
   type LucideIcon,
@@ -30,7 +29,6 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, whenAuthReady } from "@/lib/auth";
-import { dbConfigured } from "@/lib/db/client";
 import {
   Sidebar,
   SidebarContent,
@@ -52,8 +50,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -64,9 +60,7 @@ import { cn } from "@/lib/utils";
 import {
   can,
   roleLabel,
-  switchCurrentAdmin,
   useCurrentAdmin,
-  useTeam,
   useTeamReady,
   useTrackActivity,
   type Permission,
@@ -260,10 +254,6 @@ function AdminLayout() {
             </span>
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-              <span className="size-1.5 rounded-full bg-amber-500" aria-hidden />
-              Sample data
-            </span>
             <Link
               to="/"
               className={cn(
@@ -405,11 +395,10 @@ function SidebarNav({ path }: { path: string }) {
 
 /**
  * The public site's account menu, for the team: illustrated avatar, name and role, and a menu with
- * their details. "Sign in as" is a DEMO stand-in for signing in as someone else to try each role.
+ * their details.
  */
 function AccountMenu() {
   const me = useCurrentAdmin();
-  const team = useTeam();
   const item =
     "gap-3 rounded-lg px-2.5 py-2 text-[14px] font-medium [&>svg]:size-[18px] [&>svg]:text-muted-foreground focus:[&>svg]:text-foreground";
   return (
@@ -454,35 +443,6 @@ function AccountMenu() {
             {roleLabel[me.role]}
           </span>
         </div>
-        {!dbConfigured && (
-          <>
-            <DropdownMenuSeparator className="mx-1.5 my-1.5 bg-border/70" />
-            <DropdownMenuLabel className="px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Sign in as (demo)
-            </DropdownMenuLabel>
-            <DropdownMenuRadioGroup value={me.id} onValueChange={switchCurrentAdmin}>
-              {team.members
-                .filter((m) => m.status === "active")
-                .map((m) => (
-                  <DropdownMenuRadioItem
-                    key={m.id}
-                    value={m.id}
-                    // Hide shadcn's left indicator; the tick sits on the right instead.
-                    className="gap-2.5 rounded-lg py-1.5 pl-2.5 pr-2.5 text-[14px] [&>span:first-child]:hidden"
-                  >
-                    <Avatar name={m.name} seed={m.email} className="size-6 text-[10px]" />
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="font-medium">{m.name}</span>
-                      <span className="text-muted-foreground"> · {roleLabel[m.role]}</span>
-                    </span>
-                    {m.id === me.id && (
-                      <Check className="size-4 shrink-0 text-foreground" aria-hidden />
-                    )}
-                  </DropdownMenuRadioItem>
-                ))}
-            </DropdownMenuRadioGroup>
-          </>
-        )}
         <DropdownMenuSeparator className="mx-1.5 my-1.5 bg-border/70" />
         <DropdownMenuItem asChild className={item}>
           <Link to="/">

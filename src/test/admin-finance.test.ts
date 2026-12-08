@@ -26,16 +26,17 @@ import {
   recordPayout,
   resetPartners,
   revenueByPartner,
-  seedPartners,
+  setPartnersForTests,
   updatePartner,
   type Partner,
 } from "@/lib/admin-partners";
 import { campaignStats, sourceStats } from "@/lib/admin-traffic";
 import { resetAuditLog } from "@/lib/admin-audit";
 import { readJson } from "@/lib/store";
-import { renderHook } from "@testing-library/react";
-import { useAdminDb } from "@/lib/admin-users";
-import { seedExpenses } from "@/lib/admin-finance";
+import { sampleAdminDb } from "./fixtures/admin-users";
+import { sampleExpenses } from "./fixtures/admin-finance";
+import { samplePartners } from "./fixtures/admin-partners";
+import { samplePromos } from "./fixtures/admin-promos";
 
 const user = (id: string, extra: Partial<AdminUser> = {}): AdminUser => ({
   id,
@@ -224,6 +225,11 @@ describe("expense actions", () => {
 });
 
 describe("partners", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetExpenses();
+    setPartnersForTests({ partners: samplePartners, promos: samplePromos });
+  });
   const rule = (r: Partner["rule"]): Partner => ({
     id: "pt",
     name: "P",
@@ -267,8 +273,8 @@ describe("partners", () => {
       ["none", 199, 0],
     ]);
   });
-  it("seeds partners from promo codes, and a code belongs to one partner", () => {
-    expect(seedPartners.map((p) => [p.id, p.promoCodes])).toEqual([
+  it("builds partners from promo codes, and a code belongs to one partner", () => {
+    expect(samplePartners.map((p) => [p.id, p.promoCodes])).toEqual([
       ["partner-unza-su", ["UNZA25"]],
       ["partner-mwila", ["MWILA10"]],
     ]);
@@ -344,15 +350,14 @@ describe("traffic sources", () => {
   });
 });
 
-describe("seeded sample data", () => {
+describe("fixture data", () => {
   it("partner balances and November totals", () => {
-    localStorage.clear();
-    const db = renderHook(() => useAdminDb()).result.current;
-    const [unza, mwila] = seedPartners;
+    const db = sampleAdminDb();
+    const [unza, mwila] = samplePartners;
     // UNZA25: 3 x K149 + 2 x K299 = K1,045, 10% = K104.50, nothing paid yet
-    expect(partnerBalance(unza!, db.payments, seedExpenses).owed).toEqual({ ZMW: 104.5, USD: 0 });
+    expect(partnerBalance(unza!, db.payments, sampleExpenses).owed).toEqual({ ZMW: 104.5, USD: 0 });
     // MWILA10: 3 paying subscribers x K30 = K90, minus K60 paid
-    expect(partnerBalance(mwila!, db.payments, seedExpenses).owed).toEqual({ ZMW: 30, USD: 0 });
+    expect(partnerBalance(mwila!, db.payments, sampleExpenses).owed).toEqual({ ZMW: 30, USD: 0 });
     const nov = moneyIn(filterPayments(db, { range: monthRange("2026-11"), includeFailed: true }));
     expect(nov.refunds).toEqual({ ZMW: 199, USD: 0 });
     expect(nov.net.USD).toBe(50);

@@ -9,7 +9,6 @@ import {
   OpsHeader,
   plainClick,
   rowCls,
-  SampleNote,
   SearchField,
   stop,
   tableBox,
@@ -270,10 +269,6 @@ function Reports() {
           </div>
         </>
       )}
-
-      <SampleNote onReset={resetReportsDb}>
-        Sample data. Reports students send from the site aren't connected yet.
-      </SampleNote>
 
       <ReportDrawer
         reportId={drawer.shown}

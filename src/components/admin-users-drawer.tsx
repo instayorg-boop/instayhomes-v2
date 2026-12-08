@@ -46,7 +46,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { entriesFor, useAuditLog } from "@/lib/admin-audit";
-import { formatMoney, planName } from "@/lib/admin-sample";
+import { formatMoney, planName } from "@/lib/admin-format";
 import { useCan, useCurrentAdmin } from "@/lib/admin-team";
 import {
   addNote,

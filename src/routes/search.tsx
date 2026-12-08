@@ -28,8 +28,8 @@ import { rememberSearch } from "@/lib/recent";
 import {
   cityAndCount,
   useUniversities,
+  useUniversitiesStatus,
   matchUniversities,
-  universities,
   universityById,
   type University,
 } from "@/lib/universities";
@@ -49,7 +49,6 @@ import { addNotifyRequest, useNotifyRequests, useSavedIds } from "@/lib/activity
 import { searchStory } from "@/lib/guides";
 import { TenantProtectionLink } from "@/components/tenant-protection";
 import { NoResultsIllustration } from "@/components/no-results-illustration";
-import { DataToggle, pickDataset, useDataMode } from "./-search-worst-case";
 
 type SearchParams = { university?: string | undefined; q?: string | undefined } & FilterParams;
 const str = (value: unknown) => (typeof value === "string" && value.trim() ? value : undefined);
@@ -97,12 +96,11 @@ function SearchPage() {
   const navigate = useNavigate({ from: "/search" });
   const filters = useMemo(() => readFilters(params), [params]);
   const [sort, setSort] = useState<Sort>("recommended");
-  const devMode = useDataMode();
   const catalog = useCatalog();
-  const dataMode = devMode === "demo" && catalog.loading ? "loading" : devMode;
-  const university = universityById(params.university);
-  // A ?university= link we don't recognise (old link, typo).
-  const unknownUniversity = Boolean(params.university) && !university;
+  const { universities: allUniversities, ready: universitiesReady } = useUniversitiesStatus();
+  const university = universityById(params.university, allUniversities);
+  // A ?university= link we don't recognise (old link, typo, or a university since removed).
+  const unknownUniversity = universitiesReady && Boolean(params.university) && !university;
 
   // Arriving here for a university (from the home page search or its tiles) is a search worth
   // offering again as "Continue your search".
@@ -115,7 +113,7 @@ function SearchPage() {
     const homes = university ? homesNear(university.id) : searchHomes(params.q ?? "");
     return homes.map(homeCard);
   }, [university, params.q, catalog.status]);
-  const dataset = pickDataset(dataMode, found);
+  const dataset = found;
 
   const matches = useMemo(() => applyFilters(dataset, filters), [dataset, filters]);
   const visible = useMemo(() => {
@@ -156,8 +154,8 @@ function SearchPage() {
       ? `Homes matching "${params.q}"`
       : "Student accommodation in Zambia";
 
-  const loading = dataMode === "loading";
-  const failed = dataMode === "error";
+  const loading = catalog.loading;
+  const failed = catalog.failed;
 
   let body;
   if (loading) {
@@ -182,7 +180,7 @@ function SearchPage() {
     body = (
       <EmptyState
         title={params.q ? `No homes match "${params.q}"` : "No homes to show yet"}
-        text="Try a university, an area like Kalundu, or a city like Kitwe."
+        text="Try a university, an area or a city."
         action={
           <Link to="/search" className={`mt-5 ${chip} hover:bg-muted`}>
             See all homes
@@ -291,7 +289,6 @@ function SearchPage() {
       </main>
 
       <SiteFooter />
-      <DataToggle mode={devMode} />
     </div>
   );
 }
@@ -651,8 +648,13 @@ function UnknownUniversity() {
     <div className="mt-6">
       <p className="max-w-lg text-pretty text-[15px] leading-6 text-muted-foreground">
         We couldn't find that university. It may be spelt differently, or we don't list homes near
-        it yet. Pick yours:
+        it yet.{universities.length > 0 ? " Pick yours:" : ""}
       </p>
+      {universities.length === 0 && (
+        <Link to="/search" className={`mt-4 ${chip} hover:border-foreground`}>
+          See all homes
+        </Link>
+      )}
       <div className="mt-5 flex flex-wrap gap-2">
         {universities.map((uni) => (
           <Link
@@ -766,7 +768,7 @@ function NoHomesYet({ university }: { university: University }) {
 
 /** The text and links under the results, written for the university being searched. */
 function SearchStorySection({ university }: { university: University | null }) {
-  const story = searchStory(university);
+  const story = searchStory(university, useUniversities());
   const linkClass =
     "block w-fit rounded-sm py-1 text-sm text-muted-foreground underline decoration-border underline-offset-4 transition-[color,text-decoration-color] duration-150 ease-out hover:text-foreground hover:decoration-foreground focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
   return (
@@ -782,27 +784,16 @@ function SearchStorySection({ university }: { university: University | null }) {
           <div key={column.heading}>
             <h3 className="text-sm font-semibold">{column.heading}</h3>
             <div className="mt-2 space-y-1">
-              {column.links.map((link) =>
-                link.kind === "guide" ? (
-                  <Link
-                    key={link.slug}
-                    to="/blog/$slug"
-                    params={{ slug: link.slug }}
-                    className={linkClass}
-                  >
-                    {link.label}
-                  </Link>
-                ) : (
-                  <Link
-                    key={link.universityId}
-                    to="/search"
-                    search={{ university: link.universityId }}
-                    className={linkClass}
-                  >
-                    Homes near {link.label}
-                  </Link>
-                ),
-              )}
+              {column.links.map((link) => (
+                <Link
+                  key={link.universityId}
+                  to="/search"
+                  search={{ university: link.universityId }}
+                  className={linkClass}
+                >
+                  Homes near {link.label}
+                </Link>
+              ))}
             </div>
           </div>
         ))}

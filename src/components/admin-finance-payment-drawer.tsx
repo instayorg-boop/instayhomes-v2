@@ -14,7 +14,7 @@ import {
 } from "@/components/admin-finance-kit";
 import { pillSoft, WhatsAppLink } from "@/components/admin-users-kit";
 import { discountOf, money } from "@/lib/admin-finance";
-import { planName } from "@/lib/admin-sample";
+import { planName } from "@/lib/admin-format";
 import { useCan } from "@/lib/admin-team";
 import { fmtDateTime, methodLabel, sourceLabel, useAdminDb, type Payment } from "@/lib/admin-users";
 import { cn } from "@/lib/utils";

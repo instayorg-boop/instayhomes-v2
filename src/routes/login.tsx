@@ -19,8 +19,8 @@ import {
   needsName,
   type SignInError,
 } from "@/lib/signin";
-import { universities } from "@/lib/universities";
-import { heroImage, homeById, useCatalog, type Room } from "@/lib/homes";
+import { useUniversities } from "@/lib/universities";
+import { homeById, useCatalog, type Room } from "@/lib/homes";
 
 // One page for logging in and signing up, with no passwords: Google, or email + 6-digit code
 // (Supabase email OTP). New students give their name (phone and university optional); returning
@@ -66,7 +66,6 @@ export const Route = createFileRoute("/login")({
 type Step = "start" | "code" | "name" | "welcome";
 const press =
   "outline-none transition-[scale,background-color,border-color,color,opacity] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100 motion-reduce:active:scale-100";
-const shortUnis = ["UNZA", "CBU", "UNILUS", "MU", "CUZ", "ZCAS"];
 
 function LoginPage() {
   const search = Route.useSearch();
@@ -532,6 +531,7 @@ function CodeStep({ email, onChangeEmail }: { email: string; onChangeEmail: () =
 }
 
 function NameStep() {
+  const universities = useUniversities();
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
   const [phone, setPhone] = useState("");
@@ -600,27 +600,30 @@ function NameStep() {
         </Field>
       </div>
 
-      <fieldset className="mt-6">
-        <legend className="text-sm font-semibold">
-          Where do you study? <span className="font-normal text-muted-foreground">(optional)</span>
-        </legend>
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          {[...shortUnis, "Other"].map((short) => {
-            const on = uni === short;
-            return (
-              <button
-                key={short}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setUni(on ? undefined : short)}
-                className={`min-h-10 rounded-full border-2 px-3.5 py-1.5 text-sm font-medium ${press} ${on ? "border-foreground bg-foreground text-background" : "hover:border-foreground/40"}`}
-              >
-                {short}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
+      {universities.length > 0 && (
+        <fieldset className="mt-6">
+          <legend className="text-sm font-semibold">
+            Where do you study?{" "}
+            <span className="font-normal text-muted-foreground">(optional)</span>
+          </legend>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {[...universities.slice(0, 6).map((u) => u.short), "Other"].map((short) => {
+              const on = uni === short;
+              return (
+                <button
+                  key={short}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setUni(on ? undefined : short)}
+                  className={`min-h-10 rounded-full border-2 px-3.5 py-1.5 text-sm font-medium ${press} ${on ? "border-foreground bg-foreground text-background" : "hover:border-foreground/40"}`}
+                >
+                  {short}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
 
       <div className="mt-auto pt-8 lg:mt-8 lg:pt-0">
         {error && (

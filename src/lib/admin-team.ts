@@ -2,8 +2,8 @@
 // With a database the team lives in team_members (src/lib/db/team.ts: server functions that
 // re-check every rule and the caller's permission). The pure rules are in src/lib/team-core.ts and
 // run in the browser (menus, forms) and on the server. `currentId` is the signed-in user's own
-// team_members row. Without a database configured (local demo, tests) the sample team below is
-// kept in this browser so the screens still work.
+// team_members row. Without a database configured (tests) the team starts empty and is kept in
+// this browser; there is no sample team.
 import { useEffect } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { readJson, useJson, writeJson } from "@/lib/store";
@@ -38,51 +38,6 @@ import {
 
 export * from "@/lib/team-core";
 
-const seed: TeamState = {
-  currentId: "t-mwansa",
-  members: [
-    {
-      id: "t-mwansa",
-      name: "Mwansa K.",
-      email: "mwansa@instayhomes.com",
-      role: "owner",
-      status: "active",
-      invitedAt: "2026-06-01T08:00:00Z",
-      invitedBy: null,
-      lastActiveAt: "2026-11-29T08:00:00Z",
-    },
-    {
-      id: "t-bupe",
-      name: "Bupe S.",
-      email: "bupe@instayhomes.com",
-      role: "support",
-      status: "active",
-      invitedAt: "2026-09-10T08:00:00Z",
-      invitedBy: "t-mwansa",
-      lastActiveAt: "2026-11-28T10:15:00Z",
-    },
-    {
-      id: "t-chola",
-      name: "Chola N.",
-      email: "chola@instayhomes.com",
-      role: "editor",
-      status: "active",
-      invitedAt: "2026-10-02T08:00:00Z",
-      invitedBy: "t-mwansa",
-      lastActiveAt: "2026-11-27T15:00:00Z",
-    },
-    {
-      id: "t-lubasi",
-      name: "Lubasi M.",
-      email: "lubasi@instayhomes.com",
-      role: "manager",
-      status: "invited",
-      invitedAt: "2026-11-25T08:00:00Z",
-      invitedBy: "t-mwansa",
-      lastActiveAt: null,
-    },
-  ],
-};
 const KEY = "instayhomes-admin-team-demo";
 const NO_TEAM: TeamState = { members: [], currentId: "" };
 /** Someone who can do nothing: shown while the team loads, or to an admin with no team row. */
@@ -109,12 +64,12 @@ const teamQuery = (enabled: boolean) => ({
 const refreshTeam = () => activeClient?.invalidateQueries({ queryKey: teamKey });
 const cached = () => activeClient?.getQueryData<TeamState>(teamKey) ?? NO_TEAM;
 
-/** The team. From the database (once an admin is signed in); the sample team without one. */
+/** The team. From the database (once an admin is signed in); empty, kept in this browser, without one. */
 export function useTeam(): TeamState {
   const client = useQueryClient();
   activeClient = client;
   const { isAdmin } = useAuth();
-  const local = useJson<TeamState>(KEY, seed);
+  const local = useJson<TeamState>(KEY, NO_TEAM);
   const { data } = useQuery(teamQuery(isAdmin));
   return dbConfigured ? (data ?? NO_TEAM) : local;
 }
@@ -126,14 +81,15 @@ export function useTeamReady(): boolean {
   const { isSuccess } = useQuery(teamQuery(isAdmin));
   return !dbConfigured || isSuccess;
 }
-const readTeamState = (): TeamState => (dbConfigured ? cached() : readJson<TeamState>(KEY, seed));
-export const readTeam = () => readJson<TeamState>(KEY, seed);
+const readTeamState = (): TeamState =>
+  dbConfigured ? cached() : readJson<TeamState>(KEY, NO_TEAM);
+export const readTeam = () => readJson<TeamState>(KEY, NO_TEAM);
 export const saveTeam = (state: TeamState) => writeJson(KEY, state);
 
 /**
  * The signed-in member. With a database that is their own team row, with no fallback: someone who
- * is deactivated or not on the team gets no permissions. (Demo only: the chosen member if still
- * active, otherwise the first active owner.)
+ * is deactivated or not on the team gets no permissions. (Without a database, used by tests: the
+ * chosen member if still active, otherwise the first active owner, otherwise nobody.)
  */
 export const memberOf = (state: TeamState): TeamMember => {
   const chosen = state.members.find((m) => m.id === state.currentId);
@@ -142,7 +98,8 @@ export const memberOf = (state: TeamState): TeamMember => {
   return (
     state.members.find((m) => m.status === "active" && m.role === "owner") ??
     chosen ??
-    state.members[0]!
+    state.members[0] ??
+    NOBODY
   );
 };
 /** The signed-in team member, for actions (not a hook). */
@@ -165,20 +122,9 @@ export function useTrackActivity() {
 export const memberName = (state: TeamState, id: string | null) =>
   id ? (state.members.find((m) => m.id === id)?.name ?? "Someone who left") : "—";
 
-/** DEMO: switch who you're signed in as, to try each role. Not available with a database. */
-export const switchCurrentAdmin = (id: string) => {
-  if (dbConfigured) return;
-  const state = readTeam();
-  saveTeam({
-    currentId: id,
-    members: state.members.map((m) =>
-      m.id === id ? { ...m, lastActiveAt: new Date().toISOString() } : m,
-    ),
-  });
-};
+/** Empties the in-browser team (no database only). */
 export const resetTeam = () => writeJson(KEY, null);
 
-/* ── Sample team actions (demo only; each checks the guard, saves, and writes to the activity log) ── */
 /* ── Actions (each checks the guard, saves, and writes to the audit log) ── */
 const notAllowed = (): TeamResult => ({ ok: false, error: "Only an owner can change the team." });
 const update = (state: TeamState, id: string, patch: Partial<TeamMember>) => ({
@@ -213,19 +159,6 @@ function localInviteMember(input: InviteInput): TeamResult {
   };
   saveTeam({ ...state, members: [...state.members, member] });
   log(member, "invite", `Invited ${member.name} (${member.email}) as ${roleLabel[member.role]}`);
-  return { ok: true, member };
-}
-
-/** DEMO: there's no email yet, so the owner can mark an invite as accepted. */
-function localAcceptInvite(id: string): TeamResult {
-  const state = readTeam();
-  if (!can(memberOf(state), "team")) return notAllowed();
-  const error = acceptInviteError(state, id);
-  if (error) return { ok: false, error };
-  const next = update(state, id, { status: "active", lastActiveAt: new Date().toISOString() });
-  saveTeam(next);
-  const member = next.members.find((m) => m.id === id)!;
-  log(member, "accept-invite", `${member.name} accepted the invite (marked by hand, demo)`);
   return { ok: true, member };
 }
 
@@ -296,9 +229,12 @@ function localResendInvite(id: string): TeamResult {
   return { ok: true, member };
 }
 
-/* ── Public actions: the database through server functions, or the sample team without one ── */
-async function run(demo: () => TeamResult, remote: () => Promise<TeamResult>): Promise<TeamResult> {
-  if (!dbConfigured) return demo();
+/* ── Public actions: the database through server functions, or the in-browser team without one ── */
+async function run(
+  local: () => TeamResult,
+  remote: () => Promise<TeamResult>,
+): Promise<TeamResult> {
+  if (!dbConfigured) return local();
   try {
     const result = await remote();
     await refreshTeam();
@@ -336,14 +272,6 @@ export const resendInvite = (id: string) =>
     () => localResendInvite(id),
     () => resendInviteFn({ data: { id } }),
   );
-/** DEMO only (no database): people join by signing in with the invited email. */
-export const acceptInvite = (id: string): Promise<TeamResult> =>
-  Promise.resolve(
-    dbConfigured
-      ? { ok: false, error: "They join by signing in with the invited email." }
-      : localAcceptInvite(id),
-  );
-
 /* ── Helpers for the Team page ── */
 
 /** The Team page's URL search: `?member=<id>` opens that person's details. */
@@ -392,8 +320,6 @@ export function memberActions(state: TeamState, actorId: string, targetId: strin
   return {
     changeRole: !!target && !roleLockReason(state, actorId, targetId),
     resendInvite: status === "invited",
-    // Marking by hand is a demo stand-in; with a database, people join by signing in.
-    acceptInvite: status === "invited" && !dbConfigured,
     cancelInvite: status === "invited" && !deactivateError(state, actorId, targetId),
     deactivate: status === "active" && !deactivateError(state, actorId, targetId),
     reactivate: status === "deactivated",

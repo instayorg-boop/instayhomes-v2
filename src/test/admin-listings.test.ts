@@ -5,7 +5,6 @@ import {
   isValidLatLng,
   osmEmbedUrl,
   roundKm,
-  seedUniversityDb,
   universitiesSearch,
   type Campus,
 } from "@/lib/admin-universities";
@@ -16,6 +15,7 @@ import {
   moveItem,
   readListingDb,
   resetListingDb,
+  seedListingDbForTests,
   setListingStatus,
   setRoomAvailability,
   unlinkCampus,
@@ -35,9 +35,13 @@ import {
   setVerification,
   readLandlordDb,
   resetLandlordDb,
+  seedLandlordDbForTests,
   verificationMissing,
 } from "@/lib/admin-landlords";
 import { readJson } from "@/lib/store";
+import { listingsFixture } from "./fixtures/listings";
+import { landlordsFixture } from "./fixtures/landlords";
+import { universitiesFixture } from "./fixtures/universities";
 import type { AuditEntry } from "@/lib/admin-audit";
 
 const NOW = Date.parse("2026-11-29T12:00:00Z");
@@ -122,8 +126,8 @@ describe("campus distances on a listing", () => {
     expect(out.campuses[1]!.distanceKm).toBe(1.5);
   });
   it("seeded automatic distances already match the map", () => {
-    const kab = readListingDb().listings.find((x) => x.id === "kabulonga-house")!;
-    const c = seedUniversityDb.campuses.find((x) => x.id === "unza-great-east-road")!;
+    const kab = listingsFixture.listings.find((x) => x.id === "kabulonga-house")!;
+    const c = universitiesFixture.campuses.find((x) => x.id === "unza-great-east-road")!;
     expect(kab.campuses.find((x) => x.campusId === c.id)!.distanceKm).toBe(
       computedDistance(kab, c),
     );
@@ -186,11 +190,21 @@ describe("photo reordering", () => {
   it("ignores moves out of range", () => expect(moveItem(["a", "b"], 0, 5)).toEqual(["a", "b"]));
 });
 
+describe("with no data", () => {
+  it("the stores start empty, with no sample rows", () => {
+    resetListingDb();
+    resetLandlordDb();
+    expect(readListingDb().listings).toEqual([]);
+    expect(readLandlordDb().landlords).toEqual([]);
+    expect(campusCities({ universities: [], campuses: [] })).toEqual([]);
+  });
+});
+
 describe("store actions (kept in this browser)", () => {
   beforeEach(() => {
     localStorage.clear();
-    resetListingDb();
-    resetLandlordDb();
+    seedListingDbForTests(listingsFixture);
+    seedLandlordDbForTests(landlordsFixture);
   });
   const audit = () => readJson<AuditEntry[]>("instayhomes-admin-audit-demo", []);
 
@@ -206,7 +220,7 @@ describe("store actions (kept in this browser)", () => {
     });
   });
   it("blocks going live with missing parts and says why", () => {
-    const problems = setListingStatus("chalala-annex", "live", seedUniversityDb.campuses);
+    const problems = setListingStatus("chalala-annex", "live", universitiesFixture.campuses);
     expect(problems).toContain("Add at least one photo");
     expect(readListingDb().listings.find((x) => x.id === "chalala-annex")!.status).toBe("draft");
   });
@@ -279,7 +293,7 @@ describe("list pages: search params, sorting and quick edits", () => {
     expect(availabilityChanges(l, { r1: 3, r2: -4 })).toEqual([{ roomId: "r1", available: 3 }]);
   });
   it("lists campus cities once, A–Z", () => {
-    expect(campusCities(seedUniversityDb)).toEqual(["Kabwe", "Kitwe", "Lusaka", "Ndola"]);
+    expect(campusCities(universitiesFixture)).toEqual(["Kabwe", "Kitwe", "Lusaka", "Ndola"]);
   });
   it("writes a friendly check-in message with first names", () => {
     expect(checkInText("Grace Banda", "Rhodes Park flat", "Bupe Sakala")).toMatch(

@@ -1505,15 +1505,18 @@ function Campuses({ d, set, uniDb }: { d: Listing; set: SetFn; uniDb: University
         ))}
         {groups.length === 0 && (
           <p className="rounded-2xl bg-muted/60 px-4 py-5 text-sm text-muted-foreground">
-            No campuses match.
+            {uniDb.campuses.length === 0
+              ? "There are no campuses yet. Add a university and its campus first, then link it here. A listing can't go live without a nearby campus."
+              : "No campuses match."}
           </p>
         )}
       </div>
       {can("universities") && (
         <p className="text-[13px] text-muted-foreground">
-          Campus missing?{" "}
+          {uniDb.campuses.length === 0 ? "No campuses yet?" : "Campus missing?"}{" "}
           <Link
             to="/admin/universities"
+            search={uniDb.universities.length === 0 ? { add: true } : {}}
             className={cn(
               "rounded-sm font-semibold text-foreground underline underline-offset-4",
               ring,

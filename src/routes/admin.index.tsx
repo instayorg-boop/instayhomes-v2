@@ -16,7 +16,7 @@ import {
   StatStrip,
 } from "@/components/admin-ui";
 import { Input } from "@/components/ui/input";
-import { formatMoney } from "@/lib/admin-sample";
+import { formatMoney } from "@/lib/admin-format";
 import { isStale, useListingDb } from "@/lib/admin-listings";
 import { addDays, sourceLabel, useAdminDb, userStatus, type AdminDb } from "@/lib/admin-users";
 import { fmtDay, inRange, isRevenue, monthRange, TODAY, type Range } from "@/lib/admin-finance";
@@ -504,12 +504,16 @@ function Overview() {
             description={`${plural(weekTotal, "successful payment")} in the ${weekCount} weeks to ${shortDay(range.to)}`}
           >
             <div className={cn(boxCls, "p-5 md:p-6")}>
-              <BarChart
-                label={`Successful payments per week, ${weekCount} weeks to ${shortDay(range.to)}`}
-                data={weeks}
-                highlightLast
-                height={180}
-              />
+              {weekTotal === 0 ? (
+                <EmptyState icon={LayoutDashboard} title="No payments yet" className="py-8" />
+              ) : (
+                <BarChart
+                  label={`Successful payments per week, ${weekCount} weeks to ${shortDay(range.to)}`}
+                  data={weeks}
+                  highlightLast
+                  height={180}
+                />
+              )}
             </div>
           </PageSection>
         )}

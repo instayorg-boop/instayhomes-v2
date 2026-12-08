@@ -159,7 +159,7 @@ function ContactModal({
             value={v.name}
             onChange={set("name")}
             autoComplete="off"
-            placeholder="e.g. Grace Banda"
+            placeholder="Full name"
           />
           <TextField
             id="l-phone"

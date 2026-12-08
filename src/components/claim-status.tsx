@@ -1,8 +1,8 @@
 // A Money-back Promise request and where it's up to: received → checking → refund or credit.
 import { Check, X } from "lucide-react";
-import { whatsappLink } from "@/components/contact-landlord";
+import { teamChatLink } from "@/components/contact-landlord";
 import { problemLabel, type Claim } from "@/lib/activity";
-import { shortDate, teamReplyTime, teamWhatsApp } from "@/lib/plus";
+import { shortDate, teamReplyTime } from "@/lib/plus";
 
 const statusChip: Record<Claim["status"], { label: string; tone: string }> = {
   received: { label: "Received", tone: "bg-muted text-foreground" },
@@ -44,6 +44,9 @@ export function ClaimCard({ claim }: { claim: Claim }) {
         : ("todo" as const),
     },
   ];
+  const teamLink = teamChatLink(
+    `Hi Instayhomes, about my Money-back Promise request ${claim.reference}.`,
+  );
 
   return (
     <div className="rounded-2xl border p-5">
@@ -100,14 +103,11 @@ export function ClaimCard({ claim }: { claim: Claim }) {
           </li>
         ))}
       </ol>
-      {claim.status === "declined" && (
+      {claim.status === "declined" && teamLink && (
         <p className="mt-4 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
           If you have more proof, like screenshots or receipts,{" "}
           <a
-            href={whatsappLink({
-              phone: teamWhatsApp,
-              message: `Hi Instayhomes, about my Money-back Promise request ${claim.reference}.`,
-            })}
+            href={teamLink}
             target="_blank"
             rel="noreferrer"
             className="rounded-sm font-semibold text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"

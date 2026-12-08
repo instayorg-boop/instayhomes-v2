@@ -1,13 +1,13 @@
 // A small client cache with the same shape as the one in admin-listings.ts: pages read it with a
 // synchronous hook, every action updates it at once, then saves through a server function (saves
 // run one after another). It loads from the database on first use. Without Supabase env vars
-// (tests, plain previews) it starts from the sample rows and stays in memory.
+// (tests, plain previews) it starts from `seed` (empty, for the admin pages) and stays in memory.
 import { useEffect, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { dbConfigured } from "@/lib/db/client";
 
 export function createCache<T>(opts: {
-  /** What the pages show without a database. */
+  /** What the pages show without a database (nothing, in the app). */
   seed: T;
   /** Before the first load finishes (database configured). */
   empty: T;
@@ -75,7 +75,7 @@ export function createCache<T>(opts: {
     read: () => state,
     publish,
     persist,
-    /** Back to the stored data (the database, or the sample rows without one). */
+    /** Back to the stored data (the database, or the seed without one). */
     reset: () => {
       if (dbConfigured) void reload();
       else publish(opts.seed);

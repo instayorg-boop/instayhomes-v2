@@ -183,35 +183,6 @@ export function EmptyBox({
   );
 }
 
-/** The grey sample-data line at the foot of a page. */
-export function SampleNote({
-  children,
-  onReset,
-  resetLabel = "Reset sample data",
-}: {
-  children: ReactNode;
-  onReset?: () => void;
-  resetLabel?: string;
-}) {
-  return (
-    <p className="mt-6 text-[13px] text-muted-foreground">
-      {children}{" "}
-      {onReset && (
-        <button
-          type="button"
-          onClick={onReset}
-          className={cn(
-            "rounded-sm font-semibold text-foreground underline underline-offset-4",
-            ring,
-          )}
-        >
-          {resetLabel}
-        </button>
-      )}
-    </p>
-  );
-}
-
 /** The table shell every list uses on desktop. */
 export const tableBox = "mt-4 hidden overflow-hidden rounded-3xl border bg-card md:block";
 export const thCls = "h-11 px-3 text-left font-medium first:pl-5 last:pr-5";

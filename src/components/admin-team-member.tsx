@@ -130,16 +130,6 @@ export function MemberDrawer({
         Resend invite
       </button>
     ),
-    can.acceptInvite && (
-      <button
-        key="accept"
-        type="button"
-        className={secondaryButton}
-        onClick={() => onTask({ kind: "accept", member })}
-      >
-        Mark accepted
-      </button>
-    ),
     can.reactivate && (
       <button
         key="re"

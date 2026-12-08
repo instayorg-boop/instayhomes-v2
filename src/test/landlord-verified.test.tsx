@@ -5,8 +5,9 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children?: unknown }) => <a href="#">{children as never}</a>,
 }));
 import { HomeCard } from "@/components/home-card";
-import { defaultHome, homeCard } from "@/lib/homes";
-import { cityAndCount, listingCount, universities } from "@/lib/universities";
+import { homeCard } from "@/lib/homes";
+import { cityAndCount, listingCount, matchUniversities, universityById } from "@/lib/universities";
+import { fixtureHome as defaultHome } from "./fixtures/homes";
 
 describe("Verified landlord badge", () => {
   it("maps landlordVerified onto the card, missing meaning not verified", () => {
@@ -28,8 +29,10 @@ describe("Verified landlord badge", () => {
 });
 
 describe("University listing counts", () => {
-  it("the static fallback carries no fake counts", () => {
-    expect(universities.every((u) => u.listings === undefined)).toBe(true);
+  it("formats counts, and shows nothing when they are unknown", () => {
+    // No universities ship with the app: with none loaded, lookups are simply empty.
+    expect(matchUniversities("")).toEqual([]);
+    expect(universityById("unza")).toBeNull();
     expect(listingCount(undefined)).toBe("");
     expect(cityAndCount({ city: "Lusaka" })).toBe("Lusaka");
     expect(cityAndCount({ city: "Lusaka", listings: 0 })).toBe("Lusaka · No listings yet");

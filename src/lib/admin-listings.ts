@@ -3,7 +3,7 @@
 // small client cache so the pages keep their synchronous API: `useListingDb()` reads the cache,
 // and every action updates it at once, then saves through a server function (in order). The
 // cache is loaded from the database on first use. Without Supabase env vars (tests, plain
-// previews) it runs on the sample rows from admin-sample.ts, in memory only.
+// previews) it starts empty and works in memory only.
 import { useEffect, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { dbConfigured } from "@/lib/db/client";
@@ -19,15 +19,8 @@ import {
   unlinkCampusFn,
   updateAvailabilityFn,
 } from "@/lib/db/listings";
-import { adminListings } from "@/lib/admin-sample";
 import { logChange } from "@/lib/admin-audit";
-import {
-  haversineKm,
-  isValidLatLng,
-  roundKm,
-  seedUniversityDb,
-  type Campus,
-} from "@/lib/admin-universities";
+import { haversineKm, isValidLatLng, roundKm, type Campus } from "@/lib/admin-universities";
 import type { HomeType } from "@/lib/homes";
 
 /* ── Table shapes ── */
@@ -237,140 +230,8 @@ export function changedParts(a: Listing, b: Listing): string[] {
     .map(([name]) => name);
 }
 
-/* ── Sample rows (from admin-sample.ts) ── */
-const img = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=70`;
-const pool = [
-  "photo-1505693416388-ac5ce068fe85",
-  "photo-1560185893-a55cbc8c57e8",
-  "photo-1522771739844-6a9f6d5f14af",
-  "photo-1616594039964-ae9021a400a0",
-  "photo-1590490360182-c33d57733427",
-  "photo-1618773928121-c32242e63f39",
-];
-const extra = ["photo-1556909114-f6e7ad7d3136", "photo-1584622650111-993a426fbf0a"]; // kitchen, bathroom
-
-const landlordIdByName: Record<string, string> = {
-  "Daniel Mwale": "ll-daniel",
-  "Grace Banda": "ll-grace",
-  "Peter Chanda": "ll-peter",
-  "Ruth Phiri": "ll-ruth",
-};
-const seedExtra: Record<
-  string,
-  Pick<Listing, "lat" | "lng" | "homeType" | "updatedAt" | "createdAt" | "description"> & {
-    campuses: ListingCampus[];
-    noPhotos?: boolean;
-  }
-> = {
-  "kabulonga-house": {
-    lat: -15.4195,
-    lng: 28.342,
-    homeType: "Boarding house",
-    createdAt: "2026-08-14T09:00:00Z",
-    updatedAt: "2026-11-21T10:00:00Z",
-    description: "A quiet shared house on a tarred road, a short bus ride from UNZA.",
-    campuses: [
-      { campusId: "unza-great-east-road", distanceKm: 3.1, manual: false },
-      { campusId: "unza-ridgeway", distanceKm: 3.5, manual: false },
-    ],
-  },
-  "rhodes-park-flat": {
-    lat: -15.409,
-    lng: 28.301,
-    homeType: "Apartment",
-    createdAt: "2026-09-03T09:00:00Z",
-    updatedAt: "2026-10-20T12:00:00Z",
-    description: "A women-only flat with a study room, walking distance to UNILUS.",
-    campuses: [{ campusId: "unilus-main", distanceKm: 0.8, manual: true }],
-  },
-  "riverside-rooms": {
-    lat: -12.815,
-    lng: 28.229,
-    homeType: "Hostel",
-    createdAt: "2026-10-04T09:00:00Z",
-    updatedAt: "2026-10-12T15:00:00Z",
-    description: "Ensuite rooms for men near CBU's Riverside campus.",
-    campuses: [{ campusId: "cbu-riverside", distanceKm: 1.9, manual: false }],
-  },
-  "chalala-annex": {
-    lat: -15.464,
-    lng: 28.363,
-    homeType: "Boarding house",
-    createdAt: "2026-11-18T09:00:00Z",
-    updatedAt: "2026-11-26T09:00:00Z",
-    description: "",
-    campuses: [{ campusId: "cavendish-longacres", distanceKm: 7.4, manual: false }],
-    noPhotos: true,
-  },
-};
-const fromMap: Record<string, string> = {
-  Now: "",
-  "15 Jan": "2027-01-15",
-  "1 Feb": "2027-02-01",
-  "1 Mar": "2027-03-01",
-  "1 Apr": "2027-04-01",
-};
-const genderMap = { Male: "male", Female: "female", Mixed: "mixed" } as const;
-
-function seed(): ListingDb {
-  return {
-    listings: adminListings.map((s) =>
-      withComputedDistances(seedOne(s), seedUniversityDb.campuses),
-    ),
-  };
-}
-
-function seedOne(s: (typeof adminListings)[number]): Listing {
-  const x = seedExtra[s.id];
-  const photos: ListingPhoto[] = x?.noPhotos
-    ? []
-    : [
-        { id: `${s.id}-p1`, src: s.image, alt: `${s.title}, outside` },
-        ...extra.map((e, i) => ({
-          id: `${s.id}-p${i + 2}`,
-          src: img(e),
-          alt: i === 0 ? "Kitchen" : "Bathroom",
-        })),
-      ];
-  return {
-    id: s.id,
-    title: s.title,
-    area: s.area,
-    city: s.city,
-    gender: genderMap[s.gender],
-    homeType: x?.homeType ?? "Boarding house",
-    landlordId: landlordIdByName[s.landlord] ?? null,
-    description: x?.description ?? "",
-    lat: x?.lat ?? null,
-    lng: x?.lng ?? null,
-    photos,
-    coverPhotoId: photos[0]?.id ?? null,
-    rooms: s.rooms.map((r) => ({
-      id: r.id,
-      name: r.name,
-      price: r.price,
-      available: r.available,
-      availableFrom: fromMap[r.availableFrom] ?? "",
-      photos: Array.from({ length: r.photos }, (_, i) => ({
-        id: `${s.id}-${r.id}-p${i + 1}`,
-        src: img(pool[i % pool.length]!),
-        alt: `${r.name} room`,
-      })),
-    })),
-    amenities: [...s.amenities],
-    rules: [...s.rules],
-    campuses: x?.campuses ?? [],
-    status: s.status,
-    createdAt: x?.createdAt ?? "2026-08-01T09:00:00Z",
-    updatedAt: x?.updatedAt ?? "2026-08-01T09:00:00Z",
-    publishedAt: s.status === "draft" ? null : (x?.createdAt ?? "2026-08-01T09:00:00Z"),
-  };
-}
-
-const seedDb = seed();
-
 /* ── Client cache ── */
-let state: ListingDb = dbConfigured ? { listings: [] } : seedDb;
+let state: ListingDb = { listings: [] };
 let loadStarted = false;
 const subs = new Set<() => void>();
 const publish = (next: ListingDb) => {
@@ -429,11 +290,13 @@ export const useListingDb = (): ListingDb => {
   );
 };
 export const readListingDb = (): ListingDb => state;
-/** Back to the stored data (the database, or the sample rows without one). */
+/** Back to the stored data (the database, or empty without one). */
 export const resetListingDb = () => {
   if (dbConfigured) void reload();
-  else publish(seedDb);
+  else publish({ listings: [] });
 };
+/** Test only: replaces the cache with fixture data. Never called by app code. */
+export const seedListingDbForTests = (db: ListingDb) => publish(db);
 
 export const listingById = (db: ListingDb, id: string) =>
   db.listings.find((l) => l.id === id) ?? null;
@@ -667,7 +530,7 @@ export function checkInText(landlordName: string, listingTitle: string, from: st
   return `Hi ${landlordName.split(" ")[0]}, it's ${from.split(" ")[0]} from Instayhomes. Quick check on ${listingTitle}: are the prices and free rooms on the site still right? Reply here with any changes and we'll update it.`;
 }
 
-/** Reads a file as a data URL. Only used when no database is configured (the demo store); never sent to a server. */
+/** Reads a file as a data URL. Only used when no database is configured (in-memory); never sent to a server. */
 const toDataUrl = (file: File) =>
   new Promise<string>((resolve, reject) => {
     const r = new FileReader();

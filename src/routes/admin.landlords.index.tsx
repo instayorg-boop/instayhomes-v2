@@ -13,7 +13,6 @@ import {
   PageTop,
   plainClick,
   rowCls,
-  SampleNote,
   SearchBox,
   stop,
 } from "@/components/admin-listings-kit";
@@ -248,7 +247,9 @@ function Landlords() {
 
       {rows.length === 0 ? (
         <EmptyList filtered={filtered} onClear={clearAll}>
-          {filtered ? "Nobody matches these filters." : "No landlords yet."}
+          {filtered
+            ? "Nobody matches these filters."
+            : 'No landlords yet. Use "Add landlord" to add the first one.'}
         </EmptyList>
       ) : (
         <>
@@ -278,8 +279,6 @@ function Landlords() {
           </ListTable>
         </>
       )}
-
-      <SampleNote onReset={resetLandlordDb} />
 
       <LandlordDrawer
         landlordId={shown}

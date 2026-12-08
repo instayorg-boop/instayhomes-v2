@@ -4,12 +4,13 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Search } from "lucide-react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { universities } from "@/lib/universities";
+import { useUniversities } from "@/lib/universities";
 
 const press =
   "transition-[scale,background-color,border-color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.97]";
 
 export function NotFoundPage() {
+  const universities = useUniversities();
   return (
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader />
@@ -41,23 +42,25 @@ export function NotFoundPage() {
             </Link>
           </div>
 
-          <div className="mt-7 border-t pt-5">
-            <p className="text-sm text-muted-foreground">Or go straight to homes near</p>
-            <ul className="mt-3 flex flex-wrap justify-center gap-2 lg:justify-start">
-              {universities.slice(0, 6).map((uni, i) => (
-                <li key={uni.id} className={i >= 4 ? "hidden sm:block" : undefined}>
-                  <Link
-                    to="/search"
-                    search={{ university: uni.id }}
-                    className={`group inline-flex min-h-10 items-center gap-1.5 rounded-full bg-muted px-4 text-sm font-medium hover:bg-foreground/10 ${press}`}
-                  >
-                    {uni.short}
-                    <ArrowRight className="size-3.5 -translate-x-0.5 opacity-50 transition-[translate,opacity] duration-150 ease-out group-hover:translate-x-0 group-hover:opacity-100" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {universities.length > 0 && (
+            <div className="mt-7 border-t pt-5">
+              <p className="text-sm text-muted-foreground">Or go straight to homes near</p>
+              <ul className="mt-3 flex flex-wrap justify-center gap-2 lg:justify-start">
+                {universities.slice(0, 6).map((uni, i) => (
+                  <li key={uni.id} className={i >= 4 ? "hidden sm:block" : undefined}>
+                    <Link
+                      to="/search"
+                      search={{ university: uni.id }}
+                      className={`group inline-flex min-h-10 items-center gap-1.5 rounded-full bg-muted px-4 text-sm font-medium hover:bg-foreground/10 ${press}`}
+                    >
+                      {uni.short}
+                      <ArrowRight className="size-3.5 -translate-x-0.5 opacity-50 transition-[translate,opacity] duration-150 ease-out group-hover:translate-x-0 group-hover:opacity-100" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </main>
       <SiteFooter />

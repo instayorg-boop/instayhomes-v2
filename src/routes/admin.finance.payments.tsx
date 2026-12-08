@@ -55,7 +55,8 @@ import {
   moneyIn,
   type PaymentFilter,
 } from "@/lib/admin-finance";
-import { planName, promos } from "@/lib/admin-sample";
+import { planName } from "@/lib/admin-format";
+import { usePromos } from "@/lib/admin-partners";
 import { plans, type PlanId } from "@/lib/plus";
 import { isSource } from "@/lib/admin-traffic";
 import { useCan } from "@/lib/admin-team";
@@ -111,6 +112,7 @@ function MoneyIn() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const db = useAdminDb();
+  const promos = usePromos();
   const can = useCan();
 
   const [pick, setPick] = useState<DatePick>(() => pickFromSearch(search.from, search.to, allTime));
@@ -317,7 +319,11 @@ function MoneyIn() {
 
       {rows.length === 0 ? (
         <EmptyBox onClear={filtered ? clearAll : null}>
-          {filtered ? "No payments match these filters." : "No payments in these dates."}
+          {filtered
+            ? "No payments match these filters."
+            : db.payments.length === 0
+              ? "No payments yet."
+              : "No payments in these dates."}
         </EmptyBox>
       ) : (
         <>

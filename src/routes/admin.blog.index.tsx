@@ -21,7 +21,6 @@ import {
   OpsHeader,
   plainClick,
   rowCls,
-  SampleNote,
   SearchField,
   stop,
   tableBox,
@@ -271,11 +270,6 @@ function Posts() {
           </div>
         </>
       )}
-
-      <SampleNote onReset={resetPosts}>
-        Sample data. Changes are kept in this browser only; the public blog still shows the original
-        guides.
-      </SampleNote>
 
       <PostTasks task={task} onClose={() => setTask(null)} />
     </>

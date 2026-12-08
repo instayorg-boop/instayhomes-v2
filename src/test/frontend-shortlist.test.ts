@@ -1,7 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { removeSaved, toggleSaved, useSavedIds } from "@/lib/activity";
-import { homes, homeCard } from "@/lib/homes";
+import { homeCard } from "@/lib/homes";
+import { fixtureHomes as homes } from "./fixtures/homes";
 import { applyFilters, readFilters } from "@/lib/search-filters";
 
 beforeEach(() => window.localStorage.clear());

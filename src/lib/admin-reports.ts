@@ -6,7 +6,7 @@
 // client cache so the pages keep their synchronous API: `useReportsDb()` reads the cache, and
 // every action updates it at once, then saves through a server function (in order). The cache is
 // loaded from the database on first use. Without Supabase env vars (tests, plain previews) it
-// runs on the sample rows below, in memory only.
+// starts empty and works in memory only.
 import { useEffect, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { dbConfigured } from "@/lib/db/client";
@@ -174,178 +174,8 @@ export function applyMove(
   };
 }
 
-/* ── Sample rows ── */
-const base = {
-  userName: "",
-  userPhone: null,
-  reason: null,
-  reference: null,
-  problem: null,
-  requestedOutcome: null,
-  phone: null,
-  assignedTo: null,
-  outcome: null,
-  closingNote: null,
-  closedBy: null,
-  closedAt: null,
-};
-const seedDb: ReportsDb = {
-  reports: [
-    {
-      ...base,
-      id: "rep-1",
-      kind: "listing",
-      userId: "u-3",
-      homeId: "kabulonga-house",
-      homeName: "Kabulonga shared house",
-      reason: "taken",
-      details: "Room in the photos was already taken",
-      createdAt: "2026-11-12T08:45:00Z",
-      status: "investigating",
-      assignedTo: "t-bupe",
-      updatedAt: "2026-11-12T10:05:00Z",
-    },
-    {
-      ...base,
-      id: "rep-2",
-      kind: "claim",
-      userId: "u-11",
-      homeId: "kabulonga-house",
-      homeName: "Kabulonga shared house",
-      reference: "TP-7KQ2M",
-      problem: "taken",
-      requestedOutcome: "refund",
-      phone: "+260 976 004 551",
-      details: "Landlord said all the rooms went in October. The listing still shows three free.",
-      createdAt: "2026-11-21T07:30:00Z",
-      status: "open",
-      updatedAt: "2026-11-21T07:30:00Z",
-    },
-    {
-      ...base,
-      id: "rep-3",
-      kind: "listing",
-      userId: "u-6",
-      homeId: "riverside-rooms",
-      homeName: "Riverside student rooms",
-      reason: "no-reply",
-      details: "Messaged on WhatsApp four times since 13 Nov, no answer.",
-      createdAt: "2026-11-15T16:20:00Z",
-      status: "resolved",
-      assignedTo: "t-bupe",
-      outcome: "listing-hidden",
-      closingNote:
-        "Landlord hasn't answered students or us for a week. Hidden until he confirms the rooms.",
-      closedBy: "Bupe S.",
-      closedAt: "2026-11-17T14:00:00Z",
-      updatedAt: "2026-11-17T14:00:00Z",
-    },
-    {
-      ...base,
-      id: "rep-4",
-      kind: "claim",
-      userId: "u-1",
-      homeId: "rhodes-park-flat",
-      homeName: "Rhodes Park ladies' flat",
-      reference: "TP-3XH8D",
-      problem: "not-as-advertised",
-      requestedOutcome: "credit",
-      phone: "+260 971 234 501",
-      details: "The single room is about half the size in the photos and has no desk.",
-      createdAt: "2026-11-05T13:10:00Z",
-      status: "resolved",
-      assignedTo: "t-mwansa",
-      outcome: "credit-given",
-      closingNote: "Room was smaller than shown. Gave 30 days of credit as she asked.",
-      closedBy: "Mwansa K.",
-      closedAt: "2026-11-07T10:30:00Z",
-      updatedAt: "2026-11-07T10:30:00Z",
-    },
-    {
-      ...base,
-      id: "rep-5",
-      kind: "listing",
-      userId: "u-19",
-      homeId: "chalala-annex",
-      homeName: "Chalala garden annex",
-      reason: "wrong-details",
-      details: "Price on the listing is K2,300 but the landlord asked for K2,900.",
-      createdAt: "2026-11-28T10:05:00Z",
-      status: "open",
-      updatedAt: "2026-11-28T10:05:00Z",
-    },
-    {
-      ...base,
-      id: "rep-6",
-      kind: "listing",
-      userId: "u-4",
-      homeId: "rhodes-park-flat",
-      homeName: "Rhodes Park ladies' flat",
-      reason: "unsafe",
-      details: "Gate lock is broken and there's no guard at night.",
-      createdAt: "2026-11-18T21:40:00Z",
-      status: "investigating",
-      assignedTo: "t-mwansa",
-      updatedAt: "2026-11-19T08:15:00Z",
-    },
-    {
-      ...base,
-      id: "rep-7",
-      kind: "listing",
-      userId: "u-12",
-      homeId: "woodlands-bedsitter",
-      homeName: "Woodlands bedsitter",
-      reason: "fake",
-      details: "The photos look like they're from a hotel website.",
-      createdAt: "2026-10-22T18:00:00Z",
-      status: "dismissed",
-      assignedTo: "t-bupe",
-      closingNote:
-        "Visited with the landlord on 24 Oct. The home and rooms are real and match the photos.",
-      closedBy: "Bupe S.",
-      closedAt: "2026-10-25T12:00:00Z",
-      updatedAt: "2026-10-25T12:00:00Z",
-    },
-    {
-      ...base,
-      id: "rep-8",
-      kind: "claim",
-      userId: "u-13",
-      homeId: "rhodes-park-flat",
-      homeName: "Rhodes Park ladies' flat",
-      reference: "TP-9MW4R",
-      problem: "fake",
-      requestedOutcome: "refund",
-      phone: "+91 98200 41177",
-      details:
-        "Someone asked me to pay a deposit to a personal number before viewing. I didn't pay.",
-      createdAt: "2026-11-26T05:50:00Z",
-      status: "open",
-      updatedAt: "2026-11-26T05:50:00Z",
-    },
-  ],
-  notes: [
-    {
-      id: "rnote-1",
-      reportId: "rep-1",
-      body: "Called Daniel (landlord). He says Aurora has one room left, not three. Asked him to update the rooms today.",
-      by: "Bupe S.",
-      byId: "t-bupe",
-      at: "2026-11-12T11:20:00Z",
-    },
-    {
-      id: "rnote-2",
-      reportId: "rep-6",
-      body: "Grace says a new lock is ordered. Going to check on Friday.",
-      by: "Mwansa K.",
-      byId: "t-mwansa",
-      at: "2026-11-19T08:20:00Z",
-    },
-  ],
-};
-
 /* ── Client cache ── */
-let state: ReportsDb = dbConfigured ? { reports: [], notes: [] } : seedDb;
+let state: ReportsDb = { reports: [], notes: [] };
 let loadStarted = false;
 const subs = new Set<() => void>();
 const publish = (next: ReportsDb) => {
@@ -402,11 +232,13 @@ export const useReportsDb = (): ReportsDb => {
   );
 };
 export const readReportsDb = (): ReportsDb => state;
-/** Back to the stored data (the database, or the sample rows without one). */
+/** Back to the stored data (the database, or empty without one). */
 export const resetReportsDb = () => {
   if (dbConfigured) void reload();
-  else publish(seedDb);
+  else publish({ reports: [], notes: [] });
 };
+/** Test only: replaces the cache with fixture data. Never called by app code. */
+export const seedReportsDbForTests = (db: ReportsDb) => publish(db);
 
 export const reportById = (db: ReportsDb, id: string) =>
   db.reports.find((r) => r.id === id) ?? null;

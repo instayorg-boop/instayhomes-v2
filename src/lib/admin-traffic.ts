@@ -1,9 +1,9 @@
-// DEMO admin data for Traffic sources. A source is the `source` a user picked or arrived with
+// Admin data for Traffic sources. A source is the `source` a user picked or arrived with
 // (src/lib/admin-users.ts) and the campaign is their `sourceDetail`. Spend is expenses linked
-// to the source, and those stay demo data. Campaigns with tracking links (the campaigns table) live
+// to the source. Campaigns with tracking links (the campaigns table) live
 // in the database (src/lib/db/campaigns.ts); this file keeps a client cache of them so the pages
 // keep their synchronous API. Without Supabase env vars (tests, plain previews) the cache starts
-// from the sample campaigns and stays in memory.
+// empty and stays in memory.
 import { createCache } from "@/lib/admin-cache";
 import { logChange } from "@/lib/admin-audit";
 import { getCurrentAdmin } from "@/lib/admin-team";
@@ -149,35 +149,8 @@ export const slugify = (s: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
 
-export const seedCampaigns: Campaign[] = [
-  {
-    id: "camp-1",
-    source: "instagram",
-    name: "Story ad, November",
-    slug: "ig-nov",
-    createdAt: "2026-11-03T09:00:00Z",
-    createdBy: "Mwansa K.",
-  },
-  {
-    id: "camp-2",
-    source: "tiktok",
-    name: "Mwila's video",
-    slug: "tt-mwila",
-    createdAt: "2026-11-01T09:00:00Z",
-    createdBy: "Mwansa K.",
-  },
-  {
-    id: "camp-3",
-    source: "promo",
-    name: "UNZA Students' Union poster",
-    slug: "unza-poster",
-    createdAt: "2026-10-02T09:00:00Z",
-    createdBy: "Mwansa K.",
-  },
-];
-
 const cache = createCache<Campaign[]>({
-  seed: seedCampaigns,
+  seed: [],
   empty: [],
   load: () => fetchCampaigns(),
   what: "campaigns",
@@ -185,6 +158,8 @@ const cache = createCache<Campaign[]>({
 export const useCampaigns = () => cache.use((s) => s);
 export const readCampaigns = () => cache.read();
 export const resetCampaigns = () => cache.reset();
+/** Tests only: replaces the cached campaigns. The app never calls this. */
+export const setCampaignsForTests = (rows: Campaign[]) => cache.publish(rows);
 
 export function validateCampaign(
   rows: Campaign[],

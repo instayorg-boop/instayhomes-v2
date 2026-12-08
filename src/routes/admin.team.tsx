@@ -16,13 +16,11 @@ import {
 } from "@/components/admin-team-parts";
 import { RolesSection } from "@/components/admin-team-roles";
 import { cn } from "@/lib/utils";
-import { dbConfigured } from "@/lib/db/client";
 import {
   ago,
   dateTime,
   memberActions,
   memberName,
-  resetTeam,
   shortDate,
   sortMembers,
   teamSearch,
@@ -128,8 +126,19 @@ function TeamPage() {
           On the team
         </h2>
 
+        {onTeam.length === 0 && (
+          <p className="rounded-3xl border border-dashed bg-card px-6 py-10 text-center text-[15px] text-muted-foreground">
+            No one is on the team yet. Use "Invite someone" to add the first person.
+          </p>
+        )}
+
         {/* Desktop: a table. The whole row opens the person; the name is the keyboard target. */}
-        <div className="hidden overflow-hidden rounded-3xl border bg-card md:block">
+        <div
+          className={cn(
+            "hidden overflow-hidden rounded-3xl border bg-card md:block",
+            onTeam.length === 0 && "md:hidden",
+          )}
+        >
           <table className="w-full text-sm">
             <caption className="sr-only">Team members</caption>
             <thead>
@@ -362,23 +371,8 @@ function TeamPage() {
           active owner.
         </p>
         <p>
-          {dbConfigured ? (
-            "Invites don't send email yet. Ask them to sign in with the invited email address and they join the team."
-          ) : (
-            <>
-              Sample data. Invites don't send email yet.{" "}
-              <button
-                type="button"
-                onClick={resetTeam}
-                className={cn(
-                  "inline-flex min-h-11 items-center rounded-sm font-semibold text-foreground underline underline-offset-4 md:min-h-0",
-                  press,
-                )}
-              >
-                Reset team
-              </button>
-            </>
-          )}
+          Invites don't send email yet. Ask them to sign in with the invited email address and they
+          join the team.
         </p>
       </div>
 

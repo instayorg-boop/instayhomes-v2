@@ -7,7 +7,7 @@ import ctaPhoto from "@/assets/cta-students.webp";
 import heroPhoto from "@/assets/hero-house.webp";
 import protectionPhoto from "@/assets/protection-student.webp";
 import { HomeCard } from "@/components/home-card";
-import { currentDefaultHome, homeById, homeCard, useCatalog } from "@/lib/homes";
+import { homeById, homeCard, useCatalog } from "@/lib/homes";
 import { WelcomeBack } from "@/components/welcome-back";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -22,6 +22,7 @@ import {
   listingCount,
   matchUniversities,
   useUniversities,
+  useUniversitiesStatus,
   type University,
 } from "@/lib/universities";
 
@@ -111,7 +112,7 @@ const faqEase = [0.32, 0.72, 0, 1] as const;
 
 function Index() {
   const [open, setOpen] = useState<number | null>(0);
-  const universities = useUniversities();
+  const { universities, ready } = useUniversitiesStatus();
   const featuredUniversities = universities.slice(0, UNIVERSITY_TILES);
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -147,7 +148,7 @@ function Index() {
             Hostels, boarding houses and student apartments from landlords we've checked. Browse
             free. When you're ready, K199 lets you chat with all of them for 30 days.
           </p>
-          <UniversitySearch />
+          {ready && universities.length === 0 ? <BrowseAllHomes /> : <UniversitySearch />}
           <ContinueSearch />
           <a
             href="#tenant-protection"
@@ -163,46 +164,48 @@ function Index() {
       <RecentlyViewed />
 
       <main className="mx-auto flex max-w-7xl flex-col gap-14 px-5 pt-10 sm:px-12 md:gap-24 md:pt-16">
-        <section aria-labelledby="uni-h">
-          <h2 id="uni-h" className={sectionTitle}>
-            Search by university
-          </h2>
-          <p className="mt-1.5 text-pretty text-[15px] text-muted-foreground md:text-[17px]">
-            Homes close to {universities.length} universities across Zambia.
-          </p>
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:mt-7 lg:grid-cols-5">
-            {featuredUniversities.map((uni, index) => (
-              <Link
-                key={uni.id}
-                to="/search"
-                search={{ university: uni.id }}
-                className="group min-w-0 rounded-lg outline-none"
-              >
-                <UniversityMark university={uni} size="tile" index={index} />
-                <p
-                  className="mt-2 line-clamp-2 text-pretty text-sm font-semibold leading-5 wrap-anywhere group-hover:underline group-focus-visible:underline"
-                  title={uni.name}
+        {universities.length > 0 && (
+          <section aria-labelledby="uni-h">
+            <h2 id="uni-h" className={sectionTitle}>
+              Search by university
+            </h2>
+            <p className="mt-1.5 text-pretty text-[15px] text-muted-foreground md:text-[17px]">
+              Homes close to {universities.length} universities across Zambia.
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:mt-7 lg:grid-cols-5">
+              {featuredUniversities.map((uni, index) => (
+                <Link
+                  key={uni.id}
+                  to="/search"
+                  search={{ university: uni.id }}
+                  className="group min-w-0 rounded-lg outline-none"
                 >
-                  {uni.name}
-                </p>
-                <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-                  <span className="min-w-0 truncate">{uni.city}</span>
-                  {uni.listings !== undefined && (
-                    <>
-                      <span className="size-1 rounded-full bg-current" aria-hidden />
-                      <span
-                        className={`tabular-nums ${uni.listings > 0 ? "font-medium text-foreground" : ""}`}
-                      >
-                        {listingCount(uni.listings)}
-                      </span>
-                    </>
-                  )}
-                </p>
-              </Link>
-            ))}
-          </div>
-          {universities.length > featuredUniversities.length && <AllUniversitiesButton />}
-        </section>
+                  <UniversityMark university={uni} size="tile" index={index} />
+                  <p
+                    className="mt-2 line-clamp-2 text-pretty text-sm font-semibold leading-5 wrap-anywhere group-hover:underline group-focus-visible:underline"
+                    title={uni.name}
+                  >
+                    {uni.name}
+                  </p>
+                  <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                    <span className="min-w-0 truncate">{uni.city}</span>
+                    {uni.listings !== undefined && (
+                      <>
+                        <span className="size-1 rounded-full bg-current" aria-hidden />
+                        <span
+                          className={`tabular-nums ${uni.listings > 0 ? "font-medium text-foreground" : ""}`}
+                        >
+                          {listingCount(uni.listings)}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                </Link>
+              ))}
+            </div>
+            {universities.length > featuredUniversities.length && <AllUniversitiesButton />}
+          </section>
+        )}
 
         <HowItWorks titleClassName={sectionTitle} />
 
@@ -362,6 +365,23 @@ function scrollToProtection(event: React.MouseEvent<HTMLAnchorElement>) {
   void glide.then(() => events.forEach((name) => window.removeEventListener(name, cancel)));
 }
 
+/** Shown in place of the university search while no universities have been added yet. */
+function BrowseAllHomes() {
+  return (
+    <div className="mt-1 flex w-full max-w-2xl items-center gap-3 rounded-xl bg-background p-1.5 text-left text-foreground shadow-[0_8px_30px_-12px_rgba(0,0,0,0.45)] md:p-2">
+      <p className="min-w-0 flex-1 px-3 text-sm text-muted-foreground">
+        Universities will be listed here soon.
+      </p>
+      <Link
+        to="/search"
+        className="flex h-10 shrink-0 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground outline-none transition-[scale,background-color] duration-150 ease-out hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.97] md:h-11 md:px-8"
+      >
+        Browse homes
+      </Link>
+    </div>
+  );
+}
+
 /** One search box: type a university (or its short name or city) and pick from the suggestions. */
 function UniversitySearch() {
   const navigate = useNavigate();
@@ -476,7 +496,7 @@ function UniversitySearch() {
         >
           {matches.length === 0 ? (
             <li className="text-pretty px-3 py-3 text-sm text-muted-foreground">
-              No university matches “{query}”. Try its short name, like UNZA or CBU.
+              No university matches “{query}”. Try its short name or city.
             </li>
           ) : (
             matches.map((uni, index) => (
@@ -528,11 +548,7 @@ function ContinueSearch() {
 function RecentlyViewed() {
   const recent = useRecentListing();
   const { loading } = useCatalog();
-  // Visits saved before homes had ids were always the first demo home.
-  const home =
-    recent && !loading
-      ? (homeById(recent.homeId) ?? (recent.href === "/listing" ? currentDefaultHome() : null))
-      : null;
+  const home = recent && !loading ? homeById(recent.homeId) : null;
   if (!home) return null;
   return (
     <section className="mx-auto max-w-7xl px-5 pt-8 sm:px-12 md:pt-12">

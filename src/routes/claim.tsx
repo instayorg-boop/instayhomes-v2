@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Loader2, LogIn, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ClaimCard } from "@/components/claim-status";
-import { whatsappLink } from "@/components/contact-landlord";
+import { teamChatLink } from "@/components/contact-landlord";
 import { RenewButton } from "@/components/plus-status";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -22,7 +22,6 @@ import {
   rememberedMomoNumber,
   shortDate,
   teamReplyTime,
-  teamWhatsApp,
   usePlusStatus,
   useSignedInUser,
 } from "@/lib/plus";
@@ -67,10 +66,7 @@ const heading =
   "text-[30px] font-medium leading-[1.02] tracking-[-0.05em] text-balance md:text-[44px]";
 const field =
   "rounded-xl border-2 bg-background text-base outline-none transition-colors duration-150 ease-out";
-const teamChat = whatsappLink({
-  phone: teamWhatsApp,
-  message: "Hi Instayhomes, I need help with the Money-back Promise.",
-});
+const teamChat = teamChatLink("Hi Instayhomes, I need help with the Money-back Promise.");
 const OTHER = "__other";
 
 function ClaimPage() {
@@ -115,14 +111,16 @@ function ClaimPage() {
         title={`Your cover ended on ${shortDate(status.endsAt)}`}
         text="The Money-back Promise covers the 30 days of your Plus. If something went wrong during that time, our team can still look at it."
         action={
-          <a
-            href={teamChat}
-            target="_blank"
-            rel="noreferrer"
-            className={`inline-flex items-center gap-2 rounded-full bg-[#128C4A] px-6 py-3 font-semibold text-white ${press}`}
-          >
-            <WhatsAppIcon className="size-5" /> Chat with our team
-          </a>
+          teamChat ? (
+            <a
+              href={teamChat}
+              target="_blank"
+              rel="noreferrer"
+              className={`inline-flex items-center gap-2 rounded-full bg-[#128C4A] px-6 py-3 font-semibold text-white ${press}`}
+            >
+              <WhatsAppIcon className="size-5" /> Chat with our team
+            </a>
+          ) : null
         }
       />
     );
@@ -172,18 +170,20 @@ function Gate({ title, text, action }: { title: string; text: string; action: Re
       <h1 className={heading}>{title}</h1>
       <p className="mt-3 text-[15px] text-pretty text-muted-foreground md:text-[17px]">{text}</p>
       <div className="mt-7">{action}</div>
-      <p className="mt-10 border-t pt-5 text-sm text-muted-foreground">
-        Questions?{" "}
-        <a
-          href={teamChat}
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-sm font-semibold text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
-          Chat with our team
-        </a>
-        , we reply {teamReplyTime}.
-      </p>
+      {teamChat && (
+        <p className="mt-10 border-t pt-5 text-sm text-muted-foreground">
+          Questions?{" "}
+          <a
+            href={teamChat}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-sm font-semibold text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            Chat with our team
+          </a>
+          , we reply {teamReplyTime}.
+        </p>
+      )}
     </div>
   );
 }
@@ -438,14 +438,16 @@ function Received({ claim }: { claim: Claim }) {
         >
           Go to your account
         </Link>
-        <a
-          href={teamChat}
-          target="_blank"
-          rel="noreferrer"
-          className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full border-2 px-6 py-3.5 font-semibold ${press}`}
-        >
-          <WhatsAppIcon className="size-5 text-[#128C4A]" /> Chat with our team
-        </a>
+        {teamChat && (
+          <a
+            href={teamChat}
+            target="_blank"
+            rel="noreferrer"
+            className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full border-2 px-6 py-3.5 font-semibold ${press}`}
+          >
+            <WhatsAppIcon className="size-5 text-[#128C4A]" /> Chat with our team
+          </a>
+        )}
       </div>
     </div>
   );

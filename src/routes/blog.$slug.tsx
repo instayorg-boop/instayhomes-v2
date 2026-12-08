@@ -6,7 +6,6 @@ import { TickList } from "@/components/page-bits";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { fetchPublishedPosts } from "@/lib/db/blog";
-import { guideTitle } from "@/lib/guides";
 import {
   formatGuideDate,
   guideBySlug,
@@ -18,7 +17,7 @@ import {
 
 export const Route = createFileRoute("/blog/$slug")({
   // Read on the server (anon read of published posts) so the first HTML has the article and its
-  // meta. Without a database, or if it can't be read, the written articles are used.
+  // meta. Without a database, or if it can't be read, there are no articles.
   loader: async (): Promise<{ guides: Guide[] }> => ({
     guides: publicGuides(await fetchPublishedPosts()),
   }),
@@ -41,15 +40,14 @@ export const Route = createFileRoute("/blog/$slug")({
               : []),
           ]
         : [
-            { title: `${guideTitle(params.slug) ?? "Guide"} | Instayhomes` },
+            { title: "Guide not found | Instayhomes" },
             {
               name: "description",
-              content:
-                "This student renting guide is not available yet. Browse the other Instayhomes guides.",
+              content: "This guide is not available. Browse the other Instayhomes guides.",
             },
             {
               property: "og:title",
-              content: `${guideTitle(params.slug) ?? "Guide"} | Instayhomes`,
+              content: "Guide not found | Instayhomes",
             },
             {
               property: "og:description",
@@ -71,7 +69,7 @@ function GuidePage() {
   return (
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader />
-      {guide ? <Article guide={guide} pool={guides} /> : <GuideComingSoon slug={slug} />}
+      {guide ? <Article guide={guide} pool={guides} /> : <GuideNotFound />}
       <SiteFooter />
     </div>
   );
@@ -136,11 +134,13 @@ function Article({ guide, pool }: { guide: Guide; pool: Guide[] }) {
         </div>
       </div>
 
-      <img
-        src={guide.image}
-        alt={guide.imageAlt}
-        className="mt-6 aspect-[3/2] w-full object-cover sm:mx-auto sm:mt-8 sm:max-w-[1000px] sm:rounded-2xl sm:px-0 lg:aspect-[2/1]"
-      />
+      {guide.image && (
+        <img
+          src={guide.image}
+          alt={guide.imageAlt}
+          className="mt-6 aspect-[3/2] w-full object-cover sm:mx-auto sm:mt-8 sm:max-w-[1000px] sm:rounded-2xl sm:px-0 lg:aspect-[2/1]"
+        />
+      )}
 
       <div className="mx-auto max-w-[700px] px-4 sm:px-0">
         {guide.inShort.length > 0 && (
@@ -287,10 +287,10 @@ function WasThisHelpful({ slug }: { slug: string }) {
   );
 }
 
-/** For guide titles we link to but haven't written yet. */
-function GuideComingSoon({ slug }: { slug: string }) {
+/** A slug that is not a published post. */
+function GuideNotFound() {
   const router = useRouter();
-  const title = guideTitle(slug) ?? "This guide";
+  const title = "We couldn't find that guide";
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-12 sm:py-24">
@@ -304,7 +304,8 @@ function GuideComingSoon({ slug }: { slug: string }) {
         {title}
       </h1>
       <p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-pretty text-muted-foreground">
-        We're writing this guide now. In the meantime, you can keep looking for a place.
+        It may have been unpublished or the link may be wrong. In the meantime, you can keep looking
+        for a place.
       </p>
       <div className="mt-8 flex flex-col items-center justify-center gap-2 sm:flex-row">
         <button

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BadgeCheck, MessageCircle, UsersRound } from "lucide-react";
 import ctaPhoto from "@/assets/hero-house.webp";
-import { whatsappLink } from "@/components/contact-landlord";
+import { teamChatLink } from "@/components/contact-landlord";
 import {
   PageHero,
   PhotoBand,
@@ -13,7 +13,7 @@ import {
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
-import { teamReplyTime, teamWhatsApp } from "@/lib/plus";
+import { teamReplyTime } from "@/lib/plus";
 
 export const Route = createFileRoute("/landlords")({
   head: () => ({
@@ -39,10 +39,7 @@ export const Route = createFileRoute("/landlords")({
 
 const photo =
   "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1600&q=80";
-const chatLink = whatsappLink({
-  phone: teamWhatsApp,
-  message: "Hi Instayhomes, I'd like to list my property.",
-});
+const chatLink = teamChatLink("Hi Instayhomes, I'd like to list my property.");
 
 const steps = [
   { title: "Message our team", text: "Tell us about your property on WhatsApp." },
@@ -86,6 +83,7 @@ const needs = [
 ];
 
 function TalkButton() {
+  if (!chatLink) return null;
   return (
     <a
       href={chatLink}

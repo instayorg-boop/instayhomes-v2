@@ -43,6 +43,11 @@ export function whatsappLink({ message, phone }: ContactTarget) {
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
+/** A WhatsApp link to the Instayhomes team, or null when no team number is configured. */
+export function teamChatLink(message: string): string | null {
+  return teamWhatsApp ? whatsappLink({ phone: teamWhatsApp, message }) : null;
+}
+
 // "compose" comes first: who they're about to message, the message (editable), then a button to
 // open WhatsApp. Jumping straight out of the site with no warning felt abrupt.
 type Sheet = {
@@ -409,6 +414,9 @@ function ContactSheet({
   const isMobile = useIsMobile();
   const { firstName, phone, whatsapp } = home.landlord;
   const tel = `tel:${phone.replace(/\s/g, "")}`;
+  const teamLink = teamChatLink(
+    `Hi Instayhomes, please connect me with the landlord of ${home.title}.`,
+  );
 
   const title =
     sheet?.kind === "compose"
@@ -459,20 +467,19 @@ function ContactSheet({
                   This landlord hasn't shared a number with us yet.
                 </p>
               )}
-              <p className="pt-3 text-center text-sm text-muted-foreground">
-                Prefer WhatsApp?{" "}
-                <a
-                  href={whatsappLink({
-                    phone: teamWhatsApp,
-                    message: `Hi Instayhomes, please connect me with the landlord of ${home.title}.`,
-                  })}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`rounded-sm font-semibold text-foreground underline underline-offset-4 ${focusRing}`}
-                >
-                  Our team can connect you
-                </a>
-              </p>
+              {teamLink && (
+                <p className="pt-3 text-center text-sm text-muted-foreground">
+                  Prefer WhatsApp?{" "}
+                  <a
+                    href={teamLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`rounded-sm font-semibold text-foreground underline underline-offset-4 ${focusRing}`}
+                  >
+                    Our team can connect you
+                  </a>
+                </p>
+              )}
             </>
           ) : (
             <>

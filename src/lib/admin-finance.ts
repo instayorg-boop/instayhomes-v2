@@ -1,4 +1,4 @@
-// DEMO admin data for Finance: the expenses table (money out) plus the sums the Finance pages
+// Admin data for Finance: the expenses table (money out) plus the sums the Finance pages
 // show. Money in is read from the `payments` table in src/lib/admin-users.ts. Expenses are
 // kept in this browser only. When Lovable's database is connected, swap `useExpenses` and the
 // actions below for real queries; every sum here is a plain function over rows, so it works
@@ -45,7 +45,8 @@ export const moneyBoth = (a: PerCurrency) => {
 /* ── Dates ── */
 export type Range = { from: string | null; to: string | null }; // YYYY-MM-DD, inclusive; null = open
 export const ALL_TIME: Range = { from: null, to: null };
-export const TODAY = "2026-11-29"; // DEMO: the sample data's "today"
+/** Today (UTC), the last day the Finance pickers and charts reach. */
+export const TODAY = new Date().toISOString().slice(0, 10);
 export const inRange = (dateOrIso: string, r: Range) => {
   const d = dateOrIso.slice(0, 10);
   return (!r.from || d >= r.from) && (!r.to || d <= r.to);
@@ -58,6 +59,12 @@ export const monthRange = (month: string): Range => ({
   from: `${month}-01`,
   to: `${month}-${String(lastDay(month)).padStart(2, "0")}`,
 });
+/** "YYYY-MM" shifted by a number of months (negative goes back). */
+export function addMonths(month: string, n: number): string {
+  const [y, m] = month.slice(0, 7).split("-").map(Number) as [number, number];
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
 /** "YYYY-MM" from `from` to `to`, both included. */
 export function monthsBetween(from: string, to: string): string[] {
   const out: string[] = [];
@@ -244,7 +251,7 @@ export type Expense = {
   amount: number;
   currency: Currency;
   note: string;
-  receipt: string | null; // DEMO: an image data URL. Real database: a file in storage, keep the path here.
+  receipt: string | null; // An image data URL for now. Real database: a file in storage, keep the path here.
   source: Source | null; // the traffic source it paid for (counts as ad spend)
   campaign: string | null; // matches a user's `sourceDetail`, e.g. "Story ad, November"
   partnerId: string | null; // the partner it was paid to (counts as a payout)
@@ -415,63 +422,12 @@ export const readFileAsDataUrl = (file: File) =>
     r.readAsDataURL(file);
   });
 
-/* ── Sample rows ── */
-const ex = (
-  id: string,
-  date: string,
-  category: ExpenseCategory,
-  amount: number,
-  currency: Currency,
-  note: string,
-  extra: Partial<Expense> = {},
-): Expense => ({
-  id,
-  date,
-  category,
-  amount,
-  currency,
-  note,
-  receipt: null,
-  source: null,
-  campaign: null,
-  partnerId: null,
-  createdAt: `${date}T12:00:00Z`,
-  createdBy: "Mwansa K.",
-  updatedAt: null,
-  ...extra,
-});
-export const seedExpenses: Expense[] = [
-  ex("exp-1", "2026-08-01", "hosting", 25, "USD", "Website hosting, August"),
-  ex("exp-2", "2026-08-05", "ads", 500, "ZMW", "Facebook boost, welcome week", {
-    source: "facebook",
-  }),
-  ex("exp-3", "2026-09-01", "hosting", 25, "USD", "Website hosting, September"),
-  ex("exp-4", "2026-10-01", "hosting", 25, "USD", "Website hosting, October"),
-  ex("exp-5", "2026-10-03", "other", 300, "ZMW", "Printing UNZA posters", {
-    source: "promo",
-    campaign: "UNZA Students' Union poster",
-    partnerId: "partner-unza-su",
-  }),
-  ex("exp-6", "2026-10-31", "staff", 1500, "ZMW", "Bupe, October allowance"),
-  ex("exp-7", "2026-11-01", "hosting", 25, "USD", "Website hosting, November"),
-  ex("exp-8", "2026-11-04", "ads", 1200, "ZMW", "Instagram story ads, November", {
-    source: "instagram",
-    campaign: "Story ad, November",
-  }),
-  ex("exp-9", "2026-11-10", "ads", 20, "USD", "Google search ads", { source: "google" }),
-  ex("exp-10", "2026-11-14", "transport", 150, "ZMW", "Taxi to Kabulonga viewing with Bwalya"),
-  ex("exp-11", "2026-11-20", "partner-payout", 60, "ZMW", "Mwila, first payout", {
-    source: "tiktok",
-    campaign: "Mwila's video",
-    partnerId: "partner-mwila",
-  }),
-  ex("exp-12", "2026-11-28", "staff", 1500, "ZMW", "Bupe, November allowance"),
-];
-
 /* ── Store ── */
-const KEY = "instayhomes-admin-expenses-demo";
-export const useExpenses = () => useJson<Expense[]>(KEY, seedExpenses);
-export const readExpenses = () => readJson<Expense[]>(KEY, seedExpenses);
+const KEY = "instayhomes-admin-expenses";
+/** No expenses until the team records one. */
+const NO_EXPENSES: Expense[] = [];
+export const useExpenses = () => useJson<Expense[]>(KEY, NO_EXPENSES);
+export const readExpenses = () => readJson<Expense[]>(KEY, NO_EXPENSES);
 /** False when the browser refused to save (usually a receipt photo too big for storage). */
 function save(rows: Expense[]) {
   const json = JSON.stringify(rows);
@@ -479,6 +435,8 @@ function save(rows: Expense[]) {
   return readRaw(KEY) === json;
 }
 export const resetExpenses = () => writeJson(KEY, null);
+/** Tests only: replaces the stored expenses. The app never calls this. */
+export const setExpensesForTests = (rows: Expense[]) => writeJson(KEY, rows);
 
 export const expenseLabel = (e: Pick<Expense, "category" | "amount" | "currency" | "date">) =>
   `${categoryLabel[e.category]}, ${money(e.amount, e.currency)} on ${fmtDay(e.date)}`;

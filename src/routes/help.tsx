@@ -20,11 +20,11 @@ import {
   type ComponentType,
   type KeyboardEvent,
 } from "react";
-import { whatsappLink } from "@/components/contact-landlord";
+import { teamChatLink } from "@/components/contact-landlord";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
-import { teamReplyTime, teamWhatsApp } from "@/lib/plus";
+import { teamReplyTime } from "@/lib/plus";
 
 export const Route = createFileRoute("/help")({
   head: () => ({
@@ -255,8 +255,6 @@ function MatchText({ text, query }: { text: string; query: string }) {
     </>
   );
 }
-
-const teamChatLink = (message: string) => whatsappLink({ phone: teamWhatsApp, message });
 
 // Layout, like documentation: a short search header, then topics down the left (chips on phones)
 // and the chosen topic's answers in full on the right, so nothing has to be opened one by one.
@@ -611,21 +609,25 @@ function HelpPage() {
                     <p className="mt-2 max-w-[65ch] text-[15px] leading-relaxed text-pretty text-muted-foreground md:text-base">
                       {faq.a}
                     </p>
-                    {faq.offerChat && (
-                      <div className="mt-4 flex flex-wrap items-center gap-3">
-                        <a
-                          href={teamChatLink(`Hi Instayhomes, I have a question: ${faq.q}`)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#128C4A] px-4 py-2.5 text-sm font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-[scale,background-color] duration-150 ease-out hover:bg-[#0F7A40] active:scale-[0.97] motion-reduce:active:scale-100"
-                        >
-                          <WhatsAppIcon /> Chat with us
-                        </a>
-                        <span className="text-sm text-muted-foreground">
-                          Usually replies {teamReplyTime}
-                        </span>
-                      </div>
-                    )}
+                    {faq.offerChat &&
+                      teamChatLink(`Hi Instayhomes, I have a question: ${faq.q}`) && (
+                        <div className="mt-4 flex flex-wrap items-center gap-3">
+                          <a
+                            href={
+                              teamChatLink(`Hi Instayhomes, I have a question: ${faq.q}`) ??
+                              undefined
+                            }
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#128C4A] px-4 py-2.5 text-sm font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-[scale,background-color] duration-150 ease-out hover:bg-[#0F7A40] active:scale-[0.97] motion-reduce:active:scale-100"
+                          >
+                            <WhatsAppIcon /> Chat with us
+                          </a>
+                          <span className="text-sm text-muted-foreground">
+                            Usually replies {teamReplyTime}
+                          </span>
+                        </div>
+                      )}
                   </article>
                 ))}
               </div>
@@ -662,26 +664,28 @@ function ContactCard({ className = "" }: { className?: string }) {
     <div className={className}>
       <p className="px-1 text-sm font-semibold">Still need help?</p>
       <div className="mt-3 overflow-hidden rounded-2xl border">
-        <a
-          href={teamChatLink("Hi Instayhomes, I need some help.")}
-          target="_blank"
-          rel="noreferrer"
-          className="group flex min-h-14 items-center gap-3 border-b px-4 py-3.5 outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:bg-muted active:bg-muted"
-        >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#128C4A]/10 text-[#128C4A]">
-            <WhatsAppIcon className="size-[18px]" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold">Chat on WhatsApp</span>
-            <span className="block truncate text-[13px] text-muted-foreground">
-              Replies {teamReplyTime}
+        {teamChatLink("Hi Instayhomes, I need some help.") && (
+          <a
+            href={teamChatLink("Hi Instayhomes, I need some help.") ?? undefined}
+            target="_blank"
+            rel="noreferrer"
+            className="group flex min-h-14 items-center gap-3 border-b px-4 py-3.5 outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:bg-muted active:bg-muted"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#128C4A]/10 text-[#128C4A]">
+              <WhatsAppIcon className="size-[18px]" />
             </span>
-          </span>
-          <ChevronRight
-            aria-hidden
-            className="size-4 shrink-0 text-muted-foreground transition-[translate,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none"
-          />
-        </a>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold">Chat on WhatsApp</span>
+              <span className="block truncate text-[13px] text-muted-foreground">
+                Replies {teamReplyTime}
+              </span>
+            </span>
+            <ChevronRight
+              aria-hidden
+              className="size-4 shrink-0 text-muted-foreground transition-[translate,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none"
+            />
+          </a>
+        )}
         <a
           href={`mailto:${supportEmail}`}
           className="group flex min-h-14 items-center gap-3 px-4 py-3.5 outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:bg-muted active:bg-muted"

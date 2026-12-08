@@ -2,11 +2,10 @@
 // service-role client). This file keeps the exported types and pure helpers plus a client cache,
 // so the pages keep their synchronous API: `usePosts()` reads the cache and every action updates
 // it at once, then saves through a server function. Without Supabase env vars (tests, plain
-// previews) it runs on the written guides, in memory only. Every change is written to the
+// previews) it starts empty and works in memory only. Every change is written to the
 // activity log. The public /blog pages read published posts with `publicGuides`.
 import { logChange } from "@/lib/admin-audit";
 import { createCache } from "@/lib/admin-cache";
-import { adminPosts } from "@/lib/admin-sample";
 import { slugify } from "@/lib/guides";
 import {
   blocksToText,
@@ -35,22 +34,9 @@ export type AdminPost = {
 
 export { blocksToText, textToBlocks, wordCount, readingMinutes };
 
-const seed: AdminPost[] = adminPosts.map((p) => ({
-  slug: p.slug,
-  title: p.title,
-  dek: p.dek,
-  category: p.category,
-  image: p.image,
-  imageAlt: p.imageAlt,
-  body: blocksToText(p.body),
-  status: p.status,
-  published: p.status === "published" ? p.published : null,
-  updatedAt: `${p.published}T09:00:00Z`,
-}));
-
 /* ── Client cache ── */
 const cache = createCache<AdminPost[]>({
-  seed,
+  seed: [],
   empty: [],
   load: () => fetchAdminPosts(),
   what: "blog posts",

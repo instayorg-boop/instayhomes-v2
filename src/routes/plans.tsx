@@ -37,20 +37,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { universities, useUniversities } from "@/lib/universities";
+import { useUniversities } from "@/lib/universities";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { TenantProtectionLink } from "@/components/tenant-protection";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { whatsappButton, whatsappLink } from "@/components/contact-landlord";
+import { teamChatLink, whatsappButton, whatsappLink } from "@/components/contact-landlord";
 import {
   discountedPrice,
   accessPeriod,
   intlBilling,
   intlPromise,
   teamReplyTime,
-  teamWhatsApp,
   planById,
   plans,
   promoPercent,
@@ -81,7 +80,6 @@ import {
 import { RESEND_SECONDS, describeSignInError, joinName, needsName } from "@/lib/signin";
 import {
   contactMessage,
-  currentDefaultHome,
   formatKwacha,
   homeById,
   placeName,
@@ -164,7 +162,7 @@ type IntlRequest = {
 /** Waits for the homes (and the landlord's number) before the page reads a contact from them. */
 function PlansPage() {
   const { home } = Route.useSearch();
-  const catalog = useCatalog([home ?? currentDefaultHome().id]);
+  const catalog = useCatalog(home ? [home] : []);
   if (catalog.loading) {
     return <div className="min-h-svh bg-background" aria-busy="true" aria-label="Loading" />;
   }
@@ -179,8 +177,9 @@ function PlansContent() {
   const status = usePlusStatus();
   const returnTo = safeReturnPath(search.from);
   useCatalog();
-  const home = homeById(search.home) ?? currentDefaultHome();
-  const room = home.rooms.find((item) => item.id === search.room) ?? null;
+  // The home they're paying to contact. None when they came straight to the plans.
+  const home = homeById(search.home);
+  const room = home?.rooms.find((item) => item.id === search.room) ?? null;
   const basePlan = contactPlan(search.plan);
   // An applied promo code lowers the price everywhere on the payment screen.
   const promo = promoPercent(search.promo);
@@ -188,7 +187,9 @@ function PlansContent() {
     ...basePlan,
     price: discountedPrice(basePlan, basePlan.id === "international" ? null : promo),
   } as Plan;
-  const contact: Contact = { phone: home.landlord.whatsapp, message: contactMessage(home, room) };
+  const contact: Contact = home
+    ? { phone: home.landlord.whatsapp, message: contactMessage(home, room) }
+    : { phone: "", message: "" };
   const [result, setResult] = useState<Result | null>(null);
   const [intlRequest, setIntlRequest] = useState<IntlRequest | null>(null);
 
@@ -290,7 +291,7 @@ function PayScreen({
   onIntlRequest: (request: IntlRequest) => void;
   returnTo: string;
   plan: Plan;
-  home: Home;
+  home: Home | null;
   room: Room | null;
   status: PlusStatus;
   user: PlusUser | null;
@@ -381,34 +382,36 @@ function PayScreen({
     <form onSubmit={pay} className="mx-auto max-w-md animate-in fade-in duration-200 ease-out">
       {/* The home they're asking about stays in view, so paying reads as the last step of contacting. */}
       {/* Light grey card, with the same padding and type as "Your plan" below. */}
-      <div className="flex items-center gap-3 rounded-xl bg-muted p-4">
-        {/* The room's photo, or the property's main photo when they're asking about the whole home. */}
-        <img
-          src={room?.images[0]?.src ?? home.photos[0]?.src}
-          alt=""
-          className="size-14 shrink-0 rounded-lg object-cover"
-        />
-        <div className="min-w-0 flex-1">
-          <p className="text-xs text-muted-foreground">
-            {isIntl ? "You're asking about" : "You're getting in touch about"}
-          </p>
-          <p className="flex min-w-0 items-center gap-1 font-semibold">
-            <span className="truncate">
-              {room ? `${room.shortName} · ${formatKwacha(room.price)}` : home.title}
-            </span>
-            {home.landlordVerified && <VerifiedIcon className="size-4 shrink-0" />}
-          </p>
-          <p className="truncate text-xs text-muted-foreground">
-            {room ? `Per month · ${placeName(home)}` : placeName(home)}
-          </p>
+      {home && (
+        <div className="flex items-center gap-3 rounded-xl bg-muted p-4">
+          {/* The room's photo, or the property's main photo when they're asking about the whole home. */}
+          <img
+            src={room?.images[0]?.src ?? home.photos[0]?.src}
+            alt=""
+            className="size-14 shrink-0 rounded-lg object-cover"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-muted-foreground">
+              {isIntl ? "You're asking about" : "You're getting in touch about"}
+            </p>
+            <p className="flex min-w-0 items-center gap-1 font-semibold">
+              <span className="truncate">
+                {room ? `${room.shortName} · ${formatKwacha(room.price)}` : home.title}
+              </span>
+              {home.landlordVerified && <VerifiedIcon className="size-4 shrink-0" />}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {room ? `Per month · ${placeName(home)}` : placeName(home)}
+            </p>
+          </div>
+          <Link
+            to={returnTo}
+            className={`inline-flex min-h-10 shrink-0 items-center rounded-md px-3 text-sm font-semibold underline underline-offset-4 hover:bg-background ${press}`}
+          >
+            View
+          </Link>
         </div>
-        <Link
-          to={returnTo}
-          className={`inline-flex min-h-10 shrink-0 items-center rounded-md px-3 text-sm font-semibold underline underline-offset-4 hover:bg-background ${press}`}
-        >
-          View
-        </Link>
-      </div>
+      )}
 
       {!isIntl && <RenewNote status={status} />}
       <h1 className="mt-7 text-2xl font-semibold tracking-tight text-balance">
@@ -954,13 +957,15 @@ function Paid({
 }: {
   receipt: Receipt;
   contact: Contact;
-  home: Home;
+  home: Home | null;
   returnTo: string;
 }) {
   const link = whatsappLink(contact);
   const onWhatsApp = Boolean(contact.phone);
 
-  useEffect(() => recordContact(home.id), [home.id]);
+  useEffect(() => {
+    if (home) recordContact(home.id);
+  }, [home]);
 
   // Open the chat in this tab (not a pop-up, so the browser allows it). The listing replaces
   // this page in history, so "back" from WhatsApp returns to the room, not to the payment.
@@ -987,9 +992,13 @@ function Paid({
         <p className="mt-2 flex items-center justify-center gap-2 text-base text-muted-foreground">
           <Loader2 className="size-4 animate-spin" /> Opening WhatsApp…
         </p>
-      ) : (
+      ) : home ? (
         <p className="mt-2 text-base text-muted-foreground">
           {home.landlord.firstName} takes calls, not WhatsApp. Call to arrange a viewing.
+        </p>
+      ) : (
+        <p className="mt-2 text-base text-muted-foreground">
+          You can now contact landlords. Open a home to get in touch.
         </p>
       )}
       <p className="mt-6 text-sm tabular-nums text-muted-foreground">
@@ -1001,11 +1010,11 @@ function Paid({
         <a href={link} className={`mt-8 w-full py-3.5 text-base ${whatsappButton}`}>
           <WhatsAppIcon className="size-5" /> Open WhatsApp
         </a>
-      ) : (
+      ) : home ? (
         <a href={`tel:${home.landlord.phone.replace(/\s/g, "")}`} className={`mt-8 ${darkButton}`}>
           <Phone className="size-5" /> Call {home.landlord.phone}
         </a>
-      )}
+      ) : null}
       <Link
         to={returnTo}
         className={`mt-2 flex w-full justify-center rounded-md border-2 px-5 py-3 text-sm font-semibold hover:bg-muted ${press}`}
@@ -1128,9 +1137,14 @@ function AlreadySubscribed({
       <p className="mt-2 tabular-nums text-muted-foreground">
         {plan.name} · {status.daysLeft} days left, until {shortDate(status.endsAt)}
       </p>
-      <a href={whatsappLink(contact)} className={`mt-8 w-full py-3.5 text-base ${whatsappButton}`}>
-        <WhatsAppIcon className="size-5" /> Open WhatsApp
-      </a>
+      {contact.phone && (
+        <a
+          href={whatsappLink(contact)}
+          className={`mt-8 w-full py-3.5 text-base ${whatsappButton}`}
+        >
+          <WhatsAppIcon className="size-5" /> Open WhatsApp
+        </a>
+      )}
       <Link
         to={returnTo}
         className={`mt-2 flex w-full justify-center rounded-md border-2 px-5 py-3 text-sm font-semibold hover:bg-muted ${press}`}
@@ -1670,6 +1684,7 @@ function IntlRequestForm({
   onSwitchToLocal: () => void;
   onSent: (request: IntlRequest) => void;
 }) {
+  const universities = useUniversities();
   const [country, setCountry] = useState<string>("");
   const [number, setNumber] = useState("");
   const [university, setUniversity] = useState("");
@@ -1854,7 +1869,7 @@ function IntlRequestReceived({
   ]
     .filter(Boolean)
     .join(" ");
-  const link = whatsappLink({ phone: teamWhatsApp, message });
+  const link = teamChatLink(message);
   const summary = [request.roomName, request.university, request.arriving]
     .filter(Boolean)
     .join(" · ");
@@ -1868,20 +1883,24 @@ function IntlRequestReceived({
         {firstName ? `Thanks, ${firstName}` : "Request sent"}
       </h1>
       <p className="mt-2 text-base text-muted-foreground">
-        Message us on WhatsApp to get started. We reply {teamReplyTime}.
+        {link
+          ? `Message us on WhatsApp to get started. We reply ${teamReplyTime}.`
+          : "Our team will be in touch."}
       </p>
       <p className="mt-3 inline-block rounded-md bg-muted px-2.5 py-1 font-mono text-sm tracking-wide">
         {request.reference}
       </p>
 
-      <a
-        href={link}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`mt-6 w-full py-3.5 text-base ${whatsappButton}`}
-      >
-        <WhatsAppIcon className="size-5" /> Message us now
-      </a>
+      {link && (
+        <a
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`mt-6 w-full py-3.5 text-base ${whatsappButton}`}
+        >
+          <WhatsAppIcon className="size-5" /> Message us now
+        </a>
+      )}
 
       <ol className="mt-8 space-y-4 text-left">
         <li className="flex gap-3">

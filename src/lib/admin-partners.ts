@@ -1,12 +1,12 @@
 // Admin data for Partners: influencers, student unions and campus reps who share promo codes.
 // Partners and promo codes (definitions only) live in the database (src/lib/db/partners.ts), and
 // this file keeps a client cache of both so the pages keep their synchronous API. What we owe
-// partners is still worked out from the demo payments and the payouts recorded as expenses
-// (admin-users.ts, admin-finance.ts); a code's `uses` also come from the demo data. Without
-// Supabase env vars (tests, plain previews) it runs on the sample rows, in memory only.
+// partners is worked out from the payments and the payouts recorded as expenses
+// (admin-users.ts, admin-finance.ts). Without Supabase env vars (tests, plain previews) the
+// cache starts empty and stays in memory.
 import { logChange } from "@/lib/admin-audit";
 import { createCache } from "@/lib/admin-cache";
-import { promos as sampleCodes, type Promo } from "@/lib/admin-sample";
+import type { Promo } from "@/lib/admin-promos";
 import {
   createPromoFn,
   fetchPartnerData,
@@ -114,51 +114,14 @@ export function revenueByPartner(payments: Payment[], partners: Partner[]): Brea
   );
 }
 
-/* ── Sample rows (seeded from the promo codes' partner names) ── */
-const seedInfo: Record<string, Omit<Partner, "id" | "name" | "promoCodes" | "createdAt">> = {
-  "partner-unza-su": {
-    contactName: "Natasha (SU welfare secretary)",
-    phone: "+260 977 100 245",
-    email: "welfare@unzasu.example",
-    rule: { kind: "percent", percent: 10 },
-    notes: "Posters on campus and the SU WhatsApp channel.",
-  },
-  "partner-mwila": {
-    contactName: "Mwila Chanda",
-    phone: "+260 966 552 013",
-    email: "mwila@mail.com",
-    rule: { kind: "per-signup", amount: 30 },
-    notes: "TikTok creator, Kitwe. Paid by Airtel Money.",
-  },
-};
-export const seedPartners: Partner[] = [
-  ...new Set(sampleCodes.map((p) => p.partnerId).filter((id): id is string => !!id)),
-].map((id) => {
-  const codes = sampleCodes.filter((p) => p.partnerId === id);
-  return {
-    id,
-    name: codes[0]!.partner ?? id,
-    promoCodes: codes.map((p) => p.code),
-    createdAt: "2026-10-01T08:00:00Z",
-    ...(seedInfo[id] ?? {
-      contactName: "",
-      phone: "",
-      email: "",
-      rule: { kind: "none" },
-      notes: "",
-    }),
-  };
-});
-
 /* ── Client cache: partners and promo codes together ── */
-type PartnerDb = { partners: Partner[]; promos: Promo[] };
+export type PartnerDb = { partners: Partner[]; promos: Promo[] };
 
-const sampleUses = (code: string) => sampleCodes.find((c) => c.code === code)?.uses ?? [];
-/** Adds what the database does not hold: the partner's name and the demo uses. */
+/** Adds what the database does not hold: the partner's name. Who used a code is not stored yet. */
 const toPromo = (r: PromoRecord, partners: Partner[]): Promo => ({
   ...r,
   partner: partners.find((p) => p.id === r.partnerId)?.name ?? null,
-  uses: sampleUses(r.code),
+  uses: [],
 });
 const fromServer = (d: PartnerData): PartnerDb => ({
   partners: d.partners,
@@ -174,7 +137,7 @@ const relink = ({ partners, promos }: PartnerDb): PartnerDb => ({
 });
 
 const cache = createCache<PartnerDb>({
-  seed: { partners: seedPartners, promos: sampleCodes },
+  seed: { partners: [], promos: [] },
   empty: { partners: [], promos: [] },
   load: async () => fromServer(await fetchPartnerData()),
   what: "partners and promo codes",
@@ -186,6 +149,8 @@ export const readPartners = () => cache.read().partners;
 export const usePromos = () => cache.use((s) => s.promos);
 export const readPromos = () => cache.read().promos;
 export const resetPartners = () => cache.reset();
+/** Tests only: replaces the cached partners and codes. The app never calls this. */
+export const setPartnersForTests = (d: PartnerDb) => cache.publish(relink(d));
 
 export function validatePartner(input: PartnerInput): string | null {
   if (!input.name.trim()) return "Give the partner a name.";
@@ -267,7 +232,7 @@ export function updatePartner(id: string, input: PartnerInput) {
   });
 }
 
-/* ── Promo codes (definitions in the database; `uses` stay demo data) ── */
+/* ── Promo codes (definitions in the database) ── */
 const promoDetail = (p: Pick<Promo, "code" | "value" | "type" | "limit" | "ends">) =>
   `${p.type === "percent" ? `${p.value}% off` : `K${p.value} off`}${p.limit ? `, max ${p.limit} uses` : ""}, until ${p.ends}`;
 

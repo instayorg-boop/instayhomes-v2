@@ -14,19 +14,18 @@ import {
   getCurrentAdmin,
   inviteError,
   inviteMember,
-  acceptInvite,
   memberOf,
   reactivateMember,
   readTeam,
   roleChangeError,
   rolePermissions,
   saveTeam,
-  switchCurrentAdmin,
   type Permission,
   type TeamMember,
   type TeamState,
 } from "@/lib/admin-team";
 import { readJson } from "@/lib/store";
+import { teamFixture } from "./fixtures/team";
 
 const member = (
   id: string,
@@ -45,7 +44,11 @@ const member = (
 const state = (...members: TeamMember[]): TeamState => ({ currentId: members[0]!.id, members });
 const auditKey = "instayhomes-admin-audit-demo";
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  saveTeam(teamFixture);
+});
+const switchCurrentAdmin = (id: string) => saveTeam({ ...readTeam(), currentId: id });
 
 describe("permissions per role", () => {
   const yes = (role: TeamMember["role"], p: Permission) => can({ role, status: "active" }, p);
@@ -124,7 +127,7 @@ describe("team guards", () => {
 });
 
 describe("team actions", () => {
-  it("invite, accept, change role, deactivate and reactivate, each logged", async () => {
+  it("invite, change role, deactivate and reactivate, each logged", async () => {
     const inv = await inviteMember({
       name: "Taonga P.",
       email: "taonga@instayhomes.com",
@@ -137,7 +140,13 @@ describe("team actions", () => {
       (await inviteMember({ name: "Again", email: "TAONGA@instayhomes.com", role: "editor" })).ok,
     ).toBe(false);
 
-    expect((await acceptInvite(id)).ok).toBe(true);
+    // People join by signing in with the invited email; here we mark that by hand.
+    saveTeam({
+      ...readTeam(),
+      members: readTeam().members.map((m) =>
+        m.id === id ? { ...m, status: "active" as const, lastActiveAt: "2026-11-02T08:00:00Z" } : m,
+      ),
+    });
     expect((await changeRole(id, "manager", "Running reports now")).ok).toBe(true);
     expect((await deactivateMember(id)).ok).toBe(true);
     expect(readTeam().members.find((m) => m.id === id)?.status).toBe("deactivated");
@@ -152,14 +161,13 @@ describe("team actions", () => {
       "reactivate",
       "deactivate",
       "change-role",
-      "accept-invite",
       "invite",
     ]);
     expect(mine.every((e) => e.area === "team")).toBe(true);
     expect(mine.find((e) => e.action === "change-role")?.reason).toBe("Running reports now");
   });
 
-  it("the seeded owner can't deactivate themself through the action", async () => {
+  it("the owner can't deactivate themself through the action", async () => {
     const res = await deactivateMember("t-mwansa");
     expect(res.ok).toBe(false);
   });
@@ -180,6 +188,16 @@ describe("team actions", () => {
     saveTeam({ ...readTeam(), currentId: "m" });
     expect(getCurrentAdmin().id).toBe("o");
     expect(memberOf({ ...readTeam(), currentId: "gone" }).id).toBe("o");
+  });
+});
+
+describe("with no team", () => {
+  it("starts empty: nobody is signed in and can do nothing", () => {
+    window.localStorage.clear();
+    expect(readTeam()).toEqual({ members: [], currentId: "" });
+    expect(can(getCurrentAdmin(), "overview")).toBe(false);
+    expect(teamSummary(readTeam())).toBe("0 people");
+    expect(sortMembers([])).toEqual([]);
   });
 });
 
@@ -237,7 +255,6 @@ describe("team page helpers", () => {
     expect(memberActions(s, "o", "o")).toEqual({
       changeRole: false,
       resendInvite: false,
-      acceptInvite: false,
       cancelInvite: false,
       deactivate: false,
       reactivate: false,
@@ -251,7 +268,6 @@ describe("team page helpers", () => {
     expect(memberActions(s, "o", "i")).toMatchObject({
       changeRole: true,
       resendInvite: true,
-      acceptInvite: true,
       cancelInvite: true,
       deactivate: false,
     });

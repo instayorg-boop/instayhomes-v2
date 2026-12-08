@@ -1,25 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { promoByCode, promoStats, totalRooms, adminListings } from "@/lib/admin-sample";
+import {
+  generatePromoCode,
+  promoDiscount,
+  promoStats,
+  promoStatus,
+  validatePromo,
+} from "@/lib/admin-promos";
+import { samplePromos as promos } from "./fixtures/admin-promos";
 
 describe("admin promo stats", () => {
   it("counts UNZA25 subscribers and revenue from its uses", () => {
-    const s = promoStats(promoByCode("UNZA25")!);
+    const s = promoStats(promos.find((p) => p.code === "UNZA25")!);
     expect(s.subscribers).toBe(5);
     // 3 x K149 (K199 -25%) + 2 x K299 (K399 -25%)
     expect(s.revenueZMW).toBe(3 * 149 + 2 * 299);
   });
-  it("totals a listing's rooms available across room types", () => {
-    expect(totalRooms(adminListings[0]!)).toBe(6);
+  it("is zero for a code nobody has used", () => {
+    expect(promoStats({ ...promos[0]!, uses: [] })).toEqual({
+      subscribers: 0,
+      revenueZMW: 0,
+      revenueUSD: 0,
+    });
   });
 });
-
-import {
-  generatePromoCode,
-  promoDiscount,
-  promos,
-  promoStatus,
-  validatePromo,
-} from "@/lib/admin-sample";
 
 describe("promo code helpers", () => {
   const base = {
@@ -33,14 +36,19 @@ describe("promo code helpers", () => {
   };
 
   it("works out live, paused, ended and starts-later", () => {
-    expect(promoStatus({ active: true, starts: "2026-10-01", ends: "2026-12-31" })).toBe("active");
-    expect(promoStatus({ active: false, starts: "2026-10-01", ends: "2026-12-31" })).toBe("paused");
-    expect(promoStatus({ active: true, starts: "2026-06-01", ends: "2026-09-30" })).toBe("ended");
-    expect(promoStatus({ active: false, starts: "2026-06-01", ends: "2026-09-30" })).toBe("ended");
-    expect(promoStatus({ active: true, starts: "2026-12-01", ends: "2026-12-31" })).toBe(
-      "scheduled",
-    );
-    expect(promoStatus(promos.find((p) => p.code === "WELCOME")!)).toBe("ended");
+    const at = (active: boolean, starts: string, ends: string) =>
+      promoStatus({ active, starts, ends }, "2026-11-29");
+    expect(at(true, "2026-10-01", "2026-12-31")).toBe("active");
+    expect(at(false, "2026-10-01", "2026-12-31")).toBe("paused");
+    expect(at(true, "2026-06-01", "2026-09-30")).toBe("ended");
+    expect(at(false, "2026-06-01", "2026-09-30")).toBe("ended");
+    expect(at(true, "2026-12-01", "2026-12-31")).toBe("scheduled");
+    expect(
+      promoStatus(
+        promos.find((p) => p.code === "WELCOME")!,
+        "2026-11-29",
+      ),
+    ).toBe("ended");
   });
 
   it("labels the discount", () => {

@@ -240,6 +240,8 @@ export function discountedPrice(plan: Plan, percent: number | null) {
 export const intlPromise =
   "Tell us a little about your move. A dedicated person helps you find a home, and you only pay once you've chosen one.";
 export const intlBilling = "Invoiced once you've chosen a home";
-// PLACEHOLDER team WhatsApp number: replace with the real one.
-export const teamWhatsApp = "+260 970 000 123";
+/** The team's WhatsApp number, from VITE_TEAM_WHATSAPP. Empty until set: every "message our team on
+ *  WhatsApp" link is hidden while it is (see teamChatLink), so no made-up number is ever shown. */
+export const teamWhatsApp: string =
+  (import.meta.env["VITE_TEAM_WHATSAPP"] as string | undefined)?.trim() ?? "";
 export const teamReplyTime = "within 2 hours";

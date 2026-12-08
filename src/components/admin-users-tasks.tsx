@@ -21,7 +21,7 @@ import {
   softField,
 } from "@/components/admin-overlay";
 import { DateField, Label, OptionCards, OptionPills } from "@/components/admin-users-kit";
-import { formatMoney } from "@/lib/admin-sample";
+import { formatMoney } from "@/lib/admin-format";
 import { useCurrentAdmin } from "@/lib/admin-team";
 import {
   addDays,

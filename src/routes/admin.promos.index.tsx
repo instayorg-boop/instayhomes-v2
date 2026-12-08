@@ -54,14 +54,14 @@ import {
   type Partner,
 } from "@/lib/admin-partners";
 import { useAdminDb } from "@/lib/admin-users";
+import { planName } from "@/lib/admin-format";
 import {
-  planName,
   promoDiscount,
   promoStats,
   promoStatus,
   type Promo,
   type PromoStatus,
-} from "@/lib/admin-sample";
+} from "@/lib/admin-promos";
 import { useCan } from "@/lib/admin-team";
 import { plans, type PlanId } from "@/lib/plus";
 import { cn } from "@/lib/utils";
@@ -370,10 +370,6 @@ function Promos() {
           </div>
         </>
       )}
-      <p className="mt-6 text-[13px] text-muted-foreground">
-        Sample codes. New codes and pauses are kept until you reload the page.
-      </p>
-
       <PromoDrawer
         promo={open}
         code={drawer.shown}

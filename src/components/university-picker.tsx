@@ -109,9 +109,13 @@ export function UniversityPicker({
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 [scrollbar-width:thin]">
             {matches.length === 0 ? (
               <div className="px-4 py-10 text-center">
-                <p className="font-semibold">No university matches “{query.trim()}”</p>
+                <p className="font-semibold">
+                  {query.trim() ? `No university matches “${query.trim()}”` : "No universities yet"}
+                </p>
                 <p className="mt-1 text-pretty text-sm text-muted-foreground">
-                  Try its short name, like UNZA or CBU.
+                  {query.trim()
+                    ? "Try its short name or city."
+                    : "Universities will appear here once they have been added."}
                 </p>
                 {onSearchText && (
                   <button

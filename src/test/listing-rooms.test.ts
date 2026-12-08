@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { defaultHome, roomsLeft } from "@/lib/homes";
+import { roomsLeft } from "@/lib/homes";
+import { fixtureHome as defaultHome } from "./fixtures/homes";
 
 const rooms = defaultHome.rooms;
 const totalAvailableRooms = roomsLeft(defaultHome);

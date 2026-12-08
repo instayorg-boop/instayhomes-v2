@@ -37,6 +37,7 @@ import {
   readFileAsDataUrl,
   RECEIPT_WARN_BYTES,
   TODAY,
+  addMonths,
   type PerCurrency,
   type Range,
 } from "@/lib/admin-finance";
@@ -738,7 +739,7 @@ const fromIso = (iso: string) => {
 };
 const lastDate = fromIso(TODAY);
 
-/** One date: a soft field that opens a calendar. Value is YYYY-MM-DD. Days after the demo's today are off. */
+/** One date: a soft field that opens a calendar. Value is YYYY-MM-DD. Days after today are off. */
 export function DayField({
   id,
   value,
@@ -828,7 +829,7 @@ export function DateRangeMenu({
   const [draft, setDraft] = useState<{ from: Date | undefined; to: Date | undefined } | undefined>(
     undefined,
   );
-  const months = monthsBetween("2026-06", TODAY).reverse();
+  const months = monthsBetween(addMonths(TODAY.slice(0, 7), -11), TODAY).reverse();
   const on = value.preset !== "all";
   const choose = (p: DatePick) => {
     onChange(p);
@@ -961,7 +962,7 @@ export function ReceiptPicker({
     if (!file.type.startsWith("image/")) return setWarning("Pick a photo (JPG or PNG).");
     if (file.size > RECEIPT_WARN_BYTES)
       setWarning(
-        `This photo is ${(file.size / 1024 / 1024).toFixed(1)} MB. The demo keeps receipts in this browser, which only holds a few MB, so it may not save. A smaller photo or a screenshot works better.`,
+        `This photo is ${(file.size / 1024 / 1024).toFixed(1)} MB. Receipts are kept in this browser, which only holds a few MB, so it may not save. A smaller photo or a screenshot works better.`,
       );
     try {
       onChange(await readFileAsDataUrl(file));

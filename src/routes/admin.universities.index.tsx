@@ -245,7 +245,9 @@ function Universities() {
 
       {rows.length === 0 ? (
         <EmptyList filtered={filtered} onClear={clearAll}>
-          {filtered ? "No universities match these filters." : "No universities yet."}
+          {filtered
+            ? "No universities match these filters."
+            : 'No universities yet. Use "Add university" to add the first one, then give it a campus.'}
         </EmptyList>
       ) : (
         <>

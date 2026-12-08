@@ -176,18 +176,22 @@ export function ListNote({
   );
 }
 
+/** The "nothing here" line under a list. `action` shows only when nothing is filtered (the list is empty). */
 export function EmptyList({
   filtered,
   onClear,
   children,
+  action,
 }: {
   filtered: boolean;
   onClear: () => void;
   children: ReactNode;
+  action?: ReactNode;
 }) {
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border px-5 py-4 text-sm">
       <span className="text-muted-foreground">{children}</span>
+      {!filtered && action}
       {filtered && (
         <button
           type="button"
@@ -201,24 +205,6 @@ export function EmptyList({
         </button>
       )}
     </div>
-  );
-}
-
-export function SampleNote({ onReset }: { onReset: () => void }) {
-  return (
-    <p className="mt-6 text-[13px] text-muted-foreground">
-      Sample data. Changes you make are kept in this browser only.{" "}
-      <button
-        type="button"
-        onClick={onReset}
-        className={cn(
-          "rounded-sm font-semibold text-foreground underline underline-offset-4",
-          ring,
-        )}
-      >
-        Reset sample data
-      </button>
-    </p>
   );
 }
 

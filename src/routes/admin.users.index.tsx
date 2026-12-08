@@ -396,7 +396,11 @@ function Users() {
       {rows.length === 0 ? (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border px-5 py-4 text-sm">
           <span className="text-muted-foreground">
-            {filtered ? "Nobody matches these filters." : "Nobody is in this group right now."}
+            {filtered
+              ? "Nobody matches these filters."
+              : db.users.length === 0
+                ? "No users yet."
+                : "Nobody is in this group right now."}
           </span>
           {filtered && (
             <button
@@ -453,17 +457,7 @@ function Users() {
       )}
 
       <p className="mt-6 text-[13px] text-muted-foreground">
-        Sample data. Changes you make are kept in this browser only.{" "}
-        <button
-          type="button"
-          onClick={resetAdminDb}
-          className={cn(
-            "rounded-sm font-semibold text-foreground underline underline-offset-4",
-            ring,
-          )}
-        >
-          Reset sample data
-        </button>
+        Users and payments are kept in this browser only until online payments are connected.
       </p>
 
       <UserDrawer

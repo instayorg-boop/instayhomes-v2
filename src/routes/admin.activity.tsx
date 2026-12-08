@@ -12,7 +12,6 @@ import {
   OpsHeader,
   plainClick,
   rowCls,
-  SampleNote,
   SearchField,
   stop,
   tableBox,
@@ -29,7 +28,6 @@ import {
   auditPeriodLabel,
   auditToCsv,
   filterAudit,
-  resetAuditLog,
   useAuditLog,
   type AuditArea,
   type AuditEntry,
@@ -336,13 +334,7 @@ function ActivityLog() {
         </>
       )}
 
-      {dbConfigured ? (
-        <p className="mt-8 text-[13px] text-muted-foreground">Dates are in UTC for filtering.</p>
-      ) : (
-        <SampleNote onReset={resetAuditLog} resetLabel="Reset log">
-          Sample data, kept in this browser. Dates are in UTC for filtering.
-        </SampleNote>
-      )}
+      <p className="mt-8 text-[13px] text-muted-foreground">Dates are in UTC for filtering.</p>
 
       <EntryDrawer
         entryId={drawer.shown}

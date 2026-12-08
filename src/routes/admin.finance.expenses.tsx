@@ -284,7 +284,11 @@ function MoneyOut() {
 
       {rows.length === 0 ? (
         <EmptyBox onClear={filtered ? clearAll : null}>
-          {filtered ? "No expenses match these filters." : "No expenses in these dates."}
+          {filtered
+            ? "No expenses match these filters."
+            : expenses.length === 0
+              ? "No expenses yet."
+              : "No expenses in these dates."}
         </EmptyBox>
       ) : (
         <>

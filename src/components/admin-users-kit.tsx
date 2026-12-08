@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { press } from "@/components/admin-overlay";
-import { formatMoney, planName } from "@/lib/admin-sample";
+import { formatMoney, planName } from "@/lib/admin-format";
 import { addDays, fmtDate, whatsappUrl, type UserAction } from "@/lib/admin-users";
 import type { PlanId } from "@/lib/plus";
 import { cn } from "@/lib/utils";

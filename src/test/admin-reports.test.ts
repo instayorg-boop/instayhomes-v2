@@ -11,18 +11,24 @@ import {
   notesFor,
   readReportsDb,
   reportById,
+  seedReportsDbForTests,
   resetReportsDb,
   reportPhone,
   type AdminReport,
 } from "@/lib/admin-reports";
 import { auditPeople, auditPeriodDates, relatedEntries, type AuditEntry } from "@/lib/admin-audit";
 import { readJson } from "@/lib/store";
-import { switchCurrentAdmin } from "@/lib/admin-team";
+import { saveTeam } from "@/lib/admin-team";
+import { reportsFixture } from "./fixtures/reports";
+import { teamFixture } from "./fixtures/team";
 
 beforeEach(() => {
   window.localStorage.clear();
-  resetReportsDb(); // the reports now live in an in-memory cache, not in localStorage
+  // The reports live in an in-memory cache, not in localStorage; the app ships no sample rows.
+  seedReportsDbForTests(reportsFixture);
+  saveTeam(teamFixture);
 });
+const switchCurrentAdmin = (id: string) => saveTeam({ ...teamFixture, currentId: id });
 
 const listing = { kind: "listing" as const, status: "open" as const };
 const claim = { kind: "claim" as const, status: "open" as const };
@@ -102,8 +108,18 @@ describe("report status rules", () => {
   });
 });
 
+describe("with no reports", () => {
+  it("starts empty and the helpers cope", () => {
+    resetReportsDb();
+    expect(readReportsDb()).toEqual({ reports: [], notes: [] });
+    expect(countOpen(readReportsDb())).toBe(0);
+    expect(filterReports(readReportsDb().reports)).toEqual([]);
+    expect(reportById(readReportsDb(), "rep-1")).toBeNull();
+  });
+});
+
 describe("report actions", () => {
-  it("seed includes Mutale Zulu's report", () => {
+  it("the fixture includes a student's report", () => {
     const r = reportById(readReportsDb(), "rep-1")!;
     expect(r).toMatchObject({
       userId: "u-3",

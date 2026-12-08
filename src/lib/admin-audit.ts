@@ -3,7 +3,8 @@
 // actor taken from the verified admin; `useAuditLog` reads it for the Activity page and for each
 // record's history. `logChange` stays for admin code that has not moved to the database yet: it
 // sends the entry to a server function (fire and forget, with an error toast). Without a database
-// configured (local demo, tests) everything falls back to the sample log kept in this browser.
+// configured (tests) everything falls back to an empty log kept in this browser. There is no
+// sample log.
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { readJson, useJson, writeJson } from "@/lib/store";
@@ -37,154 +38,16 @@ export type AuditEntry = {
   at: string; // ISO
 };
 
-const seed: AuditEntry[] = [
-  {
-    id: "log-seed-1",
-    area: "users",
-    entityId: "u-11",
-    entityLabel: "Mercy Njobvu",
-    action: "give-access",
-    summary:
-      "Gave Self-service access from 20 Nov 2026, paid K199 by MTN MoMo (ref MP241120.1543.C88213)",
-    reason: null,
-    by: "Bupe S.",
-    byId: "t-bupe",
-    at: "2026-11-20T09:01:00Z",
-  },
-  {
-    id: "log-seed-2",
-    area: "users",
-    entityId: "u-14",
-    entityLabel: "Peter Kunda",
-    action: "refund",
-    summary: "Refunded K199",
-    reason: "Paid twice by mistake",
-    by: "Mwansa K.",
-    byId: "t-mwansa",
-    at: "2026-11-07T08:20:00Z",
-  },
-  {
-    id: "log-seed-3",
-    area: "team",
-    entityId: "t-lubasi",
-    entityLabel: "Lubasi M.",
-    action: "invite",
-    summary: "Invited Lubasi M. as Manager",
-    reason: null,
-    by: "Mwansa K.",
-    byId: "t-mwansa",
-    at: "2026-11-25T08:00:00Z",
-  },
-  {
-    id: "log-seed-4",
-    area: "team",
-    entityId: "t-bupe",
-    entityLabel: "Bupe S.",
-    action: "invite",
-    summary: "Invited Bupe S. (bupe@instayhomes.com) as Support",
-    reason: null,
-    by: "Mwansa K.",
-    byId: "t-mwansa",
-    at: "2026-09-10T08:00:00Z",
-  },
-  {
-    id: "log-seed-5",
-    area: "team",
-    entityId: "t-chola",
-    entityLabel: "Chola N.",
-    action: "invite",
-    summary: "Invited Chola N. (chola@instayhomes.com) as Listings editor",
-    reason: null,
-    by: "Mwansa K.",
-    byId: "t-mwansa",
-    at: "2026-10-02T08:00:00Z",
-  },
-  {
-    id: "log-seed-6",
-    area: "reports",
-    entityId: "rep-7",
-    entityLabel: "Woodlands bedsitter",
-    action: "dismiss",
-    summary: "Dismissed the report",
-    reason:
-      "Visited with the landlord on 24 Oct. The home and rooms are real and match the photos.",
-    by: "Bupe S.",
-    byId: "t-bupe",
-    at: "2026-10-25T12:00:00Z",
-  },
-  {
-    id: "log-seed-7",
-    area: "reports",
-    entityId: "rep-4",
-    entityLabel: "Rhodes Park ladies' flat",
-    action: "resolve",
-    summary: "Resolved: credit given",
-    reason: "Room was smaller than shown. Gave 30 days of credit as she asked.",
-    by: "Mwansa K.",
-    byId: "t-mwansa",
-    at: "2026-11-07T10:30:00Z",
-  },
-  {
-    id: "log-seed-8",
-    area: "reports",
-    entityId: "rep-1",
-    entityLabel: "Kabulonga shared house",
-    action: "assign",
-    summary: "Assigned to Bupe S.",
-    reason: null,
-    by: "Mwansa K.",
-    byId: "t-mwansa",
-    at: "2026-11-12T09:30:00Z",
-  },
-  {
-    id: "log-seed-9",
-    area: "reports",
-    entityId: "rep-1",
-    entityLabel: "Kabulonga shared house",
-    action: "investigate",
-    summary: "Started investigating",
-    reason: null,
-    by: "Bupe S.",
-    byId: "t-bupe",
-    at: "2026-11-12T10:05:00Z",
-  },
-  {
-    id: "log-seed-10",
-    area: "reports",
-    entityId: "rep-3",
-    entityLabel: "Riverside student rooms",
-    action: "resolve",
-    summary: "Resolved: listing hidden",
-    reason:
-      "Landlord hasn't answered students or us for a week. Hidden until he confirms the rooms.",
-    by: "Bupe S.",
-    byId: "t-bupe",
-    at: "2026-11-17T14:00:00Z",
-  },
-  {
-    id: "log-seed-11",
-    area: "reports",
-    entityId: "rep-6",
-    entityLabel: "Rhodes Park ladies' flat",
-    action: "investigate",
-    summary: "Started investigating",
-    reason: null,
-    by: "Mwansa K.",
-    byId: "t-mwansa",
-    at: "2026-11-19T08:15:00Z",
-  },
-];
-
 const KEY = "instayhomes-admin-audit-demo";
 export const auditLogKey = ["admin", "audit-log"] as const;
 const NONE: AuditEntry[] = [];
 
 let activeClient: QueryClient | null = null;
-/** The activity log, newest first. From the database; the sample log when no database is configured. */
+/** The activity log, newest first. From the database; empty (kept in this browser) when no database is configured. */
 export function useAuditLog(): AuditEntry[] {
   const client = useQueryClient();
   activeClient = client;
-  const local = useJson<AuditEntry[]>(KEY, seed);
+  const local = useJson<AuditEntry[]>(KEY, NONE);
   const { data } = useQuery({
     queryKey: auditLogKey,
     queryFn: () => fetchAuditFn({ data: {} }),
@@ -194,7 +57,7 @@ export function useAuditLog(): AuditEntry[] {
   });
   return dbConfigured ? (data ?? NONE) : local;
 }
-/** Demo only: back to the sample log. */
+/** No database only: empties the in-browser log. */
 export const resetAuditLog = () => writeJson(KEY, null);
 /** Re-read the log (after a change was written). */
 export const refreshAuditLog = () => activeClient?.invalidateQueries({ queryKey: auditLogKey });
@@ -212,7 +75,7 @@ type ChangeInput = Pick<AuditEntry, "area" | "entityId" | "entityLabel" | "actio
 /**
  * Record a change. With a database it goes to the server, which names the actor from the verified
  * session (nothing about who is sent from here); a failure shows a toast. Returns the entry only
- * in demo mode.
+ * without a database.
  */
 export function logChange(entry: ChangeInput): AuditEntry | null {
   if (!dbConfigured) {
@@ -225,7 +88,7 @@ export function logChange(entry: ChangeInput): AuditEntry | null {
       byId: me.id,
       at: new Date().toISOString(),
     };
-    writeJson(KEY, [full, ...readJson<AuditEntry[]>(KEY, seed)]);
+    writeJson(KEY, [full, ...readJson<AuditEntry[]>(KEY, NONE)]);
     return full;
   }
   if (SERVER_LOGGED_AREAS.includes(entry.area)) return null;
@@ -365,7 +228,7 @@ export function auditPeople(
   log: AuditEntry[],
   members: { id: string; name: string; userId?: string | null }[] = [],
 ) {
-  // Audit rows carry the auth user id once people sign in (the demo used the member id).
+  // Audit rows carry the auth user id once people sign in (the in-browser team uses the member id).
   const people = new Map<string, string>(members.map((m) => [m.userId ?? m.id, m.name]));
   log.forEach((e) => {
     if (!people.has(e.byId)) people.set(e.byId, e.by);
@@ -381,6 +244,6 @@ export const relatedEntries = (
   entry: Pick<AuditEntry, "id" | "area" | "entityId">,
 ) => entriesFor(log, entry.area, entry.entityId).filter((e) => e.id !== entry.id);
 
-/** Whether this team member made the change (rows carry their auth user id, or the demo member id). */
+/** Whether this team member made the change (rows carry their auth user id, or the in-browser member id). */
 export const isBy = (e: Pick<AuditEntry, "byId">, m: { id: string; userId?: string | null }) =>
   !!e.byId && (e.byId === m.id || e.byId === m.userId);

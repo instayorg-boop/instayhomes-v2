@@ -46,6 +46,8 @@ import {
   type ListingTask,
 } from "@/components/admin-listings-tasks";
 import { iconPill, OptionPills, pillInk, pillSoft, ring } from "@/components/admin-users-kit";
+import { PlaceSearch } from "@/components/place-search";
+import type { Place } from "@/lib/mapbox";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { cn } from "@/lib/utils";
 import {
@@ -63,6 +65,8 @@ import {
   isStale,
   listingById,
   listingSteps,
+  autoLinkCampuses,
+  NEARBY_KM,
   moveItem,
   newId,
   nextStatuses,
@@ -167,6 +171,27 @@ function Editor({ stored }: { stored: Listing }) {
   }, [stored]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = <K extends keyof Listing>(k: K, v: Listing[K]) => setD((p) => ({ ...p, [k]: v }));
+  // A picked address fills area, city and the map point, then links the campuses nearby.
+  const onPlace = (pl: Place) => {
+    setD((p) =>
+      autoLinkCampuses(
+        { ...p, area: pl.area || p.area, city: pl.city || p.city, lat: pl.lat, lng: pl.lng },
+        uniDb.campuses,
+      ),
+    );
+    toast.success("Location set. Nearby campuses linked.");
+  };
+  const onAutoLink = () => {
+    const before = d.campuses.length;
+    const next = autoLinkCampuses(d, uniDb.campuses);
+    setD(next);
+    const n = next.campuses.length - before;
+    toast(
+      n > 0
+        ? `Linked ${n} campus${n === 1 ? "" : "es"} within ${NEARBY_KM} km`
+        : `No new campuses within ${NEARBY_KM} km`,
+    );
+  };
   const save = (quiet = false) => {
     const changed = saveListing(d, uniDb.campuses);
     setBase(d);
@@ -204,12 +229,12 @@ function Editor({ stored }: { stored: Listing }) {
     basics: {
       title: "Basics",
       description: "Where the home is, who it's for, and who lets it.",
-      body: <Basics d={d} set={set} landlordDb={landlordDb} />,
+      body: <Basics d={d} set={set} landlordDb={landlordDb} onPlace={onPlace} />,
     },
     location: {
       title: "Map location",
       description: "Distances to campuses are worked out from this.",
-      body: <Location d={d} set={set} />,
+      body: <Location d={d} set={set} onPlace={onPlace} />,
     },
     photos: {
       title: "Photos",
@@ -236,7 +261,7 @@ function Editor({ stored }: { stored: Listing }) {
     campuses: {
       title: "Nearby campuses",
       description: "Students search by campus, so link every one that's close.",
-      body: <Campuses d={d} set={set} uniDb={uniDb} />,
+      body: <Campuses d={d} set={set} uniDb={uniDb} onAutoLink={onAutoLink} />,
     },
   };
 
@@ -700,7 +725,17 @@ function Missing({ items }: { items: string[] }) {
 
 type SetFn = <K extends keyof Listing>(k: K, v: Listing[K]) => void;
 
-function Basics({ d, set, landlordDb }: { d: Listing; set: SetFn; landlordDb: LandlordDb }) {
+function Basics({
+  d,
+  set,
+  landlordDb,
+  onPlace,
+}: {
+  d: Listing;
+  set: SetFn;
+  landlordDb: LandlordDb;
+  onPlace: (p: Place) => void;
+}) {
   const options = landlordDb.landlords.filter((l) => l.active || l.id === d.landlordId);
   const current = landlordById(landlordDb, d.landlordId);
   const note =
@@ -719,6 +754,7 @@ function Basics({ d, set, landlordDb }: { d: Listing; set: SetFn; landlordDb: La
           onChange={(e) => set("title", e.target.value)}
           autoComplete="off"
         />
+        <PlaceSearch onPick={onPlace} label="Find the address" />
         <div className="grid grid-cols-2 gap-3">
           <TextField
             id="b-area"
@@ -799,12 +835,13 @@ function VideoField({ value, onChange }: { value: string; onChange: (v: string) 
   );
 }
 
-function Location({ d, set }: { d: Listing; set: SetFn }) {
+function Location({ d, set, onPlace }: { d: Listing; set: SetFn; onPlace: (p: Place) => void }) {
   const point = { lat: d.lat ?? NaN, lng: d.lng ?? NaN };
   const ok = isValidLatLng(point);
   return (
     <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-x-10">
       <div className="space-y-5">
+        <PlaceSearch onPick={onPlace} />
         <div>
           <FieldLabel htmlFor="loc-lat">Latitude</FieldLabel>
           <NumberText
@@ -824,8 +861,8 @@ function Location({ d, set }: { d: Listing; set: SetFn }) {
           />
         </div>
         <p className="text-pretty text-[13px] text-muted-foreground">
-          In Google Maps, right-click the house and click the numbers at the top to copy them. Paste
-          the first into Latitude and the second into Longitude.
+          Search above, or paste the numbers yourself: in Google Maps, right-click the house and
+          click the numbers at the top to copy them.
         </p>
       </div>
       {ok ? (
@@ -1370,7 +1407,17 @@ function Details({ d, set }: { d: Listing; set: SetFn }) {
   );
 }
 
-function Campuses({ d, set, uniDb }: { d: Listing; set: SetFn; uniDb: UniversityDb }) {
+function Campuses({
+  d,
+  set,
+  uniDb,
+  onAutoLink,
+}: {
+  d: Listing;
+  set: SetFn;
+  uniDb: UniversityDb;
+  onAutoLink: () => void;
+}) {
   const [q, setQ] = useState("");
   const can = useCan();
   const hasMap = isValidLatLng({ lat: d.lat ?? NaN, lng: d.lng ?? NaN });
@@ -1421,6 +1468,11 @@ function Campuses({ d, set, uniDb }: { d: Listing; set: SetFn; uniDb: University
         Distances are straight-line ("as the crow flies"). Type over one to set your own, e.g. the
         walking distance.
       </p>
+      {hasMap && (
+        <button type="button" onClick={onAutoLink} className={cn(pillSoft, "min-h-11 md:min-h-9")}>
+          <MapPin className="size-4" aria-hidden /> Link campuses within {NEARBY_KM} km
+        </button>
+      )}
       <input
         type="search"
         value={q}

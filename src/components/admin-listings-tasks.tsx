@@ -2,6 +2,7 @@
 // back to draft, and "not ready to go live". Each is a ResponsiveModal: a wide window on desktop
 // with its content side by side, a bottom drawer on phones. The list page renders one
 // <ListingTasks> and every button opens a task in it.
+import { PlaceSearch } from "@/components/place-search";
 import {
   AlertCircle,
   BedDouble,
@@ -118,7 +119,9 @@ function AddListingModal({
 }) {
   const navigate = useNavigate();
   const landlords = useLandlordDb().landlords.filter((l) => l.active);
-  const noCampuses = useUniversityDb().campuses.length === 0;
+  const campusList = useUniversityDb().campuses;
+  const noCampuses = campusList.length === 0;
+  const [at, setAt] = useState<{ lat: number; lng: number } | null>(null);
   const can = useCan();
   const [b, setB] = useState<ListingBasics>({
     title: "",
@@ -138,7 +141,7 @@ function AddListingModal({
     e.preventDefault();
     if (!b.title.trim() || !b.area.trim() || !b.city.trim())
       return setError("Add a name, the area and the city.");
-    const id = createListing(b);
+    const id = createListing(b, at, campusList);
     toast.success("Saved as a draft");
     onOpenChange(false);
     void navigate({ to: "/admin/listings/$id", params: { id }, search: { step: "location" } });
@@ -169,18 +172,11 @@ function AddListingModal({
         className="grid gap-4 md:grid-cols-2 md:gap-x-6"
       >
         {noCampuses && (
-          <p
-            role="note"
-            className={cn(noteCls, "text-pretty md:col-span-2")}
-          >
+          <p role="note" className={cn(noteCls, "text-pretty md:col-span-2")}>
             There are no universities or campuses yet. You can save this draft now, but it can't go
             live until it is linked to a nearby campus.{" "}
             {can("universities") ? (
-              <Link
-                to="/admin/universities"
-                search={{ add: true }}
-                className={textLink}
-              >
+              <Link to="/admin/universities" search={{ add: true }} className={textLink}>
                 Add a university first
               </Link>
             ) : (
@@ -196,6 +192,14 @@ function AddListingModal({
             onChange={(e) => set("title", e.target.value)}
             placeholder="e.g. Kabulonga shared house"
             autoComplete="off"
+          />
+          <PlaceSearch
+            label="Find the address"
+            onPick={(pl) => {
+              setB((p) => ({ ...p, area: pl.area || p.area, city: pl.city || p.city }));
+              setAt({ lat: pl.lat, lng: pl.lng });
+              setError("");
+            }}
           />
           <div className="grid grid-cols-2 gap-3">
             <TextField
@@ -238,11 +242,7 @@ function AddListingModal({
             noneLabel="Choose later"
             hint={
               can("landlords") ? (
-                <Link
-                  to="/admin/landlords"
-                  search={{ add: true }}
-                  className={textLink}
-                >
+                <Link to="/admin/landlords" search={{ add: true }} className={textLink}>
                   Add a landlord
                 </Link>
               ) : undefined
@@ -466,8 +466,7 @@ function AvailabilityModal({
             })}
           </ul>
           <p className="mt-3 text-[13px] text-muted-foreground">
-            <span className="font-medium tabular-nums text-foreground">{total}</span> free in
-            total.
+            <span className="font-medium tabular-nums text-foreground">{total}</span> free in total.
           </p>
         </>
       )}

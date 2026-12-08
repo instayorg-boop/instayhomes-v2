@@ -10,7 +10,9 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { IconContext } from "@phosphor-icons/react";
-import { useEffect, type ReactNode } from "react";
+import { PostHogProvider, usePostHog } from "@posthog/react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useAuth } from "@/lib/auth";
 import { button } from "@/components/calm-ui";
 
 import { organizationLd, websiteLd, HERO_DESCRIPTION } from "@/lib/seo";
@@ -28,9 +30,13 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  // Null-safe: no PostHogProvider is mounted when no project token is configured.
+  const posthog = usePostHog();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
+    // The router's error boundary swallows render errors, so report them to PostHog here.
+    posthog?.captureException(error, { boundary: "tanstack_root_error_component" });
+  }, [error, posthog]);
 
   return (
     <div className="calm-shell flex min-h-svh items-center justify-center bg-page px-4 text-foreground">
@@ -96,6 +102,53 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+const rawPosthogToken: unknown = import.meta.env["VITE_PUBLIC_POSTHOG_PROJECT_TOKEN"];
+const posthogToken =
+  typeof rawPosthogToken === "string" && rawPosthogToken.trim()
+    ? rawPosthogToken.trim()
+    : undefined;
+const rawPosthogHost: unknown = import.meta.env["VITE_PUBLIC_POSTHOG_HOST"];
+const posthogHost =
+  typeof rawPosthogHost === "string" && rawPosthogHost.trim()
+    ? rawPosthogHost.trim()
+    : "https://us.i.posthog.com";
+
+// Only the browser raises this, and only in development: PostHog stays off without a token.
+if (typeof window !== "undefined" && !posthogToken && import.meta.env.DEV) {
+  console.error(
+    "VITE_PUBLIC_POSTHOG_PROJECT_TOKEN variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once VITE_PUBLIC_POSTHOG_PROJECT_TOKEN is configured",
+  );
+}
+
+// Ties PostHog to the signed-in Supabase user. Auth state is an external store that also
+// restores the session on page load, so one effect covers login, signup and refresh.
+// The distinct id is the auth user's uuid; email and name go on the person, not on events.
+function PostHogIdentity() {
+  const posthog = usePostHog();
+  const { status, user, profile, isAdmin } = useAuth();
+  const identifiedId = useRef<string | null>(null);
+  const userId = user?.id;
+  const email = user?.email;
+  const name = profile?.name;
+
+  useEffect(() => {
+    if (status === "signedIn" && userId) {
+      posthog.identify(userId, {
+        ...(email ? { email } : {}),
+        ...(name ? { name } : {}),
+        is_admin: isAdmin,
+      });
+      identifiedId.current = userId;
+    } else if (status === "signedOut" && identifiedId.current) {
+      // Only the move out of an identified session resets; an anonymous load never does.
+      posthog.reset();
+      identifiedId.current = null;
+    }
+  }, [posthog, status, userId, email, name, isAdmin]);
+
+  return null;
+}
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
@@ -103,7 +156,28 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {children}
+        {/* No PostHogProvider without a token: an empty apiKey would silently disable analytics. */}
+        {posthogToken ? (
+          <PostHogProvider
+            apiKey={posthogToken}
+            options={{
+              api_host: posthogHost,
+              ui_host: posthogHost.includes("eu.")
+                ? "https://eu.posthog.com"
+                : "https://us.posthog.com",
+              defaults: "2026-08-30",
+              capture_exceptions: true,
+              debug: import.meta.env.DEV,
+              // Adds X-POSTHOG-SESSION-ID and X-POSTHOG-DISTINCT-ID to same-origin requests
+              // so server-side events join the browser session. Guarded for SSR.
+              tracing_headers: typeof window !== "undefined" ? [window.location.hostname] : [],
+            }}
+          >
+            {children}
+          </PostHogProvider>
+        ) : (
+          children
+        )}
         <Scripts />
       </body>
     </html>
@@ -131,6 +205,7 @@ function RootComponent() {
           </div>
         </IconContext.Provider>
       )}
+      {posthogToken ? <PostHogIdentity /> : null}
       <OfflineBanner />
       <SalesAgentWidget />
     </QueryClientProvider>

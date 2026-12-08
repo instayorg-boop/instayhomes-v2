@@ -1,5 +1,6 @@
 // "Report this home": a short form in a drawer (phones) or a wide window (desktop), then a thank-you.
 import { Link } from "@tanstack/react-router";
+import { usePostHog } from "@posthog/react";
 import { Check, Flag, Lock, X } from "@/components/icons";
 import { button, input, link as inlineLink } from "@/components/calm-ui";
 import { useEffect, useState, type FormEvent } from "react";
@@ -55,6 +56,7 @@ function ReportHome({
 }) {
   const isMobile = useIsMobile();
   const plan = usePlus();
+  const posthog = usePostHog();
   const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
@@ -81,7 +83,10 @@ function ReportHome({
     void addReport({ homeId: home.id, reason, details: details.trim() }).then((res) => {
       setBusy(false);
       if (res.error) setError(res.error);
-      else setSent(true);
+      else {
+        setSent(true);
+        posthog?.capture("home_reported", { home_id: home.id, reason });
+      }
     });
   };
 

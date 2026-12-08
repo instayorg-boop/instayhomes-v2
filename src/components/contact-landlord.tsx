@@ -4,6 +4,7 @@
 //   no WhatsApp on file → a sheet to call or text the landlord instead
 //   no plan    → /plans, remembering the page, home and room they came from
 import { useNavigate } from "@tanstack/react-router";
+import { usePostHog } from "@posthog/react";
 import {
   Check,
   Copy,
@@ -61,10 +62,12 @@ export function useContactLandlord(home: Home) {
   const plan = usePlus();
   const navigate = useNavigate();
   const [sheet, setSheet] = useState<Sheet>(null);
+  const posthog = usePostHog();
 
   const contact = (room: Room | null) => {
     const message = contactMessage(home, room);
     if (!plan) {
+      posthog?.capture("contact_plan_required", { home_id: home.id, room_id: room?.id });
       void navigate({
         to: "/plans",
         search: {
@@ -77,6 +80,11 @@ export function useContactLandlord(home: Home) {
     }
     if (!home.landlord.whatsapp) {
       recordContact(home.id, room?.id);
+      posthog?.capture("landlord_contacted", {
+        home_id: home.id,
+        room_id: room?.id,
+        channel: "phone",
+      });
       setSheet({ kind: "no-whatsapp", message, room });
       return;
     }
@@ -86,6 +94,11 @@ export function useContactLandlord(home: Home) {
   /** From the compose step: open WhatsApp with their (possibly edited) message. */
   const send = (message: string, room: Room | null) => {
     recordContact(home.id, room?.id);
+    posthog?.capture("landlord_contacted", {
+      home_id: home.id,
+      room_id: room?.id,
+      channel: "whatsapp",
+    });
     window.open(
       whatsappLink({ phone: home.landlord.whatsapp, message }),
       "_blank",

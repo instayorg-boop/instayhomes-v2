@@ -29,6 +29,7 @@ import {
   X,
 } from "@/components/icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePostHog } from "@posthog/react";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -363,7 +364,14 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
     .filter((p, i, all) => all.findIndex((q) => q.src === p.src) === i)
     .slice(0, 5);
   const saved = useSavedIds().includes(home.id);
-  const toggleSave = () => toggleSaved(home.id);
+  const posthog = usePostHog();
+  const toggleSave = () => {
+    toggleSaved(home.id);
+    posthog?.capture(saved ? "home_unsaved" : "home_saved", {
+      home_id: home.id,
+      source: "listing_page",
+    });
+  };
   const router = useRouter();
 
   // Remember this home for "Continue where you left off" on the home page.

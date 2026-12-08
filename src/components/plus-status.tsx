@@ -2,7 +2,7 @@
 import { Link } from "@tanstack/react-router";
 import { Clock, RotateCw, Sparkles } from "@/components/icons";
 import { button } from "@/components/calm-ui";
-import { PLUS_DAYS, shortDate, type PlusStatus } from "@/lib/plus";
+import { PLUS_DAYS, shortDate, type PlusStatus, usePlanPrices } from "@/lib/plus";
 
 export function RenewButton({
   status,
@@ -31,6 +31,7 @@ export function PlusStatusCard({
   from: string;
   compact?: boolean;
 }) {
+  usePlanPrices();
   if (status.state === "none") {
     return (
       <div className="rounded-2xl border bg-card p-4">

@@ -718,6 +718,12 @@ export type Database = {
         };
         Relationships: [];
       };
+      plan_prices: {
+        Row: { amount: number; plan: string; updated_at: string; updated_by: string | null };
+        Insert: { amount: number; plan: string; updated_at?: string; updated_by?: string | null };
+        Update: { amount?: number; plan?: string; updated_at?: string; updated_by?: string | null };
+        Relationships: [];
+      };
       payments: {
         Row: {
           amount: number;

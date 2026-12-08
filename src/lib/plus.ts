@@ -7,6 +7,8 @@ import { useAuth } from "@/lib/auth";
 import { toSignedInUser } from "@/lib/signin";
 import { readJson, readRaw, useJson, useRaw, writeJson, writeRaw } from "@/lib/store";
 import { useUniversities } from "@/lib/universities";
+import { useQuery } from "@tanstack/react-query";
+import { planPricesQuery, type PlanPrices } from "@/lib/db/plan-prices";
 
 // Prices are real. One payment unlocks contact with every landlord. The rest of `features`
 // is PLACEHOLDER copy until each plan's contents are confirmed.
@@ -53,6 +55,25 @@ export const plans = [
 ] as const;
 
 export type Plan = (typeof plans)[number];
+
+/**
+ * Applies the admin-set prices to the plan list in place, so every page that reads `plans` or
+ * `planById` shows them. The server charges from the same table; these are only the built-in
+ * prices until it has answered.
+ */
+export function applyPlanPrices(prices: PlanPrices) {
+  for (const plan of plans) {
+    const amount = prices[plan.id];
+    if (plan.currency !== "ZMW" || !amount || amount === plan.amount) continue;
+    Object.assign(plan, { amount, price: `K${amount}` });
+  }
+}
+
+/** Loads the current prices and re-renders the caller when they arrive. Call it where prices show. */
+export function usePlanPrices(): void {
+  const { data } = useQuery(planPricesQuery);
+  if (data) applyPlanPrices(data);
+}
 export type PlanId = Plan["id"];
 
 export const planById = (id: string | null | undefined) =>

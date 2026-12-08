@@ -8,6 +8,32 @@ import mascot from "@/assets/welcome-mascot.png";
 
 const SEEN_KEY = "instayhomes-welcome-seen";
 
+/** Our own friendly mascot: a little house giving a thumbs up. */
+function Mascot() {
+  return (
+    <svg viewBox="0 0 120 120" className="size-28 shrink-0 sm:size-32" aria-hidden>
+      <path d="M60 14 12 54h12v46a6 6 0 0 0 6 6h60a6 6 0 0 0 6-6V54h12L60 14Z" className="fill-primary" />
+      <rect x="30" y="54" width="60" height="46" rx="6" fill="#dcfce7" />
+      <circle cx="48" cy="74" r="4" fill="#14532d" />
+      <circle cx="72" cy="74" r="4" fill="#14532d" />
+      <path
+        d="M48 87c6 7 18 7 24 0"
+        fill="none"
+        stroke="#14532d"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M96 66c0-4 3-7 6-7 4 0 5 3 4 7l-1 5h8c3 0 5 3 4 6l-4 14c-1 3-3 4-6 4H98V71l-2-1v-4Z"
+        fill="#fcd34d"
+        stroke="#b45309"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 const steps = [
   [
     "Search for free.",

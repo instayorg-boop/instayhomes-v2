@@ -1,12 +1,12 @@
 // POST {plan, phone, email} -> starts a mobile money payment. GET ?reference= -> its status.
 // Auth: the caller's Supabase access token (checked here). Amounts come from the server, never the client.
-import { cors, db, json, lenco, parsePhone, PLANS, settle, type PlanId } from "../_shared/core.ts";
+import { cors, db, json, lenco, parsePhone, planAmount, PLANS, settle, type PlanId } from "../_shared/core.ts";
 
 type Quote = { amount: number } | { error: string };
 
 /** The price after a promo code, decided here and nowhere else. Rounds like the website does. */
 async function quote(sb: ReturnType<typeof db>, rawCode: string, planId: PlanId): Promise<Quote> {
-  const plan = PLANS[planId];
+  const base = await planAmount(sb, planId);
   const code = rawCode.trim().toUpperCase();
   const { data: p } = await sb.from("promo_codes").select("*").eq("code", code).eq("active", true).maybeSingle();
   if (!p) return { error: "That code isn't valid." };
@@ -19,7 +19,7 @@ async function quote(sb: ReturnType<typeof db>, rawCode: string, planId: PlanId)
       .eq("promo_code", code).or(`status.eq.succeeded,and(status.eq.pending,created_at.gte.${recent})`);
     if ((count ?? 0) >= p.usage_limit) return { error: "That code has been used up." };
   }
-  const amount = Math.round(p.type === "percent" ? plan.amount * (1 - Number(p.value) / 100) : plan.amount - Number(p.value));
+  const amount = Math.round(p.type === "percent" ? base * (1 - Number(p.value) / 100) : base - Number(p.value));
   if (amount < 1) return { error: "That code can't cover the full price." };
   return { amount };
 }
@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Enter a valid email for your receipt." }, 400);
 
     // Double tap / retry: reuse a payment started in the last 3 minutes for the same plan and number.
-    let amount: number = plan.amount;
+    let amount: number = await planAmount(sb, body.plan as PlanId);
     const promo = body.promo ? String(body.promo).trim().toUpperCase() : null;
     if (promo) {
       const q = await quote(sb, promo, body.plan);

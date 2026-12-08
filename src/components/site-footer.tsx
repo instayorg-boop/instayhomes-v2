@@ -106,7 +106,7 @@ export function SocialLinks() {
   const links = socialLinks();
   if (links.length === 0) return null;
   return (
-    <div className="mt-3 flex gap-1">
+    <div className="mt-1.5 flex gap-1">
       {links.map(([name, url]) => (
         <a
           key={name}

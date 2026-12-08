@@ -33,11 +33,19 @@ function Mascot() {
   );
 }
 
-const points = [
-  ["Browse free", "Search homes near your university. No account needed."],
-  ["Checked landlords", "We check landlords before they list."],
-  ["Chat on WhatsApp", "Instay Plus (K199, 30 days) lets you message them directly."],
-  ["Money-back Promise", "Fake, taken or not as shown? You get your money back."],
+const steps = [
+  [
+    "Search near your campus.",
+    "Pick your university to see hostels, boarding houses and student apartments. Browsing is free.",
+  ],
+  [
+    "Open the homes you like.",
+    "See photos, rooms, prices and distance to campus. Every landlord is checked.",
+  ],
+  [
+    "Chat on WhatsApp.",
+    "Instay Plus (K199, 30 days) lets you message landlords directly. Fake or not as shown? Money back.",
+  ],
 ] as const;
 
 /** A small card in the corner on a first visit: how the site works, plus where to find us. */
@@ -72,39 +80,45 @@ export function WelcomeCard() {
       <section
         role="dialog"
         aria-modal="true"
-        aria-label="Welcome to Instay Homes"
-        className="relative my-auto w-full max-w-md rounded-2xl border bg-card p-5 text-card-foreground shadow-2xl sm:p-6"
+        aria-label="How Instay Homes works"
+        className="relative m-auto w-full max-w-lg rounded-md bg-card text-card-foreground shadow-2xl"
       >
-        <button
-          type="button"
-          onClick={close}
-          aria-label="Close"
-          className="absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted md:size-9"
-        >
-          <X className="size-4" />
-        </button>
-        <h2 className="type-page pr-10">Welcome to Instay Homes</h2>
-        <ol className="mt-4 space-y-2">
-          {points.map(([t, d], i) => (
-            <li key={t} className="flex gap-3 rounded-xl border bg-background p-3">
-              <span className="type-subtitle w-5 shrink-0 text-primary">{i + 1}</span>
-              <p className="text-[13px] text-muted-foreground">
-                <span className="font-medium text-foreground">{t}.</span> {d}
+        <header className="relative border-b px-5 pb-4 pt-6 sm:px-7">
+          <h2 className="type-page pr-10">How it works.</h2>
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Close"
+            className="absolute right-2 top-3 inline-flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted md:size-9"
+          >
+            <X className="size-4" />
+          </button>
+        </header>
+        <ol className="grid gap-2.5 px-5 py-5 sm:px-7">
+          {steps.map(([t, d], i) => (
+            <li key={t} className="flex items-baseline gap-3.5 rounded-md border p-3.5">
+              <span className="w-6 shrink-0 text-[32px] font-medium leading-none text-primary">
+                {i + 1}
+              </span>
+              <p className="text-muted-foreground">
+                <span className="font-semibold text-foreground">{t}</span> {d}
               </p>
             </li>
           ))}
         </ol>
-        <div className="mt-4 border-t pt-4 pr-28 sm:pr-32">
-          <p className="text-xs text-muted-foreground">Find us on</p>
-          <div className="-ml-2 -mb-1">
-            <SocialLinks />
+        <footer className="flex items-center justify-between gap-3 border-t px-5 pb-5 pt-4 pr-28 sm:px-7 sm:pr-32">
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">Find us on</p>
+            <div className="-ml-2 -mb-1">
+              <SocialLinks />
+            </div>
           </div>
-          <button type="button" autoFocus onClick={close} className={`${button.primary} mt-3`}>
+          <button type="button" autoFocus onClick={close} className={`${button.primary} shrink-0`}>
             Got it
           </button>
-        </div>
-        {/* Sits in the bottom corner with its thumbs poking out past the card edge. */}
-        <div className="pointer-events-none absolute -bottom-3 -right-3 sm:-right-5">
+        </footer>
+        {/* Sits in the bottom corner with its thumb poking out past the card edge. */}
+        <div className="pointer-events-none absolute -bottom-3 -right-3 sm:-right-4">
           <Mascot />
         </div>
       </section>

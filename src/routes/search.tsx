@@ -1,4 +1,5 @@
 import { canonical } from "@/lib/seo";
+import { usePostHog } from "@posthog/react";
 import {
   createFileRoute,
   Link,
@@ -787,6 +788,7 @@ function NoHomesYet({ university }: { university: University }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const universities = useUniversities();
+  const posthog = usePostHog();
   const nearby = universities.filter(
     (u) => u.city === university.city && u.id !== university.id && homesNear(u.id).length > 0,
   );
@@ -816,6 +818,10 @@ function NoHomesYet({ university }: { university: University }) {
                 void addNotifyRequest(university.id, contact.trim()).then((res) => {
                   setBusy(false);
                   if (res.error) setError(res.error);
+                  else
+                    posthog?.capture("university_notify_requested", {
+                      university_id: university.id,
+                    });
                 });
               }}
               className="flex w-full max-w-sm flex-col gap-2 sm:flex-row"

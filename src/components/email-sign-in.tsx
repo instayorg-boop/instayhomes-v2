@@ -3,6 +3,7 @@
 import { Link } from "@tanstack/react-router";
 import { AlertCircle, Clock, Eye, EyeOff, Loader2 } from "@/components/icons";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { usePostHog } from "@posthog/react";
 import { button, input, link } from "@/components/calm-ui";
 import { teamChatLink } from "@/components/contact-landlord";
 import { logIn, signUp } from "@/lib/auth";
@@ -37,6 +38,7 @@ export function EmailSignIn({
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SignInError | null>(null);
+  const posthog = usePostHog();
 
   const change = (next: typeof mode) => {
     setMode(next);
@@ -53,7 +55,12 @@ export function EmailSignIn({
       mode === "signup" ? await signUp(name, email, password) : await logIn(email, password);
     setBusy(false);
     if (failure) setError(describeSignInError(failure));
-    else onSignedIn?.();
+    else {
+      posthog?.capture(mode === "signup" ? "user_signed_up" : "user_logged_in", {
+        method: "email_password",
+      });
+      onSignedIn?.();
+    }
   };
 
   const copy = {

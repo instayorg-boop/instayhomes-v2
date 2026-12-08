@@ -56,6 +56,9 @@ export const Route = createFileRoute("/blog/$slug")({
             ...(guide.image.startsWith("https://")
               ? [
                   { property: "og:image", content: guide.image },
+                  { property: "og:image:alt", content: guide.imageAlt },
+                  { name: "twitter:image:alt", content: guide.imageAlt },
+                  { property: "article:published_time", content: guide.published },
                   { name: "twitter:image", content: guide.image },
                 ]
               : []),

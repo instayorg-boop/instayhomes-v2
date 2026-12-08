@@ -68,8 +68,17 @@ export const Route = createFileRoute("/search")({
         { title: `Student accommodation ${place} | Instayhomes` },
         {
           name: "description",
-          content: `Hostels, boarding houses and student apartments ${place}. Browse for free, then chat with landlords on WhatsApp.`,
+          content: uni
+            ? `Hostels, boarding houses and student apartments near ${uni.name} (${uni.short}) in ${uni.city}, Zambia. Compare prices and distances, browse free, then chat with landlords on WhatsApp.`
+            : `Hostels, boarding houses and student apartments ${place}. Browse for free, then chat with landlords on WhatsApp.`,
         },
+        ...(uni?.logo.startsWith("https://")
+          ? [
+              { property: "og:image", content: uni.logo },
+              { name: "twitter:image", content: uni.logo },
+              { property: "og:image:alt", content: `${uni.name} logo` },
+            ]
+          : []),
         { property: "og:title", content: `Student accommodation ${place} | Instayhomes` },
         {
           property: "og:description",

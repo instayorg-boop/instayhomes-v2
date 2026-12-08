@@ -7,6 +7,14 @@ export const SITE_NAME = "Instay Homes";
 export const HERO_DESCRIPTION =
   "Hostels, boarding houses and student apartments near universities in Zambia, from landlords we've checked. Browse free, then chat with them on WhatsApp.";
 
+/**
+ * The brand's social profiles (full https:// links). Empty ones are left out of the footer and the
+ * structured data. Fill these in once the accounts' addresses are confirmed.
+ */
+export const SOCIAL = { facebook: "", instagram: "", tiktok: "" };
+export const socialLinks = (social: Record<string, string> = SOCIAL) =>
+  Object.entries(social).filter(([, url]) => url.startsWith("https://")) as [string, string][];
+
 export const abs = (path: string) => (path === "/" ? SITE_URL : `${SITE_URL}${path}`);
 export const canonical = (path: string) => ({ rel: "canonical", href: abs(path) });
 
@@ -23,6 +31,7 @@ export const organizationLd = () =>
     name: SITE_NAME,
     url: SITE_URL,
     description: HERO_DESCRIPTION,
+    sameAs: socialLinks().map(([, url]) => url),
     areaServed: { "@type": "Country", name: "Zambia" },
     address: { "@type": "PostalAddress", addressLocality: "Lusaka", addressCountry: "ZM" },
   });

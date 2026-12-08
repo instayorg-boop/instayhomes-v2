@@ -1,3 +1,4 @@
+import { canonical } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { BadgeCheck, MessageCircle, UsersRound } from "@/components/icons";
 import ctaPhoto from "@/assets/hero-house.webp";
@@ -19,6 +20,7 @@ import { teamReplyTime } from "@/lib/plus";
 
 export const Route = createFileRoute("/landlords")({
   head: () => ({
+    links: [canonical("/landlords")],
     meta: [
       { title: "List your property | Instayhomes" },
       { property: "og:title", content: "List your property | Instayhomes" },

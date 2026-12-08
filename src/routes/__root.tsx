@@ -13,6 +13,7 @@ import { IconContext } from "@phosphor-icons/react";
 import { useEffect, type ReactNode } from "react";
 import { button } from "@/components/calm-ui";
 
+import { organizationLd, websiteLd, HERO_DESCRIPTION } from "@/lib/seo";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { RegisteredStrip } from "@/components/registered-strip";
@@ -65,22 +66,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#ffffff" },
-      { title: "Instayhomes" },
-      {
-        name: "description",
-        content:
-          "Student accommodation near universities in Zambia, from landlords you chat with on WhatsApp.",
-      },
+      { title: "Student accommodation in Zambia: hostels, boarding houses | Instay Homes" },
+      { name: "description", content: HERO_DESCRIPTION },
       { name: "author", content: "Instayhomes" },
-      { property: "og:title", content: "Instayhomes" },
-      {
-        property: "og:description",
-        content:
-          "Student accommodation near universities in Zambia, from landlords you chat with on WhatsApp.",
-      },
+      { property: "og:title", content: "Instay Homes: student accommodation in Zambia" },
+      { property: "og:description", content: HERO_DESCRIPTION },
+      { property: "og:site_name", content: "Instay Homes" },
+      { property: "og:locale", content: "en_ZM" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    scripts: [organizationLd(), websiteLd()],
     links: [
       {
         rel: "stylesheet",

@@ -1,3 +1,4 @@
+import { breadcrumbLd, canonical, homeLd } from "@/lib/seo";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -109,6 +110,15 @@ export const Route = createFileRoute("/listing")({
     const near = uni ? ` near ${uni.short}` : "";
     const cover = home.photos[0]?.src ?? "";
     return {
+      links: [canonical(`/listing?home=${encodeURIComponent(home.id)}`)],
+      scripts: [
+        homeLd({ ...home, fromPrice: homeFromPrice(home) }),
+        breadcrumbLd([
+          ["Home", "/"],
+          ["Search", "/search"],
+          [home.title, `/listing?home=${encodeURIComponent(home.id)}`],
+        ]),
+      ],
       meta: [
         { title: `${home.title}${near} | Instayhomes` },
         {

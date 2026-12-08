@@ -1,3 +1,4 @@
+import { canonical } from "@/lib/seo";
 import { company } from "@/lib/company";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -31,6 +32,7 @@ import { teamReplyTime } from "@/lib/plus";
 
 export const Route = createFileRoute("/help")({
   head: () => ({
+    links: [canonical("/help")],
     meta: [
       { title: "Help & contact | Instayhomes" },
       { property: "og:title", content: "Help & contact | Instayhomes" },

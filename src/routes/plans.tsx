@@ -1,3 +1,4 @@
+import { canonical } from "@/lib/seo";
 import { company } from "@/lib/company";
 import { AccessReassurance } from "@/components/access-explainer";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
@@ -105,6 +106,7 @@ export const Route = createFileRoute("/plans")({
     promo: str(search["promo"]),
   }),
   head: () => ({
+    links: [canonical("/plans")],
     meta: [
       { title: "Instay Plus | Chat with landlords on WhatsApp" },
       {

@@ -1,3 +1,4 @@
+import { canonical } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check } from "@/components/icons";
 import { AccessComparison, AccessReassurance } from "@/components/access-explainer";
@@ -19,6 +20,7 @@ import { accessPeriod, intlBilling, plans, recommendedPlanId } from "@/lib/plus"
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
+    links: [canonical("/pricing")],
     meta: [
       { title: "Pricing | Instay Plus" },
       {

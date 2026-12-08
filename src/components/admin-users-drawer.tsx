@@ -250,7 +250,7 @@ function UserDetails({
           db={db}
           user={u}
           onRefund={
-            can("users.manage") ? (paymentId) => onTask({ kind: "refund", paymentId }) : null
+            null // refunds are paid back by hand, outside the app
           }
           canNote={can("users.grant")}
         />

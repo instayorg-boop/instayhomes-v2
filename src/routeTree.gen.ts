@@ -18,12 +18,14 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as LandlordsRouteImport } from './routes/landlords'
 import { Route as ListingRouteImport } from './routes/listing'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PlansRouteImport } from './routes/plans'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminActivityRouteImport } from './routes/admin.activity'
@@ -98,6 +100,11 @@ const ListingRoute = ListingRouteImport.update({
   path: '/listing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -126,6 +133,11 @@ const SavedRoute = SavedRouteImport.update({
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -279,12 +291,14 @@ export interface FileRoutesByFullPath {
   '/help': typeof HelpRoute
   '/landlords': typeof LandlordsRoute
   '/listing': typeof ListingRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
   '/plans': typeof PlansRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/saved': typeof SavedRoute
   '/search': typeof SearchRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin/activity': typeof AdminActivityRoute
   '/admin/team': typeof AdminTeamRoute
@@ -323,12 +337,14 @@ export interface FileRoutesByTo {
   '/help': typeof HelpRoute
   '/landlords': typeof LandlordsRoute
   '/listing': typeof ListingRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
   '/plans': typeof PlansRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/saved': typeof SavedRoute
   '/search': typeof SearchRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin/activity': typeof AdminActivityRoute
   '/admin/team': typeof AdminTeamRoute
@@ -369,12 +385,14 @@ export interface FileRoutesById {
   '/help': typeof HelpRoute
   '/landlords': typeof LandlordsRoute
   '/listing': typeof ListingRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
   '/plans': typeof PlansRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/saved': typeof SavedRoute
   '/search': typeof SearchRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin/activity': typeof AdminActivityRoute
   '/admin/team': typeof AdminTeamRoute
@@ -416,12 +434,14 @@ export interface FileRouteTypes {
     | '/help'
     | '/landlords'
     | '/listing'
+    | '/llms.txt'
     | '/login'
     | '/plans'
     | '/pricing'
     | '/privacy'
     | '/saved'
     | '/search'
+    | '/sitemap.xml'
     | '/terms'
     | '/admin/activity'
     | '/admin/team'
@@ -460,12 +480,14 @@ export interface FileRouteTypes {
     | '/help'
     | '/landlords'
     | '/listing'
+    | '/llms.txt'
     | '/login'
     | '/plans'
     | '/pricing'
     | '/privacy'
     | '/saved'
     | '/search'
+    | '/sitemap.xml'
     | '/terms'
     | '/admin/activity'
     | '/admin/team'
@@ -505,12 +527,14 @@ export interface FileRouteTypes {
     | '/help'
     | '/landlords'
     | '/listing'
+    | '/llms.txt'
     | '/login'
     | '/plans'
     | '/pricing'
     | '/privacy'
     | '/saved'
     | '/search'
+    | '/sitemap.xml'
     | '/terms'
     | '/admin/activity'
     | '/admin/team'
@@ -551,12 +575,14 @@ export interface RootRouteChildren {
   HelpRoute: typeof HelpRoute
   LandlordsRoute: typeof LandlordsRoute
   ListingRoute: typeof ListingRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   LoginRoute: typeof LoginRoute
   PlansRoute: typeof PlansRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   SavedRoute: typeof SavedRoute
   SearchRoute: typeof SearchRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   BlogSlugRoute: typeof BlogSlugRoute
   BlogIndexRoute: typeof BlogIndexRoute
@@ -627,6 +653,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ListingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -667,6 +700,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -936,12 +976,14 @@ const rootRouteChildren: RootRouteChildren = {
   HelpRoute: HelpRoute,
   LandlordsRoute: LandlordsRoute,
   ListingRoute: ListingRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   LoginRoute: LoginRoute,
   PlansRoute: PlansRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   SavedRoute: SavedRoute,
   SearchRoute: SearchRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   BlogSlugRoute: BlogSlugRoute,
   BlogIndexRoute: BlogIndexRoute,

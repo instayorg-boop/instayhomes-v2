@@ -1,3 +1,4 @@
+import { canonical } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { teamChatLink } from "@/components/contact-landlord";
@@ -13,6 +14,7 @@ const description = "Call, WhatsApp or email the Instayhomes team in Lusaka.";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
+    links: [canonical("/contact")],
     meta: [
       { title: "Contact us | Instayhomes" },
       { name: "description", content: description },

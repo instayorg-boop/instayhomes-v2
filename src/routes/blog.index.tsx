@@ -1,3 +1,4 @@
+import { canonical } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BookOpen, Check } from "@/components/icons";
 import { useState } from "react";
@@ -16,6 +17,7 @@ import {
 
 export const Route = createFileRoute("/blog/")({
   head: () => ({
+    links: [canonical("/blog")],
     meta: [
       { title: "Blog: student renting guides | Instayhomes" },
       { property: "og:title", content: "Blog: student renting guides | Instayhomes" },

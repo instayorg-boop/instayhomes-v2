@@ -1,3 +1,4 @@
+import { articleLd, breadcrumbLd, canonical } from "@/lib/seo";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -33,6 +34,17 @@ export const Route = createFileRoute("/blog/$slug")({
   head: ({ params, loaderData }) => {
     const guide = guideBySlug(params.slug, loaderData?.guides);
     return {
+      links: guide ? [canonical(`/blog/${guide.slug}`)] : [],
+      scripts: guide
+        ? [
+            articleLd(guide),
+            breadcrumbLd([
+              ["Home", "/"],
+              ["Blog", "/blog"],
+              [guide.title, `/blog/${guide.slug}`],
+            ]),
+          ]
+        : [],
       meta: guide
         ? [
             { title: `${guide.title} | Instayhomes` },

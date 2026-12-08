@@ -1,3 +1,4 @@
+import { canonical } from "@/lib/seo";
 import {
   createFileRoute,
   Link,
@@ -62,6 +63,7 @@ export const Route = createFileRoute("/search")({
     const uni = universityById(match.search.university);
     const place = uni ? `near ${uni.name}` : "in Zambia";
     return {
+      links: [canonical(uni ? `/search?university=${encodeURIComponent(uni.id)}` : "/search")],
       meta: [
         { title: `Student accommodation ${place} | Instayhomes` },
         {

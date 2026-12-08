@@ -1,3 +1,4 @@
+import { canonical, faqLd, HERO_DESCRIPTION } from "@/lib/seo";
 import { registrationLine } from "@/lib/company";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { animate } from "motion/react";
@@ -30,12 +31,13 @@ import {
 
 export const Route = createFileRoute("/")({
   head: () => ({
+    links: [canonical("/")],
+    scripts: [faqLd(faqs)],
     meta: [
       { title: "Student accommodation near universities in Zambia | Instayhomes" },
       {
         name: "description",
-        content:
-          "Student accommodation near universities in Zambia: hostels, boarding houses and student apartments from landlords. Browse free, then chat with them on WhatsApp.",
+        content: HERO_DESCRIPTION,
       },
       { property: "og:title", content: "Student accommodation near your university | Instayhomes" },
       {
@@ -139,8 +141,9 @@ function Index() {
             <div className="relative flex flex-col gap-3 px-4 pb-5 sm:px-6 md:py-6">
               <h1 className="type-page max-w-2xl">Student accommodation near your university</h1>
               <p className="max-w-xl text-pretty">
-                Hostels, boarding houses and student apartments from landlords we've checked. Browse
-                free. When you're ready, K199 lets you chat with all of them for 30 days.
+                Hostels, boarding houses and student apartments near universities in Zambia, from
+                landlords we've checked. Browse free. When you're ready, K199 lets you chat with all
+                of them on WhatsApp for 30 days.
               </p>
               {ready && universities.length === 0 ? <BrowseAllHomes /> : <UniversitySearch />}
               <ContinueSearch />

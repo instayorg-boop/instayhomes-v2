@@ -80,4 +80,4 @@ check when a build exists.
 - Edge functions (`supabase/functions`): `payments` (POST starts a collection with a server-fixed amount; GET polls status and asks Lenco directly if the webhook is late) and `lenco-webhook` (verifies `X-Lenco-Signature`, then re-checks the payment with Lenco before granting access, then sends the receipt via Resend, once).
 - Secrets to set in Supabase (Edge Functions -> Secrets): `LENCO_API_TOKEN` (secret key), `RESEND_API_KEY`, `RECEIPT_FROM` (e.g. `Instay Homes <receipts@yourdomain>`; the domain must be verified in Resend).
 - Webhook URL to paste in Lenco: `https://zkvrgedjueguagoxruye.supabase.co/functions/v1/lenco-webhook`.
-- Not done yet: card payments (Lenco's card API needs PCI + encryption; use their popup widget later), promo codes, international plan (invoiced by the team).
+- Not done yet: card payments (Lenco card endpoint (`POST /collections/card`) needs an encrypted payload and PCI DSS certification. No widget will be used), promo codes, international plan (invoiced by the team).

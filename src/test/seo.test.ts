@@ -31,3 +31,12 @@ describe("seo helpers", () => {
     expect(h["@type"]).toBe("LodgingBusiness");
   });
 });
+
+import { socialLinks } from "@/lib/seo";
+describe("social links", () => {
+  it("keeps only full https links", () => {
+    expect(socialLinks({ facebook: "", tiktok: "https://tiktok.com/@x", x: "http://a" })).toEqual([
+      ["tiktok", "https://tiktok.com/@x"],
+    ]);
+  });
+});

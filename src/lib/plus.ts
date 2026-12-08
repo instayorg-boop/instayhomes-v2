@@ -218,9 +218,9 @@ export function rememberMomoNumber(phone: string) {
   }
 }
 
-// Promo codes. PLACEHOLDER: real codes and their discounts belong in the database and must be
-// checked on the server when the payment is created; this list only drives the demo.
-const promoCodes: Record<string, number> = { STUDENT10: 10 };
+// Promo codes. None are built in: real codes and their discounts belong in the database and must
+// be checked on the server when the payment is created. Until then no code is accepted.
+const promoCodes: Record<string, number> = {};
 export const recommendedPlanId: PlanId = "assisted";
 
 /** The discount (percent) for a code, or null if it isn't valid. */

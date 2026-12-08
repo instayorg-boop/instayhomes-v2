@@ -10,7 +10,7 @@ const SEEN_KEY = "instayhomes-welcome-seen";
 /** Our own friendly mascot: a little house giving a thumbs up. */
 function Mascot() {
   return (
-    <svg viewBox="0 0 120 120" className="size-24 shrink-0 sm:size-28" aria-hidden>
+    <svg viewBox="0 0 120 120" className="size-28 shrink-0 sm:size-32" aria-hidden>
       <path d="M60 14 12 54h12v46a6 6 0 0 0 6 6h60a6 6 0 0 0 6-6V54h12L60 14Z" fill="#16a34a" />
       <rect x="30" y="54" width="60" height="46" rx="6" fill="#dcfce7" />
       <circle cx="48" cy="74" r="4" fill="#14532d" />
@@ -52,49 +52,62 @@ export function WelcomeCard() {
     return () => clearTimeout(t);
   }, []);
 
+  // Page behind stays put while the card is up.
+  useEffect(() => {
+    if (!open || quiet) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open, quiet]);
+
   if (!open || quiet) return null;
   const close = () => {
     writeRaw(SEEN_KEY, "1");
     setOpen(false);
   };
   return (
-    <section
-      role="dialog"
-      aria-label="Welcome to Instay Homes"
-      className="fixed inset-x-3 bottom-3 z-50 max-w-md rounded-2xl border bg-card p-4 text-card-foreground shadow-xl sm:inset-x-auto sm:bottom-5 sm:left-5 sm:p-5"
-    >
-      <button
-        type="button"
-        onClick={close}
-        aria-label="Close"
-        className="absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted md:size-9"
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label="Welcome to Instay Homes"
+        className="relative my-auto w-full max-w-md rounded-2xl border bg-card p-5 text-card-foreground shadow-2xl sm:p-6"
       >
-        <X className="size-4" />
-      </button>
-      <div className="flex items-end gap-2">
-        <div className="min-w-0 pr-8">
-          <h2 className="type-subtitle">Welcome to Instay Homes</h2>
-          <ul className="mt-2 space-y-1.5 text-[13px] text-muted-foreground">
-            {points.map(([t, d]) => (
-              <li key={t}>
+        <button
+          type="button"
+          onClick={close}
+          aria-label="Close"
+          className="absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted md:size-9"
+        >
+          <X className="size-4" />
+        </button>
+        <h2 className="type-page pr-10">Welcome to Instay Homes</h2>
+        <ol className="mt-4 space-y-2">
+          {points.map(([t, d], i) => (
+            <li key={t} className="flex gap-3 rounded-xl border bg-background p-3">
+              <span className="type-subtitle w-5 shrink-0 text-primary">{i + 1}</span>
+              <p className="text-[13px] text-muted-foreground">
                 <span className="font-medium text-foreground">{t}.</span> {d}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <Mascot />
-      </div>
-      <div className="mt-3 flex items-center justify-between gap-2 border-t pt-3">
-        <div className="min-w-0">
+              </p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-4 border-t pt-4 pr-28 sm:pr-32">
           <p className="text-xs text-muted-foreground">Find us on</p>
           <div className="-ml-2 -mb-1">
             <SocialLinks />
           </div>
+          <button type="button" autoFocus onClick={close} className={`${button.primary} mt-3`}>
+            Got it
+          </button>
         </div>
-        <button type="button" onClick={close} className={button.primary}>
-          Got it
-        </button>
-      </div>
-    </section>
+        {/* Sits in the bottom corner with its thumbs poking out past the card edge. */}
+        <div className="pointer-events-none absolute -bottom-3 -right-3 sm:-right-5">
+          <Mascot />
+        </div>
+      </section>
+    </div>
   );
 }

@@ -2,6 +2,7 @@
 // admin_notes, audit_log, user_activity). Starts empty; changes are kept in this browser only
 // until payments are connected. Swap `useAdminDb` and the actions below for real queries then;
 // the pages only use what this file exports.
+import { useEffect, useMemo } from "react";
 import { readJson, useJson, writeJson } from "@/lib/store";
 import { plans, PLUS_DAYS, type PlanId } from "@/lib/plus";
 import { logChange } from "@/lib/admin-audit";
@@ -197,7 +198,45 @@ const EMPTY_DB: AdminDb = emptyAdminDb();
 
 /* ── Store ── */
 const KEY = "instayhomes-admin-users";
-export const useAdminDb = () => useJson<AdminDb>(KEY, EMPTY_DB);
+const REAL_KEY = "instayhomes-admin-real-payments";
+let realLoadedAt = 0;
+/** Pulls the real payments (written after Lenco confirms) into the admin store, at most every 30s. */
+function syncRealPayments() {
+  if (typeof window === "undefined" || Date.now() - realLoadedAt < 30_000) return;
+  realLoadedAt = Date.now();
+  void import("@/lib/db/admin-payments")
+    .then((m) => m.fetchRealPaymentsFn())
+    .then((real) => writeJson(REAL_KEY, real))
+    .catch(() => {
+      realLoadedAt = 0; // not an admin yet, or offline: try again on the next render
+    });
+}
+
+/**
+ * The admin data: real payments and their payers from the database, plus what is still kept in
+ * this browser (notes, activity, manual entries). Real rows win over local ones with the same id.
+ */
+export function useAdminDb(): AdminDb {
+  const local = useJson<AdminDb>(KEY, EMPTY_DB);
+  const real = useJson<Pick<AdminDb, "users" | "payments" | "subscriptions"> | null>(
+    REAL_KEY,
+    null,
+  );
+  useEffect(syncRealPayments, []);
+  return useMemo(() => {
+    if (!real) return local;
+    const merge = <T extends { id: string }>(a: T[], b: T[]) => {
+      const ids = new Set(b.map((x) => x.id));
+      return [...b, ...a.filter((x) => !ids.has(x.id))];
+    };
+    return {
+      ...local,
+      users: merge(local.users, real.users),
+      payments: merge(local.payments, real.payments),
+      subscriptions: merge(local.subscriptions, real.subscriptions),
+    };
+  }, [local, real]);
+}
 const read = () => readJson<AdminDb>(KEY, EMPTY_DB);
 const save = (db: AdminDb) => writeJson(KEY, db);
 export const resetAdminDb = () => writeJson(KEY, null);

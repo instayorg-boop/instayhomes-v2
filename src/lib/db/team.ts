@@ -192,11 +192,19 @@ export const inviteMemberFn = createServerFn({ method: "POST" })
       }
     }
     const member = toTeamMember(row);
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { sendInviteEmail } = await import("@/lib/db/invite-email.server");
+    const emailed = await sendInviteEmail({
+      name: member.name,
+      email: member.email,
+      role: roleLabel[member.role],
+      origin: new URL(getRequest().url).origin,
+    });
     await log(
       sb,
       member,
       "invite",
-      `Invited ${member.name} (${member.email}) as ${roleLabel[member.role]}${userId ? ", already has an account so they are active" : ""}`,
+      `Invited ${member.name} (${member.email}) as ${roleLabel[member.role]}${userId ? ", already has an account so they are active" : ""}${emailed ? ", email sent" : ""}`,
     );
     return { ok: true, member };
   });
@@ -307,6 +315,14 @@ export const resendInviteFn = createServerFn({ method: "POST" })
     const target = state.members.find((m) => m.id === data.id);
     if (!target) return fail("We couldn't find this person.");
     if (target.status !== "invited") return fail("This invite isn't waiting.");
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { sendInviteEmail } = await import("@/lib/db/invite-email.server");
+    await sendInviteEmail({
+      name: target.name,
+      email: target.email,
+      role: roleLabel[target.role],
+      origin: new URL(getRequest().url).origin,
+    });
     await log(
       sb,
       target,

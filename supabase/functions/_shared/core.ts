@@ -171,7 +171,7 @@ ${row("Receipt number", esc(p.reference))}${row("Description", esc(f.description
 </table>
 <p style="margin:20px 0 0;font-size:13px;line-height:20px;color:#757575">Questions about this payment? Reply to this email, or call or WhatsApp us on ${BIZ.phone} (${BIZ.hours}).</p>
 </td></tr>
-<tr><td style="padding:16px 6px 0;font-size:12px;line-height:18px;color:#757575">
+<tr><td align="center" style="padding:16px 6px 0;text-align:center;font-size:12px;line-height:18px;color:#757575">
 ${BIZ.name} &middot; ${BIZ.reg}<br>${BIZ.address}<br>
 <a href="mailto:${BIZ.email}" style="color:#757575">${BIZ.email}</a> &middot; <a href="https://instayhomes.com" style="color:#757575">instayhomes.com</a><br>
 You are receiving this because you made a payment on instayhomes.com. Access lasts 30 days and does not renew by itself.

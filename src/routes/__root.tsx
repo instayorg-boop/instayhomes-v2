@@ -14,6 +14,7 @@ import { useEffect, type ReactNode } from "react";
 import { button } from "@/components/calm-ui";
 
 import { organizationLd, websiteLd, HERO_DESCRIPTION } from "@/lib/seo";
+import { WelcomeCard } from "@/components/welcome-card";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { RegisteredStrip } from "@/components/registered-strip";
@@ -131,6 +132,7 @@ function RootComponent() {
           </div>
         </IconContext.Provider>
       )}
+      {!admin && <WelcomeCard />}
       <OfflineBanner />
       <SalesAgentWidget />
     </QueryClientProvider>

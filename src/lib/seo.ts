@@ -11,7 +11,11 @@ export const HERO_DESCRIPTION =
  * The brand's social profiles (full https:// links). Empty ones are left out of the footer and the
  * structured data. Fill these in once the accounts' addresses are confirmed.
  */
-export const SOCIAL = { facebook: "", instagram: "", tiktok: "" };
+export const SOCIAL = {
+  facebook: "https://web.facebook.com/profile.php?id=61565212592312",
+  instagram: "https://www.instagram.com/instayhomes/",
+  tiktok: "https://www.tiktok.com/@instayhomes",
+};
 export const socialLinks = (social: Record<string, string> = SOCIAL) =>
   Object.entries(social).filter(([, url]) => url.startsWith("https://")) as [string, string][];
 

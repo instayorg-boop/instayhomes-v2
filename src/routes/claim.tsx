@@ -18,6 +18,7 @@ import {
   type ClaimOutcome,
   type ClaimProblem,
 } from "@/lib/activity";
+import { useCapture } from "@/lib/analytics";
 import { homeById, useCatalog } from "@/lib/homes";
 import {
   rememberedMomoNumber,
@@ -247,6 +248,7 @@ function ClaimForm({
   onSent: (claim: Claim) => void;
 }) {
   const contacted = useContacted();
+  const capture = useCapture();
   useCatalog([initialHome, ...contacted.map((c) => c.homeId)]);
   // The homes they messaged, plus the one they came from (even if they never messaged it).
   const homeIds = [
@@ -292,6 +294,11 @@ function ClaimForm({
       phone: phone.trim(),
     }).then((res) => {
       if (res.claim) {
+        capture("money_back_claim_submitted", {
+          home_id: res.claim.homeId,
+          problem: res.claim.problem,
+          outcome: res.claim.outcome,
+        });
         onSent(res.claim);
         window.scrollTo({ top: 0 });
       } else {

@@ -10,6 +10,22 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
       throw error;
     }
     console.error(error);
+    // This middleware turns the error into a 500 page, so the server SDK's exception
+    // autocapture never sees it. Report it here, without ever delaying or failing the response.
+    try {
+      const { getPostHogClient } = await import("./lib/posthog.server");
+      const { serverLog } = await import("./lib/logger.server");
+      const posthog = getPostHogClient();
+      if (posthog) {
+        serverLog("error", "unhandled server error returned 500 page", {
+          error_name: error instanceof Error ? error.name : typeof error,
+        });
+        posthog.captureException(error);
+        await posthog.flush().catch(() => {});
+      }
+    } catch {
+      // Analytics must never break error handling.
+    }
     return new Response(renderErrorPage(), {
       status: 500,
       headers: { "content-type": "text/html; charset=utf-8" },

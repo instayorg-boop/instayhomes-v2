@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { addReport } from "@/lib/activity";
+import { useCapture } from "@/lib/analytics";
 import type { Home } from "@/lib/homes";
 import { usePlus } from "@/lib/plus";
 
@@ -55,6 +56,7 @@ function ReportHome({
 }) {
   const isMobile = useIsMobile();
   const plan = usePlus();
+  const capture = useCapture();
   const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
@@ -81,7 +83,10 @@ function ReportHome({
     void addReport({ homeId: home.id, reason, details: details.trim() }).then((res) => {
       setBusy(false);
       if (res.error) setError(res.error);
-      else setSent(true);
+      else {
+        capture("home_reported", { home_id: home.id, reason });
+        setSent(true);
+      }
     });
   };
 

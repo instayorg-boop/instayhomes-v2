@@ -24,6 +24,7 @@ import { VerifiedIcon } from "@/components/verified-badge";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { recordContact } from "@/lib/activity";
+import { useCapture } from "@/lib/analytics";
 import { contactMessage, type Home, type Room } from "@/lib/homes";
 import { shortDate, teamWhatsApp, usePlus, usePlusStatus } from "@/lib/plus";
 
@@ -61,10 +62,12 @@ export function useContactLandlord(home: Home) {
   const plan = usePlus();
   const navigate = useNavigate();
   const [sheet, setSheet] = useState<Sheet>(null);
+  const capture = useCapture();
 
   const contact = (room: Room | null) => {
     const message = contactMessage(home, room);
     if (!plan) {
+      capture("plus_paywall_hit", { home_id: home.id, room_id: room?.id });
       void navigate({
         to: "/plans",
         search: {
@@ -76,6 +79,11 @@ export function useContactLandlord(home: Home) {
       return;
     }
     if (!home.landlord.whatsapp) {
+      capture("landlord_contact_initiated", {
+        home_id: home.id,
+        room_id: room?.id,
+        channel: "phone",
+      });
       recordContact(home.id, room?.id);
       setSheet({ kind: "no-whatsapp", message, room });
       return;
@@ -85,6 +93,11 @@ export function useContactLandlord(home: Home) {
 
   /** From the compose step: open WhatsApp with their (possibly edited) message. */
   const send = (message: string, room: Room | null) => {
+    capture("landlord_contact_initiated", {
+      home_id: home.id,
+      room_id: room?.id,
+      channel: "whatsapp",
+    });
     recordContact(home.id, room?.id);
     window.open(
       whatsappLink({ phone: home.landlord.whatsapp, message }),

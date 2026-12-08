@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSavedIds } from "@/lib/activity";
+import { useCapture } from "@/lib/analytics";
 import { signOut as authSignOut, useAuth } from "@/lib/auth";
 import { firstName, shortDate, usePlusStatus, useSignedInUser, type PlusStatus } from "@/lib/plus";
 
@@ -34,7 +35,10 @@ const dotColour: Record<PlusStatus["state"], string> = {
 
 export function useSignOut() {
   const navigate = useNavigate();
+  const capture = useCapture();
   return () => {
+    // Before the sign-out, while the event is still attributed to the signed-in user.
+    capture("user_logged_out");
     void authSignOut().then(() => {
       if (window.location.pathname === "/account" || window.location.pathname === "/claim")
         void navigate({ to: "/" });

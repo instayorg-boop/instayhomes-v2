@@ -47,6 +47,7 @@ import {
   type Filters,
 } from "@/lib/search-filters";
 import { addNotifyRequest, useNotifyRequests, useSavedIds } from "@/lib/activity";
+import { useCapture } from "@/lib/analytics";
 import { searchStory } from "@/lib/guides";
 import { TenantProtectionLink } from "@/components/tenant-protection";
 
@@ -786,6 +787,7 @@ function NoHomesYet({ university }: { university: University }) {
   const [contact, setContact] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const capture = useCapture();
   const universities = useUniversities();
   const nearby = universities.filter(
     (u) => u.city === university.city && u.id !== university.id && homesNear(u.id).length > 0,
@@ -816,6 +818,7 @@ function NoHomesYet({ university }: { university: University }) {
                 void addNotifyRequest(university.id, contact.trim()).then((res) => {
                   setBusy(false);
                   if (res.error) setError(res.error);
+                  else capture("university_notify_requested", { university_id: university.id });
                 });
               }}
               className="flex w-full max-w-sm flex-col gap-2 sm:flex-row"

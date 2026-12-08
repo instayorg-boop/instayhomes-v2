@@ -5,6 +5,7 @@ import { Availability } from "@/components/availability";
 import { HomeIcon, SaveIcon } from "@/components/icons";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { toggleSaved, useSavedIds } from "@/lib/activity";
+import { useCapture } from "@/lib/analytics";
 import { formatKwacha, type HomeCard as Card } from "@/lib/homes";
 import { cardPriceBasis } from "@/lib/rental-clarity";
 
@@ -18,6 +19,7 @@ export function SaveHeart({
   className?: string;
 }) {
   const saved = useSavedIds().includes(homeId);
+  const capture = useCapture();
   // Only a tap pops the heart, not hearts that were already saved when the page loaded.
   const [tapped, setTapped] = useState(false);
   return (
@@ -27,6 +29,7 @@ export function SaveHeart({
       aria-pressed={saved}
       onClick={() => {
         setTapped(true);
+        capture(saved ? "home_unsaved" : "home_saved", { home_id: homeId, source: "card" });
         toggleSaved(homeId);
       }}
       className={`rounded-full bg-background/95 p-2 shadow-sm outline-none transition-[scale] duration-150 ease-out before:absolute before:-inset-1 before:content-[''] hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.92] ${className}`}

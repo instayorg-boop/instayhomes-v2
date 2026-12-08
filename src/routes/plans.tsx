@@ -66,6 +66,7 @@ import {
   usePlanPrices,
 } from "@/lib/plus";
 import { recordContact } from "@/lib/activity";
+import { useCapture } from "@/lib/analytics";
 import { checkPayment, startPayment, wasDeclined, type PaymentView } from "@/lib/payments";
 import { getAuthState, signOut } from "@/lib/auth";
 import {
@@ -314,6 +315,7 @@ function PayScreen({
   const resultRef = useRef(onResult);
   resultRef.current = onResult;
   const online = useOnline();
+  const capture = useCapture();
 
   // While the phone prompt is open, keep them on this page: in-app links and the back button
   // do nothing, and closing or reloading the tab asks first.
@@ -344,6 +346,12 @@ function PayScreen({
       if (stop) return;
       stop = true;
       setPending(false);
+      capture(result.kind === "paid" ? "payment_succeeded" : "payment_failed", {
+        plan: plan.id,
+        promo_applied: Boolean(promo),
+        ...(result.kind === "paid" ? { reference: result.receipt.reference } : {}),
+        ...(result.kind === "paid" ? {} : { failure_kind: result.kind }),
+      });
       resultRef.current(result);
     };
     const handle = async (view: PaymentView) => {
@@ -391,7 +399,7 @@ function PayScreen({
       stop = true;
       window.clearInterval(clock);
     };
-  }, [pending, attempt, plan, user, email, phone, promo]);
+  }, [pending, attempt, plan, user, email, phone, promo, capture]);
 
   const isIntl = plan.id === "international";
   const badNumber = networkFor(phone) === "unknown";
@@ -404,6 +412,11 @@ function PayScreen({
     if (isIntl) return;
     if (!user || pending || !online) return;
     rememberMomoNumber(phone);
+    capture("payment_started", {
+      plan: plan.id,
+      promo_applied: Boolean(promo),
+      network: networkFor(phone),
+    });
     setPending(true);
   };
 
@@ -1388,6 +1401,7 @@ function IntlRequestForm({
   onSent: (request: IntlRequest) => void;
 }) {
   const universities = useUniversities();
+  const capture = useCapture();
   const [country, setCountry] = useState<string>("");
   const [number, setNumber] = useState("");
   const [university, setUniversity] = useState("");
@@ -1410,6 +1424,12 @@ function IntlRequestForm({
       roomName: room?.shortName ?? null,
     };
     saveIntlRequest(request);
+    capture("international_request_sent", {
+      country_code: country,
+      university,
+      arriving,
+      budget,
+    });
     window.setTimeout(() => onSent(request), 500);
   };
 

@@ -5,6 +5,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { adminClient } from "@/lib/db/service.server";
+import { flushServerLogs, serverLog } from "@/lib/logger.server";
 import type { Tables, TablesInsert } from "@/lib/db/types";
 import {
   goLiveProblems,
@@ -459,6 +460,12 @@ export const setListingStatusFn = createServerFn({ method: "POST" })
       `Changed status from ${current.status} to ${data.status}`,
       data.reason || null,
     );
+    serverLog("info", "listing status changed", {
+      listing_id: current.id,
+      from_status: current.status,
+      to_status: data.status,
+    });
+    await flushServerLogs();
     return { problems: [], listing: (await loadRows(db, [data.id]))[0]! };
   });
 

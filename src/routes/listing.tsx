@@ -44,6 +44,7 @@ import { button, link as inlineLink } from "@/components/calm-ui";
 import { PagePanel } from "@/components/page-bits";
 import { ReportHomeButton } from "@/components/report-home";
 import { toggleSaved, useSavedIds } from "@/lib/activity";
+import { useCapture } from "@/lib/analytics";
 import {
   formatKwacha,
   fromPrice as homeFromPrice,
@@ -363,7 +364,11 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
     .filter((p, i, all) => all.findIndex((q) => q.src === p.src) === i)
     .slice(0, 5);
   const saved = useSavedIds().includes(home.id);
-  const toggleSave = () => toggleSaved(home.id);
+  const capture = useCapture();
+  const toggleSave = () => {
+    capture(saved ? "home_unsaved" : "home_saved", { home_id: home.id, source: "listing" });
+    toggleSaved(home.id);
+  };
   const router = useRouter();
 
   // Remember this home for "Continue where you left off" on the home page.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { Mail, UserPlus } from "lucide-react";
+import { Mail, UserPlus } from "@/components/admin-icons";
 import { Avatar } from "@/components/account-menu";
 import { adminHead } from "@/components/admin-ui";
 import { press, primaryButton } from "@/components/admin-overlay";

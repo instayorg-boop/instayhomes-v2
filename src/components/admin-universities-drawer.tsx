@@ -10,20 +10,13 @@ import {
   Pencil,
   Plus,
   Trash2,
-} from "lucide-react";
+} from "@/components/admin-icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
-import { StatusPill } from "@/components/admin-ui";
+import { cardCls, DefinitionList, Row, StatusPill, tagCls } from "@/components/admin-ui";
 import { DetailDrawer } from "@/components/admin-overlay";
-import {
-  ChangeFeed,
-  Fact,
-  NextBox,
-  RoundIcon,
-  Section,
-  stop,
-} from "@/components/admin-listings-kit";
+import { ChangeFeed, NextBox, RoundIcon, Section, stop } from "@/components/admin-listings-kit";
 import type { UniversityTask } from "@/components/admin-universities-tasks";
 import { MenuItem } from "@/components/admin-users-drawer";
 import { iconPill, pillInk, pillSoft, ring } from "@/components/admin-users-kit";
@@ -63,7 +56,7 @@ export function UniLogo({
       <span
         aria-hidden
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground",
+          "flex shrink-0 items-center justify-center rounded-lg bg-subtle text-muted-foreground",
           className,
         )}
       >
@@ -77,7 +70,7 @@ export function UniLogo({
       alt=""
       referrerPolicy="no-referrer"
       onError={() => setBroken(u.logo)}
-      className={cn("shrink-0 rounded-2xl border bg-white object-contain p-1", className)}
+      className={cn("shrink-0 rounded-lg border bg-white object-contain p-1", className)}
     />
   );
 }
@@ -128,7 +121,7 @@ export function CampusActiveToggle({
       disabled={busy}
       aria-label={`${c.active ? "Deactivate" : "Activate"} ${c.name}`}
       title={c.active ? "Hide from the public site" : "Show on the public site"}
-      className={cn(c.active ? pillSoft : pillInk, "disabled:opacity-60", className)}
+      className={cn(pillSoft, className)}
     >
       {c.active ? "Deactivate" : "Activate"}
     </button>
@@ -171,7 +164,7 @@ export function UniversityActiveAllToggle({
       }}
       onKeyDown={stop}
       disabled={busy}
-      className={cn(allOn ? pillSoft : pillInk, "disabled:opacity-60", className)}
+      className={cn(pillSoft, className)}
     >
       {allOn ? "Deactivate all campuses" : "Activate all campuses"}
     </button>
@@ -197,7 +190,7 @@ export function UniversityDrawer({
         open={open && Boolean(universityId)}
         onOpenChange={onOpenChange}
         title="We couldn't find this university"
-        icon={<RoundIcon icon={GraduationCap} tone="bg-muted text-foreground/70" />}
+        icon={<RoundIcon icon={GraduationCap} tone="bg-subtle text-muted-foreground" />}
       >
         <p className="text-sm text-muted-foreground">
           It may have been removed, or the link is wrong.
@@ -236,11 +229,11 @@ export function UniversityMenu({
         aria-label={`More for ${u.name}`}
         className={iconPill}
       >
-        <MoreHorizontal className="size-5" aria-hidden />
+        <MoreHorizontal className="size-4" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="min-w-56 rounded-2xl border-0 p-1.5 shadow-soft"
+        className="min-w-56 rounded-xl p-1.5 shadow-lg"
         onClick={stop}
       >
         <MenuItem icon={GraduationCap} onSelect={onOpen}>
@@ -289,7 +282,7 @@ function UniversityDetails({
       title={u.name}
       description={`${u.short} · ${campuses.length} campus${campuses.length === 1 ? "" : "es"}`}
     >
-      <div className="space-y-7">
+      <div className="space-y-5">
         {edit && (
           <div className="flex flex-wrap gap-2">
             <UniversityActiveAllToggle
@@ -324,11 +317,11 @@ function UniversityDetails({
 
         {campuses.length > 0 && (
           <Section title="Campuses">
-            <ul className="space-y-3">
+            <ul className={cn(cardCls, "divide-y")}>
               {campuses.map((c) => {
                 const used = listingsUsingCampus(listingDb, c.id);
                 return (
-                  <li key={c.id} className="rounded-3xl border p-4">
+                  <li key={c.id} className="p-4">
                     <div className="flex items-start gap-3">
                       <div className="min-w-0 flex-1">
                         <div
@@ -337,7 +330,7 @@ function UniversityDetails({
                             !c.active && "opacity-60",
                           )}
                         >
-                          <p className="font-semibold">{c.name}</p>
+                          <p className="font-medium">{c.name}</p>
                           <ActiveBadge active={c.active} />
                         </div>
                         <p className="text-[13px] text-muted-foreground">{c.city}</p>
@@ -355,22 +348,18 @@ function UniversityDetails({
                           <span className="sr-only">(opens Google Maps)</span>
                         </a>
                       </div>
-                      <CampusActiveToggle
-                        c={c}
-                        universityShort={u.short}
-                        className="min-h-9 px-3 text-[13px]"
-                      />
+                      <CampusActiveToggle c={c} universityShort={u.short} />
                       {edit && (
                         <DropdownMenu>
                           <DropdownMenuTrigger
                             aria-label={`More for ${c.name}`}
-                            className={cn(iconPill, "bg-muted hover:bg-foreground/10")}
+                            className={iconPill}
                           >
-                            <MoreHorizontal className="size-5" aria-hidden />
+                            <MoreHorizontal className="size-4" aria-hidden />
                           </DropdownMenuTrigger>
                           <DropdownMenuContent
                             align="end"
-                            className="min-w-52 rounded-2xl border-0 p-1.5 shadow-soft"
+                            className="min-w-52 rounded-xl p-1.5 shadow-lg"
                           >
                             <MenuItem
                               icon={Pencil}
@@ -407,7 +396,8 @@ function UniversityDetails({
                                   to="/admin/listings"
                                   search={{ listing: l.id }}
                                   className={cn(
-                                    "inline-flex min-h-11 items-center rounded-full bg-muted px-3 text-[13px] font-medium hover:bg-foreground/10 md:min-h-8",
+                                    tagCls,
+                                    "min-h-11 px-2 hover:text-foreground md:min-h-6",
                                     ring,
                                   )}
                                 >
@@ -427,15 +417,15 @@ function UniversityDetails({
         )}
 
         <Section title="Details">
-          <dl className="space-y-2.5 text-sm">
-            <Fact label="Full name">{u.name}</Fact>
-            <Fact label="Short name">{u.short}</Fact>
-            <Fact label="Public site">
+          <DefinitionList>
+            <Row label="Full name">{u.name}</Row>
+            <Row label="Short name">{u.short}</Row>
+            <Row label="Public site">
               <UniversityStatus campuses={campuses} />
-            </Fact>
-            <Fact label="Added">{fmtShortDate(u.createdAt)}</Fact>
-            <Fact label="Updated">{fmtShortDate(u.updatedAt)}</Fact>
-          </dl>
+            </Row>
+            <Row label="Added">{fmtShortDate(u.createdAt)}</Row>
+            <Row label="Updated">{fmtShortDate(u.updatedAt)}</Row>
+          </DefinitionList>
         </Section>
 
         <Section title="Changes by the team">

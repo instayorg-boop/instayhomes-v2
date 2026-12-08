@@ -5,6 +5,7 @@ const none: VerificationChecks = { id: false, ownership: false, visited: false }
 const ll = (id: string, name: string, phone: string, p: Partial<Landlord> = {}): Landlord => ({
   id,
   name,
+  photo: "",
   phone,
   whatsapp: phone,
   email: `${name.split(" ")[0]!.toLowerCase()}.${name.split(" ")[1]?.toLowerCase() ?? "landlord"}@mail.com`,

@@ -1,7 +1,14 @@
 // Task windows for landlords: add or edit contact details, record verification checks, and
-// deactivate or reactivate. Each is a ResponsiveModal: wide and side by side on desktop, a bottom
-// drawer on phones. The Landlords page renders one <LandlordTasks> and every button opens a task in it.
-import { AlertTriangle, BadgeCheck, Ban, RotateCcw, UserPlus, UserRoundPen } from "lucide-react";
+// deactivate or reactivate. Each is a ResponsiveModal: a centred window on desktop, a bottom drawer
+// on phones. The Landlords page renders one <LandlordTasks> and every button opens a task in it.
+import {
+  AlertTriangle,
+  BadgeCheck,
+  Ban,
+  RotateCcw,
+  UserPlus,
+  UserRoundPen,
+} from "@/components/admin-icons";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
@@ -35,6 +42,7 @@ import {
 } from "@/lib/admin-landlords";
 import { hideListingsOfLandlord, listingsOfLandlord, useListingDb } from "@/lib/admin-listings";
 import { fmtDate } from "@/lib/admin-users";
+import { IMAGE_ACCEPT, uploadImage } from "@/lib/db/uploads";
 import { cn } from "@/lib/utils";
 
 export type LandlordTask = { kind: "add" } | { kind: "edit" | "verify" | "active"; id: string };
@@ -91,7 +99,9 @@ function ContactModal({
     phone: l?.phone ?? "",
     whatsapp: l?.whatsapp ?? "",
     email: l?.email ?? "",
+    photo: l?.photo ?? "",
   });
+  const [uploading, setUploading] = useState(false);
   const [wa, setWa] = useState<WaMode>(
     !l || (l.whatsapp && l.whatsapp === l.phone) ? "same" : l.whatsapp ? "other" : "none",
   );
@@ -105,6 +115,19 @@ function ContactModal({
   const set = (k: keyof LandlordInput) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setV((p) => ({ ...p, [k]: e.target.value }));
     setError("");
+  };
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true);
+    setError("");
+    try {
+      const photo = await uploadImage(file, "photo", { kind: "landlord" });
+      setV((p) => ({ ...p, photo }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not upload the photo.");
+    } finally {
+      setUploading(false);
+    }
   };
   const formId = "landlord-contact-form";
   const submit = (e: FormEvent) => {
@@ -128,7 +151,7 @@ function ContactModal({
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      icon={<RoundIcon icon={l ? UserRoundPen : UserPlus} size="lg" />}
+      icon={<RoundIcon size="lg" icon={l ? UserRoundPen : UserPlus} />}
       title={l ? `Edit ${l.name}'s contact details` : "Add a landlord"}
       description={
         l
@@ -140,19 +163,60 @@ function ContactModal({
           <button type="button" onClick={() => onOpenChange(false)} className={secondaryButton}>
             Cancel
           </button>
-          <button type="submit" form={formId} disabled={!dirty} className={primaryButton}>
+          <button
+            type="submit"
+            form={formId}
+            disabled={!dirty || uploading}
+            className={primaryButton}
+          >
             {l ? "Save details" : "Add landlord"}
           </button>
         </>
       }
     >
-      <form
-        id={formId}
-        onSubmit={submit}
-        noValidate
-        className="grid gap-6 md:grid-cols-2 md:gap-x-10"
-      >
-        <div className="space-y-5">
+      <form id={formId} onSubmit={submit} noValidate className="space-y-4">
+        <div className="space-y-4">
+          <div>
+            <FieldLabel hint="Optional">Photo</FieldLabel>
+            <div className="flex items-center gap-3">
+              {v.photo ? (
+                <img src={v.photo} alt="" className="size-14 shrink-0 rounded-full object-cover" />
+              ) : (
+                <RoundIcon size="lg" icon={UserRoundPen} />
+              )}
+              <label
+                className={cn(
+                  secondaryButton,
+                  "cursor-pointer focus-within:ring-2",
+                  uploading && "pointer-events-none opacity-60",
+                )}
+              >
+                {uploading ? "Uploading…" : v.photo ? "Change photo" : "Add photo"}
+                <input
+                  type="file"
+                  accept={IMAGE_ACCEPT}
+                  className="sr-only"
+                  disabled={uploading}
+                  onChange={(e) => {
+                    void pickPhoto(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {v.photo && (
+                <button
+                  type="button"
+                  onClick={() => setV((p) => ({ ...p, photo: "" }))}
+                  className="text-[13px] text-muted-foreground underline underline-offset-4"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Shown to students on this landlord's listings.
+            </p>
+          </div>
           <TextField
             id="l-name"
             label="Full name"
@@ -180,7 +244,7 @@ function ContactModal({
             autoComplete="off"
           />
         </div>
-        <div className="space-y-5">
+        <div className="space-y-3">
           <OptionPills<WaMode>
             label="WhatsApp"
             value={wa}
@@ -212,7 +276,7 @@ function ContactModal({
           </p>
         </div>
         {error && (
-          <p role="alert" className="text-sm font-medium text-destructive md:col-span-2">
+          <p role="alert" className="text-[13px] text-destructive">
             {error}
           </p>
         )}
@@ -251,13 +315,7 @@ function VerifyModal({
       open={open}
       onOpenChange={onOpenChange}
       size="lg"
-      icon={
-        <RoundIcon
-          icon={BadgeCheck}
-          size="lg"
-          tone="bg-sky-500/10 text-sky-700 dark:text-sky-300"
-        />
-      }
+      icon={<RoundIcon size="lg" icon={BadgeCheck} tone="bg-info/10 text-info" />}
       title={`Checks for ${l.name}`}
       description={
         'The site shows "Verified landlord" with a blue tick, and tells students we checked their NRC and proof they own or manage the home.'
@@ -278,9 +336,9 @@ function VerifyModal({
         </>
       }
     >
-      <div className="grid gap-6 md:grid-cols-2 md:gap-x-10">
+      <div className="grid gap-5 md:grid-cols-2">
         <fieldset>
-          <legend className="mb-2 text-sm font-semibold">What you've checked</legend>
+          <legend className="mb-1.5 text-sm font-medium">What you've checked</legend>
           <div className="space-y-2">
             {(Object.keys(checkLabel) as (keyof VerificationChecks)[]).map((k) => (
               <ToggleCard
@@ -299,7 +357,7 @@ function VerifyModal({
             </p>
           )}
         </fieldset>
-        <div className="space-y-5">
+        <div className="space-y-4">
           <OptionPills<Verification>
             label="Status"
             value={status}
@@ -310,12 +368,9 @@ function VerifyModal({
             }))}
           />
           {missing.length > 0 && (
-            <p
-              role="alert"
-              className="flex items-start gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm dark:bg-red-500/10"
-            >
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />{" "}
-              Still to check: {missing.join(", ")}.
+            <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> Still to check:{" "}
+              {missing.join(", ")}.
             </p>
           )}
           <TextField
@@ -368,8 +423,8 @@ function ActiveModal({
       onOpenChange={onOpenChange}
       icon={
         <RoundIcon
-          icon={deactivating ? Ban : RotateCcw}
           size="lg"
+          icon={deactivating ? Ban : RotateCcw}
           tone={deactivating ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}
         />
       }
@@ -394,12 +449,7 @@ function ActiveModal({
         </>
       }
     >
-      <form
-        id={formId}
-        onSubmit={submit}
-        noValidate
-        className={cn("grid gap-6", deactivating && live > 0 && "md:grid-cols-2 md:gap-x-10")}
-      >
+      <form id={formId} onSubmit={submit} noValidate className="space-y-4">
         {deactivating && live > 0 && (
           <div>
             <FieldLabel>Their listings</FieldLabel>

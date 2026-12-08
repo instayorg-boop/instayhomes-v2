@@ -20,13 +20,25 @@ import {
   StickyNote,
   Undo2,
   UserRound,
-  type LucideIcon,
-} from "lucide-react";
+  type AdminIcon,
+} from "@/components/admin-icons";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { MoneyPair, StatusPill } from "@/components/admin-ui";
-import { DetailDrawer, press, softField } from "@/components/admin-overlay";
+import {
+  buttonCls,
+  DefinitionList,
+  focusRing,
+  MoneyPair,
+  Notice,
+  Row,
+  SegmentedControl,
+  StatusPill,
+  tagCls,
+  textareaCls,
+  type Tone,
+} from "@/components/admin-ui";
+import { DetailDrawer } from "@/components/admin-overlay";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import {
   actionLabel,
@@ -34,7 +46,6 @@ import {
   pillInk,
   pillSoft,
   reminderText,
-  ring,
   WhatsAppLink,
 } from "@/components/admin-users-kit";
 import type { UserTask } from "@/components/admin-users-tasks";
@@ -112,15 +123,15 @@ export function UserDrawer({
   );
 }
 
-function RoundIcon({ icon: Icon, className }: { icon: LucideIcon; className?: string }) {
+function RoundIcon({ icon: Icon, className }: { icon: AdminIcon; className?: string }) {
   return (
     <span
       className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground/70",
+        "flex size-8 shrink-0 items-center justify-center rounded-lg bg-subtle text-soft",
         className,
       )}
     >
-      <Icon className="size-[18px]" aria-hidden />
+      <Icon className="size-5" aria-hidden />
     </span>
   );
 }
@@ -154,9 +165,9 @@ function UserDetails({
 
   return (
     <DetailDrawer open={open} onOpenChange={onOpenChange} title={u.name} description={sub}>
-      <div className="space-y-7">
-        {/* Status and the quick buttons */}
-        <div className="space-y-4">
+      <div className="divide-y [&>*]:py-4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+        {/* Status, the quick buttons and what to do next */}
+        <div className="space-y-3">
           <StatusPill status={status.kind} label={statusLabel[status.kind]} />
           <div className="flex flex-wrap items-center gap-2">
             <WhatsAppLink phone={u.phone} className="flex-1 md:flex-none" />
@@ -178,75 +189,62 @@ function UserDetails({
             )}
             <MoreMenu user={u} status={status} onTask={onTask} skip={action} />
           </div>
+          <NextStep
+            user={u}
+            status={status}
+            from={me.name}
+            onTask={can("users.grant") ? onTask : null}
+          />
         </div>
-
-        <NextStep
-          user={u}
-          status={status}
-          from={me.name}
-          onTask={can("users.grant") ? onTask : null}
-        />
 
         <Access db={db} userId={u.id} status={status} />
 
-        <div className="grid gap-x-6 gap-y-7 sm:grid-cols-2">
-          <Section title="Details">
-            <dl className="space-y-2.5 text-sm">
-              <Fact label="Phone">
-                <a
-                  href={telUrl(u.phone)}
-                  className={cn("rounded-sm underline-offset-4 hover:underline", ring)}
+        <Section title="Details">
+          <DefinitionList>
+            <Row label="Phone">
+              <a
+                href={telUrl(u.phone)}
+                className={cn("rounded-sm underline-offset-4 hover:underline", focusRing)}
+              >
+                {u.phone}
+              </a>
+            </Row>
+            <Row label="Email">
+              <a
+                href={`mailto:${u.email}`}
+                className={cn("break-all rounded-sm underline-offset-4 hover:underline", focusRing)}
+              >
+                {u.email}
+              </a>
+            </Row>
+            {uni && <Row label="University">{`${uni.name}, ${uni.city}`}</Row>}
+            <Row label="Paid in total">
+              <MoneyPair
+                zmw={userTotals(db, u.id).ZMW}
+                usd={userTotals(db, u.id).USD}
+                empty="Nothing yet"
+              />
+            </Row>
+          </DefinitionList>
+        </Section>
+
+        <Section title="Came from">
+          <DefinitionList>
+            <Row label="Source">{sourceLabel[u.source]}</Row>
+            {u.sourceDetail && <Row label="Campaign">{u.sourceDetail}</Row>}
+            {u.promoCode && (
+              <Row label="Promo code">
+                <Link
+                  to="/admin/promos/$code"
+                  params={{ code: u.promoCode }}
+                  className={cn(tagCls, "font-mono text-foreground hover:underline", focusRing)}
                 >
-                  {u.phone}
-                </a>
-              </Fact>
-              <Fact label="Email">
-                <a
-                  href={`mailto:${u.email}`}
-                  className={cn("break-all rounded-sm underline-offset-4 hover:underline", ring)}
-                >
-                  {u.email}
-                </a>
-              </Fact>
-              <Fact label="University">
-                {uni ? (
-                  `${uni.name}, ${uni.city}`
-                ) : (
-                  <span className="text-muted-foreground">Not given</span>
-                )}
-              </Fact>
-              <Fact label="Paid in total">
-                <MoneyPair
-                  zmw={userTotals(db, u.id).ZMW}
-                  usd={userTotals(db, u.id).USD}
-                  empty="Nothing yet"
-                />
-              </Fact>
-            </dl>
-          </Section>
-          <Section title="Came from">
-            <dl className="space-y-2.5 text-sm">
-              <Fact label="Source">{sourceLabel[u.source]}</Fact>
-              {u.sourceDetail && <Fact label="Campaign">{u.sourceDetail}</Fact>}
-              <Fact label="Promo code">
-                {u.promoCode ? (
-                  <Link
-                    to="/admin/promos/$code"
-                    params={{ code: u.promoCode }}
-                    className={cn(
-                      "inline-flex min-h-6 items-center rounded-md bg-muted px-2 font-mono text-xs font-semibold hover:bg-foreground/10",
-                      ring,
-                    )}
-                  >
-                    {u.promoCode}
-                  </Link>
-                ) : (
-                  <span className="text-muted-foreground">None</span>
-                )}
-              </Fact>
-            </dl>
-          </Section>
-        </div>
+                  {u.promoCode}
+                </Link>
+              </Row>
+            )}
+          </DefinitionList>
+        </Section>
 
         <History
           db={db}
@@ -273,20 +271,11 @@ function Section({
   return (
     <section>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="text-[17px] font-medium tracking-[-0.03em]">{title}</h3>
+        <h3 className="type-subtitle">{title}</h3>
         {action}
       </div>
       {children}
     </section>
-  );
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 wrap-anywhere">{children}</dd>
-    </div>
   );
 }
 
@@ -312,13 +301,10 @@ function MoreMenu({
   };
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={`More for ${u.name}`}
-        className={cn(iconPill, "bg-muted hover:bg-foreground/10")}
-      >
-        <MoreHorizontal className="size-5" aria-hidden />
+      <DropdownMenuTrigger aria-label={`More for ${u.name}`} className={cn(iconPill, "border")}>
+        <MoreHorizontal className="size-4" aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-56 rounded-2xl border-0 p-1.5 shadow-soft">
+      <DropdownMenuContent align="end" className="min-w-56">
         {can("users.grant") && skip !== "give" && skip !== "renew" && (
           <MenuItem icon={Check} onSelect={() => onTask({ kind: "give", userId: u.id })}>
             Give access
@@ -359,7 +345,7 @@ export function MenuItem({
   onSelect,
   danger,
 }: {
-  icon: LucideIcon;
+  icon: AdminIcon;
   children: ReactNode;
   onSelect: () => void;
   danger?: boolean;
@@ -368,7 +354,7 @@ export function MenuItem({
     <DropdownMenuItem
       onSelect={onSelect}
       className={cn(
-        "min-h-11 gap-2.5 rounded-xl px-3 text-sm",
+        "min-h-9 gap-2.5 px-2.5 text-sm",
         danger && "text-destructive focus:bg-destructive/10 focus:text-destructive",
       )}
     >
@@ -392,8 +378,8 @@ function NextStep({
 }) {
   const text = reminderText(u, status, from);
   const first = u.name.split(" ")[0];
-  let tone = "bg-muted/70";
-  let icon: LucideIcon = CreditCard;
+  let tone: Tone = "neutral";
+  let icon: AdminIcon = CreditCard;
   let title: string;
   let body: ReactNode;
   let remind = "Send a message";
@@ -401,13 +387,13 @@ function NextStep({
 
   if (status.kind === "payment-failed" && status.lastFailed) {
     const f = status.lastFailed;
-    tone = "bg-red-50 dark:bg-red-500/10";
+    tone = "danger";
     icon = AlertTriangle;
     title = "Their payment didn't go through";
     body = (
       <>
-        {first} tried to pay <b className="font-semibold">{formatMoney(f.amount, f.currency)}</b>{" "}
-        for {planName(f.plan)} on {fmtShortDate(f.createdAt)}
+        {first} tried to pay <b className="font-medium">{formatMoney(f.amount, f.currency)}</b> for{" "}
+        {planName(f.plan)} on {fmtShortDate(f.createdAt)}
         {f.failureReason ? <>: {f.failureReason.toLowerCase()}.</> : "."} They wanted to pay, so a
         quick message usually helps.
       </>
@@ -415,7 +401,7 @@ function NextStep({
     remind = "Send payment reminder";
     act = { label: "They paid another way", task: { kind: "give", userId: u.id } };
   } else if (status.kind === "expiring" && status.current) {
-    tone = "bg-amber-50 dark:bg-amber-500/10";
+    tone = "warning";
     icon = Clock;
     title = `${status.daysLeft} day${status.daysLeft === 1 ? "" : "s"} of access left`;
     body = (
@@ -444,7 +430,7 @@ function NextStep({
     remind = "Send a nudge";
     act = { label: "Give access", task: { kind: "give", userId: u.id } };
   } else {
-    tone = "bg-emerald-50 dark:bg-emerald-500/10";
+    tone = "success";
     icon = CheckCircle2;
     title = "All good";
     body = (
@@ -458,34 +444,28 @@ function NextStep({
   const showButtons = status.kind !== "active";
 
   return (
-    <section aria-label="Next step" className={cn("rounded-3xl p-5", tone)}>
-      <div className="flex items-start gap-3">
-        <Icon className="mt-0.5 size-5 shrink-0 text-foreground/70" aria-hidden />
-        <div className="min-w-0">
-          <h3 className="font-semibold">{title}</h3>
-          <p className="mt-1 text-pretty text-sm text-foreground/80">{body}</p>
+    <section aria-label="Next step">
+      <Notice tone={tone} className="items-start py-3">
+        <div className="flex items-start gap-3">
+          <Icon className="mt-0.5 size-4 shrink-0 text-foreground/70" aria-hidden />
+          <div className="min-w-0">
+            <h3 className="type-subtitle text-foreground">{title}</h3>
+            <p className="mt-1 text-pretty text-foreground/80">{body}</p>
+            {showButtons && (
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                <WhatsAppLink phone={u.phone} text={text}>
+                  {remind}
+                </WhatsAppLink>
+                {act && onTask && (
+                  <button type="button" onClick={() => onTask(act.task)} className={pillSoft}>
+                    {act.label}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-      {showButtons && (
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          <WhatsAppLink
-            phone={u.phone}
-            text={text}
-            className="bg-emerald-700 text-white hover:bg-emerald-700/90 dark:text-white"
-          >
-            {remind}
-          </WhatsAppLink>
-          {act && onTask && (
-            <button
-              type="button"
-              onClick={() => onTask(act.task)}
-              className={cn(pillSoft, "bg-background hover:bg-background/70")}
-            >
-              {act.label}
-            </button>
-          )}
-        </div>
-      )}
+      </Notice>
     </section>
   );
 }
@@ -524,11 +504,11 @@ function Access({ db, userId, status }: { db: AdminDb; userId: string; status: U
   return (
     <Section
       title="Access"
-      action={<span className="text-sm font-semibold">{planName(s.plan)}</span>}
+      action={<span className="text-[13px] font-medium">{planName(s.plan)}</span>}
     >
-      <div className="rounded-2xl border p-4">
+      <div className="rounded-xl border p-3">
         <div className="flex items-baseline justify-between gap-3 text-sm">
-          <span className="font-semibold">
+          <span className="font-medium tabular-nums">
             {started
               ? `${status.daysLeft} day${status.daysLeft === 1 ? "" : "s"} left`
               : `Starts ${fmtShortDate(s.startsAt)}`}
@@ -538,7 +518,7 @@ function Access({ db, userId, status }: { db: AdminDb; userId: string; status: U
           </span>
         </div>
         <div
-          className="mt-3 h-2 overflow-hidden rounded-full bg-muted"
+          className="mt-3 h-1.5 overflow-hidden rounded-full bg-subtle"
           role="progressbar"
           aria-label="Days of access used"
           aria-valuemin={0}
@@ -548,7 +528,7 @@ function Access({ db, userId, status }: { db: AdminDb; userId: string; status: U
           <div
             className={cn(
               "h-full rounded-full",
-              status.kind === "expiring" ? "bg-amber-500" : "bg-emerald-500",
+              status.kind === "expiring" ? "bg-warning" : "bg-success",
             )}
             style={{ width: `${pct}%` }}
           />
@@ -585,40 +565,27 @@ function History({
   return (
     <Section title="History">
       {canNote && <NoteComposer userId={u.id} />}
-      <div
-        role="group"
-        aria-label="Show"
-        className="-mx-1 mb-4 mt-4 flex gap-1.5 overflow-x-auto px-1 py-1"
-      >
-        {groups.map((g) => {
-          const on = filter === g.id;
-          const n = g.id === "all" ? items.length : items.filter((i) => i.group === g.id).length;
-          return (
-            <button
-              key={g.id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => setFilter(g.id)}
-              className={cn(
-                "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium md:h-9",
-                press,
-                on ? "bg-foreground text-background" : "bg-muted hover:bg-foreground/10",
-              )}
-            >
-              {g.label}
-              <span
-                className={cn("tabular-nums", on ? "text-background/70" : "text-muted-foreground")}
-              >
-                {n}
+      <SegmentedControl
+        label="Show"
+        value={filter}
+        onChange={setFilter}
+        className="my-4"
+        items={groups.map((g) => ({
+          id: g.id,
+          label: (
+            <>
+              {g.label}{" "}
+              <span className="ml-0.5 tabular-nums text-muted-foreground">
+                {g.id === "all" ? items.length : items.filter((i) => i.group === g.id).length}
               </span>
-            </button>
-          );
-        })}
-      </div>
+            </>
+          ),
+        }))}
+      />
       {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing here yet.</p>
       ) : (
-        <ol className="relative space-y-5 before:absolute before:bottom-2 before:left-[17px] before:top-2 before:w-px before:bg-border">
+        <ol className="relative space-y-4 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:bg-border">
           {shown.map((item) => (
             <HistoryRow key={item.id} item={item} onRefund={onRefund} />
           ))}
@@ -635,8 +602,8 @@ function HistoryRow({
   item: HistoryItem;
   onRefund: ((paymentId: string) => void) | null;
 }) {
-  let icon: LucideIcon | typeof WhatsAppIcon = HistoryIcon;
-  let iconCls = "bg-muted text-foreground/70";
+  let icon: AdminIcon | typeof WhatsAppIcon = HistoryIcon;
+  let iconCls = "bg-subtle text-soft";
   let title: ReactNode;
   let detail: ReactNode = null;
   let meta: string = fmtShortDateTime(item.at);
@@ -647,10 +614,10 @@ function HistoryRow({
     const how = `${methodLabel[p.method]} · ${p.channel === "manual" ? `manual${p.recordedBy ? `, recorded by ${p.recordedBy}` : ""}` : "online"}`;
     if (p.status === "succeeded") {
       icon = CreditCard;
-      iconCls = "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300";
+      iconCls = "bg-emerald-50 text-emerald-800";
       title = (
         <>
-          Paid <b className="font-semibold">{formatMoney(p.amount, p.currency)}</b> for{" "}
+          Paid <b className="font-medium">{formatMoney(p.amount, p.currency)}</b> for{" "}
           {planName(p.plan)}
           {p.refundedAt && (
             <span className="ml-2 align-middle">
@@ -672,23 +639,19 @@ function HistoryRow({
           <button
             type="button"
             onClick={() => onRefund(p.id)}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold text-destructive hover:bg-destructive/10 md:min-h-9",
-              press,
-            )}
+            className={buttonCls("destructive", "sm")}
           >
-            <Undo2 className="size-3.5" aria-hidden /> Refund
+            <Undo2 className="size-4" aria-hidden /> Refund
           </button>
         );
       }
     } else {
       icon = AlertTriangle;
-      iconCls = "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300";
+      iconCls = "bg-red-50 text-red-700";
       title = (
         <>
           {p.status === "abandoned" ? "Didn't finish paying" : "Payment failed"}:{" "}
-          <b className="font-semibold">{formatMoney(p.amount, p.currency)}</b> for{" "}
-          {planName(p.plan)}
+          <b className="font-medium">{formatMoney(p.amount, p.currency)}</b> for {planName(p.plan)}
         </>
       );
       detail = [p.failureReason, methodLabel[p.method], p.promoCode && `code ${p.promoCode}`]
@@ -707,7 +670,7 @@ function HistoryRow({
     icon = Undo2;
     title = (
       <>
-        Refunded <b className="font-semibold">{formatMoney(p.amount, p.currency)}</b>
+        Refunded <b className="font-medium">{formatMoney(p.amount, p.currency)}</b>
       </>
     );
     detail = p.refundReason;
@@ -716,28 +679,28 @@ function HistoryRow({
     icon = WhatsAppIcon;
     title = (
       <>
-        Contacted the landlord of <b className="font-semibold">{item.activity.homeName}</b>
+        Contacted the landlord of <b className="font-medium">{item.activity.homeName}</b>
       </>
     );
   } else if (item.type === "save") {
     icon = Bookmark;
     title = (
       <>
-        Saved <b className="font-semibold">{item.activity.homeName}</b>
+        Saved <b className="font-medium">{item.activity.homeName}</b>
       </>
     );
   } else if (item.type === "report") {
     icon = Flag;
-    iconCls = "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300";
+    iconCls = "bg-amber-50 text-amber-800";
     title = (
       <>
-        Reported <b className="font-semibold">{item.activity.homeName}</b>
+        Reported <b className="font-medium">{item.activity.homeName}</b>
       </>
     );
     detail = item.activity.detail && `“${item.activity.detail}”`;
   } else if (item.type === "note") {
     icon = StickyNote;
-    iconCls = "bg-primary/10 text-primary";
+    iconCls = "bg-tint text-primary";
     title = <span className="whitespace-pre-wrap">{item.note.body}</span>;
     meta = `Note by ${item.note.by} · ${meta}`;
   } else if (item.type === "change") {
@@ -750,16 +713,16 @@ function HistoryRow({
     <li className="relative flex gap-3">
       <span
         className={cn(
-          "relative z-10 flex size-9 shrink-0 items-center justify-center rounded-full ring-4 ring-background",
+          "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full ring-4 ring-background",
           iconCls,
         )}
       >
         <Icon className="size-4" aria-hidden />
       </span>
-      <div className="min-w-0 flex-1 pt-1.5">
+      <div className="min-w-0 flex-1 pt-1">
         <div className="flex items-start justify-between gap-2">
           <p className="min-w-0 text-pretty text-sm">{title}</p>
-          {action && <div className="-mt-1.5 shrink-0">{action}</div>}
+          {action && <div className="-mt-1 shrink-0">{action}</div>}
         </div>
         {detail && (
           <div className="mt-0.5 text-pretty text-[13px] text-muted-foreground">{detail}</div>
@@ -780,10 +743,7 @@ function NoteComposer({ userId }: { userId: string }) {
     toast.success("Note added");
   };
   return (
-    <form
-      onSubmit={submit}
-      className="rounded-2xl bg-muted p-1.5 transition-[background-color,box-shadow] focus-within:bg-background focus-within:shadow-[0_0_0_1px_var(--color-border),0_0_0_4px_var(--color-muted)]"
-    >
+    <form onSubmit={submit}>
       <label htmlFor={`note-${userId}`} className="sr-only">
         New note
       </label>
@@ -793,12 +753,9 @@ function NoteComposer({ userId }: { userId: string }) {
         value={body}
         onChange={(e) => setBody(e.target.value)}
         placeholder="Add a note for the team, e.g. Called on Monday, will pay Friday"
-        className={cn(
-          softField,
-          "resize-none bg-transparent px-3 py-2 focus:border-transparent focus:bg-transparent focus:shadow-none",
-        )}
+        className={cn(textareaCls, "min-h-16")}
       />
-      <div className="flex items-center justify-between gap-3 px-2 pb-1">
+      <div className="mt-2 flex items-center justify-between gap-3">
         <span className="text-xs text-muted-foreground">Only the team sees notes.</span>
         <button type="submit" disabled={!body.trim()} className={pillInk}>
           Add note

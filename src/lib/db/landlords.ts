@@ -28,6 +28,7 @@ const asVerification = (v: string): Verification =>
 export const landlordFromRow = (r: LandlordRow): Landlord => ({
   id: r.id,
   name: r.first_name,
+  photo: r.photo,
   phone: r.phone,
   whatsapp: r.whatsapp,
   email: r.email,
@@ -53,6 +54,7 @@ export const noteFromRow = (r: LandlordNoteRow): LandlordNote => ({
 /** The editable contact fields as table columns. */
 export const contactToRow = (i: LandlordFields) => ({
   first_name: i.name,
+  photo: i.photo,
   phone: i.phone,
   whatsapp: i.whatsapp,
   email: i.email,
@@ -87,6 +89,8 @@ const fields = {
   phone: text(40),
   whatsapp: text(40),
   email: text(200),
+  // An uploaded picture's link, or "" for none.
+  photo: text(1000).regex(/^(https?:\/\/\S+)?$/, "Upload the photo first."),
 };
 const fieldsSchema = z.object(fields);
 export type LandlordFields = z.infer<typeof fieldsSchema>;

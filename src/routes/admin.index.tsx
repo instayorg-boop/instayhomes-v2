@@ -1,21 +1,28 @@
 import { useState, type ReactNode } from "react";
 import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router";
-import { ChevronRight, CircleCheck, LayoutDashboard, Route as RouteIcon } from "lucide-react";
+import {
+  ChevronRight,
+  CircleCheck,
+  LayoutDashboard,
+  Route as RouteIcon,
+} from "@/components/admin-icons";
 import {
   adminHead,
   BarChart,
   boxCls,
   EmptyState,
+  enterCls,
+  inputCls,
   PageHeader,
-  PageSection,
+  Panel,
   pillLink,
   rowLinkCls,
   SegmentedControl,
   ShareBar,
   StatCell,
   StatStrip,
+  tagCls,
 } from "@/components/admin-ui";
-import { Input } from "@/components/ui/input";
 import { formatMoney } from "@/lib/admin-format";
 import { isStale, useListingDb } from "@/lib/admin-listings";
 import { addDays, sourceLabel, useAdminDb, userStatus, type AdminDb } from "@/lib/admin-users";
@@ -128,12 +135,7 @@ function Change({
   if (d === 0) return <>Same as {vs.replace(/^vs /, "")}</>;
   return (
     <>
-      <span
-        className={cn(
-          "font-semibold tabular-nums",
-          d > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400",
-        )}
-      >
+      <span className={cn("font-medium tabular-nums", d > 0 ? "text-success" : "text-destructive")}>
         {d > 0 ? "+" : "−"}
         {format(Math.abs(d))}
       </span>{" "}
@@ -284,7 +286,7 @@ function Overview() {
         hint={
           signups.length ? (
             <>
-              <span className="font-semibold text-foreground">
+              <span className="font-medium tabular-nums text-foreground">
                 {Math.round((signupsPaid / signups.length) * 100)}%
               </span>{" "}
               of {plural(signups.length, "sign-up")} paid
@@ -377,44 +379,42 @@ function Overview() {
   const weekTotal = weeks.reduce((t, w) => t + w.value, 0);
 
   const anything = stats.length > 0 || canTodo || revenue;
+  const mainWork = users || revenue;
   return (
     <>
       <PageHeader
-        eyebrow={
-          <p className="text-[15px] text-muted-foreground">
-            {greeting(new Date().getHours())}, {me.name.split(" ")[0]}
-          </p>
-        }
         title={title}
+        sub={`${greeting(new Date().getHours())}, ${me.name.split(" ")[0]}`}
         action={
           <div className="flex flex-col items-start gap-2 sm:items-end">
             <SegmentedControl
+              variant="range"
               label="Period"
               items={periods}
               value={periodId}
               onChange={setPeriodId}
             />
             {periodId === "custom" && (
-              <div className="flex items-center gap-2">
-                <Input
+              <div className="flex flex-wrap items-center gap-2">
+                <input
                   type="date"
                   value={custom.from}
                   max={TODAY}
                   onChange={(e) =>
                     e.target.value && setCustom((c) => ({ ...c, from: e.target.value }))
                   }
-                  className="h-9 w-40 rounded-full"
+                  className={cn(inputCls, "w-40 tabular-nums")}
                   aria-label="From"
                 />
                 <span className="text-sm text-muted-foreground">to</span>
-                <Input
+                <input
                   type="date"
                   value={custom.to}
                   max={TODAY}
                   onChange={(e) =>
                     e.target.value && setCustom((c) => ({ ...c, to: e.target.value }))
                   }
-                  className="h-9 w-40 rounded-full"
+                  className={cn(inputCls, "w-40 tabular-nums")}
                   aria-label="To"
                 />
               </div>
@@ -423,99 +423,99 @@ function Overview() {
         }
       />
 
-      <div className="space-y-10 lg:space-y-12">
+      <div className="space-y-5">
         {stats.length > 0 && <StatStrip>{stats}</StatStrip>}
 
-        {(canTodo || revenue) && (
-          <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-8">
-            {canTodo && <TodoSection todos={todos} className={revenue ? "" : "lg:col-span-2"} />}
-            {revenue && (
-              <PageSection
-                order={2}
-                title="Where paying users came from"
-                description="Tracked links and promo codes, by money in."
-                action={
-                  <Link to="/admin/traffic" className={pillLink}>
-                    Traffic sources
-                  </Link>
-                }
-                className={canTodo ? "" : "lg:col-span-2"}
+        {(canTodo || mainWork) && (
+          <div className={cn("grid items-start gap-5 lg:grid-cols-3", enterCls)}>
+            {/* First in the page so it leads on phones; on wide screens it takes the side column. */}
+            {canTodo && (
+              <TodoPanel
+                todos={todos}
+                className={mainWork ? "lg:col-start-3 lg:row-start-1" : "lg:col-span-3"}
+              />
+            )}
+            {mainWork && (
+              <div
+                className={cn(
+                  "min-w-0 space-y-5",
+                  canTodo ? "lg:col-span-2 lg:col-start-1 lg:row-start-1" : "lg:col-span-3",
+                )}
               >
-                <div className={cn(boxCls, "overflow-hidden")}>
-                  {from.list.length === 0 ? (
-                    <EmptyState
-                      icon={RouteIcon}
-                      title="No payments in this period"
-                      className="py-8"
-                    />
-                  ) : (
-                    <ul className="divide-y">
-                      {from.list.map((r) => {
-                        const bar = (
-                          <ShareBar
-                            color="brand"
-                            label={
-                              <span className="flex min-w-0 items-center gap-2">
-                                <span className="truncate font-semibold">{r.label}</span>
-                                <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-                                  {r.tag}
+                {revenue && (
+                  <Panel
+                    flush
+                    title="Where paying users came from"
+                    description="Tracked links and promo codes, by money in."
+                    action={
+                      <Link to="/admin/traffic" className={pillLink}>
+                        Traffic sources
+                      </Link>
+                    }
+                  >
+                    {from.list.length === 0 ? (
+                      <EmptyState icon={RouteIcon} title="No payments in this period" />
+                    ) : (
+                      <ul className="divide-y">
+                        {from.list.map((r) => {
+                          const bar = (
+                            <ShareBar
+                              color="brand"
+                              label={
+                                <span className="flex min-w-0 items-center gap-2">
+                                  <span className="truncate font-medium">{r.label}</span>
+                                  <span className={cn(tagCls, "shrink-0")}>{r.tag}</span>
                                 </span>
-                              </span>
-                            }
-                            value={r.zmw}
-                            max={fromMax}
-                            display={
-                              <span className="flex items-baseline gap-3">
-                                <span className="text-xs font-normal text-muted-foreground">
-                                  {plural(r.people.size, "person", "people")}
+                              }
+                              value={r.zmw}
+                              max={fromMax}
+                              display={
+                                <span className="flex items-baseline gap-3">
+                                  <span className="text-xs font-normal text-muted-foreground">
+                                    {plural(r.people.size, "person", "people")}
+                                  </span>
+                                  <span>{formatMoney(r.zmw, "ZMW")}</span>
                                 </span>
-                                <span className="font-semibold">{formatMoney(r.zmw, "ZMW")}</span>
-                              </span>
-                            }
-                          />
-                        );
-                        return (
-                          <li key={r.key}>
-                            {r.linkProps ? (
-                              <Link
-                                {...r.linkProps}
-                                className={cn(rowLinkCls, "block min-h-0 py-3.5")}
-                              >
-                                {bar}
-                              </Link>
-                            ) : (
-                              <div className="px-5 py-3.5">{bar}</div>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              </PageSection>
+                              }
+                            />
+                          );
+                          return (
+                            <li key={r.key}>
+                              {r.linkProps ? (
+                                <Link {...r.linkProps} className={cn(rowLinkCls, "block min-h-0")}>
+                                  {bar}
+                                </Link>
+                              ) : (
+                                <div className="px-4 py-3">{bar}</div>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </Panel>
+                )}
+
+                {users && (
+                  <Panel
+                    title="Payments per week"
+                    description={`${plural(weekTotal, "successful payment")} in the ${weekCount} weeks to ${shortDay(range.to)}`}
+                  >
+                    {weekTotal === 0 ? (
+                      <EmptyState icon={LayoutDashboard} title="No payments yet" />
+                    ) : (
+                      <BarChart
+                        label={`Successful payments per week, ${weekCount} weeks to ${shortDay(range.to)}`}
+                        data={weeks}
+                        highlightLast
+                        height={180}
+                      />
+                    )}
+                  </Panel>
+                )}
+              </div>
             )}
           </div>
-        )}
-
-        {users && (
-          <PageSection
-            order={3}
-            title="Payments per week"
-            description={`${plural(weekTotal, "successful payment")} in the ${weekCount} weeks to ${shortDay(range.to)}`}
-          >
-            <div className={cn(boxCls, "p-5 md:p-6")}>
-              {weekTotal === 0 ? (
-                <EmptyState icon={LayoutDashboard} title="No payments yet" className="py-8" />
-              ) : (
-                <BarChart
-                  label={`Successful payments per week, ${weekCount} weeks to ${shortDay(range.to)}`}
-                  data={weeks}
-                  highlightLast
-                  height={180}
-                />
-              )}
-            </div>
-          </PageSection>
         )}
 
         {!anything && (
@@ -531,10 +531,10 @@ function Overview() {
 }
 
 /** What needs someone right now. Only lists things above zero, so an empty list means all clear. */
-function TodoSection({ todos, className }: { todos: Todo[]; className: string }) {
+function TodoPanel({ todos, className }: { todos: Todo[]; className: string }) {
   return (
-    <PageSection
-      order={1}
+    <Panel
+      flush
       title="Needs you"
       description={
         todos.length
@@ -544,49 +544,36 @@ function TodoSection({ todos, className }: { todos: Todo[]; className: string })
       className={className}
     >
       {todos.length === 0 ? (
-        <div className={cn(boxCls, "flex min-h-16 items-center gap-4 px-5 py-4")}>
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-            <CircleCheck className="size-[18px]" aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold text-foreground">All caught up</span>
-            <span className="block text-sm text-pretty text-muted-foreground">
-              No failed payments, open reports or listings to check.
-            </span>
-          </span>
-        </div>
+        <EmptyState icon={CircleCheck} tone="success" title="All caught up">
+          No failed payments, open reports or listings to check.
+        </EmptyState>
       ) : (
-        <ul className={cn(boxCls, "divide-y overflow-hidden")}>
+        <ul className="divide-y">
           {todos.map((t) => (
             <li key={t.key}>
               <Link {...t.linkProps} className={rowLinkCls}>
                 <TodoCount count={t.count} urgent={t.urgent} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold text-foreground">{t.title}</span>
-                  <span className="block truncate text-sm text-muted-foreground">{t.detail}</span>
+                  <span className="block font-medium text-foreground">{t.title}</span>
+                  <span className="block text-[13px] text-muted-foreground">{t.detail}</span>
                 </span>
-                <ChevronRight
-                  className="size-4 shrink-0 text-muted-foreground transition-[translate] duration-150 ease-out group-hover:translate-x-0.5"
-                  aria-hidden
-                />
+                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
               </Link>
             </li>
           ))}
         </ul>
       )}
-    </PageSection>
+    </Panel>
   );
 }
 
-/** The round bubble on a to-do row, carrying the count: red for money or claims at stake, amber otherwise. */
+/** The tile on a to-do row, carrying the count: red for money or claims at stake, amber otherwise. */
 function TodoCount({ count, urgent }: { count: ReactNode; urgent?: boolean | undefined }) {
   return (
     <span
       className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold tabular-nums",
-        urgent
-          ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
-          : "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
+        "flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-medium tabular-nums",
+        urgent ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800",
       )}
     >
       {count}

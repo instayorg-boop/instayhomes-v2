@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Download } from "lucide-react";
+import { Download } from "@/components/admin-icons";
 import { adminHead, StatusPill } from "@/components/admin-ui";
 import { primaryButton, ResponsiveModal, secondaryButton } from "@/components/admin-overlay";
 import { ChipMenu, Label, OptionPills, ring } from "@/components/admin-users-kit";

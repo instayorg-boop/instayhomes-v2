@@ -11,6 +11,10 @@ export const company = {
   certificateImage: "/pacra-certificate.webp",
   /** Where anyone can look the company up for themselves. */
   registryUrl: "https://www.pacra.org.zm",
+  /** The team's number, for both calls and WhatsApp. */
+  phone: "+260 77972215",
+  email: "hello@instayhomes.com",
+  openingHours: "Monday to Saturday, 8am to 8pm",
 } as const;
 
 /** One line for footers and small print. */

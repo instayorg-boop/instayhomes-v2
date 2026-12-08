@@ -1,9 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check } from "lucide-react";
+import { Check } from "@/components/icons";
 import { AccessComparison, AccessReassurance } from "@/components/access-explainer";
-import bandPhoto from "@/assets/protection-student.webp";
 import ctaPhoto from "@/assets/hero-house.webp";
-import { FaqList, FindRoomButton, PhotoCta, sectionTitle } from "@/components/page-bits";
+import { button } from "@/components/calm-ui";
+import {
+  FaqList,
+  FindRoomButton,
+  PageHero,
+  PagePanel,
+  PhotoBand,
+  PhotoCta,
+  sectionTitle,
+} from "@/components/page-bits";
 import { AirtelLogo, MtnLogo } from "@/components/payment-logos";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -82,157 +90,123 @@ const questions = [
 
 function PricingPage() {
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="min-h-svh bg-page text-foreground">
       <SiteHeader />
       <main>
-        <section className="mx-auto max-w-3xl px-5 pb-10 pt-12 text-center md:pb-16 ">
-          <h1 className="mt-4 text-center text-3xl font-medium tracking-tight text-balance sm:text-6xl">
-            A plan for you
-          </h1>
-          <p className="mx-auto mt-4 max-w-md text-[15px] text-pretty text-muted-foreground md:mt-6 md:text-lg">
-            Browse for free. Pay once with mobile money to chat with every landlord for 30 days.
-            Nothing renews.
-          </p>
-        </section>
+        <PagePanel className="pb-4 sm:pb-6">
+          <PageHero
+            title="A plan for you"
+            sub="Browse for free. Pay once with mobile money to chat with every landlord for 30 days. Nothing renews."
+          />
 
-        <section aria-label="Plans" className="mx-auto max-w-6xl px-5 sm:px-12">
-          <div className="grid gap-4 md:grid-cols-3 md:gap-5">
-            {plans.map((plan) => {
-              const recommended = plan.id === recommendedPlanId;
-              const intl = plan.id === "international";
-              return (
-                <article
-                  key={plan.id}
-                  className={`flex flex-col rounded-3xl p-6 md:p-8 ${
-                    recommended ? "border-2 border-primary bg-primary/[0.04] md:p-[31px]" : "border"
-                  }`}
-                >
-                  <p
-                    className={`text-xs font-semibold uppercase tracking-[0.08em] ${
-                      recommended
-                        ? "text-primary"
-                        : intl
-                          ? "text-blue-700"
-                          : "text-muted-foreground"
+          <section aria-label="Plans" className="mx-auto max-w-6xl px-4 sm:px-6 pt-5">
+            <div className="grid gap-3 md:grid-cols-3">
+              {plans.map((plan) => {
+                const recommended = plan.id === recommendedPlanId;
+                const intl = plan.id === "international";
+                return (
+                  <article
+                    key={plan.id}
+                    className={`flex flex-col rounded-2xl border p-5 ${
+                      recommended ? "border-primary bg-tint" : "bg-card"
                     }`}
                   >
-                    {recommended ? "Recommended" : intl ? "Moving from abroad" : "Do it yourself"}
-                  </p>
-                  <h2 className="mt-4 text-lg font-semibold">{plan.name}</h2>
-                  <p
-                    className={`mt-1 text-[56px] font-medium leading-none tracking-[-0.05em] tabular-nums md:text-[64px] ${
-                      recommended ? "text-primary" : ""
-                    }`}
-                  >
-                    {plan.price}
-                    <span className="ml-1.5 align-middle text-xs font-semibold tracking-normal text-muted-foreground">
-                      {plan.currency}
-                    </span>
-                  </p>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {intl ? intlBilling : accessPeriod}
-                  </p>
-                  <Link
-                    to="/plans"
-                    search={{ plan: plan.id, from: "/pricing" }}
-                    className={`mt-6 inline-flex min-h-12 items-center justify-center rounded-full px-5 py-3.5 text-[15px] font-semibold transition-[scale,background-color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97] ${
-                      recommended
-                        ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                        : intl
-                          ? "bg-blue-600 text-white hover:bg-blue-700"
-                          : "border border-foreground hover:bg-muted"
-                    }`}
-                  >
-                    {intl ? "Talk to our team" : `Choose ${plan.name}`}
-                  </Link>
-                  <div aria-hidden className="my-6 h-px bg-border" />
-                  <ul className="flex flex-col gap-3.5">
-                    {[...plan.features, ...(intl ? [] : ["Covered by our Money-back Promise"])].map(
-                      (feature) => (
-                        <li key={feature} className="flex gap-3 text-[15px] leading-snug">
-                          <Check
-                            className="mt-0.5 size-[18px] shrink-0 text-primary"
-                            strokeWidth={2.4}
-                          />
+                    <p
+                      className={`w-fit rounded-md border px-1.5 py-0.5 text-xs font-medium ${
+                        recommended
+                          ? "border-primary/30 bg-card text-primary"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {recommended ? "Recommended" : intl ? "Moving from abroad" : "Do it yourself"}
+                    </p>
+                    <h2 className="type-title mt-3">{plan.name}</h2>
+                    <p className="type-stat mt-1">
+                      {plan.price}
+                      <span className="ml-1.5 font-sans text-xs font-medium tracking-normal text-muted-foreground">
+                        {plan.currency}
+                      </span>
+                    </p>
+                    <p className="text-[13px] text-muted-foreground">
+                      {intl ? intlBilling : accessPeriod}
+                    </p>
+                    <Link
+                      to="/plans"
+                      search={{ plan: plan.id, from: "/pricing" }}
+                      className={`${recommended ? button.primary : button.outline} mt-4`}
+                    >
+                      {intl ? "Talk to our team" : `Choose ${plan.name}`}
+                    </Link>
+                    <div aria-hidden className="my-4 h-px bg-border" />
+                    <ul className="flex flex-col gap-2.5">
+                      {[
+                        ...plan.features,
+                        ...(intl ? [] : ["Covered by our Money-back Promise"]),
+                      ].map((feature) => (
+                        <li key={feature} className="flex gap-2.5">
+                          <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                           {feature}
                         </li>
-                      ),
-                    )}
-                  </ul>
-                </article>
-              );
-            })}
-          </div>
-          <div className="mt-6 flex items-center justify-center gap-3 text-sm text-muted-foreground">
-            <span>Pay with</span>
-            <MtnLogo className="h-[26px] w-[40px]" />
-            <AirtelLogo className="h-[26px] w-[40px]" />
-          </div>
-          <p className="mt-2 text-center text-sm text-muted-foreground">
-            Prices in Zambian kwacha. International in US dollars.
-          </p>
-        </section>
-
-        <div className="mx-auto mt-8 max-w-6xl px-5 sm:px-12">
-          <AccessReassurance className="max-w-2xl text-sm" />
-          <AccessComparison />
-        </div>
-
-        <section className="mx-auto mt-14 max-w-7xl sm:px-12 md:mt-28">
-          <div className="relative flex min-h-[420px] items-end overflow-hidden text-white md:min-h-[520px] md:rounded-[28px]">
-            <img
-              src="https://images.unsplash.com/photo-1779896412124-9d2711feda0c?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
-              alt="A student smiling while chatting at a table"
-              loading="lazy"
-              className="absolute inset-0 size-full object-cover object-[center_35%]"
-            />
-            <div
-              aria-hidden
-              className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.05)_25%,rgba(0,0,0,0.78)_100%)]"
-            />
-            <div className="relative flex w-full flex-wrap items-end justify-between gap-4 p-6 md:gap-8 md:p-14">
-              <p className="max-w-2xl text-[30px] font-medium leading-[1.02] tracking-[-0.05em] text-balance md:text-[56px]">
-                You only pay when you're ready to talk to a landlord.
-              </p>
-              <p className="max-w-sm text-[15px] font-medium text-pretty text-white/90 md:text-lg">
-                Searching, browsing and saving homes are always free. You only pay when you want to
-                chat.
-              </p>
+                      ))}
+                    </ul>
+                  </article>
+                );
+              })}
             </div>
+            <div className="mt-4 flex items-center justify-center gap-2 text-[13px] text-muted-foreground">
+              <span>Pay with</span>
+              <MtnLogo className="h-6 w-9" />
+              <AirtelLogo className="h-6 w-9" />
+            </div>
+            <p className="mt-1 text-center text-xs text-muted-foreground">
+              Prices in Zambian kwacha. International in US dollars.
+            </p>
+          </section>
+
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-5">
+            <AccessReassurance className="max-w-2xl text-sm" />
+            <AccessComparison />
           </div>
-        </section>
 
-        <section className="mx-auto mt-14 max-w-5xl px-5 sm:px-12 md:mt-28">
-          <h2 className={`text-center ${sectionTitle}`}>What you pay for</h2>
-          <div className="mt-8 grid gap-10 md:mt-12 md:grid-cols-2 md:gap-16">
-            <PayList heading="Always free" items={free} value="Free" valueClass="text-[#0F6B3A]" />
-            <PayList
-              heading="With Instay Plus"
-              items={withPlus}
-              value="Plus"
-              valueClass="text-primary"
-            />
-          </div>
-        </section>
+          <PhotoBand
+            photo="https://images.unsplash.com/photo-1779896412124-9d2711feda0c?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
+            alt="A student smiling while chatting at a table"
+          >
+            <p className="type-page max-w-xl text-balance">
+              You only pay when you're ready to talk to a landlord.
+            </p>
+            <p className="mt-1 max-w-md text-pretty">
+              Searching, browsing and saving homes are always free. You only pay when you want to
+              chat.
+            </p>
+          </PhotoBand>
 
-        <section className="mx-auto mt-14 max-w-3xl px-5 sm:px-12 md:mt-28">
-          <h2 className={sectionTitle}>Questions about pricing</h2>
-          <FaqList className="mt-6 md:mt-10" items={questions.map(([q, a]) => ({ id: q, q, a }))} />
-        </section>
+          <section className="mx-auto max-w-6xl px-4 sm:px-6 mt-8">
+            <h2 className={sectionTitle}>What you pay for</h2>
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              <PayList heading="Always free" items={free} value="Free" valueClass="text-success" />
+              <PayList
+                heading="With Instay Plus"
+                items={withPlus}
+                value="Plus"
+                valueClass="text-primary"
+              />
+            </div>
+          </section>
 
-        <PhotoCta
-          photo={ctaPhoto}
-          alt="A student boarding house in Zambia"
-          title={
-            <>
-              Ready when
-              <br />
-              you are.
-            </>
-          }
-        >
-          <FindRoomButton />
-        </PhotoCta>
+          <section className="mx-auto max-w-6xl px-4 sm:px-6 mt-8">
+            <h2 className={sectionTitle}>Questions about pricing</h2>
+            <FaqList className="mt-3" items={questions.map(([q, a]) => ({ id: q, q, a }))} />
+          </section>
+
+          <PhotoCta
+            photo={ctaPhoto}
+            alt="A student boarding house in Zambia"
+            title="Ready when you are."
+          >
+            <FindRoomButton />
+          </PhotoCta>
+        </PagePanel>
       </main>
       <SiteFooter />
     </div>
@@ -251,18 +225,13 @@ function PayList({
   valueClass: string;
 }) {
   return (
-    <div>
-      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-        {heading}
-      </p>
-      <ul className="border-b">
+    <div className="overflow-hidden rounded-2xl border bg-card">
+      <h3 className="type-title flex min-h-12 items-center border-b px-4 py-2">{heading}</h3>
+      <ul className="divide-y">
         {items.map((item) => (
-          <li
-            key={item}
-            className="flex justify-between gap-6 border-t py-4 text-[15px] md:py-[18px] md:text-[17px]"
-          >
+          <li key={item} className="flex justify-between gap-4 px-4 py-3">
             <span>{item}</span>
-            <span className={`shrink-0 font-semibold ${valueClass}`}>{value}</span>
+            <span className={`shrink-0 font-medium ${valueClass}`}>{value}</span>
           </li>
         ))}
       </ul>

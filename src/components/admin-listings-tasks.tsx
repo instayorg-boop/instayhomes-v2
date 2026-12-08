@@ -8,20 +8,14 @@ import {
   Check,
   EyeOff,
   FilePlus2,
-  Search,
   Undo2,
   UserRound,
-} from "lucide-react";
+} from "@/components/admin-icons";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { StatusPill } from "@/components/admin-ui";
-import {
-  primaryButton,
-  ResponsiveModal,
-  secondaryButton,
-  softField,
-} from "@/components/admin-overlay";
+import { cardCls, noteCls, SearchInput, StatusPill, textLink } from "@/components/admin-ui";
+import { primaryButton, ResponsiveModal, secondaryButton } from "@/components/admin-overlay";
 import {
   Counter,
   FieldLabel,
@@ -172,12 +166,12 @@ function AddListingModal({
         id={formId}
         onSubmit={submit}
         noValidate
-        className="grid gap-6 md:grid-cols-2 md:gap-x-10"
+        className="grid gap-4 md:grid-cols-2 md:gap-x-6"
       >
         {noCampuses && (
           <p
             role="note"
-            className="rounded-2xl bg-muted px-4 py-3 text-sm text-pretty text-muted-foreground md:col-span-2"
+            className={cn(noteCls, "text-pretty md:col-span-2")}
           >
             There are no universities or campuses yet. You can save this draft now, but it can't go
             live until it is linked to a nearby campus.{" "}
@@ -185,7 +179,7 @@ function AddListingModal({
               <Link
                 to="/admin/universities"
                 search={{ add: true }}
-                className="rounded-sm font-semibold text-foreground underline underline-offset-4"
+                className={textLink}
               >
                 Add a university first
               </Link>
@@ -194,7 +188,7 @@ function AddListingModal({
             )}
           </p>
         )}
-        <div className="space-y-5">
+        <div className="space-y-4">
           <TextField
             id="n-title"
             label="Listing name"
@@ -247,7 +241,7 @@ function AddListingModal({
                 <Link
                   to="/admin/landlords"
                   search={{ add: true }}
-                  className="rounded-sm font-semibold text-foreground underline underline-offset-4"
+                  className={textLink}
                 >
                   Add a landlord
                 </Link>
@@ -256,7 +250,7 @@ function AddListingModal({
           />
         </div>
         {error && (
-          <p role="alert" className="text-sm font-medium text-destructive md:col-span-2">
+          <p role="alert" className="text-[13px] text-destructive md:col-span-2">
             {error}
           </p>
         )}
@@ -301,20 +295,13 @@ export function LandlordPicker({
       <legend className="sr-only">{label}</legend>
       <FieldLabel hint={hint}>{label}</FieldLabel>
       {landlords.length > 6 && (
-        <div className="relative mb-2">
-          <Search
-            className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Find by name or phone"
-            aria-label="Find a landlord"
-            className={cn(softField, "h-11 pl-11 [&::-webkit-search-cancel-button]:hidden")}
-          />
-        </div>
+        <SearchInput
+          value={q}
+          onChange={setQ}
+          placeholder="Find by name or phone"
+          label="Find a landlord"
+          className="mb-2 sm:w-full"
+        />
       )}
       <div className="grid max-h-80 gap-2 overflow-y-auto p-0.5">
         {options.map((o) => {
@@ -323,10 +310,8 @@ export function LandlordPicker({
             <label
               key={o.id ?? "none"}
               className={cn(
-                "relative flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 transition-[scale,background-color,border-color,box-shadow] duration-150 ease-out active:scale-[0.98] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
-                on
-                  ? "border-foreground bg-foreground/[0.03] shadow-[inset_0_0_0_1px_var(--color-foreground)]"
-                  : "hover:border-foreground/40",
+                "relative flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 transition-[scale,background-color,border-color] duration-150 ease-out active:scale-[0.98] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
+                on ? "border-primary bg-subtle" : "hover:border-foreground/25",
               )}
             >
               <input
@@ -336,11 +321,20 @@ export function LandlordPicker({
                 onChange={() => onChange(o.id)}
                 className="sr-only"
               />
+              <span
+                aria-hidden
+                className={cn(
+                  "flex size-4 shrink-0 items-center justify-center rounded-full border bg-background",
+                  on && "border-primary",
+                )}
+              >
+                {on && <span className="size-2 rounded-full bg-primary" />}
+              </span>
               {!o.l && <UserRound className="size-4 text-muted-foreground" aria-hidden />}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{o.title}</span>
+                <span className="block truncate text-sm font-medium">{o.title}</span>
                 {o.sub && (
-                  <span className="block truncate text-[13px] tabular-nums text-muted-foreground">
+                  <span className="block truncate text-xs tabular-nums text-muted-foreground">
                     {o.sub}
                   </span>
                 )}
@@ -349,15 +343,6 @@ export function LandlordPicker({
               {o.l && o.l.active && o.l.verification === "verified" && (
                 <StatusPill status={verificationTone.verified} label="Verified" />
               )}
-              <span
-                aria-hidden
-                className={cn(
-                  "flex size-5 items-center justify-center rounded-full transition-opacity duration-150",
-                  on ? "bg-foreground text-background opacity-100" : "opacity-0",
-                )}
-              >
-                <Check className="size-3" />
-              </span>
             </label>
           );
         })}
@@ -448,12 +433,13 @@ function AvailabilityModal({
                 <li
                   key={r.id}
                   className={cn(
-                    "flex flex-col gap-3 rounded-2xl border p-4 transition-[border-color] duration-150",
-                    n !== r.available && "border-foreground",
+                    cardCls,
+                    "flex flex-col gap-3 p-4 transition-[border-color] duration-150",
+                    n !== r.available && "border-primary",
                   )}
                 >
                   <div className="min-w-0">
-                    <p className="font-semibold">{r.name || "Unnamed room"}</p>
+                    <p className="font-medium">{r.name || "Unnamed room"}</p>
                     <p className="text-[13px] tabular-nums text-muted-foreground">
                       K{r.price.toLocaleString()} a month · {availableFromLabel(r.availableFrom)}
                     </p>
@@ -479,8 +465,8 @@ function AvailabilityModal({
               );
             })}
           </ul>
-          <p className="mt-4 text-[13px] text-muted-foreground">
-            <span className="font-semibold tabular-nums text-foreground">{total}</span> free in
+          <p className="mt-3 text-[13px] text-muted-foreground">
+            <span className="font-medium tabular-nums text-foreground">{total}</span> free in
             total.
           </p>
         </>
@@ -530,7 +516,7 @@ function StatusReasonModal({
         <RoundIcon
           icon={to === "hidden" ? EyeOff : Undo2}
           size="lg"
-          tone="bg-muted text-foreground/70"
+          tone="bg-subtle text-muted-foreground"
         />
       }
       title={to === "hidden" ? `Hide ${l.title}?` : `Move ${l.title} back to draft?`}
@@ -546,15 +532,10 @@ function StatusReasonModal({
         </>
       }
     >
-      <form
-        id={formId}
-        onSubmit={submit}
-        noValidate
-        className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-x-10"
-      >
-        <div className="rounded-2xl bg-muted/60 p-4 text-sm">
-          <p className="font-semibold">What happens</p>
-          <ul className="mt-2 space-y-1.5 text-pretty text-foreground/80">
+      <form id={formId} onSubmit={submit} noValidate className="space-y-4">
+        <div className={noteCls}>
+          <p className="font-medium text-foreground">What happens</p>
+          <ul className="mt-1 space-y-1 text-pretty">
             <li>It comes off the site straight away.</li>
             <li>Rooms, photos and history stay as they are.</li>
             <li>
@@ -563,7 +544,7 @@ function StatusReasonModal({
                 : "It needs to pass the go-live checks again."}
             </li>
           </ul>
-          <p className="mt-3 text-[13px] text-muted-foreground">Now: {statusLabel[l.status]}</p>
+          <p className="mt-2">Now: {statusLabel[l.status]}</p>
         </div>
         <ReasonField
           id="ls-reason"
@@ -605,7 +586,6 @@ function NotReadyModal({
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      size="sm"
       icon={<RoundIcon icon={AlertCircle} size="lg" tone="bg-destructive/10 text-destructive" />}
       title={`${l?.title ?? "This listing"} can't go live yet`}
       description="Students only see complete listings. Here's what's missing."
@@ -626,9 +606,9 @@ function NotReadyModal({
         </>
       }
     >
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className={cn(cardCls, "divide-y")}>
         {problems.map((p) => (
-          <li key={p} className="flex items-start gap-2 rounded-2xl bg-muted/60 px-4 py-3 text-sm">
+          <li key={p} className="flex items-start gap-2 px-4 py-3 text-sm">
             <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />{" "}
             <span className="min-w-0">{p}</span>
           </li>

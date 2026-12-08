@@ -1,18 +1,18 @@
-// Pieces shared by the Inventory pages (Listings, Landlords, Universities) in the public site's
-// style: the one-row toolbar, list notes, drawer sections, soft fields that replace the browser's
-// own number, date, file and checkbox inputs, and a small change feed.
+// Pieces shared by the Inventory pages (Listings, Landlords, Universities), built on the admin kit:
+// the one-row toolbar, list notes, drawer sections, fields that replace the browser's own number,
+// date, file and checkbox inputs, and a small change feed.
 import { IMAGE_ACCEPT } from "@/lib/db/uploads";
 import {
   CalendarDays,
   Check,
   ChevronDown,
+  FilePlus2,
   Minus,
   Plus,
   Search,
   SlidersHorizontal,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+  type AdminIcon,
+} from "@/components/admin-icons";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   useEffect,
@@ -22,8 +22,22 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from "react";
-import { press, softField } from "@/components/admin-overlay";
-import { ring } from "@/components/admin-users-kit";
+import { press } from "@/components/admin-overlay";
+import {
+  buttonCls,
+  cardCls,
+  EmptyState,
+  Feed,
+  FeedItem,
+  focusRing,
+  inputCls,
+  PageHeader,
+  SearchInput,
+  tagCls,
+  textareaCls,
+  textLink,
+} from "@/components/admin-ui";
+import { iconPill } from "@/components/admin-users-kit";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { AuditEntry } from "@/lib/admin-audit";
@@ -55,21 +69,7 @@ export function PageTop({
   sub: ReactNode;
   children?: ReactNode;
 }) {
-  return (
-    <div className="mb-6 flex flex-col gap-4 md:mb-8 md:flex-row md:items-end md:justify-between">
-      <div className="min-w-0">
-        <h1 className="text-[30px] font-medium leading-tight tracking-[-0.045em] md:text-[36px]">
-          {title}
-        </h1>
-        <p className="mt-1 text-[15px] text-muted-foreground">{sub}</p>
-      </div>
-      {children && (
-        <div className="flex gap-2 [&>*]:h-11 [&>*]:flex-1 [&>*]:px-5 [&>*]:text-sm md:[&>*]:flex-none">
-          {children}
-        </div>
-      )}
-    </div>
-  );
+  return <PageHeader title={title} sub={sub} action={children} />;
 }
 
 export function SearchBox({
@@ -84,33 +84,13 @@ export function SearchBox({
   label: string;
 }) {
   return (
-    <div className="relative min-w-0 flex-1 md:max-w-96">
-      <Search
-        className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-        aria-hidden
-      />
-      <input
-        type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        aria-label={label}
-        className="h-11 w-full rounded-full border border-transparent bg-muted pl-11 pr-10 text-[15px] outline-none transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-muted-foreground/80 focus:border-foreground/20 focus:bg-background focus:shadow-[0_0_0_4px_var(--color-muted)] md:h-10 md:text-sm [&::-webkit-search-cancel-button]:hidden"
-      />
-      {value && (
-        <button
-          type="button"
-          onClick={() => onChange("")}
-          aria-label="Clear search"
-          className={cn(
-            "absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground md:size-8",
-            press,
-          )}
-        >
-          <X className="size-4" aria-hidden />
-        </button>
-      )}
-    </div>
+    <SearchInput
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      label={label}
+      className="min-w-0 flex-1 md:max-w-80"
+    />
   );
 }
 
@@ -121,16 +101,12 @@ export function FiltersButton({ count, onClick }: { count: number; onClick: () =
       onClick={onClick}
       aria-haspopup="dialog"
       aria-label={count > 0 ? `Filters, ${count} on` : "Filters"}
-      className={cn(
-        "inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full border bg-background text-[13px] font-medium md:size-auto md:h-10 md:px-4",
-        count > 0 && "border-foreground",
-        press,
-      )}
+      className={cn(buttonCls("outline"), "min-w-9 px-2 md:px-3.5", count > 0 && "border-foreground")}
     >
-      <SlidersHorizontal className="size-4" aria-hidden />{" "}
+      <SlidersHorizontal className="size-4" aria-hidden />
       <span className="hidden md:inline">Filters</span>
       {count > 0 && (
-        <span className="grid size-5 place-items-center rounded-full bg-foreground text-[11px] font-semibold tabular-nums text-background">
+        <span className="grid size-5 place-items-center rounded-full bg-foreground text-xs font-medium tabular-nums text-background">
           {count}
         </span>
       )}
@@ -154,18 +130,11 @@ export function ListNote({
 }) {
   if (!filtered && !hint) return null;
   return (
-    <p className="mt-3 text-[13px] text-muted-foreground" aria-live="polite">
+    <p className="mt-3 text-[13px] tabular-nums text-muted-foreground" aria-live="polite">
       {filtered ? (
         <>
           Showing {shown} of {total} ·{" "}
-          <button
-            type="button"
-            onClick={onClear}
-            className={cn(
-              "rounded-sm font-semibold text-foreground underline underline-offset-4",
-              ring,
-            )}
-          >
+          <button type="button" onClick={onClear} className={textLink}>
             Clear
           </button>
         </>
@@ -176,7 +145,7 @@ export function ListNote({
   );
 }
 
-/** The "nothing here" line under a list. `action` shows only when nothing is filtered (the list is empty). */
+/** The empty state for a page's list. `action` shows only when nothing is filtered (the list is empty). */
 export function EmptyList({
   filtered,
   onClear,
@@ -189,26 +158,27 @@ export function EmptyList({
   action?: ReactNode;
 }) {
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border px-5 py-4 text-sm">
-      <span className="text-muted-foreground">{children}</span>
-      {!filtered && action}
-      {filtered && (
-        <button
-          type="button"
-          onClick={onClear}
-          className={cn(
-            "min-h-10 rounded-full px-2 font-semibold underline underline-offset-4",
-            press,
-          )}
-        >
-          Clear filters
-        </button>
-      )}
+    <div className={cn(cardCls, "mt-3")}>
+      <EmptyState
+        icon={filtered ? Search : FilePlus2}
+        title={filtered ? "No results" : "Nothing here yet"}
+        action={
+          filtered ? (
+            <button type="button" onClick={onClear} className={buttonCls("outline", "sm")}>
+              Clear filters
+            </button>
+          ) : (
+            action
+          )
+        }
+      >
+        {children}
+      </EmptyState>
     </div>
   );
 }
 
-/** Table shell: a rounded card with a header row. Rows go in `children`. */
+/** Table shell: a card with a header row. Rows go in `children`. */
 export function ListTable({
   label,
   head,
@@ -219,10 +189,10 @@ export function ListTable({
   children: ReactNode;
 }) {
   return (
-    <div className="mt-4 hidden overflow-x-auto rounded-3xl border bg-card md:block">
-      <table className="w-full text-sm" aria-label={label}>
+    <div className={cn(cardCls, "mt-3 hidden overflow-x-auto md:block")}>
+      <table className="w-full border-collapse text-sm" aria-label={label}>
         <thead>
-          <tr className="border-b text-left text-xs text-muted-foreground [&>th]:h-11 [&>th]:px-3 [&>th]:font-medium [&>th:first-child]:pl-5 [&>th:last-child]:pr-5">
+          <tr className="border-b text-left text-xs text-muted-foreground [&>th]:h-9 [&>th]:whitespace-nowrap [&>th]:p-2 [&>th]:font-medium [&>th:first-child]:pl-4 [&>th:last-child]:pr-4">
             {head}
           </tr>
         </thead>
@@ -233,19 +203,20 @@ export function ListTable({
 }
 
 export const rowCls =
-  "cursor-pointer border-b transition-colors last:border-0 hover:bg-muted/50 [&>td]:px-3 [&>td]:py-3.5 [&>td]:align-middle [&>td:first-child]:pl-5 [&>td:last-child]:pl-3 [&>td:last-child]:pr-4";
+  "cursor-pointer border-b transition-colors duration-150 last:border-0 hover:bg-subtle [&>td]:p-2 [&>td]:align-middle [&>td:first-child]:pl-4 [&>td:last-child]:pr-4";
 export const nameLinkCls = cn(
-  "block truncate rounded-sm font-semibold underline-offset-4 hover:underline",
-  ring,
+  "block truncate rounded-sm font-medium underline-offset-4 hover:underline",
+  focusRing,
 );
 /** The name on a phone card: a button stretched over the whole card. */
 export const cardNameCls = cn(
-  "min-w-0 break-words rounded-sm text-left text-base font-semibold after:absolute after:inset-0 after:rounded-3xl",
-  ring,
+  "min-w-0 break-words rounded-sm text-left text-sm font-medium after:absolute after:inset-0 after:rounded-2xl",
+  focusRing,
 );
 
 /* ── Drawer pieces ── */
 
+/** A drawer section: split from the one above by a line. */
 export function Section({
   title,
   children,
@@ -258,9 +229,9 @@ export function Section({
   className?: string;
 }) {
   return (
-    <section className={className}>
-      <div className="mb-3 flex min-h-9 items-center justify-between gap-3">
-        <h3 className="text-[17px] font-medium tracking-[-0.03em]">{title}</h3>
+    <section className={cn("border-t pt-4 first:border-t-0 first:pt-0", className)}>
+      <div className="mb-3 flex min-h-8 items-center justify-between gap-3">
+        <h3 className="type-subtitle">{title}</h3>
         {action}
       </div>
       {children}
@@ -270,19 +241,20 @@ export function Section({
 
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3">
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-3 text-[13px]">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="min-w-0 wrap-anywhere">{children}</dd>
     </div>
   );
 }
 
+/** The small round icon beside a drawer or window title. */
 export function RoundIcon({
   icon: Icon,
-  tone = "bg-primary/10 text-primary",
+  tone = "bg-tint text-primary",
   size = "md",
 }: {
-  icon: LucideIcon;
+  icon: AdminIcon;
   tone?: string;
   size?: "md" | "lg";
 }) {
@@ -290,16 +262,16 @@ export function RoundIcon({
     <span
       className={cn(
         "flex shrink-0 items-center justify-center rounded-full",
-        size === "lg" ? "size-12" : "size-10",
+        size === "lg" ? "size-8" : "size-9",
         tone,
       )}
     >
-      <Icon className="size-5" aria-hidden />
+      <Icon className={size === "lg" ? "size-4" : "size-5"} aria-hidden />
     </span>
   );
 }
 
-/** A coloured box at the top of a drawer: what needs doing next. */
+/** A tinted box at the top of a drawer: what needs doing next. */
 export function NextBox({
   tone,
   icon: Icon,
@@ -308,31 +280,29 @@ export function NextBox({
   actions,
 }: {
   tone: "warn" | "bad" | "good" | "plain";
-  icon: LucideIcon;
+  icon: AdminIcon;
   title: ReactNode;
   children?: ReactNode;
   actions?: ReactNode;
 }) {
   const bg = {
-    warn: "bg-amber-50 dark:bg-amber-500/10",
-    bad: "bg-red-50 dark:bg-red-500/10",
-    good: "bg-emerald-50 dark:bg-emerald-500/10",
-    plain: "bg-muted/70",
+    warn: "border-amber-600/25 bg-amber-50",
+    bad: "border-red-600/20 bg-red-50",
+    good: "border-emerald-600/20 bg-emerald-50",
+    plain: "border-transparent bg-subtle",
   }[tone];
   return (
-    <section aria-label="Next step" className={cn("rounded-3xl p-5", bg)}>
-      <div className="flex items-start gap-3">
-        <Icon className="mt-0.5 size-5 shrink-0 text-foreground/70" aria-hidden />
+    <section aria-label="Next step" className={cn("rounded-xl border p-3", bg)}>
+      <div className="flex items-start gap-2.5">
+        <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
         <div className="min-w-0">
-          <h3 className="font-semibold">{title}</h3>
+          <h3 className="text-sm font-medium">{title}</h3>
           {children && (
-            <div className="mt-1 text-pretty text-sm text-foreground/80">{children}</div>
+            <div className="mt-1 text-[13px] text-pretty text-muted-foreground">{children}</div>
           )}
         </div>
       </div>
-      {actions && (
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">{actions}</div>
-      )}
+      {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
     </section>
   );
 }
@@ -347,31 +317,35 @@ export function ChangeFeed({
 }) {
   if (entries.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return (
-    <ol className="space-y-4">
+    <Feed>
       {entries.map((e) => (
-        <li key={e.id} className="border-l-2 border-border pl-4">
-          <p className="text-pretty text-sm">{e.summary}</p>
+        <FeedItem
+          key={e.id}
+          meta={
+            <>
+              {e.by} · <span className="tabular-nums">{fmtShortDateTime(e.at)}</span>
+            </>
+          }
+        >
+          <p className="text-pretty">{e.summary}</p>
           {e.reason && (
-            <p className="mt-0.5 text-pretty text-[13px] text-muted-foreground">
+            <p className="mt-0.5 text-[13px] text-pretty text-muted-foreground">
               Reason: {e.reason}
             </p>
           )}
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {e.by} · {fmtShortDateTime(e.at)}
-          </p>
-        </li>
+        </FeedItem>
       ))}
-    </ol>
+    </Feed>
   );
 }
 
-/** Small flat chips, e.g. amenities. */
+/** Small flat tags, e.g. amenities. */
 export function Chips({ items, empty = "None" }: { items: string[]; empty?: string }) {
   if (items.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return (
     <ul className="flex flex-wrap gap-1.5">
       {items.map((x) => (
-        <li key={x} className="rounded-full bg-muted px-3 py-1 text-[13px]">
+        <li key={x} className={tagCls}>
           {x}
         </li>
       ))}
@@ -391,20 +365,20 @@ export function FieldLabel({
   hint?: ReactNode;
 }) {
   return (
-    <div className="mb-2 flex items-baseline justify-between gap-3">
+    <div className="mb-1.5 flex items-baseline justify-between gap-3">
       {htmlFor ? (
-        <label htmlFor={htmlFor} className="text-sm font-semibold">
+        <label htmlFor={htmlFor} className="text-sm font-medium">
           {children}
         </label>
       ) : (
-        <span className="text-sm font-semibold">{children}</span>
+        <span className="text-sm font-medium">{children}</span>
       )}
-      {hint && <span className="text-[13px] text-muted-foreground">{hint}</span>}
+      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
     </div>
   );
 }
 
-/** A labelled soft text field. */
+/** A labelled text field. */
 export function TextField({
   id,
   label,
@@ -424,14 +398,14 @@ export function TextField({
       <FieldLabel htmlFor={id} hint={hint}>
         {label}
       </FieldLabel>
-      <input id={id} {...input} className={cn(softField, "h-12")} />
-      {note && <p className="mt-2 text-[13px] text-muted-foreground">{note}</p>}
+      <input id={id} {...input} className={inputCls} />
+      {note && <p className="mt-1.5 text-xs text-muted-foreground">{note}</p>}
     </div>
   );
 }
 
 /**
- * A number typed into a soft text field (no browser spinners). Keeps what you type, so "-15." isn't lost,
+ * A number typed into a text field (no browser spinners). Keeps what you type, so "-15." isn't lost,
  * and reports a number (or null when empty or not a number).
  */
 export function NumberText({
@@ -465,7 +439,7 @@ export function NumberText({
       value={text}
       placeholder={placeholder}
       aria-label={label}
-      className={cn(softField, "h-12 tabular-nums", className)}
+      className={cn(inputCls, "tabular-nums", className)}
       onChange={(e) => {
         const raw = allowNegative ? e.target.value : e.target.value.replace(/-/g, "");
         setText(raw);
@@ -489,16 +463,12 @@ export function Counter({
   size?: "md" | "lg";
 }) {
   const reduce = useReducedMotion();
-  const btn = cn(
-    "flex shrink-0 items-center justify-center rounded-full bg-background text-foreground shadow-[0_0_0_1px_var(--color-border)] hover:bg-foreground/5",
-    size === "lg" ? "size-11" : "size-11 md:size-9",
-    press,
-  );
+  const btn = cn(iconPill, "text-foreground");
   return (
     <div
       role="group"
       aria-label={label}
-      className="inline-flex items-center gap-1 rounded-full bg-muted p-1"
+      className="inline-flex h-9 items-center gap-1 rounded-full border bg-background px-0.5"
     >
       <button
         type="button"
@@ -511,8 +481,8 @@ export function Counter({
       </button>
       <span
         className={cn(
-          "relative grid place-items-center overflow-hidden font-semibold tabular-nums",
-          size === "lg" ? "h-11 w-12 text-xl" : "h-9 w-10 text-base",
+          "relative grid h-8 place-items-center overflow-hidden font-medium tabular-nums",
+          size === "lg" ? "w-10 text-base" : "w-8 text-sm",
         )}
         aria-live="polite"
       >
@@ -600,11 +570,9 @@ export function ToggleCard({
   return (
     <label
       className={cn(
-        "relative flex min-h-14 items-center gap-3 rounded-2xl border p-4 transition-[scale,background-color,border-color,box-shadow] duration-150 ease-out has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+        "relative flex min-h-14 items-center gap-3 rounded-xl border p-3 transition-[scale,background-color,border-color] duration-150 ease-out has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
         disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer active:scale-[0.98]",
-        checked
-          ? "border-foreground bg-foreground/[0.03] shadow-[inset_0_0_0_1px_var(--color-foreground)]"
-          : !disabled && "hover:border-foreground/40",
+        checked ? "border-primary bg-subtle" : !disabled && "hover:border-foreground/25",
       )}
     >
       <input
@@ -617,16 +585,14 @@ export function ToggleCard({
       <span
         aria-hidden
         className={cn(
-          "flex size-6 shrink-0 items-center justify-center rounded-full transition-[background-color,box-shadow] duration-150",
-          checked
-            ? "bg-foreground text-background"
-            : "bg-background shadow-[inset_0_0_0_1.5px_var(--color-border)]",
+          "flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors duration-150",
+          checked ? "border-primary bg-primary text-primary-foreground" : "bg-background",
         )}
       >
-        {checked && <Check className="size-3.5" strokeWidth={3} />}
+        {checked && <Check className="size-3" weight="bold" />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">{title}</span>
+        <span className="block text-sm font-medium">{title}</span>
         {sub && <span className="block text-[13px] text-muted-foreground">{sub}</span>}
       </span>
       {aside}
@@ -641,7 +607,7 @@ const fromIso = (iso: string) => {
   return new Date(y!, m! - 1, d!);
 };
 
-/** A soft field that opens a calendar. Empty means "Available now". */
+/** A field that opens a calendar. Empty means "Available now". */
 export function DateChoice({
   id,
   value,
@@ -665,16 +631,13 @@ export function DateChoice({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         id={id}
-        className={cn(
-          "flex h-12 w-full items-center gap-3 rounded-2xl border border-transparent bg-muted px-4 text-left text-base hover:bg-foreground/[0.06] data-[state=open]:border-foreground/20 data-[state=open]:bg-background",
-          press,
-        )}
+        className={cn(inputCls, "flex items-center gap-2 text-left data-[state=open]:border-primary")}
       >
         <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
         <span className="flex-1 truncate">{label}</span>
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto rounded-2xl border-0 p-2 shadow-soft">
+      <PopoverContent align="start" className="w-auto rounded-xl p-2 shadow-lg">
         <Calendar
           mode="single"
           selected={value ? fromIso(value) : undefined}
@@ -694,10 +657,7 @@ export function DateChoice({
               onChange("");
               setOpen(false);
             }}
-            className={cn(
-              "inline-flex min-h-10 w-full items-center justify-center rounded-full text-sm font-semibold hover:bg-muted",
-              press,
-            )}
+            className={cn(buttonCls("ghost", "sm"), "w-full")}
           >
             {emptyLabel}
           </button>
@@ -739,7 +699,7 @@ export function ReasonField({
         placeholder={placeholder}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errId : undefined}
-        className={cn(softField, "resize-none")}
+        className={textareaCls}
       />
       {suggestions.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -749,7 +709,7 @@ export function ReasonField({
               type="button"
               onClick={() => onChange(s)}
               className={cn(
-                "inline-flex min-h-11 items-center rounded-full border px-3 text-[13px] hover:border-foreground/40 md:min-h-8",
+                "inline-flex min-h-8 items-center rounded-full border bg-background px-3 text-[13px] hover:border-foreground/25",
                 press,
               )}
             >
@@ -759,7 +719,7 @@ export function ReasonField({
         </div>
       )}
       {error && (
-        <p id={errId} role="alert" className="mt-2 text-sm font-medium text-destructive">
+        <p id={errId} role="alert" className="mt-1.5 text-[13px] text-destructive">
           {error}
         </p>
       )}

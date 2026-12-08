@@ -1,7 +1,7 @@
 // One team member's details, opened from the Team list (?member=<id>): who they are, their role
 // as option cards, what that role can do, recent changes, and the actions that apply to them.
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Info } from "lucide-react";
+import { ArrowUpRight, Info } from "@/components/admin-icons";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/account-menu";
 import { DetailDrawer, press, secondaryButton } from "@/components/admin-overlay";

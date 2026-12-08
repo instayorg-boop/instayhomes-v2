@@ -9,10 +9,19 @@ import {
   UserRound,
   Undo2,
   Ban,
-} from "lucide-react";
+} from "@/components/admin-icons";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
-import { StatusPill } from "@/components/admin-ui";
+import {
+  Avatar,
+  boxCls,
+  inputCls,
+  noteCls,
+  rowLinkCls,
+  StatusPill,
+  textareaCls,
+  textLink,
+} from "@/components/admin-ui";
 import {
   dangerButton,
   primaryButton,
@@ -50,8 +59,8 @@ export type UserTask =
   | { kind: "end"; userId: string }
   | { kind: "refund"; paymentId: string };
 
-const roundIcon = (icon: ReactNode, tone = "bg-primary/10 text-primary") => (
-  <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full", tone)}>
+const roundIcon = (icon: ReactNode, tone = "bg-tint text-primary") => (
+  <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", tone)}>
     {icon}
   </span>
 );
@@ -90,8 +99,8 @@ export function UserTasks({ task, onClose }: { task: UserTask | null; onClose: (
         key={key}
         open={open}
         onOpenChange={onOpenChange}
-        icon={roundIcon(<Undo2 className="size-5" />, "bg-destructive/10 text-destructive")}
-        title={`Refund ${formatMoney(p.amount, p.currency)}`}
+        icon={roundIcon(<Undo2 className="size-4" />, "bg-destructive/10 text-destructive")}
+        title={`Refund ${formatMoney(p.amount, p.currency)}?`}
         description={`Send the money back to ${u.name} first (mobile money, bank or card provider). This records the refund and ends the access it paid for.`}
         confirm="Record refund"
         destructive
@@ -113,7 +122,7 @@ export function UserTasks({ task, onClose }: { task: UserTask | null; onClose: (
         key={key}
         open={open}
         onOpenChange={onOpenChange}
-        icon={roundIcon(<CalendarPlus className="size-5" />)}
+        icon={roundIcon(<CalendarPlus className="size-4" />)}
         title={`Extend ${u.name.split(" ")[0]}'s access`}
         description={
           status.current
@@ -135,8 +144,8 @@ export function UserTasks({ task, onClose }: { task: UserTask | null; onClose: (
       key={key}
       open={open}
       onOpenChange={onOpenChange}
-      icon={roundIcon(<Ban className="size-5" />, "bg-destructive/10 text-destructive")}
-      title={`Revoke ${u.name}'s access`}
+      icon={roundIcon(<Ban className="size-4" />, "bg-destructive/10 text-destructive")}
+      title={`Revoke ${u.name}'s access?`}
       description={`${u.name} won't be able to contact landlords from now on. The payment stays on record. To give the money back too, use Refund on the payment.`}
       confirm="Revoke access"
       destructive
@@ -171,7 +180,7 @@ function GiveAccessModal({
       <ResponsiveModal
         open={open}
         onOpenChange={onOpenChange}
-        icon={roundIcon(<BadgeCheck className="size-5" />)}
+        icon={roundIcon(<BadgeCheck className="size-4" />)}
         title="Give access manually"
         description="For someone who paid outside the site. Who is it?"
       >
@@ -226,7 +235,7 @@ function PersonPicker({ db, onPick }: { db: AdminDb; onPick: (id: string) => voi
       </label>
       <div className="relative">
         <Search
-          className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
           aria-hidden
         />
         <input
@@ -236,10 +245,10 @@ function PersonPicker({ db, onPick }: { db: AdminDb; onPick: (id: string) => voi
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Name, phone or email"
-          className={cn(softField, "pl-11 [&::-webkit-search-cancel-button]:hidden")}
+          className={cn(inputCls, "pl-9 [&::-webkit-search-cancel-button]:hidden")}
         />
       </div>
-      <ul className="mt-3 space-y-1" aria-label="People">
+      <ul className={cn(boxCls, "mt-3 divide-y overflow-hidden")} aria-label="People">
         {people.map((u) => {
           const s = userStatus(db, u.id);
           return (
@@ -247,11 +256,12 @@ function PersonPicker({ db, onPick }: { db: AdminDb; onPick: (id: string) => voi
               <button
                 type="button"
                 onClick={() => onPick(u.id)}
-                className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                className={cn(rowLinkCls, "w-full text-left")}
               >
+                <Avatar name={u.name} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{u.name}</span>
-                  <span className="block truncate text-[13px] text-muted-foreground">
+                  <span className="block truncate font-medium">{u.name}</span>
+                  <span className="block truncate text-[13px] tabular-nums text-muted-foreground">
                     {u.phone}
                   </span>
                 </span>
@@ -261,7 +271,7 @@ function PersonPicker({ db, onPick }: { db: AdminDb; onPick: (id: string) => voi
           );
         })}
         {people.length === 0 && (
-          <li className="px-3 py-4 text-sm text-muted-foreground">
+          <li className="px-4 py-3 text-sm text-muted-foreground">
             Nobody matches “{q}”. Check the spelling, or search by phone.
           </li>
         )}
@@ -329,9 +339,9 @@ function GiveAccessForm({
   };
 
   return (
-    <form id={formId} onSubmit={submit} className="space-y-6" noValidate>
+    <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
       {(onChangePerson || (status.kind === "payment-failed" && status.lastFailed)) && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-muted/60 px-4 py-2.5 text-sm">
+        <div className={cn(noteCls, "flex flex-wrap items-center gap-x-3 gap-y-1")}>
           <UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <span className="min-w-0 flex-1 text-pretty">
             <span className="tabular-nums">
@@ -342,7 +352,7 @@ function GiveAccessForm({
               <span className="text-muted-foreground">
                 {" "}
                 · tried to pay{" "}
-                <span className="font-semibold text-foreground">
+                <span className="font-medium text-foreground">
                   {formatMoney(status.lastFailed.amount, status.lastFailed.currency)}
                 </span>{" "}
                 for {plans.find((x) => x.id === status.lastFailed!.plan)?.name} on{" "}
@@ -351,11 +361,7 @@ function GiveAccessForm({
             )}
           </span>
           {onChangePerson && (
-            <button
-              type="button"
-              onClick={onChangePerson}
-              className="min-h-10 rounded-full px-2 font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
-            >
+            <button type="button" onClick={onChangePerson} className={textLink}>
               Change person
             </button>
           )}
@@ -381,14 +387,14 @@ function GiveAccessForm({
         onChange={setMethod}
         options={manualMethods.map((m) => ({ value: m, label: methodLabel[m] }))}
       />
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-3">
         <div>
           <Label htmlFor="ga-amount" hint={p.currency === "ZMW" ? "Kwacha" : "US dollars"}>
             Amount received
           </Label>
           <div className="relative">
             <span
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground"
               aria-hidden
             >
               {p.currency === "ZMW" ? "K" : "$"}
@@ -399,7 +405,7 @@ function GiveAccessForm({
               autoComplete="off"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className={cn(softField, "h-12 pl-9 tabular-nums")}
+              className={cn(inputCls, "pl-7 tabular-nums")}
             />
           </div>
         </div>
@@ -419,14 +425,14 @@ function GiveAccessForm({
                   ? "e.g. R-0142"
                   : "e.g. MP241129.1033.C12345"
             }
-            className={cn(softField, "h-12 font-mono text-[15px]")}
+            className={cn(inputCls, "font-mono")}
           />
         </div>
         <div>
           <Label htmlFor="ga-start">Starts</Label>
           <DateField id="ga-start" value={startsAt} onChange={setStartsAt} days={PLUS_DAYS} />
           {status.current && (
-            <p className="mt-1 text-[13px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               They already have access until {fmtDate(status.current.endsAt)}, so it starts then.
             </p>
           )}
@@ -446,10 +452,7 @@ function GiveAccessForm({
         />
       </div>
       {error && (
-        <p
-          role="alert"
-          className="flex items-start gap-2 rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
-        >
+        <p role="alert" className="flex items-start gap-1.5 text-[13px] text-destructive">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {error}
         </p>
       )}
@@ -521,7 +524,7 @@ function ReasonModal({
         </>
       }
     >
-      <form id={formId} onSubmit={submit} className="space-y-6" noValidate>
+      <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
         {withDays !== undefined && (
           <div>
             <OptionPills
@@ -533,7 +536,7 @@ function ReasonModal({
             {withDays && (
               <p className="mt-2 text-[13px] text-muted-foreground">
                 New end date{" "}
-                <span className="font-semibold text-foreground">
+                <span className="font-medium tabular-nums text-foreground">
                   {fmtDate(addDays(withDays, Number(days)))}
                 </span>
               </p>
@@ -553,12 +556,12 @@ function ReasonModal({
               setError("");
             }}
             placeholder={placeholder}
-            className={cn(softField, "resize-none")}
+            className={textareaCls}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "reason-error" : undefined}
           />
           {error && (
-            <p id="reason-error" role="alert" className="mt-2 text-sm font-medium text-destructive">
+            <p id="reason-error" role="alert" className="mt-1.5 text-[13px] text-destructive">
               {error}
             </p>
           )}

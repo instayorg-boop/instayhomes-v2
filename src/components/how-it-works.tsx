@@ -2,7 +2,7 @@
 // product. On phones and tablets the steps sit in a swipeable row where the next card peeks in;
 // a timer bar under the row moves to the next step on its own, so nobody has to swipe to see
 // them all. On desktop all three fit side by side, so the timer is not needed.
-import { Pause, Play } from "lucide-react";
+import { Pause, Play } from "@/components/icons";
 import { animate, type AnimationPlaybackControls } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AirtelLogo, MtnLogo } from "@/components/payment-logos";
@@ -194,13 +194,11 @@ export function HowItWorks({ titleClassName }: { titleClassName: string }) {
   };
 
   return (
-    <section id={HOW_IT_WORKS_ID} aria-labelledby="how-h" className="scroll-mt-6">
+    <section id={HOW_IT_WORKS_ID} aria-labelledby="how-h" className="scroll-mt-24">
       <h2 id="how-h" className={titleClassName}>
         How it works
       </h2>
-      <p className="mt-1.5 text-pretty text-[15px] text-muted-foreground md:text-[17px]">
-        From search to keys in three steps.
-      </p>
+      <p className="mt-1 text-pretty text-muted-foreground">From search to keys in three steps.</p>
 
       <ol
         ref={row}
@@ -209,33 +207,27 @@ export function HowItWorks({ titleClassName }: { titleClassName: string }) {
         onPointerCancel={() => hold(false)}
         onFocus={() => hold(true)}
         onBlur={() => hold(false)}
-        className="relative -mx-5 mt-5 flex snap-x snap-mandatory scroll-px-5 gap-3 sm:gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-12 sm:scroll-px-12 sm:px-12 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:mt-8 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
+        className="relative -mx-4 mt-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {steps.map((step, i) => (
           <li key={step.title} className="w-[88%] shrink-0 snap-start sm:w-[58%] lg:w-auto">
             <div
               aria-hidden
-              className={`flex h-[340px] items-center justify-center overflow-hidden rounded-3xl px-4 py-6 sm:h-[360px] sm:p-6 ${step.tint}`}
+              className={`flex h-[340px] items-center justify-center overflow-hidden rounded-2xl border px-4 py-6 sm:h-[360px] sm:p-6 ${step.tint}`}
             >
               {step.picture}
             </div>
-            <div className="px-1 pt-4 md:pt-5">
-              <p className="text-[13px] font-semibold tabular-nums text-primary md:text-sm">
-                Step {i + 1}
-              </p>
-              <h3 className="mt-1 text-balance text-lg font-medium leading-tight tracking-[-0.035em] md:text-[22px]">
-                {step.title}
-              </h3>
-              <p className="mt-1 text-pretty text-sm text-muted-foreground md:mt-1.5 md:text-[17px]">
-                {step.text}
-              </p>
+            <div className="px-1 pt-3">
+              <p className="text-xs font-medium tabular-nums text-primary">Step {i + 1}</p>
+              <h3 className="type-title mt-1">{step.title}</h3>
+              <p className="mt-1 text-pretty text-muted-foreground">{step.text}</p>
             </div>
           </li>
         ))}
       </ol>
 
       {/* The timer bars double as step buttons. Hidden on desktop, where all steps are visible. */}
-      <div className="mt-5 flex items-center gap-2 lg:hidden">
+      <div className="mt-3 flex items-center gap-2 lg:hidden">
         {steps.map((step, i) => (
           <button
             key={step.title}
@@ -264,7 +256,7 @@ export function HowItWorks({ titleClassName }: { titleClassName: string }) {
             type="button"
             onClick={() => setPlaying((p) => !p)}
             aria-label={playing ? "Pause the steps" : "Play the steps"}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-[scale,color] duration-150 ease-out hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.92]"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[scale,color,background-color] duration-150 ease-out hover:bg-muted hover:text-foreground active:scale-[0.97]"
           >
             {playing ? (
               <Pause aria-hidden className="size-4" />
@@ -282,7 +274,7 @@ export function HowItWorks({ titleClassName }: { titleClassName: string }) {
 function SearchPicture() {
   return (
     <div className="w-full max-w-[280px] space-y-2.5">
-      <div className="flex h-11 items-center gap-2 rounded-xl bg-background pl-3.5 pr-2 text-sm shadow-[0_4px_14px_rgba(0,0,0,0.08)]">
+      <div className="flex h-11 items-center gap-2 rounded-xl bg-background border pl-3.5 pr-2 text-sm">
         <span className="flex-1 text-muted-foreground">Search for your university</span>
         <span className="flex h-[30px] items-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground">
           Search
@@ -290,10 +282,7 @@ function SearchPicture() {
       </div>
       <div className="grid grid-cols-2 gap-2.5">
         {[0, 1].map((i) => (
-          <div
-            key={i}
-            className="rounded-xl bg-background p-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.06)]"
-          >
+          <div key={i} className="rounded-xl border bg-background p-1.5">
             <div className="relative">
               <div className="aspect-[4/3] w-full rounded-lg bg-muted-foreground/10" />
               <span className="absolute left-1.5 top-1.5 flex items-center gap-[3px] rounded-full bg-background py-0.5 pl-1 pr-1.5 text-[9.5px] font-semibold shadow-sm">
@@ -313,7 +302,7 @@ function SearchPicture() {
 function PlusPicture() {
   const landlords = [0, 1, 2];
   return (
-    <div className="w-full max-w-[270px] overflow-hidden rounded-2xl border bg-background shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
+    <div className="w-full max-w-[270px] overflow-hidden rounded-2xl border bg-background">
       <p className="flex justify-between bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary">
         <span>Instay Plus</span>
         <span>30 days</span>
@@ -322,7 +311,7 @@ function PlusPicture() {
         <div className="flex items-end justify-between gap-2">
           <span>
             <span className="block text-[13px] font-medium">Self-service</span>
-            <span className="block text-[26px] font-semibold leading-tight tracking-tight text-primary">
+            <span className="block font-display text-[26px] font-medium leading-tight tracking-tight text-primary tabular-nums">
               K199
               <span className="ml-1 align-middle text-[9.5px] font-semibold text-muted-foreground">
                 ZMW

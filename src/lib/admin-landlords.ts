@@ -33,6 +33,7 @@ export type VerificationChecks = {
 export type Landlord = {
   id: string;
   name: string;
+  photo: string; // link to their picture, "" for none
   phone: string;
   whatsapp: string; // empty when they only take calls
   email: string;
@@ -81,6 +82,7 @@ const none: VerificationChecks = { id: false, ownership: false, visited: false }
 const blankLandlord = (id: string): Landlord => ({
   id,
   name: "",
+  photo: "",
   phone: "",
   whatsapp: "",
   email: "",
@@ -164,12 +166,19 @@ const log = (
 ) => logChange({ area: "landlords", entityId: l.id, entityLabel: l.name, action, summary, reason });
 
 /* ── Actions (each writes to the audit log, area "landlords") ── */
-export type LandlordInput = { name: string; phone: string; whatsapp: string; email: string };
+export type LandlordInput = {
+  name: string;
+  phone: string;
+  whatsapp: string;
+  email: string;
+  photo: string;
+};
 const clean = (i: LandlordInput): LandlordInput => ({
   name: i.name.trim(),
   phone: i.phone.trim(),
   whatsapp: i.whatsapp.trim(),
   email: i.email.trim(),
+  photo: i.photo,
 });
 
 export function createLandlord(input: LandlordInput): string {
@@ -188,6 +197,7 @@ const fieldName: Record<keyof LandlordInput, string> = {
   phone: "phone",
   whatsapp: "WhatsApp",
   email: "email",
+  photo: "photo",
 };
 
 export function updateLandlord(id: string, input: LandlordInput) {
@@ -196,7 +206,14 @@ export function updateLandlord(id: string, input: LandlordInput) {
   const next = clean(input);
   const changed = (Object.keys(next) as (keyof LandlordInput)[]).filter((k) => l[k] !== next[k]);
   if (!changed.length) return;
-  const summary = `Changed ${changed.map((k) => `${fieldName[k]} from "${l[k] || "none"}" to "${next[k] || "none"}"`).join(", ")}`;
+  // A photo's link means nothing in the log, so only say that it changed.
+  const summary = `Changed ${changed
+    .map((k) =>
+      k === "photo"
+        ? fieldName[k]
+        : `${fieldName[k]} from "${l[k] || "none"}" to "${next[k] || "none"}"`,
+    )
+    .join(", ")}`;
   const after = { ...l, ...next, updatedAt: new Date().toISOString() };
   putLandlord(after);
   persist(() => updateLandlordFn({ data: { id, ...next } }), putLandlord);

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Eye, Paperclip, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Eye, Paperclip, Pencil, Plus, Trash2 } from "@/components/admin-icons";
 import { adminHead, MoneyPair } from "@/components/admin-ui";
 import { ChipMenu, OptionPills, ring } from "@/components/admin-users-kit";
 import { DropdownMenuSeparator } from "@/components/ui/dropdown-menu";

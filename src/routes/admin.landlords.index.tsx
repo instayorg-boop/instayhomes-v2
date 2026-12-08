@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { Phone, Plus } from "lucide-react";
-import { adminHead } from "@/components/admin-ui";
+import { Phone, Plus } from "@/components/admin-icons";
+import { adminHead, Avatar, cardCls } from "@/components/admin-ui";
 import { primaryButton, ResponsiveModal, secondaryButton } from "@/components/admin-overlay";
 import {
   cardNameCls,
@@ -169,7 +169,7 @@ function Landlords() {
             <span className="tabular-nums">{all.filter((l) => l.active).length}</span> active ·{" "}
             <span className="tabular-nums">{count("verified")}</span> verified ·{" "}
             {toCheck > 0 ? (
-              <span className="font-semibold text-foreground">
+              <span className="font-medium text-foreground">
                 <span className="tabular-nums">{toCheck}</span> to check
               </span>
             ) : (
@@ -220,7 +220,7 @@ function Landlords() {
           </>
         }
       >
-        <div className="grid gap-6 md:grid-cols-2 md:gap-x-10">
+        <div className="space-y-4">
           <OptionPills label="Sort by" value={sort} onChange={setSort} options={sortOptions} />
           <OptionPills
             label="How to reach them"
@@ -339,23 +339,28 @@ function LandlordRow({
       className={cn(rowCls, !l.active && "[&>td:not(:last-child)]:opacity-60")}
     >
       <td>
-        <Link
-          to="/admin/landlords"
-          search={{ ...search, landlord: l.id }}
-          onClick={(e) => {
-            stop(e);
-            if (plainClick(e)) {
-              e.preventDefault();
-              onOpen(l.id);
-            }
-          }}
-          className={cn(nameLinkCls, "max-w-64")}
-        >
-          {l.name}
-        </Link>
-        <span className="block max-w-64 truncate text-xs text-muted-foreground">
-          {l.email || "No email"}
-        </span>
+        <div className="flex items-center gap-3">
+          <Avatar name={l.name} />
+          <div className="min-w-0">
+            <Link
+              to="/admin/landlords"
+              search={{ ...search, landlord: l.id }}
+              onClick={(e) => {
+                stop(e);
+                if (plainClick(e)) {
+                  e.preventDefault();
+                  onOpen(l.id);
+                }
+              }}
+              className={cn(nameLinkCls, "max-w-64")}
+            >
+              {l.name}
+            </Link>
+            <span className="block max-w-64 truncate text-xs text-muted-foreground">
+              {l.email || "No email"}
+            </span>
+          </div>
+        </div>
       </td>
       <td className="whitespace-nowrap tabular-nums">
         {l.phone}
@@ -395,7 +400,7 @@ function LandlordRow({
 function LandlordCard({ l, listingDb, onOpen, onTask }: RowProps) {
   const { n, live } = listingSummary(listingDb, l);
   return (
-    <li className="relative rounded-3xl border bg-card p-4">
+    <li className={cn(cardCls, "relative p-4")}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <button type="button" onClick={() => onOpen(l.id)} className={cardNameCls}>
           {l.name}

@@ -1,6 +1,7 @@
 import { company } from "@/lib/company";
 import { createFileRoute } from "@tanstack/react-router";
 import {
+  Phone,
   ChevronRight,
   CreditCard,
   Flag,
@@ -11,7 +12,7 @@ import {
   Sparkles,
   UserRound,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import {
   useEffect,
   useMemo,
@@ -20,7 +21,9 @@ import {
   type ComponentType,
   type KeyboardEvent,
 } from "react";
+import { button, filterChip, input } from "@/components/calm-ui";
 import { teamChatLink } from "@/components/contact-landlord";
+import { PagePanel } from "@/components/page-bits";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
@@ -49,8 +52,6 @@ export const Route = createFileRoute("/help")({
 });
 
 // PLACEHOLDER: replace with the real support email and opening hours.
-const supportEmail = "hello@instayhomes.com";
-const openingHours = "Monday to Saturday, 8am to 8pm";
 
 type TopicId = "landlords" | "payments" | "protection" | "account" | "safety" | "listing";
 
@@ -393,266 +394,275 @@ function HelpPage() {
   };
 
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="min-h-svh bg-page text-foreground">
       <SiteHeader />
-      <main className="mx-auto max-w-7xl px-5 pb-10 sm:px-12 lg:pb-12">
-        <div className="pt-10 text-center md:pt-14">
-          <h1 className="text-3xl font-normal tracking-[-0.045em] text-balance sm:text-5xl">
-            How can we <span className="text-primary">help?</span>
-          </h1>
-          <p className="mt-3 text-[15px] text-pretty text-muted-foreground md:text-lg">
-            Find an answer, or chat with our team.
-          </p>
+      <PagePanel>
+        <main>
+          <div className="border-b px-4 py-4 sm:px-6">
+            <div className="mx-auto max-w-[1104px]">
+              <h1 className="type-page">How can we help?</h1>
+              <p className="mt-1 text-muted-foreground">Find an answer, or chat with our team.</p>
 
-          <div className="relative z-20 mx-auto mt-6 max-w-xl text-left">
-            <label className="flex items-center gap-3 rounded-full bg-muted px-5 py-3.5 transition-shadow duration-150 ease-out focus-within:ring-2 focus-within:ring-foreground">
-              <Search aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-              <span className="sr-only">Search for an answer</span>
-              {/* A text input, not type="search": the browser's own clear button would sit next to ours. */}
-              <input
-                ref={inputRef}
-                type="text"
-                inputMode="search"
-                enterKeyHint="search"
-                role="combobox"
-                aria-expanded={showList}
-                aria-controls="help-suggestions"
-                aria-autocomplete="list"
-                aria-activedescendant={
-                  showList && active >= 0 ? `help-option-${active}` : undefined
-                }
-                autoComplete="off"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setOpen(true);
-                  setActive(-1);
-                  if (event.target.value) setTopic(null);
-                }}
-                onFocus={() => setOpen(true)}
-                onBlur={() => setOpen(false)}
-                onKeyDown={onSearchKey}
-                placeholder="Search for an answer"
-                className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
-              />
-              {query && (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    setQuery("");
-                    setActive(-1);
-                    inputRef.current?.focus();
-                  }}
-                  className="-my-2 -mr-2 flex size-9 shrink-0 items-center justify-center rounded-full outline-none transition-[background-color,scale] duration-150 ease-out hover:bg-background focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.94]"
-                >
-                  <X aria-hidden className="size-4" />
-                </button>
-              )}
-            </label>
-
-            {showList && (
-              <ul
-                id="help-suggestions"
-                role="listbox"
-                aria-label={
-                  search ? "Matching questions and topics" : "Popular searches and topics"
-                }
-                className="absolute inset-x-0 top-full mt-2 max-h-[min(65svh,30rem)] overflow-y-auto overscroll-contain rounded-2xl border bg-background py-2 shadow-lg animate-in fade-in-0 slide-in-from-top-1 duration-150"
-              >
-                {options.map((option, i) => [
-                  // A small heading wherever a new group starts.
-                  options[i - 1]?.kind !== option.kind && (
-                    <li
-                      key={`group-${option.kind}`}
-                      role="presentation"
-                      className={`px-5 pb-1 pt-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground ${i > 0 ? "mt-2 border-t pt-3" : ""}`}
-                    >
-                      {groupLabel[option.kind]}
-                    </li>
-                  ),
-                  <li
-                    key={optionKey(option)}
-                    id={`help-option-${i}`}
-                    role="option"
-                    aria-selected={active === i}
-                    // mousedown, not click: keeps focus in the box so blur doesn't close the list first.
-                    onMouseDown={(event) => {
-                      event.preventDefault();
-                      pick(option);
+              <div className="relative z-20 mt-3 max-w-xl">
+                <label className="relative block">
+                  <Search
+                    aria-hidden
+                    className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground"
+                  />
+                  <span className="sr-only">Search for an answer</span>
+                  {/* A text input, not type="search": the browser's own clear button would sit next to ours. */}
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    inputMode="search"
+                    enterKeyHint="search"
+                    role="combobox"
+                    aria-expanded={showList}
+                    aria-controls="help-suggestions"
+                    aria-autocomplete="list"
+                    aria-activedescendant={
+                      showList && active >= 0 ? `help-option-${active}` : undefined
+                    }
+                    autoComplete="off"
+                    value={query}
+                    onChange={(event) => {
+                      setQuery(event.target.value);
+                      setOpen(true);
+                      setActive(-1);
+                      if (event.target.value) setTopic(null);
                     }}
-                    onMouseEnter={() => setActive(i)}
-                    className={`flex cursor-pointer items-center gap-3 px-5 py-2.5 ${active === i ? "bg-muted" : ""}`}
+                    onFocus={() => setOpen(true)}
+                    onBlur={() => setOpen(false)}
+                    onKeyDown={onSearchKey}
+                    placeholder="Search for an answer"
+                    className={`${input} pl-9 pr-10`}
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      aria-label="Clear search"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        setQuery("");
+                        setActive(-1);
+                        inputRef.current?.focus();
+                      }}
+                      className="absolute right-1 top-1 grid size-7 place-items-center rounded-full text-muted-foreground transition-[background-color,color,scale] duration-150 ease-out hover:bg-muted hover:text-foreground active:scale-[0.97]"
+                    >
+                      <X aria-hidden className="size-4" />
+                    </button>
+                  )}
+                </label>
+
+                {showList && (
+                  <ul
+                    id="help-suggestions"
+                    role="listbox"
+                    aria-label={
+                      search ? "Matching questions and topics" : "Popular searches and topics"
+                    }
+                    className="absolute inset-x-0 top-full mt-1.5 max-h-[min(65svh,30rem)] overflow-y-auto overscroll-contain rounded-xl border bg-popover p-1 shadow-lg animate-in fade-in-0 zoom-in-95 duration-150"
                   >
-                    {option.kind === "topic" ? (
-                      <option.topic.icon className="size-4 shrink-0 text-muted-foreground" />
-                    ) : (
-                      <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                    )}
-                    {option.kind === "topic" ? (
-                      <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
-                        <MatchText text={option.topic.title} query={search} />
-                      </span>
-                    ) : option.kind === "faq" ? (
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-medium">
-                          <MatchText text={option.faq.q} query={search} />
-                        </span>
-                        <span className="block truncate text-[13px] text-muted-foreground">
-                          {topics.find((t) => t.id === option.faq.topic)?.title}
-                        </span>
-                      </span>
-                    ) : (
-                      <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
-                        {option.label}
-                      </span>
-                    )}
-                  </li>,
-                ])}
-              </ul>
-            )}
-          </div>
+                    {options.map((option, i) => [
+                      // A small heading wherever a new group starts.
+                      options[i - 1]?.kind !== option.kind && (
+                        <li
+                          key={`group-${option.kind}`}
+                          role="presentation"
+                          className={`px-2 py-1.5 text-xs text-muted-foreground ${i > 0 ? "mt-1 border-t pt-2" : ""}`}
+                        >
+                          {groupLabel[option.kind]}
+                        </li>
+                      ),
+                      <li
+                        key={optionKey(option)}
+                        id={`help-option-${i}`}
+                        role="option"
+                        aria-selected={active === i}
+                        // mousedown, not click: keeps focus in the box so blur doesn't close the list first.
+                        onMouseDown={(event) => {
+                          event.preventDefault();
+                          pick(option);
+                        }}
+                        onMouseEnter={() => setActive(i)}
+                        className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 ${active === i ? "bg-muted" : ""}`}
+                      >
+                        {option.kind === "topic" ? (
+                          <option.topic.icon className="size-4 shrink-0 text-muted-foreground" />
+                        ) : (
+                          <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                        )}
+                        {option.kind === "topic" ? (
+                          <span className="min-w-0 flex-1 truncate font-medium">
+                            <MatchText text={option.topic.title} query={search} />
+                          </span>
+                        ) : option.kind === "faq" ? (
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium">
+                              <MatchText text={option.faq.q} query={search} />
+                            </span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {topics.find((t) => t.id === option.faq.topic)?.title}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="min-w-0 flex-1 truncate font-medium">
+                            {option.label}
+                          </span>
+                        )}
+                      </li>,
+                    ])}
+                  </ul>
+                )}
+              </div>
 
-          {/* Desktop only: below lg the topics are a chip row too, and two rows of look-alike
-              chips that do different things (search vs. switch topic) read as confusing. The
-              popular refund/payment answers are already on the "Popular questions" tab. */}
-          <div className="mt-4 hidden justify-center gap-2 lg:flex">
-            {suggestions.map((s) => {
-              const on = search === s.query;
-              return (
-                <button
-                  key={s.label}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => chooseSuggestion(s.query)}
-                  className={`min-h-10 shrink-0 rounded-full border px-4 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.97] ${
-                    on
-                      ? "border-foreground bg-foreground text-background"
-                      : "hover:border-foreground"
-                  }`}
-                >
-                  {s.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="mt-8 md:mt-10 lg:mt-14 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-16">
-          <aside className="lg:sticky lg:top-[calc(var(--site-header-h,0px)+2rem)] lg:transition-[top] lg:duration-300 lg:ease-out">
-            <p className="hidden px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground lg:block">
-              Topics
-            </p>
-            <nav
-              aria-label="Help topics"
-              className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-12 sm:px-12 lg:mx-0 lg:mt-3 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
-            >
-              {sideItems.map(({ id, title, icon: ItemIcon }) => {
-                const on = !search && topic === id;
-                return (
-                  <button
-                    key={id ?? "popular"}
-                    type="button"
-                    aria-current={on ? "true" : undefined}
-                    onClick={() => chooseTopic(id)}
-                    className={`flex min-h-10 shrink-0 items-center gap-2.5 rounded-r-full border px-4 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.97] lg:rounded-r-lg lg:active:scale-[0.98] lg:border-0 lg:px-3 lg:py-2.5 lg:text-left lg:text-[15px] ${
-                      on
-                        ? "border-foreground bg-foreground text-background lg:bg-primary/10 lg:font-semibold lg:text-primary"
-                        : "text-muted-foreground hover:border-foreground hover:text-foreground lg:hover:bg-muted"
-                    }`}
-                  >
-                    <ItemIcon className="hidden size-[18px] shrink-0 lg:block" />
-                    {title}
-                  </button>
-                );
-              })}
-            </nav>
-          </aside>
-
-          <section
-            ref={answersRef}
-            aria-labelledby="answers-h"
-            className="mt-8 scroll-mt-[calc(var(--site-header-h,0px)+1.5rem)] lg:mt-0"
-          >
-            <div className="flex items-start gap-4 border-b pb-6">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <Icon className="size-5" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2
-                  id="answers-h"
-                  className="text-[24px] font-medium leading-tight tracking-[-0.04em] text-balance md:text-[32px]"
-                >
-                  {heading}
-                </h2>
-                <p className="mt-1 text-[15px] tabular-nums text-muted-foreground">{intro}</p>
+              {/* Desktop only: below lg the topics are a chip row too, and two rows of look-alike
+                  chips that do different things (search vs. switch topic) read as confusing. The
+                  popular refund/payment answers are already on the "Popular questions" tab. */}
+              <div className="mt-3 hidden flex-wrap gap-2 lg:flex">
+                {suggestions.map((s) => {
+                  const on = search === s.query;
+                  return (
+                    <button
+                      key={s.label}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => chooseSuggestion(s.query)}
+                      className={filterChip(on)}
+                    >
+                      {s.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
+          </div>
 
-            {results.length > 0 ? (
-              <div>
-                {results.map((faq) => (
-                  <article
-                    key={faq.id}
-                    id={faq.id}
-                    className="scroll-mt-[calc(var(--site-header-h,0px)+1.5rem)] border-b py-7 last:border-b-0 md:py-8"
-                  >
-                    {search && (
-                      <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-primary">
-                        {topics.find((t) => t.id === faq.topic)?.title}
-                      </p>
-                    )}
-                    <h3 className="max-w-2xl text-lg font-semibold leading-snug tracking-[-0.02em] text-balance md:text-xl">
-                      {faq.q}
-                    </h3>
-                    <p className="mt-2 max-w-[65ch] text-[15px] leading-relaxed text-pretty text-muted-foreground md:text-base">
-                      {faq.a}
-                    </p>
-                    {faq.offerChat &&
-                      teamChatLink(`Hi Instayhomes, I have a question: ${faq.q}`) && (
-                        <div className="mt-4 flex flex-wrap items-center gap-3">
-                          <a
-                            href={
-                              teamChatLink(`Hi Instayhomes, I have a question: ${faq.q}`) ??
-                              undefined
-                            }
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#128C4A] px-4 py-2.5 text-sm font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-[scale,background-color] duration-150 ease-out hover:bg-[#0F7A40] active:scale-[0.97] motion-reduce:active:scale-100"
-                          >
-                            <WhatsAppIcon /> Chat with us
-                          </a>
-                          <span className="text-sm text-muted-foreground">
-                            Usually replies {teamReplyTime}
-                          </span>
-                        </div>
-                      )}
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p className="max-w-[65ch] py-7 text-base text-pretty text-muted-foreground">
-                No answers match "{search}". Try another word, pick a topic, or chat with our team.
+          <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:items-start lg:gap-8">
+            <aside className="lg:sticky lg:top-[calc(var(--site-header-h,0px)+1rem)]">
+              <p className="hidden px-3.5 pb-1 text-xs font-medium text-muted-foreground lg:block">
+                Topics
               </p>
-            )}
-
-            <ContactCard className="mt-10 max-w-md" />
-            <p className="mt-4 max-w-md text-pretty text-sm text-muted-foreground">
-              {company.legalName} · PACRA company no. {company.registrationNumber} ·{" "}
-              {company.registeredAddress} ·{" "}
-              <a
-                href={company.certificateImage}
-                target="_blank"
-                rel="noreferrer"
-                className="font-semibold text-foreground underline underline-offset-4"
+              <nav
+                aria-label="Help topics"
+                className="-mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0"
               >
-                See our certificate
-              </a>
-            </p>
-          </section>
-        </div>
-      </main>
+                {sideItems.map(({ id, title, icon: ItemIcon }) => {
+                  const on = !search && topic === id;
+                  return (
+                    <button
+                      key={id ?? "popular"}
+                      type="button"
+                      aria-current={on ? "true" : undefined}
+                      onClick={() => chooseTopic(id)}
+                      className={`flex min-h-8 shrink-0 items-center gap-2.5 rounded-full border px-3 text-[13px] font-medium transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.97] lg:min-h-9 lg:rounded-lg lg:border-0 lg:px-3.5 lg:py-2 lg:text-left lg:text-sm lg:active:scale-[0.98] ${
+                        on
+                          ? "border-foreground bg-foreground text-background lg:bg-selected lg:font-semibold lg:text-primary"
+                          : "bg-card hover:border-foreground/25 lg:bg-transparent lg:text-soft lg:hover:bg-muted lg:hover:text-foreground"
+                      }`}
+                    >
+                      <ItemIcon className="hidden size-5 shrink-0 lg:block" />
+                      {title}
+                    </button>
+                  );
+                })}
+              </nav>
+            </aside>
+
+            <section
+              ref={answersRef}
+              aria-labelledby="answers-h"
+              className="mt-5 scroll-mt-[calc(var(--site-header-h,0px)+1rem)] lg:mt-0"
+            >
+              <div className="overflow-clip rounded-2xl border bg-card">
+                <div className="flex min-h-12 items-center gap-3 border-b px-4 py-2">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-tint text-primary">
+                    <Icon className="size-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h2 id="answers-h" className="type-title">
+                      {heading}
+                    </h2>
+                    <p className="text-[13px] tabular-nums text-muted-foreground">{intro}</p>
+                  </div>
+                </div>
+
+                {results.length > 0 ? (
+                  <div className="divide-y">
+                    {results.map((faq) => (
+                      <article
+                        key={faq.id}
+                        id={faq.id}
+                        className="scroll-mt-[calc(var(--site-header-h,0px)+1rem)] px-4 py-4"
+                      >
+                        {search && (
+                          <p className="mb-1 text-xs font-medium text-primary">
+                            {topics.find((t) => t.id === faq.topic)?.title}
+                          </p>
+                        )}
+                        <h3 className="type-subtitle max-w-2xl">{faq.q}</h3>
+                        <p className="mt-1.5 max-w-[65ch] leading-6 text-muted-foreground">
+                          {faq.a}
+                        </p>
+                        {faq.offerChat &&
+                          teamChatLink(`Hi Instayhomes, I have a question: ${faq.q}`) && (
+                            <div className="mt-3 flex flex-wrap items-center gap-3">
+                              <a
+                                href={
+                                  teamChatLink(`Hi Instayhomes, I have a question: ${faq.q}`) ??
+                                  undefined
+                                }
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex h-9 items-center gap-2 rounded-full bg-[#128C4A] px-3.5 font-medium text-white transition-[scale,background-color] duration-150 ease-out hover:bg-[#0F7A40] active:scale-[0.97] motion-reduce:active:scale-100"
+                              >
+                                <WhatsAppIcon /> Chat with us
+                              </a>
+                              <span className="text-[13px] text-muted-foreground">
+                                Usually replies {teamReplyTime}
+                              </span>
+                            </div>
+                          )}
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center px-6 py-10 text-center">
+                    <span className="grid size-12 place-items-center rounded-full bg-tint text-primary">
+                      <Search className="size-6" aria-hidden />
+                    </span>
+                    <p className="mt-3 max-w-sm text-muted-foreground">
+                      No answers match "{search}". Try another word, pick a topic, or chat with our
+                      team.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => chooseTopic(null)}
+                      className={`${button.outline} mt-4`}
+                    >
+                      Popular questions
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <ContactCard className="mt-5 max-w-md" />
+              <p className="mt-3 max-w-md text-xs text-muted-foreground">
+                {company.legalName} · PACRA company no. {company.registrationNumber} ·{" "}
+                {company.registeredAddress} ·{" "}
+                <a
+                  href={company.certificateImage}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  See our certificate
+                </a>
+              </p>
+            </section>
+          </div>
+        </main>
+      </PagePanel>
       <SiteFooter />
     </div>
   );
@@ -660,50 +670,59 @@ function HelpPage() {
 
 /** "Still need help?": WhatsApp and email, with opening hours. */
 function ContactCard({ className = "" }: { className?: string }) {
+  const row =
+    "group flex min-h-14 items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-muted focus-visible:-outline-offset-2! active:bg-muted";
+  const chevron =
+    "size-4 shrink-0 text-muted-foreground transition-[translate] duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none";
   return (
     <div className={className}>
-      <p className="px-1 text-sm font-semibold">Still need help?</p>
-      <div className="mt-3 overflow-hidden rounded-2xl border">
+      <p className="type-title">Still need help?</p>
+      <div className="mt-2 divide-y overflow-hidden rounded-2xl border bg-card">
         {teamChatLink("Hi Instayhomes, I need some help.") && (
           <a
             href={teamChatLink("Hi Instayhomes, I need some help.") ?? undefined}
             target="_blank"
             rel="noreferrer"
-            className="group flex min-h-14 items-center gap-3 border-b px-4 py-3.5 outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:bg-muted active:bg-muted"
+            className={row}
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#128C4A]/10 text-[#128C4A]">
-              <WhatsAppIcon className="size-[18px]" />
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#128C4A]/10 text-[#128C4A]">
+              <WhatsAppIcon className="size-5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold">Chat on WhatsApp</span>
+              <span className="block font-medium">Chat on WhatsApp</span>
               <span className="block truncate text-[13px] text-muted-foreground">
                 Replies {teamReplyTime}
               </span>
             </span>
-            <ChevronRight
-              aria-hidden
-              className="size-4 shrink-0 text-muted-foreground transition-[translate,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none"
-            />
+            <ChevronRight aria-hidden className={chevron} />
           </a>
         )}
-        <a
-          href={`mailto:${supportEmail}`}
-          className="group flex min-h-14 items-center gap-3 px-4 py-3.5 outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:bg-muted active:bg-muted"
-        >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
-            <Mail aria-hidden className="size-[18px]" />
+        <a href={`tel:${company.phone.replace(/\s/g, "")}`} className={row}>
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tint text-primary">
+            <Phone aria-hidden className="size-5" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold">Email us</span>
-            <span className="block truncate text-[13px] text-muted-foreground">{supportEmail}</span>
+            <span className="block font-medium">Call us</span>
+            <span className="block truncate text-[13px] text-muted-foreground">
+              {company.phone}
+            </span>
           </span>
-          <ChevronRight
-            aria-hidden
-            className="size-4 shrink-0 text-muted-foreground transition-[translate,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none"
-          />
+          <ChevronRight aria-hidden className={chevron} />
+        </a>
+        <a href={`mailto:${company.email}`} className={row}>
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tint text-primary">
+            <Mail aria-hidden className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">Email us</span>
+            <span className="block truncate text-[13px] text-muted-foreground">
+              {company.email}
+            </span>
+          </span>
+          <ChevronRight aria-hidden className={chevron} />
         </a>
       </div>
-      <p className="mt-2 px-1 text-[13px] text-muted-foreground">{openingHours}</p>
+      <p className="mt-2 text-xs text-muted-foreground">{company.openingHours}</p>
     </div>
   );
 }

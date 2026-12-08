@@ -10,10 +10,30 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
+  Users as UsersIcon,
   X,
-} from "lucide-react";
-import { adminHead, StatusPill } from "@/components/admin-ui";
-import { primaryButton, press, ResponsiveModal, secondaryButton } from "@/components/admin-overlay";
+} from "@/components/admin-icons";
+import {
+  adminHead,
+  Avatar,
+  boxCls,
+  buttonCls,
+  cardCls,
+  CellStack,
+  EmptyState,
+  focusInset,
+  PageHeader,
+  SearchInput,
+  StatusPill,
+  TableCard,
+  tagCls,
+  Td,
+  textLink,
+  Th,
+  THead,
+  trCls,
+} from "@/components/admin-ui";
+import { primaryButton, ResponsiveModal, secondaryButton } from "@/components/admin-overlay";
 import { UserDrawer, MenuItem } from "@/components/admin-users-drawer";
 import {
   ChipMenu,
@@ -233,76 +253,51 @@ function Users() {
 
   return (
     <>
-      {/* Header */}
-      <div className="mb-6 flex flex-col gap-4 md:mb-8 md:flex-row md:items-end md:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-[30px] font-medium leading-tight tracking-[-0.045em] md:text-[36px]">
-            Users
-          </h1>
-          <p className="mt-1 text-[15px] text-muted-foreground">
+      <PageHeader
+        title="Users"
+        sub={
+          <>
             <span className="tabular-nums">{all.length}</span> signed up ·{" "}
             <span className="tabular-nums">{haveAccess}</span> have access now ·{" "}
             {followUp > 0 ? (
-              <span className="font-semibold text-foreground">
+              <span className="font-medium text-foreground">
                 <span className="tabular-nums">{followUp}</span> to follow up
               </span>
             ) : (
               "nobody to follow up"
             )}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={exportCsv}
-            className={cn(secondaryButton, "h-11 flex-1 px-5 text-sm md:flex-none")}
-          >
-            <Download className="size-4" aria-hidden /> Export CSV
-          </button>
-          {can("users.grant") && (
-            <button
-              type="button"
-              onClick={() => setTask({ kind: "give", userId: null })}
-              className={cn(primaryButton, "h-11 flex-1 px-5 text-sm md:flex-none")}
-            >
-              <Plus className="size-4" aria-hidden />{" "}
-              <span>
-                Give access<span className="hidden md:inline"> manually</span>
-              </span>
+          </>
+        }
+        action={
+          <>
+            <button type="button" onClick={exportCsv} className={secondaryButton}>
+              <Download className="size-4" aria-hidden /> Export CSV
             </button>
-          )}
-        </div>
-      </div>
+            {can("users.grant") && (
+              <button
+                type="button"
+                onClick={() => setTask({ kind: "give", userId: null })}
+                className={primaryButton}
+              >
+                <Plus className="size-4" aria-hidden />
+                <span>
+                  Give access<span className="hidden md:inline"> manually</span>
+                </span>
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* One row: search, status, and everything else behind Filters */}
       <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1 md:max-w-96">
-          <Search
-            className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search users"
-            aria-label="Search users"
-            className="h-11 w-full rounded-full border border-transparent bg-muted pl-11 pr-10 text-[15px] outline-none transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-muted-foreground/80 focus:border-foreground/20 focus:bg-background focus:shadow-[0_0_0_4px_var(--color-muted)] md:h-10 md:text-sm [&::-webkit-search-cancel-button]:hidden"
-          />
-          {q && (
-            <button
-              type="button"
-              onClick={() => setQ("")}
-              aria-label="Clear search"
-              className={cn(
-                "absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground md:size-8",
-                press,
-              )}
-            >
-              <X className="size-4" aria-hidden />
-            </button>
-          )}
-        </div>
+        <SearchInput
+          value={q}
+          onChange={setQ}
+          placeholder="Search users"
+          label="Search users"
+          className="min-w-0 flex-1 md:max-w-80"
+        />
         <ChipMenu
           label="Status"
           value={tab}
@@ -316,33 +311,27 @@ function Users() {
           aria-haspopup="dialog"
           aria-label={filterCount > 0 ? `Filters, ${filterCount} on` : "Filters"}
           className={cn(
-            "inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full border bg-background text-[13px] font-medium md:size-auto md:h-10 md:px-4",
+            buttonCls("outline"),
+            "gap-1 px-2.5 md:gap-2 md:px-3.5",
             filterCount > 0 && "border-foreground",
-            press,
           )}
         >
-          <SlidersHorizontal className="size-4" aria-hidden />{" "}
+          <SlidersHorizontal className="size-4" aria-hidden />
           <span className="hidden md:inline">Filters</span>
           {filterCount > 0 && (
-            <span className="grid size-5 place-items-center rounded-full bg-foreground text-[11px] font-semibold tabular-nums text-background">
+            <span className="grid size-4 place-items-center rounded-full bg-foreground text-[11px] font-medium tabular-nums text-background">
               {filterCount}
             </span>
           )}
         </button>
       </div>
       {(hint || filtered) && (
-        <p className="mt-3 text-[13px] text-muted-foreground" aria-live="polite">
+        <p className="mt-2 text-[13px] text-muted-foreground" aria-live="polite">
           {filtered ? (
             <>
-              Showing {rows.length} of {all.length} ·{" "}
-              <button
-                type="button"
-                onClick={clearFilters}
-                className={cn(
-                  "rounded-sm font-semibold text-foreground underline underline-offset-4",
-                  ring,
-                )}
-              >
+              Showing <span className="tabular-nums">{rows.length}</span> of{" "}
+              <span className="tabular-nums">{all.length}</span> ·{" "}
+              <button type="button" onClick={clearFilters} className={textLink}>
                 Clear
               </button>
             </>
@@ -379,7 +368,7 @@ function Users() {
           </>
         }
       >
-        <div className="grid gap-6 md:grid-cols-2 md:gap-x-10">
+        <div className="space-y-4">
           <OptionPills label="Sort by" value={sort} onChange={setSort} options={sortOptions} />
           <OptionPills
             label="Came from"
@@ -394,69 +383,53 @@ function Users() {
 
       {/* The list */}
       {rows.length === 0 ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border px-5 py-4 text-sm">
-          <span className="text-muted-foreground">
-            {filtered
-              ? "Nobody matches these filters."
-              : db.users.length === 0
-                ? "No users yet."
-                : "Nobody is in this group right now."}
-          </span>
-          {filtered && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className={cn(
-                "min-h-10 rounded-full px-2 font-semibold underline underline-offset-4",
-                press,
-              )}
-            >
-              Clear filters
-            </button>
-          )}
+        <div className={cn(boxCls, "mt-3")}>
+          <EmptyState
+            icon={filtered ? Search : UsersIcon}
+            title={
+              filtered
+                ? "Nobody matches these filters."
+                : db.users.length === 0
+                  ? "No users yet."
+                  : "Nobody is in this group right now."
+            }
+            action={
+              filtered && (
+                <button type="button" onClick={clearFilters} className={buttonCls("outline", "sm")}>
+                  Clear filters
+                </button>
+              )
+            }
+          />
         </div>
       ) : (
         <>
-          <ul className="mt-4 space-y-3 md:hidden" aria-label="Users">
+          <ul className="mt-3 space-y-3 md:hidden" aria-label="Users">
             {rows.map((r) => (
               <UserCard key={r.u.id} row={r} {...rowProps} />
             ))}
           </ul>
-          <div className="mt-4 hidden overflow-hidden rounded-3xl border bg-card md:block">
-            <table className="w-full text-sm" aria-label="Users">
-              <thead>
-                <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th scope="col" className="h-11 px-5 font-medium">
-                    Name
-                  </th>
-                  <th scope="col" className="h-11 px-3 font-medium">
-                    Email
-                  </th>
-                  <th scope="col" className="h-11 px-3 font-medium">
-                    Status
-                  </th>
-                  <th scope="col" className="h-11 px-3 font-medium">
-                    Came from
-                  </th>
-                  <th scope="col" className="h-11 px-3 font-medium">
-                    Signed up
-                  </th>
-                  <th scope="col" className="h-11 px-5">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <UserRow key={r.u.id} row={r} search={search} {...rowProps} />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <TableCard label="Users" className="mt-3 hidden md:block">
+            <THead>
+              <Th>Name</Th>
+              <Th>Email</Th>
+              <Th>Status</Th>
+              <Th>Came from</Th>
+              <Th>Signed up</Th>
+              <Th>
+                <span className="sr-only">Actions</span>
+              </Th>
+            </THead>
+            <tbody>
+              {rows.map((r) => (
+                <UserRow key={r.u.id} row={r} search={search} {...rowProps} />
+              ))}
+            </tbody>
+          </TableCard>
         </>
       )}
 
-      <p className="mt-6 text-[13px] text-muted-foreground">
+      <p className="mt-5 text-[13px] text-muted-foreground">
         Users and payments are kept in this browser only until online payments are connected.
       </p>
 
@@ -510,13 +483,9 @@ function RowMenu({
         aria-label={`More for ${u.name}`}
         className={iconPill}
       >
-        <MoreHorizontal className="size-5" aria-hidden />
+        <MoreHorizontal className="size-4" aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="min-w-56 rounded-2xl border-0 p-1.5 shadow-soft"
-        onClick={stop}
-      >
+      <DropdownMenuContent align="end" className="min-w-56" onClick={stop}>
         <MenuItem icon={Eye} onSelect={() => onOpen(u.id)}>
           Open details
         </MenuItem>
@@ -550,57 +519,48 @@ function UserRow({ row, search, from, ...rest }: RowProps & { search: Search }) 
   const { u, status } = row;
   const note = statusNote(row);
   return (
-    <tr
-      onClick={() => rest.onOpen(u.id)}
-      className="cursor-pointer border-b transition-colors last:border-0 hover:bg-muted/50 [&>td]:align-middle"
-    >
-      <td className="py-3.5 pl-5 pr-3">
-        <div className="flex min-w-0 items-center">
-          <div className="min-w-0">
-            <Link
-              to="/admin/users"
-              search={{ ...search, user: u.id }}
-              onClick={(e) => {
-                stop(e);
-                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
-                  e.preventDefault();
-                  rest.onOpen(u.id);
-                }
-              }}
-              className={cn(
-                "block truncate rounded-sm font-semibold underline-offset-4 hover:underline",
-                ring,
-              )}
-            >
-              {u.name}
-            </Link>
-            <span className="block truncate text-xs text-muted-foreground tabular-nums">
-              {u.phone}
-            </span>
-          </div>
+    <tr onClick={() => rest.onOpen(u.id)} className={cn(trCls, "cursor-pointer")}>
+      <Td>
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar name={u.name} />
+          <CellStack
+            primary={
+              <Link
+                to="/admin/users"
+                search={{ ...search, user: u.id }}
+                onClick={(e) => {
+                  stop(e);
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+                    e.preventDefault();
+                    rest.onOpen(u.id);
+                  }
+                }}
+                className={cn("rounded-sm underline-offset-4 hover:underline", focusInset)}
+              >
+                {u.name}
+              </Link>
+            }
+            secondary={<span className="tabular-nums">{u.phone}</span>}
+          />
         </div>
-      </td>
-      <td className="max-w-64 truncate px-3 py-3.5 text-muted-foreground">{u.email}</td>
-      <td className="px-3 py-3.5">
+      </Td>
+      <Td className="max-w-56 truncate text-muted-foreground">{u.email}</Td>
+      <Td>
         <StatusPill status={status.kind} label={statusLabel[status.kind]} />
         {note && (
           <span className="mt-1 block max-w-44 truncate text-xs text-muted-foreground" title={note}>
             {note}
           </span>
         )}
-      </td>
-      <td className="px-3 py-3.5">
+      </Td>
+      <Td>
         <span className="block">{sourceLabel[u.source]}</span>
-        {u.promoCode && (
-          <span className="mt-1 inline-block rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold">
-            {u.promoCode}
-          </span>
-        )}
-      </td>
-      <td className="whitespace-nowrap px-3 py-3.5 tabular-nums text-muted-foreground">
+        {u.promoCode && <span className={cn(tagCls, "mt-1 font-mono")}>{u.promoCode}</span>}
+      </Td>
+      <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
         {fmtShortDate(u.signedUpAt)}
-      </td>
-      <td className="py-3.5 pl-3 pr-4">
+      </Td>
+      <Td>
         <div className="flex items-center justify-end gap-1">
           <WhatsAppLink
             phone={u.phone}
@@ -611,7 +571,7 @@ function UserRow({ row, search, from, ...rest }: RowProps & { search: Search }) 
           />
           <RowMenu row={row} can={rest.can} onOpen={rest.onOpen} onTask={rest.onTask} />
         </div>
-      </td>
+      </Td>
     </tr>
   );
 }
@@ -620,14 +580,14 @@ function UserCard({ row, from, ...rest }: RowProps) {
   const { u, status } = row;
   const note = statusNote(row);
   return (
-    <li className="relative rounded-3xl border bg-card p-4">
+    <li className={cn(cardCls, "relative p-4")}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {/* The name opens the drawer; it stretches over the whole card. The pill drops below a long name rather than cutting it off. */}
         <button
           type="button"
           onClick={() => rest.onOpen(u.id)}
           className={cn(
-            "min-w-0 break-words rounded-sm text-left text-base font-semibold after:absolute after:inset-0 after:rounded-3xl",
+            "min-w-0 break-words rounded-sm text-left font-medium after:absolute after:inset-0 after:rounded-2xl",
             ring,
           )}
         >
@@ -640,14 +600,14 @@ function UserCard({ row, from, ...rest }: RowProps) {
       {note && (
         <p
           className={cn(
-            "mt-1.5 text-sm",
-            status.kind === "payment-failed" ? "text-red-700 dark:text-red-300" : "text-foreground",
+            "mt-1.5 text-[13px]",
+            status.kind === "payment-failed" ? "text-destructive" : "text-foreground",
           )}
         >
           {note}
         </p>
       )}
-      <div className="relative z-10 mt-4 flex gap-2">
+      <div className="relative z-10 mt-3 flex gap-2">
         <WhatsAppLink phone={u.phone} text={reminderText(u, status, from)} className="flex-1">
           WhatsApp
         </WhatsAppLink>

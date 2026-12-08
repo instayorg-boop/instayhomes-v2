@@ -1,7 +1,7 @@
 // A home's video tour: a "Video tour" pill on the photos, a tile at the top of the full gallery,
 // and a full-screen player. Nothing loads from YouTube until the student opens the player, so
 // browsing a listing never spends their data on video.
-import { Loader2, Play, X } from "lucide-react";
+import { Play, X } from "@/components/icons";
 import { useState } from "react";
 import { embedUrl, isVertical, type VideoTour } from "@/lib/video";
 
@@ -14,7 +14,7 @@ function PlayMark({ className = "size-6" }: { className?: string }) {
     <span
       className={`grid shrink-0 place-items-center rounded-full bg-primary text-primary-foreground ${className}`}
     >
-      <Play className="ml-[8%] size-[45%] fill-current" aria-hidden />
+      <Play weight="fill" className="ml-[8%] size-[45%]" aria-hidden />
     </span>
   );
 }
@@ -25,7 +25,7 @@ export function VideoTourButton({ video, onClick }: { video: VideoTour; onClick:
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-10 items-center gap-2 rounded-full bg-background/95 py-2 pl-2 pr-4 text-[13px] font-semibold shadow-md backdrop-blur-sm hover:bg-background ${press}`}
+      className={`flex h-9 items-center gap-2 rounded-full border bg-background pl-1.5 pr-3.5 text-[13px] font-medium shadow-sm hover:text-primary ${press}`}
     >
       <PlayMark />
       Video tour
@@ -51,18 +51,15 @@ export function VideoTile({
       type="button"
       onClick={onClick}
       aria-label="Play the video tour"
-      className={`group relative block aspect-video w-full overflow-hidden rounded-xl bg-neutral-900 ${press}`}
+      className={`group relative block aspect-video w-full overflow-hidden rounded-2xl bg-neutral-900 ${press}`}
     >
       {poster && <img src={poster} alt="" className="size-full object-cover opacity-80" />}
-      <span
-        className="absolute inset-0 bg-linear-to-t from-black/60 via-black/10 to-transparent"
-        aria-hidden
-      />
+      <span className="absolute inset-0 bg-black/30" aria-hidden />
       <span className="absolute inset-0 grid place-items-center">
-        <PlayMark className="size-16 shadow-xl transition-transform duration-200 ease-out group-hover:scale-105" />
+        <PlayMark className="size-12 transition-transform duration-200 ease-out group-hover:scale-105" />
       </span>
       <span className="absolute bottom-4 left-4 text-left text-white">
-        <span className="block text-base font-semibold">Video tour</span>
+        <span className="type-title block">Video tour</span>
         <span className="block text-xs text-white/80">
           {video.duration ? `${video.duration} · ` : ""}Plays on YouTube, uses mobile data
         </span>
@@ -97,9 +94,9 @@ export function VideoPlayer({
       aria-label={`${title} video tour`}
       className="fixed inset-0 z-60 flex flex-col bg-black text-white animate-in fade-in-0 duration-200 ease-out"
     >
-      <div className="flex items-center justify-between gap-4 px-5 py-4 sm:px-8">
+      <div className="flex min-h-14 items-center justify-between gap-4 px-4 py-2 sm:px-6">
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">Video tour</p>
+          <p className="type-subtitle truncate">Video tour</p>
           <p className="mt-0.5 truncate text-xs text-white/60">{title}</p>
         </div>
         <button
@@ -107,9 +104,9 @@ export function VideoPlayer({
           type="button"
           aria-label="Close video"
           onClick={onClose}
-          className={`flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 ${press}`}
+          className={`flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 ${press}`}
         >
-          <X className="size-5" />
+          <X className="size-4" />
         </button>
       </div>
 
@@ -127,9 +124,12 @@ export function VideoPlayer({
               {poster && (
                 <img src={poster} alt="" className="size-full object-cover opacity-40 blur-sm" />
               )}
-              <div className="absolute inset-0 grid place-items-center">
-                <Loader2 className="size-8 animate-spin text-white/80" aria-label="Loading video" />
-              </div>
+              {/* Pulses while the player loads. */}
+              <div
+                role="status"
+                aria-label="Loading video"
+                className="absolute inset-0 animate-pulse bg-white/10"
+              />
             </div>
           )}
           {src ? (

@@ -1,6 +1,7 @@
 // "Report this home": a short form in a drawer (phones) or a wide window (desktop), then a thank-you.
 import { Link } from "@tanstack/react-router";
-import { Check, Flag, Loader2, Lock } from "lucide-react";
+import { Check, Flag, Lock, X } from "@/components/icons";
+import { button, input, link as inlineLink } from "@/components/calm-ui";
 import { useEffect, useState, type FormEvent } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
@@ -11,12 +12,12 @@ import { usePlus } from "@/lib/plus";
 
 const focusRing =
   "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const press = `transition-[scale,background-color,border-color,color,opacity] duration-150 ease-out active:scale-[0.97] disabled:active:scale-100 ${focusRing}`;
 // The window leaves a little faster than it arrives.
 const dialogMotion = "ease-out data-[state=closed]:duration-150";
-// The dialog's built-in close X, restyled as the round grey button used on the login page and menus.
+// The dialog's built-in close X, moved to the top-left.
 const closeButton =
-  "[&>button:last-child]:right-6 [&>button:last-child]:top-6 [&>button:last-child]:flex [&>button:last-child]:size-10 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-full [&>button:last-child]:bg-muted [&>button:last-child]:opacity-100 [&>button:last-child]:transition-[scale,background-color] [&>button:last-child]:duration-150 [&>button:last-child]:ease-out [&>button:last-child]:hover:bg-foreground/10 [&>button:last-child]:active:scale-95 [&>button:last-child_svg]:size-5";
+  "[&>button:last-child]:left-3 [&>button:last-child]:right-auto [&>button:last-child]:top-3 [&>button:last-child]:rounded-full [&>button:last-child]:p-2";
+const formId = "report-home-form";
 
 const reasons = [
   "It's fake or a scam",
@@ -34,7 +35,7 @@ export function ReportHomeButton({ home, className = "" }: { home: Home; classNa
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`inline-flex min-h-10 items-center gap-2 rounded-sm text-sm font-semibold underline underline-offset-4 ${press} ${className}`}
+        className={`${button.ghost} ${className}`}
       >
         <Flag className="size-4" /> Report this home
       </button>
@@ -92,44 +93,38 @@ function ReportHome({
 
   const body = sent ? (
     <div className="space-y-4 animate-in fade-in duration-200 ease-out">
-      <span className="flex size-12 items-center justify-center rounded-full bg-emerald-600/10 text-emerald-600 animate-in zoom-in-90 duration-250 ease-out">
+      <span className="mx-auto grid size-12 place-items-center rounded-full bg-success/10 text-success animate-in zoom-in-90 duration-250 ease-out">
         <Check className="size-6" />
       </span>
+      <p className="text-pretty text-center text-muted-foreground">{description}</p>
       {plan && protectionReason && (
-        <div className="rounded-xl bg-primary/10 p-4 text-sm">
-          <p className="font-semibold">Paid for Plus because of this home?</p>
-          <p className="mt-1 text-pretty text-muted-foreground">
+        <div className="rounded-xl bg-tint p-4">
+          <p className="type-subtitle">Paid for Plus because of this home?</p>
+          <p className="mt-1 text-pretty text-[13px] text-muted-foreground">
             If we confirm it, you can get your money back or 30 free days.
           </p>
           <Link
             to="/claim"
             search={{ home: home.id }}
-            className={`mt-2 inline-flex min-h-10 items-center rounded-sm font-semibold text-primary underline underline-offset-4 ${focusRing}`}
+            className={`mt-1 inline-flex min-h-9 items-center rounded-md ${inlineLink} ${focusRing}`}
           >
             Ask for a refund or credit
           </Link>
         </div>
       )}
-      <button
-        type="button"
-        onClick={() => onOpenChange(false)}
-        className={`inline-flex h-12 w-full items-center justify-center rounded-full bg-foreground px-5 font-semibold text-background hover:bg-foreground/90 ${press}`}
-      >
-        Done
-      </button>
     </div>
   ) : (
-    <form onSubmit={submit} className="space-y-7">
-      {/* Reasons as pills: the picked one fills dark with a tick, like the filters elsewhere. */}
-      <fieldset className="flex flex-wrap gap-2">
+    <form id={formId} onSubmit={submit} className="space-y-4">
+      <p className="text-pretty text-muted-foreground">{description}</p>
+      <fieldset className="grid gap-2 sm:grid-cols-2">
         <legend className="sr-only">Reason</legend>
         {reasons.map((option) => {
           const on = reason === option;
           return (
             <label
               key={option}
-              className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-[background-color,color,scale] duration-150 ease-out active:scale-[0.97] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring ${
-                on ? "bg-foreground text-background" : "bg-muted hover:bg-foreground/10"
+              className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 font-medium transition-[background-color,border-color,scale] duration-150 ease-out active:scale-[0.98] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring ${
+                on ? "border-primary bg-muted" : "hover:border-foreground/25"
               }`}
             >
               <input
@@ -140,16 +135,19 @@ function ReportHome({
                 onChange={() => setReason(option)}
                 className="sr-only"
               />
-              {on && (
-                <Check className="-ml-0.5 size-4 animate-in fade-in zoom-in-75 duration-150 ease-out" />
-              )}
+              <span
+                aria-hidden
+                className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border ${on ? "border-primary" : "border-foreground/25"}`}
+              >
+                {on && <span className="size-2 rounded-full bg-primary" />}
+              </span>
               {option}
             </label>
           );
         })}
       </fieldset>
       <label className="block">
-        <span className="text-sm font-semibold">
+        <span className="font-medium">
           Tell us more <span className="font-normal text-muted-foreground">(optional)</span>
         </span>
         <textarea
@@ -157,44 +155,60 @@ function ReportHome({
           onChange={(event) => setDetails(event.target.value)}
           rows={4}
           placeholder="What happened? Dates, amounts and names help."
-          className="mt-2 block w-full resize-none rounded-2xl border border-transparent bg-muted px-4 py-3 text-base outline-none transition-[background-color,border-color,box-shadow] duration-150 ease-out placeholder:text-muted-foreground/80 focus:border-foreground/20 focus:bg-background focus:shadow-[0_0_0_4px_var(--color-muted)]"
+          className={`${input} mt-1.5 block h-auto min-h-24 resize-none py-2`}
         />
       </label>
       {error && (
-        <p role="alert" className="text-sm font-medium text-destructive">
+        <p role="alert" className="text-[13px] text-destructive">
           {error}
         </p>
       )}
-      <div className={isMobile ? "flex flex-col gap-3" : "flex items-center justify-between gap-4"}>
-        <p
-          className={`flex items-center gap-1.5 text-[13px] text-muted-foreground ${isMobile ? "order-2 justify-center" : ""}`}
-        >
-          <Lock className="size-3.5" /> The landlord isn't told who reported.
-        </p>
-        <button
-          type="submit"
-          disabled={!reason || busy}
-          className={`inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-7 font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-primary ${isMobile ? "w-full" : ""} ${press}`}
-        >
-          {busy && <Loader2 className="size-5 animate-spin" />} {busy ? "Sending…" : "Send report"}
-        </button>
-      </div>
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Lock className="size-3.5" /> The landlord isn't told who reported.
+      </p>
     </form>
   );
+
+  const footer = (
+    <div className="flex shrink-0 items-center justify-end gap-2 border-t px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      {sent ? (
+        <button type="button" onClick={() => onOpenChange(false)} className={button.primary}>
+          Done
+        </button>
+      ) : (
+        <>
+          <button type="button" onClick={() => onOpenChange(false)} className={button.outline}>
+            Cancel
+          </button>
+          <button type="submit" form={formId} disabled={!reason || busy} className={button.primary}>
+            {busy ? "Sending" : "Send report"}
+          </button>
+        </>
+      )}
+    </div>
+  );
+  const scroller = "min-h-0 flex-1 overflow-y-auto overscroll-contain p-5";
+  const headerClass =
+    "relative flex min-h-14 shrink-0 items-center justify-center border-b px-14 py-2 text-center";
 
   if (isMobile) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
-        <DrawerContent className="max-h-[92svh]">
-          <div className="overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
-            <DrawerTitle className="text-[22px] font-medium tracking-[-0.045em]">
-              {title}
-            </DrawerTitle>
-            <DrawerDescription className="mb-5 mt-1 text-pretty text-sm text-muted-foreground">
-              {description}
-            </DrawerDescription>
-            {body}
+        <DrawerContent className="max-h-[92svh] rounded-t-2xl">
+          <div className={headerClass}>
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              aria-label="Close"
+              className="absolute left-3 grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-4" />
+            </button>
+            <DrawerTitle className="type-subtitle">{title}</DrawerTitle>
           </div>
+          <DrawerDescription className="sr-only">{description}</DrawerDescription>
+          <div className={scroller}>{body}</div>
+          {footer}
         </DrawerContent>
       </Drawer>
     );
@@ -202,24 +216,16 @@ function ReportHome({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={`max-h-[90svh] gap-6 overflow-y-auto rounded-3xl border-0 p-9 shadow-soft ${closeButton} ${dialogMotion} ${sent ? "max-w-md" : "max-w-190"}`}
+        // A half-filled report isn't thrown away by a stray click outside.
+        onInteractOutside={(event) => event.preventDefault()}
+        className={`flex max-h-[min(85dvh,780px)] max-w-[568px] flex-col gap-0 overflow-hidden p-0 shadow-xl sm:rounded-2xl ${closeButton} ${dialogMotion}`}
       >
-        <div className="flex items-center gap-4 pr-6">
-          {!sent && (
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <Flag className="size-5" />
-            </span>
-          )}
-          <div className="min-w-0">
-            <DialogTitle className="text-balance text-[24px] font-medium leading-tight tracking-[-0.045em]">
-              {title}
-            </DialogTitle>
-            <DialogDescription className="mt-0.5 text-pretty text-[15px] text-muted-foreground">
-              {description}
-            </DialogDescription>
-          </div>
+        <div className={headerClass}>
+          <DialogTitle className="type-subtitle">{title}</DialogTitle>
         </div>
-        {body}
+        <DialogDescription className="sr-only">{description}</DialogDescription>
+        <div className={scroller}>{body}</div>
+        {footer}
       </DialogContent>
     </Dialog>
   );

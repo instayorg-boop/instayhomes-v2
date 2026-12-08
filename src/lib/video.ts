@@ -25,6 +25,13 @@ export function youtubeId(url: string): string | null {
   return null;
 }
 
+/** A pasted link ready to store ("youtu.be/…" gets https://), or null if it isn't YouTube. */
+export function videoLink(input: string): string | null {
+  const s = input.trim();
+  const url = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  return youtubeId(url) ? url : null;
+}
+
 /** Shorts are filmed upright, so the player is upright too. */
 export const isVertical = (url: string) => url.includes("/shorts/");
 

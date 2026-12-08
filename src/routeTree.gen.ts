@@ -14,6 +14,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ClaimRouteImport } from './routes/claim'
+import { Route as ContactRouteImport } from './routes/contact'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as LandlordsRouteImport } from './routes/landlords'
 import { Route as ListingRouteImport } from './routes/listing'
@@ -75,6 +76,11 @@ const AdminRoute = AdminRouteImport.update({
 const ClaimRoute = ClaimRouteImport.update({
   id: '/claim',
   path: '/claim',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HelpRoute = HelpRouteImport.update({
@@ -269,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRouteWithChildren
   '/claim': typeof ClaimRoute
+  '/contact': typeof ContactRoute
   '/help': typeof HelpRoute
   '/landlords': typeof LandlordsRoute
   '/listing': typeof ListingRoute
@@ -312,6 +319,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/claim': typeof ClaimRoute
+  '/contact': typeof ContactRoute
   '/help': typeof HelpRoute
   '/landlords': typeof LandlordsRoute
   '/listing': typeof ListingRoute
@@ -357,6 +365,7 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRouteWithChildren
   '/claim': typeof ClaimRoute
+  '/contact': typeof ContactRoute
   '/help': typeof HelpRoute
   '/landlords': typeof LandlordsRoute
   '/listing': typeof ListingRoute
@@ -403,6 +412,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/claim'
+    | '/contact'
     | '/help'
     | '/landlords'
     | '/listing'
@@ -446,6 +456,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/claim'
+    | '/contact'
     | '/help'
     | '/landlords'
     | '/listing'
@@ -490,6 +501,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/claim'
+    | '/contact'
     | '/help'
     | '/landlords'
     | '/listing'
@@ -535,6 +547,7 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRouteWithChildren
   ClaimRoute: typeof ClaimRoute
+  ContactRoute: typeof ContactRoute
   HelpRoute: typeof HelpRoute
   LandlordsRoute: typeof LandlordsRoute
   ListingRoute: typeof ListingRoute
@@ -584,6 +597,13 @@ declare module '@tanstack/react-router' {
       path: '/claim'
       fullPath: '/claim'
       preLoaderRoute: typeof ClaimRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/help': {
@@ -912,6 +932,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRoute: AccountRoute,
   AdminRoute: AdminRouteWithChildren,
   ClaimRoute: ClaimRoute,
+  ContactRoute: ContactRoute,
   HelpRoute: HelpRoute,
   LandlordsRoute: LandlordsRoute,
   ListingRoute: ListingRoute,

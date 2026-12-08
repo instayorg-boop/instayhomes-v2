@@ -15,8 +15,8 @@ import {
   Search,
   SlidersHorizontal,
   X,
-  type LucideIcon,
-} from "lucide-react";
+  type AdminIcon,
+} from "@/components/admin-icons";
 import { toast } from "sonner";
 import { primaryButton, press, ResponsiveModal, secondaryButton } from "@/components/admin-overlay";
 import { iconPill, ring } from "@/components/admin-users-kit";
@@ -433,7 +433,7 @@ export function RoundIcon({
   icon: Icon,
   tone = "bg-primary/10 text-primary",
 }: {
-  icon: LucideIcon;
+  icon: AdminIcon;
   tone?: string;
 }) {
   return (

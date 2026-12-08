@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowDownLeft, Eye, Link2 } from "lucide-react";
+import { ArrowDownLeft, Compass, Eye, Link2 } from "@/components/admin-icons";
 import { adminHead, MoneyPair } from "@/components/admin-ui";
 import { ChipMenu, ring } from "@/components/admin-users-kit";
 import {
@@ -117,7 +117,7 @@ function Traffic() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <DateRangeMenu value={pick} onChange={setPick} wide />
         <ChipMenu
           label="Show"
@@ -170,12 +170,12 @@ function Traffic() {
         </EmptyBox>
       ) : (
         <>
-          <ul className={cn(cardList, "mt-6")} aria-label="Traffic sources">
+          <ul className={cn(cardList, "mt-5")} aria-label="Traffic sources">
             {rows.map((r) => (
               <SourceCard key={r.key} r={r} {...actions} />
             ))}
           </ul>
-          <div className={cn(tableWrap, "mt-6")}>
+          <div className={cn(tableWrap, "mt-5")}>
             <table className="w-full text-sm" aria-label="Traffic sources">
               <thead>
                 <tr className="border-b">
@@ -221,7 +221,7 @@ function Traffic() {
         </>
       )}
 
-      <p className="mt-6 max-w-3xl text-pretty text-[13px] text-muted-foreground">
+      <p className="mt-5 max-w-3xl text-pretty text-[13px] text-muted-foreground">
         Sign-ups are people who signed up in these dates and named this source. Paying is how many
         of them have paid (refunds don't count).
         {showRevenue && " Revenue is money received in these dates from people who came this way."}
@@ -294,7 +294,7 @@ function SourceMenu({ r, showRevenue, onOpen, onLink, onPayments }: RowProps) {
 
 function Bar({ value, max }: { value: number; max: number }) {
   return (
-    <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted" aria-hidden>
+    <div className="h-1 w-24 overflow-hidden rounded-full bg-subtle" aria-hidden>
       <div
         className="h-full rounded-full"
         style={{ width: `${(value / max) * 100}%`, background: "var(--chart-1)" }}
@@ -308,14 +308,19 @@ function SourceRow(props: RowProps) {
   return (
     <tr onClick={() => onOpen(r.key)} className={rowCls}>
       <td>
-        <Link
-          to="/admin/traffic"
-          search={{ source: r.key }}
-          onClick={onPlainClick(() => onOpen(r.key))}
-          className={nameLink}
-        >
-          {r.label}
-        </Link>
+        <div className="flex items-center gap-3">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-subtle text-muted-foreground">
+            <Compass className="size-4" aria-hidden />
+          </span>
+          <Link
+            to="/admin/traffic"
+            search={{ source: r.key }}
+            onClick={onPlainClick(() => onOpen(r.key))}
+            className={nameLink}
+          >
+            {r.label}
+          </Link>
+        </div>
       </td>
       <td>
         <div className="flex items-center gap-3">
@@ -364,7 +369,7 @@ function SourceCard(props: RowProps) {
           type="button"
           onClick={() => onOpen(r.key)}
           className={cn(
-            "min-w-0 rounded-sm text-left text-base font-semibold after:absolute after:inset-0 after:rounded-3xl",
+            "min-w-0 rounded-sm text-left text-sm font-medium after:absolute after:inset-0 after:rounded-2xl",
             ring,
           )}
         >
@@ -385,7 +390,7 @@ function SourceCard(props: RowProps) {
               zmw={r.revenue.ZMW}
               usd={r.revenue.USD}
               empty={money(0, "ZMW")}
-              className="font-semibold"
+              className="font-medium"
             />
           )}
           {showSpend && (r.spend.ZMW || r.spend.USD) ? (

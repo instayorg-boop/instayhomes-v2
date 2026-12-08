@@ -1,15 +1,25 @@
-// The phone menu: a full-screen sheet. Page links are big and easy to hit, the account sits
-// below them as a short list, and the main actions are pinned to the bottom, where thumbs are.
-// The close button sits exactly where the menu button was, so opening and closing is one spot.
+// The phone menu: a drawer from the left with the page links, the account below them, and the main
+// actions pinned to the bottom, where thumbs are.
 import { Link, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowUpRight, Heart, LogOut, ShieldCheck, UserRound, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  Heart,
+  LayoutDashboard,
+  LogOut,
+  ShieldCheck,
+  UserRound,
+  X,
+} from "@/components/icons";
 import { useEffect, useRef, type ComponentType, type ReactNode } from "react";
+import { Brand } from "@/components/brand";
+import { button } from "@/components/calm-ui";
 import { PlusChip, useLoginLink, useSignOut } from "@/components/account-menu";
 import { useSavedIds } from "@/lib/activity";
+import { useAuth } from "@/lib/auth";
 import { usePlusStatus, useSignedInUser } from "@/lib/plus";
 
-const ease = [0.23, 1, 0.32, 1] as const;
+const ease = [0.32, 0.72, 0, 1] as const;
 const pagePaths: Record<string, string> = { Pricing: "/pricing", Blog: "/blog", Help: "/help" };
 
 export function MobileMenu({
@@ -41,80 +51,75 @@ export function MobileMenu({
     };
   }, [open, onClose]);
 
-  // Links rise in one after another, quickly; with reduced motion they only fade.
-  const rise = (i: number) => ({
-    initial: { opacity: 0, y: reduce ? 0 : 10 },
-    animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease, delay: 0.04 + i * 0.035 } },
-  });
-
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menu"
-          className="fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-background text-foreground md:hidden"
-          initial={{ opacity: 0, y: reduce ? 0 : -8 }}
-          animate={{ opacity: 1, y: 0, transition: { duration: 0.22, ease } }}
-          exit={{ opacity: 0, y: reduce ? 0 : -6, transition: { duration: 0.15, ease } }}
-        >
-          <div className="flex h-16 shrink-0 items-center justify-between px-5 sm:px-12">
-            <Link
-              to="/"
-              onClick={onClose}
-              className="font-display text-[22px] tracking-wide text-primary"
-            >
-              INSTAYHOMES
-            </Link>
-            <button
-              ref={closeRef}
-              type="button"
-              aria-label="Close menu"
-              onClick={onClose}
-              className="flex size-10 items-center justify-center rounded-full bg-muted outline-none transition-[scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-foreground active:scale-95"
-            >
-              <X className="size-5" />
-            </button>
-          </div>
-
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-4 pt-6 sm:px-12">
-            <nav aria-label="Menu navigation">
-              <ul>
-                {items.map((item, i) => {
-                  const here =
-                    pagePaths[item] !== undefined && pathname.startsWith(pagePaths[item]);
-                  return (
-                    <motion.li key={item} {...rise(i)}>
-                      <a
-                        href="#"
-                        aria-current={here ? "page" : undefined}
-                        onClick={(event) => onNavigate(event, item)}
-                        className={`group flex items-center justify-between py-2.5 text-[30px] font-medium leading-tight tracking-[-0.045em] transition-colors active:text-primary ${
-                          here ? "text-primary" : ""
-                        }`}
-                      >
-                        {item}
-                        {here && <span className="size-2 rounded-full bg-primary" aria-hidden />}
-                      </a>
-                    </motion.li>
-                  );
-                })}
-              </ul>
-            </nav>
-
-            <motion.div {...rise(items.length)} className="mt-8">
-              <AccountSection onClose={onClose} />
-            </motion.div>
-          </div>
-
+        <div className="fixed inset-0 z-[60] md:hidden">
           <motion.div
-            {...rise(items.length + 1)}
-            className="shrink-0 border-t px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:px-12"
+            aria-hidden
+            onClick={onClose}
+            className="absolute inset-0 bg-black/40"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.2 } }}
+            exit={{ opacity: 0, transition: { duration: 0.15 } }}
+          />
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            className="absolute inset-y-0 left-0 flex w-[min(300px,85vw)] flex-col border-r bg-page text-foreground shadow-xl"
+            initial={reduce ? { opacity: 0 } : { x: "-100%" }}
+            animate={reduce ? { opacity: 1 } : { x: 0, transition: { duration: 0.3, ease } }}
+            exit={reduce ? { opacity: 0 } : { x: "-100%", transition: { duration: 0.2, ease } }}
           >
-            <MenuActions onClose={onClose} />
+            <div className="flex h-14 shrink-0 items-center justify-between px-3">
+              <Link to="/" onClick={onClose} className="rounded-lg px-1">
+                <Brand />
+              </Link>
+              <button
+                ref={closeRef}
+                type="button"
+                aria-label="Close menu"
+                onClick={onClose}
+                className={button.icon}
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-3">
+              <nav aria-label="Menu navigation">
+                <ul className="space-y-0.5">
+                  {items.map((item) => {
+                    const here =
+                      pagePaths[item] !== undefined && pathname.startsWith(pagePaths[item]);
+                    return (
+                      <li key={item}>
+                        <a
+                          href="#"
+                          aria-current={here ? "page" : undefined}
+                          onClick={(event) => onNavigate(event, item)}
+                          className={`flex h-9 items-center rounded-lg px-3.5 font-medium transition-[scale,background-color] duration-150 active:scale-[0.98] ${
+                            here
+                              ? "bg-selected font-semibold text-primary"
+                              : "text-soft hover:bg-muted"
+                          }`}
+                        >
+                          {item}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+              <AccountSection onClose={onClose} />
+            </div>
+
+            <div className="shrink-0 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <MenuActions onClose={onClose} />
+            </div>
           </motion.div>
-        </motion.div>
+        </div>
       )}
     </AnimatePresence>
   );
@@ -124,19 +129,25 @@ function AccountSection({ onClose }: { onClose: () => void }) {
   const { user } = useSignedInUser();
   const status = usePlusStatus();
   const saved = useSavedIds();
+  const { isAdmin } = useAuth();
   const savedCount =
     saved.length > 0 ? (
-      <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
+      <span className="rounded-full bg-muted px-2 text-xs tabular-nums text-muted-foreground">
         {saved.length}
       </span>
     ) : null;
 
   return (
     <section aria-label="Your account">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="px-3.5 text-xs font-medium text-muted-foreground">
         {user ? "Your account" : "Your homes"}
       </p>
-      <ul className="mt-2">
+      <ul className="mt-1 space-y-0.5">
+        {isAdmin && (
+          <Row to="/admin" icon={LayoutDashboard} onClose={onClose}>
+            Admin dashboard
+          </Row>
+        )}
         {user && (
           <Row to="/account" icon={UserRound} onClose={onClose} end={<PlusChip status={status} />}>
             Account
@@ -162,7 +173,7 @@ function Row({
   onClose,
   children,
 }: {
-  to: "/account" | "/saved" | "/claim";
+  to: "/admin" | "/account" | "/saved" | "/claim";
   icon: ComponentType<{ className?: string }>;
   end?: ReactNode;
   onClose: () => void;
@@ -173,9 +184,9 @@ function Row({
       <Link
         to={to}
         onClick={onClose}
-        className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-3 text-[16px] font-medium transition-colors active:bg-muted"
+        className="flex h-9 items-center gap-2.5 rounded-lg px-3.5 font-medium text-soft transition-[scale,background-color] duration-150 hover:bg-muted active:scale-[0.98]"
       >
-        <Icon className="size-5 shrink-0 text-muted-foreground" />
+        <Icon className="size-5 shrink-0" />
         <span className="flex-1">{children}</span>
         {end}
       </Link>
@@ -189,50 +200,37 @@ function MenuActions({ onClose }: { onClose: () => void }) {
   const status = usePlusStatus();
   const login = useLoginLink();
   const signOut = useSignOut();
-  const press = "transition-[scale] duration-150 ease-out active:scale-[0.97]";
   const noPlus = status.state === "none" || status.state === "ended";
 
   // Keep the space but don't flash the signed-out buttons while the session is being checked.
-  if (loading) return <div className="h-[50px]" aria-busy="true" />;
+  if (loading) return <div className="h-9" aria-busy="true" />;
 
   return (
     <div className="space-y-3">
       {user ? (
-        <div className="grid grid-cols-2 gap-2.5">
-          <Link
-            to="/landlords"
-            onClick={onClose}
-            className={`flex items-center justify-center gap-1.5 rounded-full border px-4 py-3 text-[15px] font-semibold ${press}`}
-          >
+        <div className="grid grid-cols-2 gap-2">
+          <Link to="/landlords" onClick={onClose} className={button.outline}>
             I&apos;m a landlord
           </Link>
           {noPlus ? (
-            <Link
-              to="/pricing"
-              onClick={onClose}
-              className={`flex items-center justify-center rounded-full bg-primary px-4 py-3 text-[15px] font-semibold text-primary-foreground ${press}`}
-            >
+            <Link to="/pricing" onClick={onClose} className={button.primary}>
               {status.state === "ended" ? "Renew Plus" : "Get Plus"}
             </Link>
           ) : (
-            <Link
-              to="/search"
-              onClick={onClose}
-              className={`flex items-center justify-center rounded-full bg-foreground px-4 py-3 text-[15px] font-semibold text-background ${press}`}
-            >
+            <Link to="/search" onClick={onClose} className={button.primary}>
               Find a room
             </Link>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => {
               onClose();
               login();
             }}
-            className={`rounded-full border px-4 py-3 text-[15px] font-semibold ${press}`}
+            className={button.outline}
           >
             Log in
           </button>
@@ -242,7 +240,7 @@ function MenuActions({ onClose }: { onClose: () => void }) {
               onClose();
               login();
             }}
-            className={`rounded-full bg-foreground px-4 py-3 text-[15px] font-semibold text-background ${press}`}
+            className={button.primary}
           >
             Sign up
           </button>

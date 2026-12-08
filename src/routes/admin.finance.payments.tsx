@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Eye, Undo2, UserRound } from "lucide-react";
+import { ArrowLeft, Eye, Undo2, UserRound } from "@/components/admin-icons";
 import { adminHead, MoneyPair, StatusPill } from "@/components/admin-ui";
 import { OptionPills, ring } from "@/components/admin-users-kit";
 import { UserTasks, type UserTask } from "@/components/admin-users-tasks";

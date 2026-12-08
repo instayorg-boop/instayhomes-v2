@@ -3,7 +3,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { createAvatar } from "@dicebear/core";
 import { notionists } from "@dicebear/collection";
-import { Heart, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { Heart, LayoutDashboard, LogOut, ShieldCheck, UserRound } from "@/components/icons";
 import { useMemo } from "react";
 import {
   DropdownMenu,
@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSavedIds } from "@/lib/activity";
-import { signOut as authSignOut } from "@/lib/auth";
+import { signOut as authSignOut, useAuth } from "@/lib/auth";
 import { firstName, shortDate, usePlusStatus, useSignedInUser, type PlusStatus } from "@/lib/plus";
 
 /** "Plus · 12 days left", "Plus ends in 2 days", "Plus ended 28 Nov", "No Plus yet". */
@@ -99,9 +99,9 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
   const saved = useSavedIds();
   const signOut = useSignOut();
   const login = useLoginLink();
+  const { isAdmin } = useAuth();
   const hover = tone === "light" ? "hover:bg-white/15" : "hover:bg-muted";
   // The home page header has no menu button on tablets, so the account shows from md there.
-  const show = tone === "light" ? "md:block" : "lg:block";
   const showFlex = tone === "light" ? "md:flex" : "lg:flex";
 
   // Don't flash the signed-out buttons while the session is still being checked.
@@ -113,7 +113,7 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
         <button
           type="button"
           onClick={login}
-          className={`hidden rounded-full px-3 py-2 ${show} ${hover}`}
+          className={`hidden h-9 items-center whitespace-nowrap rounded-lg px-3 ${showFlex} ${hover}`}
         >
           Log in
         </button>
@@ -121,7 +121,7 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
           <button
             type="button"
             onClick={login}
-            className={`hidden rounded-full px-3 py-2 ${show} ${hover}`}
+            className={`hidden h-9 items-center whitespace-nowrap rounded-lg px-3 ${showFlex} ${hover}`}
           >
             Sign up
           </button>
@@ -131,7 +131,7 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
   }
 
   const item =
-    "gap-3 rounded-lg px-2.5 py-2 text-[14px] font-medium [&>svg]:size-[18px] [&>svg]:text-muted-foreground focus:[&>svg]:text-foreground";
+    "gap-2.5 rounded-lg px-2 py-1.5 text-sm font-medium [&>svg]:size-4 [&>svg]:text-muted-foreground focus:[&>svg]:text-foreground";
   const noPlus = status.state === "none" || status.state === "ended";
 
   return (
@@ -162,7 +162,7 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
       <DropdownMenuContent
         align="end"
         sideOffset={8}
-        className="w-72 rounded-2xl border-border/60 p-1.5 shadow-soft duration-150 ease-out data-[state=closed]:duration-100"
+        className="w-72 rounded-xl p-1 shadow-lg duration-150 ease-out data-[state=closed]:duration-100"
       >
         <DropdownMenuLabel className="flex items-center gap-3 px-2.5 pb-3 pt-2.5 font-normal">
           <Avatar name={user.name} seed={user.email} className="size-10 text-base" />
@@ -191,6 +191,13 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
           )}
         </div>
         <DropdownMenuSeparator className="mx-1.5 my-1.5 bg-border/70" />
+        {isAdmin && (
+          <DropdownMenuItem asChild className={item}>
+            <Link to="/admin">
+              <LayoutDashboard /> Admin dashboard
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild className={item}>
           <Link to="/account">
             <UserRound /> Account

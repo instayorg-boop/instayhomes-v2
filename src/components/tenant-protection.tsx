@@ -1,10 +1,14 @@
 // Money-back Promise: the wording lives here once. The home page shows it as a section; every other
-// page opens it in a red sheet (phones) or window (desktop) so nobody has to leave what they're doing.
-import { CheckCircle2, ShieldCheck, X } from "lucide-react";
+// page opens it in a bottom sheet (phones) or window (desktop) so nobody has to leave what they're doing.
+import { CheckCircle2, ShieldCheck, X } from "@/components/icons";
 import { useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
+
+// Centred modal, 568px at most; a bottom sheet under 640px. The close button moves to the top left.
+const modal =
+  "flex max-h-[min(85dvh,780px)] max-w-[568px] flex-col gap-0 overflow-hidden p-0 shadow-xl sm:rounded-2xl max-sm:bottom-0 max-sm:top-auto max-sm:max-h-[92dvh] max-sm:translate-y-0 max-sm:rounded-t-2xl [&>button:last-child]:left-3 [&>button:last-child]:right-auto [&>button:last-child]:top-3 [&>button:last-child]:rounded-full [&>button:last-child]:p-2";
 
 export const protectionPerks = [
   // The Terms (src/lib/legal.ts), Help and home page answers promise the same: within 30 days of
@@ -34,13 +38,13 @@ export const protectionImage =
 
 export function ProtectionPerks() {
   return (
-    <ul className="space-y-5">
+    <ul className="space-y-4">
       {protectionPerks.map(([title, body]) => (
         <li key={title} className="flex gap-3">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0" />
           <div>
-            <p className="font-semibold">{title}</p>
-            <p className="mt-1 text-sm opacity-90">{body}</p>
+            <p className="font-medium">{title}</p>
+            <p className="mt-0.5 text-[13px] opacity-80">{body}</p>
           </div>
         </li>
       ))}
@@ -48,7 +52,7 @@ export function ProtectionPerks() {
   );
 }
 
-/** A "Covered by our Money-back Promise" link that opens the red sheet in place. */
+/** A "Covered by our Money-back Promise" link that opens the details in place. */
 export function TenantProtectionLink({
   className = "",
   children,
@@ -81,45 +85,37 @@ export function TenantProtectionSheet({
   const isMobile = useIsMobile();
   const description =
     "What happens if a home you contacted is fake, already taken or not as shown.";
+  const title = "font-sans text-sm font-semibold leading-5 tracking-normal";
+  const body = (
+    <div className="min-h-0 overflow-y-auto overscroll-contain p-5">
+      <img
+        src={protectionImage}
+        alt="Happy tenants at home"
+        className="h-40 w-full rounded-2xl object-cover object-[center_25%]"
+      />
+      <div className="mt-4 [&_svg]:text-primary">
+        <ProtectionPerks />
+      </div>
+    </div>
+  );
 
   if (isMobile) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
-        <DrawerContent className="max-h-[90dvh] overflow-hidden border-primary bg-primary text-primary-foreground [&>div:first-child]:bg-primary-foreground/40">
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={() => onOpenChange(false)}
-            className="absolute right-4 top-4 z-10 rounded-full p-1.5 text-primary-foreground/80 transition-[scale,color] duration-150 ease-out hover:text-primary-foreground active:scale-90"
-          >
-            <X className="size-5" />
-          </button>
-          <div className="overflow-y-auto overscroll-contain">
-            <div className="px-5 pt-5">
-              <DrawerTitle className="text-[44px] font-medium uppercase leading-[0.92] tracking-[-0.06em]">
-                MONEY-BACK
-                <br />
-                PROMISE
-              </DrawerTitle>
-              <DrawerDescription className="sr-only">{description}</DrawerDescription>
-              <div className="mt-7">
-                <ProtectionPerks />
-              </div>
-            </div>
-            {/* Photo at the bottom, edge to edge, fading up into the red. */}
-            <div className="relative mt-4 h-64">
-              <img
-                src={protectionImage}
-                alt="Happy tenants at home"
-                className="absolute inset-0 size-full object-cover object-[center_25%]"
-              />
-              {/* Short fade: only the top edge melts into the red, so the people stay clear. */}
-              <div
-                className="absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-primary to-transparent"
-                aria-hidden
-              />
-            </div>
+        <DrawerContent className="max-h-[92dvh] overflow-hidden rounded-t-2xl">
+          <div className="relative flex min-h-14 shrink-0 items-center justify-center border-b px-14">
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => onOpenChange(false)}
+              className="absolute left-3 rounded-full p-2 text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-4" />
+            </button>
+            <DrawerTitle className={title}>Money-back Promise</DrawerTitle>
+            <DrawerDescription className="sr-only">{description}</DrawerDescription>
           </div>
+          {body}
         </DrawerContent>
       </Drawer>
     );
@@ -127,32 +123,12 @@ export function TenantProtectionSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] max-w-3xl gap-0 overflow-hidden border-primary bg-primary p-0 text-primary-foreground sm:rounded-xl [&>button:last-child]:z-10 [&>button:last-child]:rounded-full [&>button:last-child]:bg-black/30 [&>button:last-child]:p-1.5 [&>button:last-child]:text-white [&>button:last-child]:opacity-100 [&>button:last-child]:backdrop-blur-sm">
-        <div className="grid md:grid-cols-2">
-          <div className="p-8 md:py-10">
-            <DialogTitle className="text-[60px] font-medium uppercase leading-[0.92] tracking-[-0.06em]">
-              MONEY-BACK
-              <br />
-              PROMISE
-            </DialogTitle>
-            <DialogDescription className="sr-only">{description}</DialogDescription>
-            <div className="mt-8">
-              <ProtectionPerks />
-            </div>
-          </div>
-          {/* Photo fills the right half top to bottom, fading into the red from the left. */}
-          <div className="relative min-h-64">
-            <img
-              src={protectionImage}
-              alt="Happy tenants at home"
-              className="absolute inset-0 size-full object-cover"
-            />
-            <div
-              className="absolute inset-0 bg-gradient-to-r from-primary via-primary/30 to-transparent"
-              aria-hidden
-            />
-          </div>
+      <DialogContent className={modal}>
+        <div className="flex min-h-14 shrink-0 items-center justify-center border-b px-14">
+          <DialogTitle className={title}>Money-back Promise</DialogTitle>
+          <DialogDescription className="sr-only">{description}</DialogDescription>
         </div>
+        {body}
       </DialogContent>
     </Dialog>
   );

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, ExternalLink, EyeOff, ImagePlus, MoreHorizontal, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, EyeOff, ImagePlus, MoreHorizontal, Trash2 } from "@/components/admin-icons";
 import { toast } from "sonner";
 import { adminHead, StatusPill } from "@/components/admin-ui";
 import { primaryButton, secondaryButton, softField } from "@/components/admin-overlay";

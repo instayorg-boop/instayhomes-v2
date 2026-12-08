@@ -8,8 +8,8 @@ import {
   UserMinus,
   UserPlus,
   UserX,
-  type LucideIcon,
-} from "lucide-react";
+  type AdminIcon,
+} from "@/components/admin-icons";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/account-menu";
@@ -48,7 +48,7 @@ function RoundIcon({
   icon: Icon,
   tone = "brand",
 }: {
-  icon: LucideIcon;
+  icon: AdminIcon;
   tone?: "brand" | "danger" | "neutral";
 }) {
   return (
@@ -319,7 +319,7 @@ export function RoleModal({
 /* ── Yes / no confirmations ── */
 
 type ConfirmCopy = {
-  icon: LucideIcon;
+  icon: AdminIcon;
   tone: "brand" | "danger" | "neutral";
   title: string;
   description: string;

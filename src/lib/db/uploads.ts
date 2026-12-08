@@ -25,11 +25,14 @@ export const extForType = (type: string) => EXT[type.toLowerCase()];
 
 export type UploadKind = "photo" | "logo";
 export type UploadTarget =
-  { kind: "listing"; listingId?: string | null | undefined } | { kind: "university" };
+  | { kind: "listing"; listingId?: string | null | undefined }
+  | { kind: "university" }
+  | { kind: "landlord" };
 
 /** Storage folder for a target: listings/<id or "draft"> or universities. */
 export function uploadFolder(t: UploadTarget): string {
   if (t.kind === "university") return "universities";
+  if (t.kind === "landlord") return "landlords";
   const id = (t.listingId ?? "").trim();
   return `listings/${/^[A-Za-z0-9_-]{1,100}$/.test(id) ? id : "draft"}`;
 }
@@ -80,6 +83,7 @@ export const createSignedUploadFn = createServerFn({ method: "POST" })
       target: z.union([
         z.object({ kind: z.literal("listing"), listingId: z.string().max(100).nullish() }),
         z.object({ kind: z.literal("university") }),
+        z.object({ kind: z.literal("landlord") }),
       ]),
       contentType: z.string().max(100),
     }),
@@ -88,7 +92,12 @@ export const createSignedUploadFn = createServerFn({ method: "POST" })
     if (!extForType(data.contentType)) throw new Error("Use a JPG, PNG, WebP or GIF image.");
     // Imported lazily so the service-role client never reaches the browser bundle.
     const { adminClient } = await import("@/lib/db/service.server");
-    const sb = await adminClient(data.target.kind === "university" ? "universities" : "listings");
+    const permission = {
+      listing: "listings",
+      university: "universities",
+      landlord: "landlords",
+    } as const;
+    const sb = await adminClient(permission[data.target.kind]);
     const path = buildUploadPath(data.target, data.contentType, crypto.randomUUID());
     const { data: signed, error } = await sb.storage.from(MEDIA_BUCKET).createSignedUploadUrl(path);
     if (error || !signed) throw new Error(error?.message ?? "Could not start the upload.");

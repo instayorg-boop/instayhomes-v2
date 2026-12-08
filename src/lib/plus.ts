@@ -1,4 +1,5 @@
 // Instay Plus: the paid plans that unlock direct WhatsApp contact with landlords.
+import { company } from "@/lib/company";
 import { safePath } from "@/lib/auth-core";
 import { useMemo } from "react";
 import { useAuth } from "@/lib/auth";
@@ -152,14 +153,6 @@ export function setPlus(id: PlanId | null, details: Partial<Omit<PlusRecord, "pl
   writeJson(KEY, record);
 }
 
-/** DEMO only: move the end date so the active, ending and ended states can be seen. */
-export function setPlusDaysLeft(days: number) {
-  const current = parseRecord(readRaw(KEY));
-  if (!current) return;
-  const endsAt = Date.now() + days * DAY - (days <= 0 ? DAY : 0);
-  writeJson(KEY, { ...current, endsAt, paidAt: endsAt - PLUS_DAYS * DAY });
-}
-
 /** "12 Dec" */
 export const shortDate = (date: Date | number) =>
   new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -240,8 +233,7 @@ export function discountedPrice(plan: Plan, percent: number | null) {
 export const intlPromise =
   "Tell us a little about your move. A dedicated person helps you find a home, and you only pay once you've chosen one.";
 export const intlBilling = "Invoiced once you've chosen a home";
-/** The team's WhatsApp number, from VITE_TEAM_WHATSAPP. Empty until set: every "message our team on
- *  WhatsApp" link is hidden while it is (see teamChatLink), so no made-up number is ever shown. */
+/** The team's WhatsApp number: the company number, unless VITE_TEAM_WHATSAPP overrides it. */
 export const teamWhatsApp: string =
-  (import.meta.env["VITE_TEAM_WHATSAPP"] as string | undefined)?.trim() ?? "";
+  (import.meta.env["VITE_TEAM_WHATSAPP"] as string | undefined)?.trim() || company.phone;
 export const teamReplyTime = "within 2 hours";

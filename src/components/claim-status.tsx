@@ -1,15 +1,22 @@
 // A Money-back Promise request and where it's up to: received → checking → refund or credit.
-import { Check, X } from "lucide-react";
+import { Check, X } from "@/components/icons";
+import { link as inlineLink } from "@/components/calm-ui";
 import { teamChatLink } from "@/components/contact-landlord";
 import { problemLabel, type Claim } from "@/lib/activity";
 import { shortDate, teamReplyTime } from "@/lib/plus";
 
 const statusChip: Record<Claim["status"], { label: string; tone: string }> = {
-  received: { label: "Received", tone: "bg-muted text-foreground" },
-  reviewing: { label: "We're checking", tone: "bg-amber-500/15 text-amber-800" },
-  refunded: { label: "Refund sent", tone: "bg-emerald-600/10 text-emerald-700" },
-  credited: { label: "Credit added", tone: "bg-emerald-600/10 text-emerald-700" },
-  declined: { label: "Not approved", tone: "bg-destructive/10 text-destructive" },
+  received: { label: "Received", tone: "bg-muted" },
+  reviewing: {
+    label: "We're checking",
+    tone: "border-warning/30 bg-warning/10 text-[color-mix(in_oklch,var(--warning),black_40%)]",
+  },
+  refunded: { label: "Refund sent", tone: "border-success/30 bg-success/10 text-success" },
+  credited: { label: "Credit added", tone: "border-success/30 bg-success/10 text-success" },
+  declined: {
+    label: "Not approved",
+    tone: "border-destructive/30 bg-destructive/10 text-destructive",
+  },
 };
 
 export function ClaimCard({ claim }: { claim: Claim }) {
@@ -49,74 +56,73 @@ export function ClaimCard({ claim }: { claim: Claim }) {
   );
 
   return (
-    <div className="rounded-2xl border p-5">
-      <div className="flex items-start justify-between gap-3">
+    <div className="overflow-hidden rounded-2xl border bg-card">
+      <div className="flex min-h-12 items-start justify-between gap-3 border-b px-4 py-2">
         <div className="min-w-0">
-          <p className="line-clamp-2 font-semibold text-pretty">{claim.homeName}</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-title line-clamp-2 text-pretty">{claim.homeName}</p>
+          <p className="text-[13px] text-muted-foreground">
             {problemLabel[claim.problem]} ·{" "}
-            <span className="whitespace-nowrap">Ref {claim.reference}</span>
+            <span className="whitespace-nowrap tabular-nums">Ref {claim.reference}</span>
           </p>
         </div>
         <span
-          className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${chip.tone}`}
+          className={`mt-0.5 shrink-0 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-xs font-medium ${chip.tone}`}
         >
           {chip.label}
         </span>
       </div>
-      <ol className="mt-5 space-y-0">
-        {steps.map((step, i) => (
-          <li key={step.label} className="relative flex gap-3 pb-5 last:pb-0">
-            {i < steps.length - 1 && (
-              <span
-                aria-hidden
-                className={`absolute left-[11px] top-6 h-[calc(100%-20px)] w-0.5 ${step.state === "done" ? "bg-emerald-600" : "bg-border"}`}
-              />
-            )}
-            <span
-              className={`relative flex size-6 shrink-0 items-center justify-center rounded-full ${
-                step.state === "done"
-                  ? "bg-emerald-600 text-white"
-                  : step.state === "failed"
-                    ? "bg-destructive text-white"
-                    : step.state === "current"
-                      ? "border-2 border-amber-500 bg-background"
-                      : "border-2 bg-background"
-              }`}
-            >
-              {step.state === "done" && <Check className="size-3.5" strokeWidth={3} />}
-              {step.state === "failed" && <X className="size-3.5" strokeWidth={3} />}
-              {step.state === "current" && (
-                <span className="size-2 animate-pulse rounded-full bg-amber-500" />
+      <div className="px-4 py-3">
+        <ol>
+          {steps.map((step, i) => (
+            <li key={step.label} className="relative flex gap-3 pb-4 last:pb-0">
+              {i < steps.length - 1 && (
+                <span
+                  aria-hidden
+                  className={`absolute left-[9.5px] top-5 h-[calc(100%-20px)] w-px ${step.state === "done" ? "bg-success" : "bg-border"}`}
+                />
               )}
-            </span>
-            <span className="min-w-0 pt-0.5">
               <span
-                className={`block text-sm font-semibold ${step.state === "todo" ? "text-muted-foreground" : ""}`}
+                className={`relative grid size-5 shrink-0 place-items-center rounded-full ${
+                  step.state === "done"
+                    ? "bg-success text-white"
+                    : step.state === "failed"
+                      ? "bg-destructive text-white"
+                      : step.state === "current"
+                        ? "border border-warning bg-card"
+                        : "border bg-card"
+                }`}
               >
-                {step.label}
+                {step.state === "done" && <Check className="size-3" />}
+                {step.state === "failed" && <X className="size-3" />}
+                {step.state === "current" && (
+                  <span className="size-1.5 animate-pulse rounded-full bg-warning" />
+                )}
               </span>
-              {step.hint && (
-                <span className="block text-xs text-muted-foreground">{step.hint}</span>
-              )}
-            </span>
-          </li>
-        ))}
-      </ol>
-      {claim.status === "declined" && teamLink && (
-        <p className="mt-4 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
-          If you have more proof, like screenshots or receipts,{" "}
-          <a
-            href={teamLink}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-sm font-semibold text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            send it to our team
-          </a>
-          . We reply {teamReplyTime}.
-        </p>
-      )}
+              <span className="min-w-0">
+                <span
+                  className={`block font-medium ${step.state === "todo" ? "text-muted-foreground" : ""}`}
+                >
+                  {step.label}
+                </span>
+                {step.hint && (
+                  <span className="block text-xs tabular-nums text-muted-foreground">
+                    {step.hint}
+                  </span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ol>
+        {claim.status === "declined" && teamLink && (
+          <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-[13px] text-muted-foreground">
+            If you have more proof, like screenshots or receipts,{" "}
+            <a href={teamLink} target="_blank" rel="noreferrer" className={inlineLink}>
+              send it to our team
+            </a>
+            . We reply {teamReplyTime}.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

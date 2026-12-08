@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { X } from "lucide-react";
+import { X } from "@/components/icons";
 import { useEffect } from "react";
+import { Brand } from "@/components/brand";
+import { button } from "@/components/calm-ui";
 import { EmailSignIn } from "@/components/email-sign-in";
 import { useAuth } from "@/lib/auth";
 import { safeReturnPath } from "@/lib/plus";
@@ -41,9 +43,6 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
-const press =
-  "outline-none transition-[scale,background-color,border-color,color,opacity] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] motion-reduce:active:scale-100";
-
 function LoginPage() {
   const search = Route.useSearch();
   const router = useRouter();
@@ -58,62 +57,54 @@ function LoginPage() {
   }, [status, router, returnTo]);
 
   return (
-    <div className="grid min-h-svh bg-background text-foreground lg:grid-cols-2">
+    <div className="grid min-h-[calc(100svh-2rem)] bg-page text-foreground lg:grid-cols-2 lg:gap-2 lg:p-2">
       {/* Desktop: room photo with the promise; phones go straight to the form. */}
-      <aside className="relative hidden overflow-hidden lg:block">
+      <aside className="relative hidden overflow-hidden rounded-2xl lg:block">
         <img
           src="https://images.unsplash.com/photo-1761370981349-f66946720dd1?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
           alt=""
           className="absolute inset-0 size-full object-cover"
         />
-        <div
-          className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/5 to-black/75"
-          aria-hidden
-        />
-        <Link
-          to="/"
-          className="absolute left-8 top-7 rounded-sm font-display text-2xl tracking-wide text-white outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-transparent"
-        >
-          INSTAYHOMES
+        <div className="absolute inset-0 bg-black/45" aria-hidden />
+        <Link to="/" className="absolute left-6 top-6 rounded-lg text-white">
+          <Brand />
         </Link>
-        <div className="absolute inset-x-8 bottom-8 text-white">
-          <p className="text-[36px] font-medium  leading-[0.92] tracking-[-0.06em]">
-            YOUR NEXT HOME
+        <div className="absolute inset-x-6 bottom-6 text-white">
+          <p className="type-stat">
+            Your next home
             <br />
-            IS ONE CHAT AWAY
+            is one chat away
           </p>
-          <p className="mt-3 max-w-md text-base text-pretty opacity-90">
+          <p className="mt-2 max-w-md text-pretty opacity-90">
             Landlords we've checked, and your money back if a home you contacted is fake, taken or
             not as shown.
           </p>
         </div>
       </aside>
 
-      <main className="flex flex-col">
-        <header className="relative flex h-14 items-center justify-center border-b px-4 text-sm font-semibold lg:border-0">
+      <main className="flex flex-col bg-background lg:rounded-2xl lg:border">
+        <header className="type-subtitle relative flex min-h-14 items-center justify-center border-b px-4 lg:border-0">
           <Link
             to={returnTo}
             aria-label="Close"
-            className={`absolute left-2 flex size-10 items-center justify-center rounded-full hover:bg-muted ${press}`}
+            className={`${button.ghost} absolute left-2 w-9 px-0!`}
           >
-            <X className="size-5" />
+            <X className="size-4" />
           </Link>
           <span className="lg:hidden">Log in or sign up</span>
         </header>
 
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 lg:justify-center lg:pt-0">
+        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 lg:justify-center lg:pt-0">
           <EmailSignIn
             heading={(title, description) => (
               <>
-                <h1 className="text-2xl font-semibold tracking-tight text-balance lg:text-3xl">
-                  {title}
-                </h1>
-                <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+                <h1 className="type-page">{title}</h1>
+                <p className="mt-1 text-muted-foreground">{description}</p>
               </>
             )}
             intro={
               room && (
-                <div className="mt-5 flex items-center gap-3 rounded-xl bg-muted p-3">
+                <div className="mt-4 flex items-center gap-3 rounded-xl border bg-card p-3">
                   {room.images[0] && (
                     <img
                       src={room.images[0].src}
@@ -125,7 +116,7 @@ function LoginPage() {
                     <p className="text-xs text-muted-foreground">
                       Log in to message the landlord of
                     </p>
-                    <p className="truncate font-semibold">
+                    <p className="truncate font-medium tabular-nums">
                       {room.shortName} · K{room.price.toLocaleString("en")}/month
                     </p>
                   </div>

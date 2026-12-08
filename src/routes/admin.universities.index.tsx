@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
-import { adminHead, StatusPill } from "@/components/admin-ui";
+import { Plus } from "@/components/admin-icons";
+import { adminHead, cardCls, focusRing, StatusPill } from "@/components/admin-ui";
 import { primaryButton, ResponsiveModal, secondaryButton } from "@/components/admin-overlay";
 import {
   cardNameCls,
@@ -161,7 +161,7 @@ function Universities() {
               <>
                 {" "}
                 ·{" "}
-                <span className="font-semibold text-foreground">
+                <span className="font-medium text-foreground">
                   <span className="tabular-nums">{noCampus}</span> with no campus yet
                 </span>
               </>
@@ -223,7 +223,7 @@ function Universities() {
           </>
         }
       >
-        <div className="grid gap-6 md:grid-cols-2 md:gap-x-10">
+        <div className="space-y-4">
           <OptionPills label="Sort by" value={sort} onChange={setSort} options={sortOptions} />
           <OptionPills
             label="Campuses"
@@ -326,7 +326,7 @@ function UniRow({
     <tr onClick={() => onOpen(u.id)} className={rowCls}>
       <td className="w-1/2">
         <div className="flex items-center gap-3">
-          <UniLogo u={u} className="h-11 w-14" />
+          <UniLogo u={u} className="size-8" />
           <div className="min-w-40">
             <Link
               to="/admin/universities"
@@ -338,7 +338,10 @@ function UniRow({
                   onOpen(u.id);
                 }
               }}
-              className="block rounded-sm font-semibold text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+              className={cn(
+                "block rounded-sm font-medium text-foreground underline-offset-4 hover:underline",
+                focusRing,
+              )}
             >
               {u.name}
             </Link>
@@ -373,12 +376,7 @@ function UniRow({
       </td>
       <td>
         <div className="flex items-center justify-end gap-2">
-          <UniversityActiveAllToggle
-            universityId={u.id}
-            short={u.short}
-            campuses={campuses}
-            className="min-h-9 px-3 text-[13px]"
-          />
+          <UniversityActiveAllToggle universityId={u.id} short={u.short} campuses={campuses} />
           <UniversityMenu u={u} onOpen={() => onOpen(u.id)} onTask={onTask} />
         </div>
       </td>
@@ -389,7 +387,7 @@ function UniRow({
 function UniCard({ row: { u, campuses, listings: n }, onOpen, onTask }: RowProps) {
   const edit = useCan()("universities");
   return (
-    <li className="relative rounded-3xl border bg-card p-4">
+    <li className={cn(cardCls, "relative p-4")}>
       <div
         className={cn("flex items-center gap-3", !campuses.some((c) => c.active) && "opacity-60")}
       >
@@ -414,7 +412,7 @@ function UniCard({ row: { u, campuses, listings: n }, onOpen, onTask }: RowProps
           </p>
         )}
       </div>
-      <div className="relative z-10 mt-4 flex gap-2">
+      <div className="relative z-10 mt-4 flex flex-wrap gap-2">
         <UniversityActiveAllToggle
           universityId={u.id}
           short={u.short}

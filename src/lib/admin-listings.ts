@@ -56,6 +56,7 @@ export type Listing = {
   lng: number | null;
   photos: ListingPhoto[]; // in display order
   coverPhotoId: string | null; // falls back to the first photo
+  videoUrl?: string | undefined; // YouTube tour, "" or missing for none
   rooms: ListingRoom[];
   amenities: string[];
   rules: string[];
@@ -220,6 +221,7 @@ export function changedParts(a: Listing, b: Listing): string[] {
     ["description", (l) => l.description],
     ["map location", (l) => [l.lat, l.lng]],
     ["photos", (l) => [l.photos, l.coverPhotoId]],
+    ["video tour", (l) => l.videoUrl ?? ""],
     ["rooms", (l) => l.rooms],
     ["amenities", (l) => l.amenities],
     ["house rules", (l) => l.rules],

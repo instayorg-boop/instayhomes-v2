@@ -1,18 +1,22 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Globe } from "lucide-react";
+import { Globe } from "@/components/icons";
+import { Brand } from "@/components/brand";
 import type { ReactNode } from "react";
 import { registrationLine } from "@/lib/company";
 import { TenantProtectionLink } from "@/components/tenant-protection";
 import { goToHowItWorks } from "@/lib/how-it-works";
 
 /** Footer labels that have a page. Everything else is still a placeholder link. */
-const pages: Record<string, "/about" | "/help" | "/blog" | "/terms" | "/privacy" | "/landlords"> = {
+const pages: Record<
+  string,
+  "/about" | "/help" | "/contact" | "/blog" | "/terms" | "/privacy" | "/landlords"
+> = {
   About: "/about",
   "About us": "/about",
   Help: "/help",
   "Help centre": "/help",
   "Help Center": "/help",
-  "Contact us": "/help",
+  "Contact us": "/contact",
   Blog: "/blog",
   Guides: "/blog",
   "Rental guides": "/blog",
@@ -85,15 +89,15 @@ function HowItWorksLink({
   );
 }
 
-/** The site footer, the same on every page. */
+/** The site footer, the same on every page. It sits on the page colour, under the content panel. */
 export function SiteFooter() {
   return (
-    <footer className="mt-8 md:mt-12">
-      <div className="mx-auto max-w-7xl px-5 pb-8 pt-10 sm:px-12 md:pt-12">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-5 md:gap-10">
+    <footer>
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <div className="grid grid-cols-2 gap-5 md:grid-cols-5">
           <div className="col-span-2">
-            <span className="font-display text-2xl tracking-wide text-primary">INSTAYHOMES</span>
-            <p className="mt-2 max-w-xs text-sm text-muted-foreground md:text-[15px]">
+            <Brand />
+            <p className="mt-2 max-w-xs text-[13px] text-muted-foreground">
               Student accommodation near universities in Zambia: hostels, boarding houses and
               apartments.
             </p>
@@ -104,19 +108,21 @@ export function SiteFooter() {
             ["Landlords", ["List your property", "Rental guides"]],
           ].map(([h, l]) => (
             <div key={h as string}>
-              <p className="text-sm font-semibold md:text-[15px]">{h}</p>
-              {(l as string[]).map((x) => (
-                <FooterLink
-                  key={x}
-                  label={x}
-                  className="mt-2 block text-sm text-muted-foreground hover:text-foreground hover:underline md:mt-2.5 md:text-[15px]"
-                />
-              ))}
+              <p className="type-subtitle">{h}</p>
+              <div className="mt-2">
+                {(l as string[]).map((x) => (
+                  <FooterLink
+                    key={x}
+                    label={x}
+                    className="block w-fit rounded-md py-1 text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-primary hover:underline"
+                  />
+                ))}
+              </div>
             </div>
           ))}
         </div>
-        <div className="mt-8 flex flex-wrap justify-between gap-3 border-t pt-5 text-[13px] text-muted-foreground md:mt-10 md:pt-6 md:text-sm">
-          <span>
+        <div className="mt-6 flex flex-wrap justify-between gap-3 border-t pt-4 text-xs text-muted-foreground">
+          <span className="tabular-nums">
             © {new Date().getFullYear()} {registrationLine} · Made in Lusaka
           </span>
           <span className="inline-flex items-center gap-1.5">

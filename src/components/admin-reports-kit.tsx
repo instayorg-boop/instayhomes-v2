@@ -7,8 +7,8 @@ import {
   Search,
   SlidersHorizontal,
   X,
-  type LucideIcon,
-} from "lucide-react";
+  type AdminIcon,
+} from "@/components/admin-icons";
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { Calendar } from "@/components/ui/calendar";
@@ -228,7 +228,7 @@ export function RoundIcon({
   icon: Icon,
   tone = "bg-primary/10 text-primary",
 }: {
-  icon: LucideIcon;
+  icon: AdminIcon;
   tone?: string;
 }) {
   return (

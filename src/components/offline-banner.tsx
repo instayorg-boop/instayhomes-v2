@@ -1,6 +1,6 @@
 // A small chip, bottom centre, when the phone loses its connection, and a short "Back online" after.
 import { AnimatePresence, motion } from "motion/react";
-import { Loader2, Wifi } from "lucide-react";
+import { Loader2, Wifi } from "@/components/icons";
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
@@ -60,7 +60,7 @@ export function OfflineBanner() {
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 16, opacity: 0, scale: 0.96 }}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
-            className={`flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold text-white shadow-lg ${
+            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-medium text-white shadow-sm ${
               online ? "bg-emerald-600" : "bg-neutral-900"
             }`}
           >

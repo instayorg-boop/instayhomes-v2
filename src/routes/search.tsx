@@ -5,21 +5,21 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  ArrowUpDown,
-  BellRing,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Heart,
-  Search,
-  Share,
-  ShieldCheck,
-} from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { LoadError } from "@/components/load-error";
-import { Button } from "@/components/ui/button";
+import {
+  BackIcon,
+  CaretDown,
+  CaretRight,
+  Check,
+  ErrorIcon,
+  HomeIcon,
+  NotifyIcon,
+  PromiseIcon,
+  SaveIcon,
+  SearchIcon,
+  ShareIcon,
+} from "@/components/icons";
+import { button, filterChip, input, link as inlineLink } from "@/components/calm-ui";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { AccountMenu } from "@/components/account-menu";
 import { SiteFooter } from "@/components/site-footer";
@@ -37,7 +37,7 @@ import { UniversityMark } from "@/components/university-mark";
 import { UniversityPicker } from "@/components/university-picker";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { homeCard, homesNear, searchHomes, useCatalog, type HomeCard as Card } from "@/lib/homes";
-import { FilterBar } from "@/components/search-filters";
+import { FilterBar, FilterSidebar } from "@/components/search-filters";
 import {
   applyFilters,
   readFilters,
@@ -48,7 +48,6 @@ import {
 import { addNotifyRequest, useNotifyRequests, useSavedIds } from "@/lib/activity";
 import { searchStory } from "@/lib/guides";
 import { TenantProtectionLink } from "@/components/tenant-protection";
-import { NoResultsIllustration } from "@/components/no-results-illustration";
 
 type SearchParams = { university?: string | undefined; q?: string | undefined } & FilterParams;
 const str = (value: unknown) => (typeof value === "string" && value.trim() ? value : undefined);
@@ -83,13 +82,7 @@ export const Route = createFileRoute("/search")({
 });
 
 type Sort = "recommended" | "price-asc" | "price-desc";
-// Strong ease-out: presses answer instantly instead of easing in.
-const press =
-  "transition-[scale,background-color,color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]";
-// Keyboard-only focus ring; mouse and touch presses stay clean.
-const focusRing =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const chip = `inline-flex h-10 items-center rounded-full border px-4 text-sm font-medium ${press} ${focusRing}`;
+const grid = "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-4";
 
 function SearchPage() {
   const params = Route.useSearch();
@@ -107,6 +100,16 @@ function SearchPage() {
   useEffect(() => {
     if (university) rememberSearch({ label: university.name, universityId: university.id });
   }, [university]);
+
+  // Large screens scroll inside the panel, which the router doesn't reset for a new place.
+  const pane = useRef<HTMLDivElement>(null);
+  const place = `${params.university ?? ""}|${params.q ?? ""}`;
+  const lastPlace = useRef(place);
+  useEffect(() => {
+    if (lastPlace.current === place) return;
+    lastPlace.current = place;
+    pane.current?.scrollTo({ top: 0 });
+  }, [place]);
 
   const found: Card[] = useMemo(() => {
     if (catalog.status === "loading") return [];
@@ -160,8 +163,9 @@ function SearchPage() {
   let body;
   if (loading) {
     body = (
+      // Skeletons wait 120ms so a fast load doesn't flash them.
       <div
-        className="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3"
+        className={`${grid} animate-in fade-in-0 fill-mode-backwards delay-[120ms]`}
         aria-busy="true"
         aria-label="Loading homes"
       >
@@ -171,7 +175,7 @@ function SearchPage() {
       </div>
     );
   } else if (failed) {
-    body = <LoadError />;
+    body = <LoadFailed />;
   } else if (unknownUniversity) {
     body = <UnknownUniversity />;
   } else if (dataset.length === 0 && university) {
@@ -184,7 +188,7 @@ function SearchPage() {
         title={params.q ? `No homes match "${params.q}"` : "No homes to show yet"}
         text="Try a university, an area or a city."
         action={
-          <Link to="/search" className={`mt-5 ${chip} hover:bg-muted`}>
+          <Link to="/search" className={button.outline}>
             See all homes
           </Link>
         }
@@ -200,9 +204,9 @@ function SearchPage() {
         }
         text={`There ${dataset.length === 1 ? "is 1 home" : `are ${dataset.length} homes`} here without them. Try a wider price range or another room type.`}
         action={
-          <Button type="button" variant="outline" onClick={clearFilters} className="mt-5 h-11 px-5">
+          <button type="button" onClick={clearFilters} className={button.outline}>
             Reset filters
-          </Button>
+          </button>
         }
       />
     );
@@ -211,7 +215,7 @@ function SearchPage() {
       // Re-keyed on filter and sort so the new set fades in instead of snapping into place.
       <div
         key={`${JSON.stringify(writeFilters(filters))}-${sort}`}
-        className="mt-6 grid gap-x-5 gap-y-8 animate-in fade-in-0 duration-200 ease-out sm:grid-cols-2 lg:grid-cols-3"
+        className={`${grid} animate-in fade-in-0 duration-200 ease-out`}
       >
         {visible.map((card) => (
           <HomeCard key={card.id} card={card} />
@@ -225,77 +229,104 @@ function SearchPage() {
   const hasHomes = loading || dataset.length > 0;
 
   return (
-    <div className="min-h-svh bg-background text-foreground">
-      {/* The search page's own nav, on every screen size, in place of the site header: back,
-          the search box, and the filters always in view, pinned while scrolling. */}
-      {/* top-8: just below the registration strip, which stays pinned above everything. */}
-      <section className="sticky top-8 z-40 border-b bg-background/95 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-4 pb-2 pt-3 sm:px-12 md:pb-3 md:pt-4">
-          <div className="flex items-center gap-2.5 md:gap-4">
-            <BackButton />
-            <div className="min-w-0 flex-1 md:max-w-2xl">
-              <SearchBox
-                key={params.q ?? ""}
-                initialText={params.q ?? ""}
-                university={university}
-                onSearch={searchFor}
-              />
-            </div>
-            {/* Tablet and desktop: share this search, saved homes, then the account button. */}
-            <div className="ml-auto hidden shrink-0 items-center gap-1 md:flex">
-              <ShareSearch />
-              <SavedLink />
-              <div className="ml-1.5 hidden lg:block">
-                <AccountMenu />
+    <>
+      {/* Large screens: the sidebar sits on the page colour and the results are an inset panel
+          that scrolls by itself. Smaller screens scroll the whole page. The 2rem is the
+          registration strip. */}
+      <div className="min-h-[calc(100svh-2rem)] bg-page text-foreground lg:flex lg:h-[calc(100dvh-2rem)] lg:overflow-hidden">
+        <aside className="hidden w-[232px] shrink-0 flex-col gap-4 p-3 lg:flex">
+          <Link to="/" className="flex h-9 shrink-0 items-center gap-2 rounded-lg px-1">
+            <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
+              <HomeIcon weight="fill" className="size-4" aria-hidden />
+            </span>
+            <span className="type-heading">Instayhomes</span>
+          </Link>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {hasHomes && <FilterSidebar filters={filters} onChange={changeFilters} />}
+          </div>
+          <div className="flex items-center gap-1 border-t pt-3 font-medium">
+            <AccountMenu />
+          </div>
+        </aside>
+
+        <div className="min-w-0 flex-1 lg:py-2 lg:pr-2">
+          <div className="min-h-full bg-background lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden lg:rounded-2xl lg:border">
+            {/* top-8: just below the registration strip while the page scrolls. */}
+            <header className="sticky top-8 z-40 border-b bg-background px-4 py-3 sm:px-6 lg:static">
+              <div className="mx-auto max-w-6xl">
+                <div className="flex items-center gap-2">
+                  <BackButton />
+                  <div className="min-w-0 flex-1 md:max-w-xl">
+                    <SearchBox
+                      key={params.q ?? ""}
+                      initialText={params.q ?? ""}
+                      university={university}
+                      onSearch={searchFor}
+                    />
+                  </div>
+                  <div className="ml-auto hidden shrink-0 items-center gap-1 md:flex">
+                    <ShareSearch />
+                    <SavedLink />
+                  </div>
+                </div>
+                {hasHomes && (
+                  <FilterBar filters={filters} onChange={changeFilters} count={matches.length} />
+                )}
               </div>
+            </header>
+
+            <div
+              ref={pane}
+              data-scroll-restoration-id="search-results"
+              className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
+            >
+              <div className="border-b px-4 py-4 sm:px-6">
+                <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <h1 className="type-page">
+                      {unknownUniversity ? "Find homes near your university" : heading}
+                    </h1>
+                    {loading && (
+                      <div
+                        className="mt-2 h-4 w-48 animate-pulse rounded-md bg-muted"
+                        aria-hidden
+                      />
+                    )}
+                    {showCount && (
+                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+                        <span className="tabular-nums">
+                          {visible.length} {visible.length === 1 ? "home" : "homes"}
+                        </span>
+                        <TenantProtectionLink className="group inline-flex items-center gap-1.5 rounded-md text-[13px] transition-colors duration-150 ease-out hover:text-foreground">
+                          <PromiseIcon className="size-4 shrink-0 text-primary" aria-hidden />
+                          Covered by our Money-back Promise
+                          <CaretRight
+                            aria-hidden
+                            className="size-3.5 transition-transform duration-150 ease-out group-hover:translate-x-0.5"
+                          />
+                        </TenantProtectionLink>
+                      </p>
+                    )}
+                  </div>
+                  {showCount && visible.length > 1 && (
+                    <SortMenu sort={sort} onChange={setSort} nearest={Boolean(university)} />
+                  )}
+                </div>
+              </div>
+
+              <main className="px-4 py-5 sm:px-6">
+                <div className="mx-auto max-w-6xl">
+                  {body}
+                  {hasHomes && <SearchStorySection university={university} />}
+                </div>
+              </main>
+
+              <SiteFooter />
             </div>
           </div>
-
-          {hasHomes && (
-            <FilterBar filters={filters} onChange={changeFilters} count={matches.length} />
-          )}
         </div>
-      </section>
-
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-12 sm:py-8">
-        <h1 className="text-balance text-[26px] font-medium leading-tight tracking-[-0.045em]">
-          {unknownUniversity ? "Find homes near your university" : heading}
-        </h1>
-        {showCount && (
-          <>
-            {/* Promise on its own line so it never wraps into the count on small phones. */}
-            <TenantProtectionLink className="group mt-1.5 inline-flex items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground transition-colors duration-150 ease-out hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <ShieldCheck className="size-3.5 shrink-0 text-primary" aria-hidden />
-              Covered by our Money-back Promise
-              <ChevronRight
-                aria-hidden
-                className="size-3.5 transition-transform duration-150 ease-out group-hover:translate-x-0.5"
-              />
-            </TenantProtectionLink>
-            <div className="mt-4 flex items-center justify-between gap-3">
-              <p className="text-sm font-medium">
-                <span className="tabular-nums">{visible.length}</span>{" "}
-                {visible.length === 1 ? "home" : "homes"}
-              </p>
-              {visible.length > 1 && (
-                <SortMenu sort={sort} onChange={setSort} nearest={Boolean(university)} />
-              )}
-            </div>
-          </>
-        )}
-        {loading && (
-          <div className="mt-4 flex h-10 items-center md:h-9" aria-hidden>
-            <div className="h-4 w-48 animate-pulse rounded bg-muted" />
-          </div>
-        )}
-
-        {body}
-
-        {hasHomes && <SearchStorySection university={university} />}
-      </main>
-
-      <SiteFooter />
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -322,24 +353,17 @@ function SortMenu({
     <DropdownMenuPrimitive.Root>
       <DropdownMenuPrimitive.Trigger
         aria-label={`Sort homes: ${current.label}`}
-        className={`group inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border bg-background pl-3 pr-2.5 text-[13px] font-medium hover:border-foreground/40 data-[state=open]:border-foreground md:h-9 ${press} ${focusRing}`}
+        className="group inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border bg-card px-3 outline-none transition-[border-color] duration-150 ease-out hover:border-foreground/25 data-[state=open]:border-primary"
       >
-        <ArrowUpDown aria-hidden className="size-3.5 text-muted-foreground" />
         {current.label}
-        <ChevronDown
-          aria-hidden
-          className="size-3.5 text-muted-foreground transition-transform duration-200 ease-out group-data-[state=open]:rotate-180"
-        />
+        <CaretDown aria-hidden className="size-4 text-muted-foreground" />
       </DropdownMenuPrimitive.Trigger>
       <DropdownMenuPrimitive.Portal>
         <DropdownMenuPrimitive.Content
           align="end"
-          sideOffset={8}
-          className="z-50 w-60 origin-(--radix-dropdown-menu-content-transform-origin) rounded-2xl border bg-popover p-1.5 text-popover-foreground shadow-xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-100"
+          sideOffset={6}
+          className="z-50 w-56 origin-(--radix-dropdown-menu-content-transform-origin) rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-100"
         >
-          <DropdownMenuPrimitive.Label className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Sort by
-          </DropdownMenuPrimitive.Label>
           <DropdownMenuPrimitive.RadioGroup
             value={sort}
             onValueChange={(value) => onChange(value as Sort)}
@@ -348,14 +372,14 @@ function SortMenu({
               <DropdownMenuPrimitive.RadioItem
                 key={option.value}
                 value={option.value}
-                className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 outline-none transition-colors duration-100 data-highlighted:bg-muted"
+                className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 outline-none transition-colors duration-100 data-highlighted:bg-muted"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">{option.label}</span>
+                  <span className="block font-medium">{option.label}</span>
                   <span className="block text-xs text-muted-foreground">{option.hint}</span>
                 </span>
                 <DropdownMenuPrimitive.ItemIndicator>
-                  <Check className="size-4 animate-in zoom-in-75 duration-150" aria-hidden />
+                  <Check className="size-4" aria-hidden />
                 </DropdownMenuPrimitive.ItemIndicator>
               </DropdownMenuPrimitive.RadioItem>
             ))}
@@ -366,7 +390,7 @@ function SortMenu({
   );
 }
 
-const navAction = `relative inline-flex h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold transition-[scale,background-color] duration-150 ease-out hover:bg-muted active:scale-[0.97] xl:px-4 ${focusRing}`;
+const navAction = `${button.ghost} relative`;
 
 /**
  * Copies this search's link, filters included, so a student can send "female-only singles under
@@ -388,9 +412,9 @@ function ShareSearch() {
   return (
     <button type="button" onClick={() => void share()} className={navAction} aria-live="polite">
       {copied ? (
-        <Check className="size-4 text-emerald-600 animate-in zoom-in-50 duration-200" aria-hidden />
+        <Check className="size-4 text-success animate-in zoom-in-50 duration-200" aria-hidden />
       ) : (
-        <Share className="size-4" aria-hidden />
+        <ShareIcon className="size-4" aria-hidden />
       )}
       <span className={copied ? "" : "max-lg:sr-only"}>{copied ? "Link copied" : "Share"}</span>
     </button>
@@ -403,9 +427,13 @@ function SavedLink() {
   return (
     <Link to="/saved" className={navAction} aria-label={`Saved homes${count ? `, ${count}` : ""}`}>
       <span className="relative">
-        <Heart className={`size-4 ${count ? "fill-primary text-primary" : ""}`} aria-hidden />
+        <SaveIcon
+          weight={count ? "fill" : "duotone"}
+          className={`size-4 ${count ? "text-primary" : ""}`}
+          aria-hidden
+        />
         {count > 0 && (
-          <span className="absolute -right-2.5 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-foreground px-1 text-[10px] font-bold tabular-nums text-background lg:hidden">
+          <span className="absolute -right-2.5 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-foreground px-1 text-xs font-medium tabular-nums text-background lg:hidden">
             {count}
           </span>
         )}
@@ -426,9 +454,9 @@ function BackButton() {
       type="button"
       aria-label="Back"
       onClick={() => (canGoBack ? router.history.back() : void router.navigate({ to: "/" }))}
-      className={`grid size-11 shrink-0 place-items-center rounded-full border bg-background hover:border-foreground/40 ${press} ${focusRing}`}
+      className={button.icon}
     >
-      <ArrowLeft className="size-4.5" />
+      <BackIcon className="size-4" />
     </button>
   );
 }
@@ -497,14 +525,12 @@ function SearchBox({
   };
 
   return (
-    <form
-      ref={boxRef}
-      role="search"
-      onSubmit={submit}
-      className="relative flex items-center gap-2 rounded-full border border-transparent bg-muted p-1.5 pl-4 transition-[border-color,background-color] duration-200 ease-out hover:border-foreground/15 focus-within:border-foreground/40 focus-within:bg-background"
-    >
-      <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-      <label className="min-w-0 flex-1">
+    <form ref={boxRef} role="search" onSubmit={submit} className="relative flex items-center gap-2">
+      <label className="relative min-w-0 flex-1">
+        <SearchIcon
+          className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground"
+          aria-hidden
+        />
         <span className="sr-only">University, area or city</span>
         <input
           ref={inputRef}
@@ -552,16 +578,16 @@ function SearchBox({
           placeholder={university ? university.name : "University, area or city"}
           autoComplete="off"
           enterKeyHint="search"
-          className="h-10 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground md:h-9 md:cursor-pointer md:text-sm"
+          className={`${input} pl-9 md:cursor-pointer`}
         />
       </label>
       {/* Phones: a round icon button, so the box itself gets the width. */}
       <button
         type="submit"
         aria-label="Search"
-        className={`grid size-10 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 md:flex md:h-9 md:w-auto md:px-5 ${press} ${focusRing}`}
+        className={`${button.primary} max-md:w-9 max-md:px-0`}
       >
-        <Search className="size-4 md:hidden" aria-hidden />
+        <SearchIcon className="size-4 md:hidden" aria-hidden />
         <span className="max-md:sr-only">Search</span>
       </button>
 
@@ -578,13 +604,10 @@ function SearchBox({
           id={listId}
           role="listbox"
           aria-label="Universities"
-          className="absolute inset-x-0 top-full z-30 mt-2 max-h-[min(60dvh,26rem)] origin-top overflow-y-auto overscroll-contain rounded-2xl border bg-background p-1.5 text-foreground shadow-soft animate-in fade-in-0 zoom-in-95 duration-150 ease-out"
+          className="absolute inset-x-0 top-full z-30 mt-2 max-h-[min(60dvh,26rem)] origin-top overflow-y-auto overscroll-contain rounded-xl border bg-popover p-1 text-foreground shadow-lg animate-in fade-in-0 zoom-in-95 duration-150 ease-out"
         >
           {!typed && matches.length > 0 && (
-            <li
-              role="presentation"
-              className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-            >
+            <li role="presentation" className="px-2 py-1.5 text-xs text-muted-foreground">
               Universities
             </li>
           )}
@@ -597,13 +620,13 @@ function SearchBox({
               onPointerEnter={() => setActive(index)}
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => pickUniversity(uni)}
-              className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 ${
+              className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 ${
                 index === active ? "bg-muted" : ""
-              } ${uni.id === university?.id ? "font-semibold" : ""}`}
+              } `}
             >
               <UniversityMark university={uni} size="chip" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{uni.name}</span>
+                <span className="block truncate font-medium">{uni.name}</span>
                 <span className="block text-xs tabular-nums text-muted-foreground">
                   {cityAndCount(uni)}
                 </span>
@@ -619,15 +642,15 @@ function SearchBox({
               onPointerEnter={() => setActive(matches.length)}
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => searchText(typed)}
-              className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 ${
+              className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 ${
                 active === matches.length ? "bg-muted" : ""
               } ${matches.length ? "mt-1 border-t pt-3" : ""}`}
             >
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted">
-                <Search className="size-4 text-muted-foreground" aria-hidden />
+                <SearchIcon className="size-4 text-muted-foreground" aria-hidden />
               </span>
               <span className="min-w-0 flex-1 truncate text-sm">
-                Search homes for <span className="font-semibold">“{typed}”</span>
+                Search homes for <span className="font-medium">“{typed}”</span>
               </span>
             </li>
           )}
@@ -637,13 +660,44 @@ function SearchBox({
   );
 }
 
-function EmptyState({ title, text, action }: { title: string; text: string; action?: ReactNode }) {
+function EmptyState({
+  title,
+  text,
+  action,
+  icon: Icon = SearchIcon,
+}: {
+  title: string;
+  text: string;
+  action?: ReactNode;
+  icon?: typeof SearchIcon;
+}) {
   return (
-    <div className="mt-8 flex flex-col items-center px-6 py-10 text-center">
-      <NoResultsIllustration className="w-56 sm:w-64" />
-      <h2 className="mt-6 text-balance text-lg font-medium tracking-[-0.03em]">{title}</h2>
-      <p className="mt-1.5 max-w-sm text-pretty text-sm leading-6 text-muted-foreground">{text}</p>
-      {action}
+    <div className="flex flex-col items-center px-6 py-10 text-center">
+      <span className="grid size-12 place-items-center rounded-full bg-tint text-primary">
+        <Icon className="size-6" aria-hidden />
+      </span>
+      <h2 className="type-title mt-3">{title}</h2>
+      <p className="mt-1 max-w-sm text-muted-foreground">{text}</p>
+      {action && <div className="mt-4 flex w-full flex-col items-center gap-3">{action}</div>}
+    </div>
+  );
+}
+
+function LoadFailed() {
+  return (
+    <div role="alert" className="flex flex-col items-center px-6 py-10 text-center">
+      <ErrorIcon className="size-5 text-destructive" aria-hidden />
+      <h2 className="type-title mt-3">Could not load this</h2>
+      <p className="mt-1 max-w-sm text-muted-foreground">
+        Check your connection and try again. Nothing you saved is lost.
+      </p>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className={`${button.outline} mt-4`}
+      >
+        Try again
+      </button>
     </div>
   );
 }
@@ -651,29 +705,30 @@ function EmptyState({ title, text, action }: { title: string; text: string; acti
 function UnknownUniversity() {
   const universities = useUniversities();
   return (
-    <div className="mt-6">
-      <p className="max-w-lg text-pretty text-[15px] leading-6 text-muted-foreground">
-        We couldn't find that university. It may be spelt differently, or we don't list homes near
-        it yet.{universities.length > 0 ? " Pick yours:" : ""}
-      </p>
-      {universities.length === 0 && (
-        <Link to="/search" className={`mt-4 ${chip} hover:border-foreground`}>
-          See all homes
-        </Link>
-      )}
-      <div className="mt-5 flex flex-wrap gap-2">
-        {universities.map((uni) => (
-          <Link
-            key={uni.id}
-            to="/search"
-            search={{ university: uni.id }}
-            className={`${chip} hover:border-foreground`}
-          >
-            {uni.name}
+    <EmptyState
+      title="We couldn't find that university"
+      text={`It may be spelt differently, or we don't list homes near it yet.${universities.length > 0 ? " Pick yours." : ""}`}
+      action={
+        universities.length === 0 ? (
+          <Link to="/search" className={button.outline}>
+            See all homes
           </Link>
-        ))}
-      </div>
-    </div>
+        ) : (
+          <div className="flex max-w-2xl flex-wrap justify-center gap-2">
+            {universities.map((uni) => (
+              <Link
+                key={uni.id}
+                to="/search"
+                search={{ university: uni.id }}
+                className={filterChip(false)}
+              >
+                {uni.name}
+              </Link>
+            ))}
+          </div>
+        )
+      }
+    />
   );
 }
 
@@ -681,6 +736,7 @@ function UnknownUniversity() {
 function NoHomesAtAll({ universities }: { universities: University[] }) {
   return (
     <EmptyState
+      icon={HomeIcon}
       title="Nothing here yet"
       text={
         universities.length > 0
@@ -690,23 +746,20 @@ function NoHomesAtAll({ universities }: { universities: University[] }) {
       action={
         <>
           {universities.length > 0 && (
-            <div className="mt-5 flex max-w-2xl flex-wrap justify-center gap-2">
+            <div className="flex max-w-2xl flex-wrap justify-center gap-2">
               {universities.slice(0, 10).map((uni) => (
                 <Link
                   key={uni.id}
                   to="/search"
                   search={{ university: uni.id }}
-                  className={`${chip} hover:border-foreground`}
+                  className={filterChip(false)}
                 >
                   {uni.short}
                 </Link>
               ))}
             </div>
           )}
-          <Link
-            to="/landlords"
-            className={`mt-5 inline-flex h-10 items-center rounded-full px-3 text-sm font-semibold underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground ${focusRing}`}
-          >
+          <Link to="/landlords" className={inlineLink}>
             Are you a landlord? List your home
           </Link>
         </>
@@ -728,87 +781,79 @@ function NoHomesYet({ university }: { university: University }) {
   );
 
   return (
-    <div className="mt-8 flex flex-col items-center px-2 py-6 text-center">
-      <NoResultsIllustration className="w-56 sm:w-64" />
-      <h2 className="mt-6 text-balance text-xl font-medium tracking-[-0.035em]">
-        No homes near {university.short} yet
-      </h2>
-      <p className="mt-1.5 max-w-sm text-pretty text-sm leading-6 text-muted-foreground">
-        We're checking landlords near {university.name} now. Leave your WhatsApp number or email and
-        we'll message you when the first home is listed.
-      </p>
-      {done ? (
-        <p
-          className="mt-6 flex max-w-full items-center gap-2 rounded-full bg-emerald-600/10 px-4 py-2.5 text-sm font-semibold text-emerald-700 animate-in fade-in zoom-in-95 duration-200 ease-out"
-          aria-live="polite"
-        >
-          <Check className="size-4 shrink-0" aria-hidden />{" "}
-          <span className="min-w-0 wrap-anywhere">We'll message {done}</span>
-        </p>
-      ) : (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!contact.trim() || busy) return;
-            setBusy(true);
-            setError(null);
-            void addNotifyRequest(university.id, contact.trim()).then((res) => {
-              setBusy(false);
-              if (res.error) setError(res.error);
-            });
-          }}
-          className="mt-6 flex w-full max-w-md flex-col gap-2 sm:flex-row"
-        >
-          <label className="min-w-0 flex-1">
-            <span className="sr-only">WhatsApp number or email</span>
-            <input
-              required
-              value={contact}
-              onChange={(event) => setContact(event.target.value)}
-              placeholder="WhatsApp number or email"
-              className="h-12 w-full rounded-full border-2 bg-background px-5 text-base outline-none transition-[border-color] duration-150 ease-out placeholder:text-muted-foreground focus:border-foreground"
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={busy}
-            className={`inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 ${press} ${focusRing}`}
-          >
-            <BellRing className="size-4" aria-hidden /> {busy ? "Sending…" : "Tell me"}
-          </button>
-        </form>
-      )}
-      {error && (
-        <p role="alert" className="mt-3 text-sm font-medium text-destructive">
-          {error}
-        </p>
-      )}
-      {nearby.length > 0 && (
-        <div className="mt-8">
-          <p className="text-sm font-semibold">Homes elsewhere in {university.city}</p>
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
-            {nearby.map((uni) => (
-              <Link
-                key={uni.id}
-                to="/search"
-                search={{ university: uni.id }}
-                className={`${chip} hover:border-foreground`}
-              >
-                Near {uni.short}
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-      {searchHomes("").length > 0 && (
-        <Link
-          to="/search"
-          className={`mt-4 inline-flex h-10 items-center rounded-full px-3 text-sm font-semibold underline decoration-foreground/30 underline-offset-4 transition-[text-decoration-color,scale] duration-150 ease-out hover:decoration-foreground active:scale-[0.97] ${focusRing}`}
-        >
-          See all homes in Zambia
-        </Link>
-      )}
-    </div>
+    <EmptyState
+      icon={NotifyIcon}
+      title={`No homes near ${university.short} yet`}
+      text={`We're checking landlords near ${university.name} now. Leave your WhatsApp number or email and we'll message you when the first home is listed.`}
+      action={
+        <>
+          {done ? (
+            <p
+              className="flex max-w-full items-center gap-2 rounded-lg bg-success/10 px-3 py-2 font-medium text-success animate-in fade-in zoom-in-95 duration-200 ease-out"
+              aria-live="polite"
+            >
+              <Check className="size-4 shrink-0" aria-hidden />
+              <span className="min-w-0 wrap-anywhere">We'll message {done}</span>
+            </p>
+          ) : (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!contact.trim() || busy) return;
+                setBusy(true);
+                setError(null);
+                void addNotifyRequest(university.id, contact.trim()).then((res) => {
+                  setBusy(false);
+                  if (res.error) setError(res.error);
+                });
+              }}
+              className="flex w-full max-w-sm flex-col gap-2 sm:flex-row"
+            >
+              <label className="min-w-0 flex-1">
+                <span className="sr-only">WhatsApp number or email</span>
+                <input
+                  required
+                  value={contact}
+                  onChange={(event) => setContact(event.target.value)}
+                  placeholder="+260 97 000 0000 or your email"
+                  className={input}
+                />
+              </label>
+              <button type="submit" disabled={busy} className={button.primary}>
+                <NotifyIcon className="size-4" aria-hidden /> {busy ? "Sending" : "Tell me"}
+              </button>
+            </form>
+          )}
+          {error && (
+            <p role="alert" className="text-[13px] text-destructive">
+              {error}
+            </p>
+          )}
+          {nearby.length > 0 && (
+            <div className="mt-3">
+              <p className="type-subtitle">Homes elsewhere in {university.city}</p>
+              <div className="mt-2 flex flex-wrap justify-center gap-2">
+                {nearby.map((uni) => (
+                  <Link
+                    key={uni.id}
+                    to="/search"
+                    search={{ university: uni.id }}
+                    className={filterChip(false)}
+                  >
+                    Near {uni.short}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+          {searchHomes("").length > 0 && (
+            <Link to="/search" className={inlineLink}>
+              See all homes in Zambia
+            </Link>
+          )}
+        </>
+      }
+    />
   );
 }
 
@@ -816,20 +861,20 @@ function NoHomesYet({ university }: { university: University }) {
 function SearchStorySection({ university }: { university: University | null }) {
   const story = searchStory(university, useUniversities());
   const linkClass =
-    "block w-fit rounded-sm py-1 text-sm text-muted-foreground underline decoration-border underline-offset-4 transition-[color,text-decoration-color] duration-150 ease-out hover:text-foreground hover:decoration-foreground focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+    "block w-fit rounded-md py-1 text-muted-foreground underline-offset-4 transition-colors duration-150 ease-out hover:text-primary hover:underline";
   return (
-    <section className="mt-14 border-t pt-10">
-      <h2 className="text-balance text-xl font-semibold tracking-[-0.02em]">{story.heading}</h2>
-      <div className="mt-4 max-w-3xl space-y-4 text-pretty text-sm leading-6 text-muted-foreground">
+    <section className="mt-8 border-t pt-6">
+      <h2 className="type-heading">{story.heading}</h2>
+      <div className="mt-3 max-w-3xl space-y-3 text-muted-foreground">
         {story.intro.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
       </div>
-      <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {story.columns.map((column) => (
           <div key={column.heading}>
-            <h3 className="text-sm font-semibold">{column.heading}</h3>
-            <div className="mt-2 space-y-1">
+            <h3 className="type-title">{column.heading}</h3>
+            <div className="mt-2">
               {column.links.map((link) => (
                 <Link
                   key={link.universityId}

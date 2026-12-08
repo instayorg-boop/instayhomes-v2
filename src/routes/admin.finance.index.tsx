@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDownLeft, ArrowUpRight, Download } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Download } from "@/components/admin-icons";
 import { adminHead, BarChart, MoneyPair, ShareBar } from "@/components/admin-ui";
 import {
   DateRangeMenu,

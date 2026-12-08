@@ -5,7 +5,7 @@
 export function MtnLogo({ className = "" }: { className?: string }) {
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-[5px] bg-[#FFCC00] ${className}`}
+      className={`inline-flex items-center justify-center rounded-md bg-[#FFCC00] ${className}`}
     >
       <svg viewBox="0 0 64 36" className="h-[68%] w-auto" role="img" aria-label="MTN MoMo">
         <ellipse cx="32" cy="18" rx="29" ry="15" fill="none" stroke="#000" strokeWidth="3.4" />
@@ -28,7 +28,7 @@ export function MtnLogo({ className = "" }: { className?: string }) {
 export function AirtelLogo({ className = "" }: { className?: string }) {
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-[5px] border bg-white ${className}`}
+      className={`inline-flex items-center justify-center rounded-md border bg-white ${className}`}
     >
       <svg viewBox="0 0 24 24" className="h-[64%] w-auto" role="img" aria-label="Airtel Money">
         <path

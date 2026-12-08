@@ -2,7 +2,7 @@
 // expenses. Windows are landscape on desktop (two columns) and bottom drawers on phones.
 import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { Pencil, ReceiptText, Trash2 } from "lucide-react";
+import { Pencil, ReceiptText, Trash2 } from "@/components/admin-icons";
 import { toast } from "sonner";
 import {
   DetailDrawer,

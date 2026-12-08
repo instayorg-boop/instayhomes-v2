@@ -1,8 +1,24 @@
 import { useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowDownLeft, Copy, Eye, Pause, Play, Plus, UserPlus } from "lucide-react";
+import {
+  ArrowDownLeft,
+  Copy,
+  Eye,
+  Handshake,
+  Pause,
+  Play,
+  Plus,
+  Ticket,
+  UserPlus,
+} from "@/components/admin-icons";
 import { toast } from "sonner";
-import { adminHead, MoneyPair } from "@/components/admin-ui";
+import {
+  adminHead,
+  cardCls as boxCls,
+  EmptyState,
+  MoneyPair,
+  SectionHeader,
+} from "@/components/admin-ui";
 import { ChipMenu, OptionPills, pillSoft, ring } from "@/components/admin-users-kit";
 import { DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import {
@@ -203,7 +219,7 @@ function Promos() {
           <span className="tabular-nums">
             {plural(rows.length, "code")} · {live} live · {plural(partners.length, "partner")} ·{" "}
             {owed.ZMW || owed.USD ? (
-              <span className="font-semibold text-foreground">{moneyBoth(owed)} owed</span>
+              <span className="font-medium text-foreground">{moneyBoth(owed)} owed</span>
             ) : (
               "nothing owed"
             )}
@@ -231,18 +247,22 @@ function Promos() {
 
       <SectionHead title="Partners" count={partners.length} />
       {partnerRows.length === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-muted/60 px-5 py-4">
-          <p className="text-sm text-muted-foreground">
-            No partners yet. Add one, then link their promo codes.
-          </p>
-          <button
-            type="button"
-            onClick={() => task.start({ kind: "add-partner" })}
-            className={cn(pillSoft, "bg-background hover:bg-background/70")}
-          >
-            <UserPlus className="size-4" aria-hidden /> Add partner
-          </button>
-        </div>
+        <EmptyState
+          icon={Handshake}
+          title="No partners yet"
+          className={boxCls}
+          action={
+            <button
+              type="button"
+              onClick={() => task.start({ kind: "add-partner" })}
+              className={pillSoft}
+            >
+              <UserPlus className="size-4" aria-hidden /> Add partner
+            </button>
+          }
+        >
+          Add one, then link their promo codes.
+        </EmptyState>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-label="Partners">
           {partnerRows.map((r) => (
@@ -257,7 +277,7 @@ function Promos() {
         </p>
       )}
 
-      <SectionHead title="Codes" count={rows.length} className="mt-10 md:mt-12" />
+      <SectionHead title="Codes" count={rows.length} className="mt-5" />
       <div className="flex items-center gap-2">
         <SearchField value={q} onChange={setQ} label="Search codes or partners" />
         <ChipMenu
@@ -440,15 +460,17 @@ function SectionHead({
   className?: string;
 }) {
   return (
-    <h2
-      className={cn(
-        "mb-3 flex items-baseline gap-2 text-[20px] font-medium tracking-[-0.03em]",
-        className,
-      )}
-    >
-      {title}{" "}
-      <span className="text-[15px] font-normal tabular-nums text-muted-foreground">{count}</span>
-    </h2>
+    <SectionHeader
+      className={cn("mb-3", className)}
+      title={
+        <>
+          {title}{" "}
+          <span className="text-[13px] font-normal tabular-nums text-muted-foreground">
+            {count}
+          </span>
+        </>
+      }
+    />
   );
 }
 
@@ -532,14 +554,19 @@ function PromoRow(props: RowProps) {
   return (
     <tr onClick={() => onOpen(p.code)} className={rowCls}>
       <td>
-        <Link
-          to="/admin/promos"
-          search={{ code: p.code }}
-          onClick={onPlainClick(() => onOpen(p.code))}
-          className={cn(nameLink, "font-mono")}
-        >
-          {p.code}
-        </Link>
+        <div className="flex items-center gap-3">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-subtle text-muted-foreground">
+            <Ticket className="size-4" aria-hidden />
+          </span>
+          <Link
+            to="/admin/promos"
+            search={{ code: p.code }}
+            onClick={onPlainClick(() => onOpen(p.code))}
+            className={cn(nameLink, "font-mono")}
+          >
+            {p.code}
+          </Link>
+        </div>
       </td>
       <td className="max-w-48 truncate">
         <PartnerName partner={partner} onOpenPartner={props.onOpenPartner} />
@@ -562,7 +589,7 @@ function PromoRow(props: RowProps) {
           zmw={s.revenueZMW}
           usd={s.revenueUSD}
           empty="K0"
-          className="justify-end font-semibold"
+          className="justify-end font-medium"
         />
       </td>
       <td>
@@ -587,7 +614,7 @@ function PromoCard(props: RowProps) {
           type="button"
           onClick={() => onOpen(p.code)}
           className={cn(
-            "rounded-sm text-left font-mono text-base font-semibold after:absolute after:inset-0 after:rounded-3xl",
+            "rounded-sm text-left font-mono text-sm font-medium after:absolute after:inset-0 after:rounded-2xl",
             ring,
           )}
         >
@@ -607,7 +634,7 @@ function PromoCard(props: RowProps) {
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="text-sm tabular-nums">
           {p.uses.length} used{p.limit ? ` of ${p.limit}` : ""} ·{" "}
-          <MoneyPair zmw={s.revenueZMW} usd={s.revenueUSD} empty="K0" className="font-semibold" />
+          <MoneyPair zmw={s.revenueZMW} usd={s.revenueUSD} empty="K0" className="font-medium" />
         </span>
         <div className="relative z-10">
           <PromoMenu {...props} />

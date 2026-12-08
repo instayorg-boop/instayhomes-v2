@@ -1,6 +1,6 @@
 // Task windows for a blog post: publish, unpublish and delete. Wide on desktop with the post's card
 // on the left and the decision on the right; a bottom drawer on phones.
-import { Eye, EyeOff, FileText, Trash2 } from "lucide-react";
+import { Eye, EyeOff, FileText, Trash2 } from "@/components/admin-icons";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {

@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BadgeCheck, MessageCircle, UsersRound } from "lucide-react";
+import { BadgeCheck, MessageCircle, UsersRound } from "@/components/icons";
 import ctaPhoto from "@/assets/hero-house.webp";
+import { button } from "@/components/calm-ui";
 import { teamChatLink } from "@/components/contact-landlord";
 import {
   PageHero,
+  PagePanel,
   PhotoBand,
   PhotoCta,
   pillButton,
@@ -89,99 +91,86 @@ function TalkButton() {
       href={chatLink}
       target="_blank"
       rel="noreferrer"
-      className={`${pillButton} bg-[#128C4A] text-white hover:bg-[#0F7A40]`}
+      className={`${pillButton} bg-[#128C4A]! text-white hover:bg-[#0F7A40]!`}
     >
-      <WhatsAppIcon className="size-5" /> Talk to our team
+      <WhatsAppIcon className="size-4" /> Talk to our team
     </a>
   );
 }
 
 function LandlordsPage() {
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="min-h-svh bg-page text-foreground">
       <SiteHeader />
       <main>
-        <PageHero
-          title="Rent to students"
-          accent="ready to move in."
-          sub="List your hostel, boarding house or student apartment. Students near the university message you directly on WhatsApp."
-        >
-          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row md:mt-9">
+        <PagePanel className="pb-4 sm:pb-6">
+          <PageHero
+            title="Rent to students"
+            accent="ready to move in."
+            sub="List your hostel, boarding house or student apartment. Students near the university message you directly on WhatsApp."
+          >
             <TalkButton />
-            <a
-              href="#how-it-works"
-              className={`${pillButton} border border-foreground hover:bg-foreground/5`}
-            >
+            <a href="#how-it-works" className={button.outline}>
               How it works
             </a>
-          </div>
-        </PageHero>
+          </PageHero>
 
-        <PhotoBand photo={photo} alt="A bright student apartment living room" />
+          <PhotoBand photo={photo} alt="A bright student apartment living room" />
 
-        <section
-          id="how-it-works"
-          className="mx-auto mt-14 max-w-6xl scroll-mt-[calc(var(--site-header-h,0px)+1.5rem)] px-5 sm:px-12 md:mt-24"
-        >
-          <h2 className={sectionTitle}>How it works</h2>
-          <ol className="mt-6 grid gap-3 sm:grid-cols-2 md:mt-10 md:gap-5 lg:grid-cols-4">
-            {steps.map((step, i) => (
-              <li key={step.title} className="flex flex-col rounded-2xl bg-muted p-5 md:p-6">
-                <span className="text-[13px] font-semibold tabular-nums text-primary">
-                  0{i + 1}
-                </span>
-                <p className="mt-2 text-lg font-semibold leading-snug tracking-[-0.02em] text-balance md:mt-8 md:text-xl">
-                  {step.title}
-                </p>
-                <p className="mt-1.5 text-[15px] leading-relaxed text-pretty text-muted-foreground">
-                  {step.text}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="mx-auto mt-14 grid max-w-6xl gap-12 px-5 sm:px-12 md:mt-24 md:grid-cols-2 md:gap-16">
-          <div>
-            <h2 className={sectionTitle}>Why list with us</h2>
-            <ul className="mt-6 flex flex-col gap-5 md:mt-10">
-              {reasons.map(({ icon: Icon, title, text }) => (
-                <li key={title} className="flex items-start gap-4">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <Icon className="size-5" />
+          <section
+            id="how-it-works"
+            className="mx-auto max-w-6xl px-4 sm:px-6 mt-8 scroll-mt-[calc(var(--site-header-h,0px)+1rem)]"
+          >
+            <h2 className={sectionTitle}>How it works</h2>
+            <ol className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {steps.map((step, i) => (
+                <li key={step.title} className="rounded-2xl border bg-card p-4">
+                  <span className="grid size-9 place-items-center rounded-lg bg-tint text-[13px] font-medium tabular-nums text-primary">
+                    {i + 1}
                   </span>
-                  <span>
-                    <span className="block font-semibold leading-snug tracking-[-0.01em] text-balance md:text-lg">
-                      {title}
-                    </span>
-                    <span className="mt-0.5 block text-[15px] leading-relaxed text-pretty text-muted-foreground">
-                      {text}
-                    </span>
-                  </span>
+                  <p className="type-title mt-3">{step.title}</p>
+                  <p className="mt-1 text-pretty text-muted-foreground">{step.text}</p>
                 </li>
               ))}
-            </ul>
-          </div>
-          <div>
-            <h2 className={sectionTitle}>What you'll need</h2>
-            <TickList className="mt-6 md:mt-10" items={needs} />
-          </div>
-        </section>
+            </ol>
+          </section>
 
-        <PhotoCta
-          photo={ctaPhoto}
-          alt="A student boarding house in Zambia"
-          title={
-            <>
-              Ready to list
-              <br />
-              your property?
-            </>
-          }
-          sub={`Our team replies on WhatsApp ${teamReplyTime}.`}
-        >
-          <TalkButton />
-        </PhotoCta>
+          <section className="mx-auto max-w-6xl px-4 sm:px-6 mt-8 grid gap-3 md:grid-cols-2">
+            <div className="overflow-hidden rounded-2xl border bg-card">
+              <h2 className="type-title flex min-h-12 items-center border-b px-4 py-2">
+                Why list with us
+              </h2>
+              <ul className="divide-y">
+                {reasons.map(({ icon: Icon, title, text }) => (
+                  <li key={title} className="flex items-start gap-3 px-4 py-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-tint text-primary">
+                      <Icon aria-hidden className="size-5" />
+                    </span>
+                    <span>
+                      <span className="block font-medium">{title}</span>
+                      <span className="block text-[13px] text-muted-foreground">{text}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="overflow-hidden rounded-2xl border bg-card">
+              <h2 className="type-title flex min-h-12 items-center border-b px-4 py-2">
+                What you'll need
+              </h2>
+              <TickList className="px-4 py-3" items={needs} />
+            </div>
+          </section>
+
+          <PhotoCta
+            photo={ctaPhoto}
+            alt="A student boarding house in Zambia"
+            title="Ready to list your property?"
+            sub={`Our team replies on WhatsApp ${teamReplyTime}.`}
+          >
+            <TalkButton />
+          </PhotoCta>
+        </PagePanel>
       </main>
       <SiteFooter />
     </div>

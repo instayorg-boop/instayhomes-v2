@@ -1,6 +1,6 @@
 // "How roles work": a fold-out section with each role's summary and what it can do. Desktop shows
 // a matrix (roles as columns); phones show one card per role with what it can and can't do.
-import { ChevronDown, ShieldCheck } from "lucide-react";
+import { ChevronDown, ShieldCheck } from "@/components/admin-icons";
 import { useState } from "react";
 import { Mark } from "@/components/admin-team-parts";
 import { cn } from "@/lib/utils";

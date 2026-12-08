@@ -43,40 +43,48 @@ export function AccessComparison({ className }: { className?: string }) {
     ],
   ];
   return (
-    <section aria-labelledby={id} className={cn("py-8", className)}>
-      <h2 id={id} className="text-2xl font-medium">
+    <section aria-labelledby={id} className={cn("py-6", className)}>
+      <h2 id={id} className="type-heading">
         Agents vs Instay
       </h2>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">
+      <p className="mt-1 text-muted-foreground">
         Your access fee covers the search, not the rent. Inspect the room before paying rent or a
         deposit.
       </p>
-      <table className="mt-5 w-full table-fixed border-collapse text-left text-xs leading-5 sm:text-sm">
-        <thead>
-          <tr className="border-b">
-            <th scope="col" className="w-[27%] py-3 pr-2 font-medium text-muted-foreground">
-              What you pay for
-            </th>
-            <th scope="col" className="w-[30%] px-2 py-3 font-semibold">
-              Agents
-            </th>
-            <th scope="col" className="bg-primary/5 px-3 py-3 font-semibold text-primary">
-              Instay
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([label, agents, instay]) => (
-            <tr key={label} className="border-b align-top">
-              <th scope="row" className="py-4 pr-2 font-medium wrap-anywhere">
-                {label}
+      <div className="mt-4 overflow-hidden rounded-2xl border bg-card">
+        <table className="w-full table-fixed border-collapse text-left text-xs leading-5 sm:text-sm">
+          <thead>
+            <tr className="border-b">
+              <th
+                scope="col"
+                className="w-[27%] px-2 py-2 text-xs font-medium text-muted-foreground sm:px-4"
+              >
+                What you pay for
               </th>
-              <td className="px-2 py-4 text-muted-foreground wrap-anywhere">{agents}</td>
-              <td className="bg-primary/5 px-3 py-4 wrap-anywhere">{instay}</td>
+              <th
+                scope="col"
+                className="w-[30%] px-2 py-2 text-xs font-medium text-muted-foreground"
+              >
+                Agents
+              </th>
+              <th scope="col" className="bg-tint px-3 py-2 text-xs font-medium text-primary">
+                Instay
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map(([label, agents, instay]) => (
+              <tr key={label} className="border-b align-top last:border-0">
+                <th scope="row" className="px-2 py-3 font-medium wrap-anywhere sm:px-4">
+                  {label}
+                </th>
+                <td className="px-2 py-3 text-muted-foreground wrap-anywhere">{agents}</td>
+                <td className="bg-tint px-3 py-3 wrap-anywhere">{instay}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
         Agent charges vary. Local access lasts 30 days. International support is invoiced after you
         choose a home. Rent and deposits are paid separately to the landlord.
@@ -88,12 +96,12 @@ export function AccessComparison({ className }: { className?: string }) {
 export function ViewingSteps() {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="border-b py-8">
-      <h2 id={id} className="text-[22px] font-medium">
+    <section aria-labelledby={id} className="border-b py-6">
+      <h2 id={id} className="type-heading">
         How viewings work
       </h2>
-      <AccessReassurance className="mt-3 text-sm" />
-      <ol className="mt-5 grid gap-5 sm:grid-cols-3">
+      <AccessReassurance className="mt-1 text-[13px]" />
+      <ol className="mt-4 grid gap-3 sm:grid-cols-3">
         {[
           [
             "Choose your access plan",
@@ -108,12 +116,12 @@ export function ViewingSteps() {
             "Inspect the room in person. No viewing fees and no agent fees, for any property.",
           ],
         ].map(([title, detail], index) => (
-          <li key={title}>
-            <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+          <li key={title} className="rounded-2xl border bg-card p-4">
+            <span className="flex size-7 items-center justify-center rounded-full bg-tint text-xs font-medium tabular-nums text-primary">
               {index + 1}
             </span>
-            <h3 className="mt-3 text-sm font-semibold">{title}</h3>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">{detail}</p>
+            <h3 className="type-title mt-3">{title}</h3>
+            <p className="mt-1 text-muted-foreground">{detail}</p>
           </li>
         ))}
       </ol>

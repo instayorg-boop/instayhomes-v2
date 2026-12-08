@@ -15,20 +15,20 @@ import {
   RotateCcw,
   UserRoundPen,
   X,
-} from "lucide-react";
+} from "@/components/admin-icons";
 import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { StatusPill } from "@/components/admin-ui";
-import { DetailDrawer, softField } from "@/components/admin-overlay";
 import {
-  ChangeFeed,
-  Fact,
-  NextBox,
-  RoundIcon,
-  Section,
-  stop,
-} from "@/components/admin-listings-kit";
+  DefinitionList,
+  noteCls,
+  Row,
+  rowLinkCls,
+  StatusPill,
+  textareaCls,
+} from "@/components/admin-ui";
+import { DetailDrawer } from "@/components/admin-overlay";
+import { ChangeFeed, NextBox, RoundIcon, Section, stop } from "@/components/admin-listings-kit";
 import type { LandlordTask } from "@/components/admin-landlords-tasks";
 import { MenuItem } from "@/components/admin-users-drawer";
 import { iconPill, pillInk, pillSoft, ring, WhatsAppLink } from "@/components/admin-users-kit";
@@ -98,7 +98,7 @@ export function LandlordDrawer({
         open={open && Boolean(landlordId)}
         onOpenChange={onOpenChange}
         title="We couldn't find this landlord"
-        icon={<RoundIcon icon={KeyRound} tone="bg-muted text-foreground/70" />}
+        icon={<RoundIcon icon={KeyRound} tone="bg-subtle text-muted-foreground" />}
       >
         <p className="text-sm text-muted-foreground">
           They may have been removed, or the link is wrong.
@@ -139,11 +139,11 @@ export function LandlordMenu({
         aria-label={`More for ${l.name}`}
         className={cn(iconPill, className)}
       >
-        <MoreHorizontal className="size-5" aria-hidden />
+        <MoreHorizontal className="size-4" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="min-w-60 rounded-2xl border-0 p-1.5 shadow-soft"
+        className="min-w-60 rounded-xl p-1.5 shadow-lg"
         onClick={stop}
       >
         {onOpen && (
@@ -229,7 +229,7 @@ function LandlordDetails({
 
   return (
     <DetailDrawer open={open} onOpenChange={onOpenChange} title={l.name} description={sub}>
-      <div className="space-y-7">
+      <div className="space-y-5">
         <div className="space-y-4">
           <LandlordPill l={l} />
           <div className="flex flex-wrap items-center gap-2">
@@ -245,57 +245,57 @@ function LandlordDetails({
                 <Phone className="size-4" aria-hidden /> Call
               </a>
             )}
-            <LandlordMenu l={l} onTask={onTask} className="bg-muted hover:bg-foreground/10" />
+            <LandlordMenu l={l} onTask={onTask} className="border" />
           </div>
-        </div>
 
-        {/* What needs doing */}
-        {!l.active ? (
-          <NextBox
-            tone="plain"
-            icon={Ban}
-            title={`Deactivated${l.deactivatedAt ? ` on ${fmtDate(l.deactivatedAt)}` : ""}`}
-            actions={
-              edit && (
-                <button
-                  type="button"
-                  onClick={() => onTask({ kind: "active", id: l.id })}
-                  className={pillInk}
-                >
-                  <RotateCcw className="size-4" aria-hidden /> Reactivate
-                </button>
-              )
-            }
-          >
-            {l.deactivatedReason}
-          </NextBox>
-        ) : l.verification !== "verified" ? (
-          <NextBox
-            tone="warn"
-            icon={AlertCircle}
-            title={l.verification === "pending" ? "Checks in progress" : "Not verified yet"}
-            actions={
-              edit && (
-                <button
-                  type="button"
-                  onClick={() => onTask({ kind: "verify", id: l.id })}
-                  className={pillInk}
-                >
-                  <BadgeCheck className="size-4" aria-hidden /> Update checks
-                </button>
-              )
-            }
-          >
-            {missing.length ? (
-              <>
-                Still to check: {missing.join(", ").toLowerCase()}. Their listings show without the
-                Verified landlord badge until then.
-              </>
-            ) : (
-              "Everything needed is ticked. Mark them as verified to show the badge."
-            )}
-          </NextBox>
-        ) : null}
+          {/* What needs doing */}
+          {!l.active ? (
+            <NextBox
+              tone="plain"
+              icon={Ban}
+              title={`Deactivated${l.deactivatedAt ? ` on ${fmtDate(l.deactivatedAt)}` : ""}`}
+              actions={
+                edit && (
+                  <button
+                    type="button"
+                    onClick={() => onTask({ kind: "active", id: l.id })}
+                    className={pillInk}
+                  >
+                    <RotateCcw className="size-4" aria-hidden /> Reactivate
+                  </button>
+                )
+              }
+            >
+              {l.deactivatedReason}
+            </NextBox>
+          ) : l.verification !== "verified" ? (
+            <NextBox
+              tone="warn"
+              icon={AlertCircle}
+              title={l.verification === "pending" ? "Checks in progress" : "Not verified yet"}
+              actions={
+                edit && (
+                  <button
+                    type="button"
+                    onClick={() => onTask({ kind: "verify", id: l.id })}
+                    className={pillInk}
+                  >
+                    <BadgeCheck className="size-4" aria-hidden /> Update checks
+                  </button>
+                )
+              }
+            >
+              {missing.length ? (
+                <>
+                  Still to check: {missing.join(", ").toLowerCase()}. Their listings show without
+                  the Verified landlord badge until then.
+                </>
+              ) : (
+                "Everything needed is ticked. Mark them as verified to show the badge."
+              )}
+            </NextBox>
+          ) : null}
+        </div>
 
         <Section
           title="Checks"
@@ -320,15 +320,13 @@ function LandlordDetails({
                   aria-hidden
                   className={cn(
                     "flex size-6 shrink-0 items-center justify-center rounded-full",
-                    l.checks[k]
-                      ? "bg-foreground text-background"
-                      : "bg-muted text-muted-foreground",
+                    l.checks[k] ? "bg-success/10 text-success" : "bg-subtle text-muted-foreground",
                   )}
                 >
                   {l.checks[k] ? (
-                    <Check className="size-3.5" strokeWidth={3} />
+                    <Check className="size-3" weight="bold" />
                   ) : (
-                    <X className="size-3.5" />
+                    <X className="size-3" weight="bold" />
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -364,16 +362,12 @@ function LandlordDetails({
               Homes this landlord lets will show here.
             </p>
           ) : (
-            <ul className="divide-y rounded-2xl border">
+            <ul className="divide-y overflow-hidden rounded-2xl border">
               {listings.map((x) => (
                 <li key={x.id}>
-                  <Link
-                    to="/admin/listings"
-                    search={{ listing: x.id }}
-                    className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
-                  >
+                  <Link to="/admin/listings" search={{ listing: x.id }} className={rowLinkCls}>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{x.title}</span>
+                      <span className="block truncate text-sm font-medium">{x.title}</span>
                       <span className="block truncate text-[13px] text-muted-foreground">
                         {x.area}, {x.city} · {totalAvailable(x)} free
                       </span>
@@ -387,8 +381,8 @@ function LandlordDetails({
         </Section>
 
         <Section title="Contact">
-          <dl className="space-y-2.5 text-sm">
-            <Fact label="Phone">
+          <DefinitionList>
+            <Row label="Phone">
               {l.phone ? (
                 <a
                   href={telUrl(l.phone)}
@@ -399,15 +393,15 @@ function LandlordDetails({
               ) : (
                 <span className="text-muted-foreground">None</span>
               )}
-            </Fact>
-            <Fact label="WhatsApp">
+            </Row>
+            <Row label="WhatsApp">
               {l.whatsapp ? (
                 <span className="tabular-nums">{l.whatsapp}</span>
               ) : (
                 <span className="text-muted-foreground">Calls only</span>
               )}
-            </Fact>
-            <Fact label="Email">
+            </Row>
+            <Row label="Email">
               {l.email ? (
                 <a
                   href={`mailto:${l.email}`}
@@ -418,8 +412,8 @@ function LandlordDetails({
               ) : (
                 <span className="text-muted-foreground">None</span>
               )}
-            </Fact>
-          </dl>
+            </Row>
+          </DefinitionList>
         </Section>
 
         <Section title="Notes">
@@ -427,10 +421,12 @@ function LandlordDetails({
           {notes.length === 0 ? (
             <p className={cn("text-sm text-muted-foreground", edit && "mt-3")}>No notes yet.</p>
           ) : (
-            <ol className={cn("space-y-4", edit && "mt-4")}>
+            <ol className={cn("space-y-2", edit && "mt-4")}>
               {notes.map((n) => (
-                <li key={n.id} className="rounded-2xl bg-muted/60 px-4 py-3">
-                  <p className="whitespace-pre-wrap text-pretty text-sm">{n.body}</p>
+                <li key={n.id} className={noteCls}>
+                  <p className="whitespace-pre-wrap text-pretty text-sm text-foreground">
+                    {n.body}
+                  </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {n.by} · {fmtShortDateTime(n.at)}
                   </p>
@@ -461,10 +457,7 @@ function NoteComposer({ id }: { id: string }) {
     toast.success("Note added");
   };
   return (
-    <form
-      onSubmit={submit}
-      className="rounded-2xl bg-muted p-1.5 transition-[background-color,box-shadow] focus-within:bg-background focus-within:shadow-[0_0_0_1px_var(--color-border),0_0_0_4px_var(--color-muted)]"
-    >
+    <form onSubmit={submit}>
       <label htmlFor={`ll-note-${id}`} className="sr-only">
         New note
       </label>
@@ -474,14 +467,11 @@ function NoteComposer({ id }: { id: string }) {
         value={body}
         onChange={(e) => setBody(e.target.value)}
         placeholder="Add a note for the team, e.g. Prefers WhatsApp in the evenings"
-        className={cn(
-          softField,
-          "resize-none bg-transparent px-3 py-2 focus:border-transparent focus:bg-transparent focus:shadow-none",
-        )}
+        className={cn(textareaCls, "min-h-16")}
       />
-      <div className="flex items-center justify-between gap-3 px-2 pb-1">
+      <div className="mt-2 flex items-center justify-between gap-3">
         <span className="text-xs text-muted-foreground">Only the team sees notes.</span>
-        <button type="submit" disabled={!body.trim()} className={pillInk}>
+        <button type="submit" disabled={!body.trim()} className={pillSoft}>
           Add note
         </button>
       </div>

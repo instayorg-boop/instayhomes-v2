@@ -15,6 +15,7 @@ import {
   type ListingStatus,
 } from "@/lib/admin-listings";
 import type { HomeType } from "@/lib/homes";
+import { videoLink } from "@/lib/video";
 import { assertSavableImageSrc, MAX_DATA_URL_CHARS, MEDIA_BUCKET } from "@/lib/db/uploads";
 
 /* ── Row <-> Listing mapping (pure) ── */
@@ -73,6 +74,7 @@ export function listingFromRows({
       .sort(byPosition)
       .map(toPhoto),
     coverPhotoId: l.cover_photo_id,
+    videoUrl: l.video_url ?? "",
     rooms: rooms
       .filter((r) => r.listing_id === l.id)
       .sort(byPosition)
@@ -120,6 +122,7 @@ export function listingToRow(
     lat: l.lat,
     lng: l.lng,
     cover_photo_id: l.coverPhotoId,
+    video_url: videoLink(l.videoUrl ?? ""),
     amenities: l.amenities,
     rules: l.rules,
   };
@@ -289,6 +292,7 @@ export const listingSchema = z.object({
   lng: z.number().finite().min(-180).max(180).nullable(),
   photos: z.array(photoSchema).max(LISTING_LIMITS.photos),
   coverPhotoId: idField.nullable(),
+  videoUrl: str(500).optional(),
   rooms: z.array(roomSchema).max(LISTING_LIMITS.rooms),
   amenities: z.array(str(100)).max(LISTING_LIMITS.amenities),
   rules: z.array(str(300)).max(LISTING_LIMITS.rules),

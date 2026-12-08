@@ -2,13 +2,26 @@
 // how to check. It sticks to the top, even while scrolling. "Check us" opens the
 // registration details in place (a sheet on phones, a window on desktop) instead of a new page.
 import { useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, Check, ChevronRight, Copy, ExternalLink, FileText, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  Copy,
+  ExternalLink,
+  FileText,
+  X,
+} from "@/components/icons";
 import { useState, type ReactNode } from "react";
+import { button } from "@/components/calm-ui";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { company } from "@/lib/company";
+
+// Centred modal, 568px at most; a bottom sheet under 640px. The close button moves to the top left.
+const modal =
+  "flex max-h-[min(85dvh,780px)] max-w-[568px] flex-col gap-0 overflow-hidden p-0 shadow-xl sm:rounded-2xl max-sm:bottom-0 max-sm:top-auto max-sm:max-h-[92dvh] max-sm:translate-y-0 max-sm:rounded-t-2xl [&>button:last-child]:left-3 [&>button:last-child]:right-auto [&>button:last-child]:top-3 [&>button:last-child]:rounded-full [&>button:last-child]:p-2";
 
 export function RegisteredStrip() {
   const path = useRouterState({ select: (state) => state.location.pathname });
@@ -23,14 +36,14 @@ export function RegisteredStrip() {
         type="button"
         id="registered-strip"
         onClick={() => setOpen(true)}
-        className="group sticky top-0 z-50 flex h-8 w-full items-center justify-center gap-1.5 bg-neutral-950 px-4 text-[12px] font-medium text-white/85 hover:text-white md:text-[13px]"
+        className="group sticky top-0 z-50 flex h-8 w-full items-center justify-center gap-1.5 bg-foreground px-4 text-xs font-medium text-background/85 hover:text-background md:text-[13px]"
       >
         <VerifiedIcon className="size-3.5 shrink-0" />
         <span className="truncate">
           <span className="hidden sm:inline">{company.legalName} · </span>Registered with PACRA ·
           No. {company.registrationNumber}
         </span>
-        <span className="flex shrink-0 items-center font-semibold text-white underline-offset-2 group-hover:underline">
+        <span className="flex shrink-0 items-center text-background underline-offset-4 group-hover:underline">
           Check us <ChevronRight className="size-3.5" />
         </span>
       </button>
@@ -51,7 +64,7 @@ function PacraSeal() {
         className="h-10 w-auto shrink-0"
       />
       <span className="h-8 w-px bg-border" aria-hidden />
-      <span className="text-[11px] font-medium uppercase leading-[1.35] tracking-[0.1em] text-muted-foreground">
+      <span className="text-xs text-muted-foreground">
         Patents and Companies
         <br />
         Registration Agency
@@ -73,7 +86,7 @@ function CopyNumber() {
       }}
       className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-[scale,color,background-color] duration-150 hover:bg-muted hover:text-foreground active:scale-95"
     >
-      {copied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+      {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
       {copied ? "Copied" : "Copy"}
     </button>
   );
@@ -84,7 +97,7 @@ const details: [string, ReactNode][] = [
   [
     "Company no.",
     <span key="no" className="inline-flex flex-wrap items-center gap-1.5">
-      <span className="font-mono tracking-wide">{company.registrationNumber}</span>
+      <span className="font-mono tabular-nums">{company.registrationNumber}</span>
       <CopyNumber />
     </span>,
   ],
@@ -92,10 +105,6 @@ const details: [string, ReactNode][] = [
   ["Incorporated", company.incorporated],
   ["Registered address", company.registeredAddress],
 ];
-
-/** Shared button shape: full width and 48px tall on phones, side by side on wider screens. */
-const pill =
-  "inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-[scale,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] sm:h-11 sm:flex-1 sm:text-sm";
 
 /** Each view eases in when it appears (details ↔ certificate), with no movement for reduced motion. */
 const enter =
@@ -107,125 +116,57 @@ const checks = [
   "Or search our company number on the PACRA website.",
 ];
 
-function Certificate({ onOpen, className = "" }: { onOpen: () => void; className?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label="View our Certificate of Incorporation"
-      className={`group relative block overflow-hidden rounded-lg bg-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.35)] ring-1 ring-black/10 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-1 motion-reduce:transition-none ${className}`}
-    >
-      <img
-        src={company.certificateImage}
-        alt=""
-        width={1100}
-        height={1556}
-        className="block h-auto w-full"
-      />
-      <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5 bg-gradient-to-t from-black/70 to-transparent px-3 pb-3 pt-10 text-xs font-semibold text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-        <FileText className="size-3.5" /> View certificate
-      </span>
-    </button>
-  );
-}
-
-function Body({ onViewCertificate, Title, Description }: BodyProps) {
+function Body() {
   return (
     <div className={enter}>
       <PacraSeal />
-      <Title className="mt-5 text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[34px]">
-        A registered Zambian company
-      </Title>
-      <Description className="mt-2 text-[15px] text-muted-foreground">
+      <p className="type-heading mt-4">A registered Zambian company</p>
+      <p className="mt-1 text-muted-foreground">
         Instay Homes is incorporated under the Companies Act and listed on the national companies
-        register. You don't have to take our word for it.
-      </Description>
+        register. You don&apos;t have to take our word for it.
+      </p>
 
-      <dl className="mt-6 divide-y rounded-xl border">
+      <dl className="mt-4 divide-y rounded-2xl border">
         {details.map(([label, value]) => (
           <div key={label} className="grid gap-0.5 px-4 py-3 sm:grid-cols-[140px_1fr] sm:gap-4">
-            <dt className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground sm:pt-0.5">
-              {label}
-            </dt>
-            <dd className="text-sm font-medium text-foreground">{value}</dd>
+            <dt className="text-[13px] text-muted-foreground">{label}</dt>
+            <dd className="font-medium">{value}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-2 px-1 text-xs text-muted-foreground">
+      <p className="mt-2 text-xs text-muted-foreground">
         The registered address is our legal address, not a walk-in office.
       </p>
 
-      <h3 className="mt-6 text-sm font-semibold">Check it yourself</h3>
-      <ol className="mt-3 space-y-2.5">
+      <h3 className="type-subtitle mt-5">Check it yourself</h3>
+      <ol className="mt-3 space-y-2">
         {checks.map((step, i) => (
-          <li key={step} className="flex items-start gap-3 text-sm text-muted-foreground">
-            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-semibold tabular-nums text-foreground">
+          <li key={step} className="flex items-start gap-3 text-muted-foreground">
+            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-tint text-xs font-medium tabular-nums text-primary">
               {i + 1}
             </span>
             {step}
           </li>
         ))}
       </ol>
-
-      {/* sm:flex-1 only: flex-1 in a column sets the height basis to 0 and squashes the buttons. */}
-      <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
-        <button
-          type="button"
-          onClick={onViewCertificate}
-          className={`${pill} bg-neutral-950 text-white hover:bg-neutral-800`}
-        >
-          <FileText className="size-4" /> View certificate
-        </button>
-        <a
-          href={company.registryUrl}
-          target="_blank"
-          rel="noreferrer"
-          className={`${pill} border border-border bg-background hover:bg-muted`}
-        >
-          <img src="/pacra-logo.svg" alt="" className="h-4 w-auto" /> Verify on PACRA
-          <ExternalLink className="size-3.5 text-muted-foreground" />
-        </a>
-      </div>
     </div>
   );
 }
 
-type BodyProps = {
-  onViewCertificate: () => void;
-  Title: typeof DialogTitle | typeof DrawerTitle;
-  Description: typeof DialogDescription | typeof DrawerDescription;
-};
-
-/** The certificate on its own, full width, with a way back to the details. */
-function CertificateView({ onBack }: { onBack: () => void }) {
+/** The certificate on its own, full width. */
+function CertificateView() {
   return (
     <div className={enter}>
-      <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 rounded-full py-1 pr-2 text-sm font-semibold hover:text-muted-foreground"
-        >
-          <ArrowLeft className="size-4" /> Back
-        </button>
-        <a
-          href={company.certificateImage}
-          target="_blank"
-          rel="noreferrer"
-          className="mr-10 inline-flex items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
-        >
-          Open full size <ExternalLink className="size-3.5" />
-        </a>
-      </div>
       <img
         src={company.certificateImage}
         alt={`${company.legalName} Certificate of Incorporation from PACRA`}
         width={1100}
         height={1556}
-        className="mt-4 block h-auto w-full rounded-lg ring-1 ring-black/10"
+        className="block h-auto w-full rounded-lg border"
       />
       <p className="mt-3 text-center text-xs text-muted-foreground">
-        Watermarked "for verification only". Scan the QR code to check it against PACRA's records.
+        Watermarked &quot;for verification only&quot;. Scan the QR code to check it against
+        PACRA&apos;s records.
       </p>
     </div>
   );
@@ -245,33 +186,66 @@ export function RegistrationSheet({
     if (!next) setViewing(false);
   };
 
+  const heading = viewing ? "Certificate of Incorporation" : "Our registration";
+  const description = viewing ? "Our PACRA certificate." : "Our company registration with PACRA.";
+  const title = "font-sans text-sm font-semibold leading-5 tracking-normal";
+  const content = (
+    <>
+      <div key={heading} className="min-h-0 overflow-y-auto overscroll-contain p-5">
+        {viewing ? <CertificateView /> : <Body />}
+      </div>
+      <div className="flex shrink-0 flex-col-reverse gap-2 border-t max-sm:*:h-11 max-sm:*:w-full sm:flex-row sm:justify-end px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {viewing ? (
+          <>
+            <button type="button" onClick={() => setViewing(false)} className={button.outline}>
+              <ArrowLeft className="size-4" /> Back
+            </button>
+            <a
+              href={company.certificateImage}
+              target="_blank"
+              rel="noreferrer"
+              className={button.primary}
+            >
+              Open full size <ExternalLink className="size-4" />
+            </a>
+          </>
+        ) : (
+          <>
+            <a
+              href={company.registryUrl}
+              target="_blank"
+              rel="noreferrer"
+              className={button.outline}
+            >
+              <img src="/pacra-logo.svg" alt="" className="h-4 w-auto" /> Verify on PACRA
+              <ExternalLink className="size-4" />
+            </a>
+            <button type="button" onClick={() => setViewing(true)} className={button.primary}>
+              <FileText className="size-4" /> View certificate
+            </button>
+          </>
+        )}
+      </div>
+    </>
+  );
+
   if (isMobile) {
     return (
       <Drawer open={open} onOpenChange={change} shouldScaleBackground={false}>
-        <DrawerContent className="max-h-[92dvh] overflow-hidden">
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={() => change(false)}
-            className="absolute right-4 top-4 z-10 rounded-full p-1.5 text-muted-foreground transition-[scale,color] duration-150 ease-out hover:text-foreground active:scale-90"
-          >
-            <X className="size-5" />
-          </button>
-          <div className="overflow-y-auto overscroll-contain px-5 pb-8 pt-4">
-            {viewing ? (
-              <>
-                <DrawerTitle className="sr-only">Certificate of Incorporation</DrawerTitle>
-                <DrawerDescription className="sr-only">Our PACRA certificate.</DrawerDescription>
-                <CertificateView onBack={() => setViewing(false)} />
-              </>
-            ) : (
-              <Body
-                onViewCertificate={() => setViewing(true)}
-                Title={DrawerTitle}
-                Description={DrawerDescription}
-              />
-            )}
+        <DrawerContent className="max-h-[92dvh] overflow-hidden rounded-t-2xl">
+          <div className="relative flex min-h-14 shrink-0 items-center justify-center border-b px-14">
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => change(false)}
+              className="absolute left-3 rounded-full p-2 text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-4" />
+            </button>
+            <DrawerTitle className={title}>{heading}</DrawerTitle>
+            <DrawerDescription className="sr-only">{description}</DrawerDescription>
           </div>
+          {content}
         </DrawerContent>
       </Drawer>
     );
@@ -279,35 +253,12 @@ export function RegistrationSheet({
 
   return (
     <Dialog open={open} onOpenChange={change}>
-      <DialogContent className="max-h-[90dvh] max-w-4xl gap-0 overflow-hidden p-0 sm:rounded-2xl [&>button:last-child]:z-10 [&>button:last-child]:rounded-full [&>button:last-child]:p-1.5">
-        {viewing ? (
-          <div className="overflow-y-auto p-8">
-            <DialogTitle className="sr-only">Certificate of Incorporation</DialogTitle>
-            <DialogDescription className="sr-only">Our PACRA certificate.</DialogDescription>
-            <div className="mx-auto max-w-xl">
-              <CertificateView onBack={() => setViewing(false)} />
-            </div>
-          </div>
-        ) : (
-          <div className="grid max-h-[90dvh] md:grid-cols-[1fr_320px]">
-            <div className="overflow-y-auto p-8 md:p-10">
-              <Body
-                onViewCertificate={() => setViewing(true)}
-                Title={DialogTitle}
-                Description={DialogDescription}
-              />
-            </div>
-            {/* The certificate itself on a soft panel, so the proof sits right beside the claim. */}
-            <div className="hidden flex-col items-center justify-center gap-4 border-l bg-neutral-100 p-8 md:flex">
-              <Certificate onOpen={() => setViewing(true)} className="w-full -rotate-1" />
-              <p className="text-center text-xs text-muted-foreground">
-                Certificate of Incorporation
-                <br />
-                Issued {company.incorporated}
-              </p>
-            </div>
-          </div>
-        )}
+      <DialogContent className={modal}>
+        <div className="flex min-h-14 shrink-0 items-center justify-center border-b px-14">
+          <DialogTitle className={title}>{heading}</DialogTitle>
+          <DialogDescription className="sr-only">{description}</DialogDescription>
+        </div>
+        {content}
       </DialogContent>
     </Dialog>
   );

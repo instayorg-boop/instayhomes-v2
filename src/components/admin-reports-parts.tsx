@@ -7,7 +7,7 @@ import {
   Search,
   UserRoundCheck,
   XCircle,
-} from "lucide-react";
+} from "@/components/admin-icons";
 import { toast } from "sonner";
 import type { Tone } from "@/components/admin-ui";
 import { MenuItem } from "@/components/admin-users-drawer";

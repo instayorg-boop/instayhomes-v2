@@ -1,68 +1,58 @@
 // The 404 page: a closed room door with "404" as its room number. The number plate swings
 // gently on its nail (once you arrive, and again on hover); reduced motion keeps it still.
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, Search } from "@/components/icons";
+import { button, filterChip } from "@/components/calm-ui";
+import { PagePanel } from "@/components/page-bits";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { useUniversities } from "@/lib/universities";
 
-const press =
-  "transition-[scale,background-color,border-color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.97]";
-
 export function NotFoundPage() {
   const universities = useUniversities();
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="min-h-svh bg-page text-foreground">
       <SiteHeader />
-      <main className="mx-auto grid max-w-5xl items-center gap-6 px-5 pb-14 pt-6 sm:px-12 md:pt-10 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-16 lg:py-12">
-        <Door />
-
-        <div className="text-center lg:text-left">
-          <p className="text-sm font-medium text-primary">Error 404</p>
-          <h1 className="mt-2 text-balance text-[30px] font-medium leading-[1.05] tracking-[-0.045em] sm:text-[40px] lg:text-[48px]">
-            This room doesn&apos;t exist
-          </h1>
-          <p className="mx-auto mt-3 max-w-md text-pretty text-[15px] leading-relaxed text-muted-foreground lg:mx-0 lg:text-[17px]">
+      <PagePanel>
+        <main className="flex flex-col items-center px-4 py-10 text-center sm:px-6">
+          <Door />
+          <p className="mt-5 text-xs text-muted-foreground">Error 404</p>
+          <h1 className="type-page mt-1">This room doesn&apos;t exist</h1>
+          <p className="mt-1 max-w-sm text-muted-foreground">
             We knocked, but there&apos;s nobody home. The link may be old, or the listing has been
             taken down. Let&apos;s find you a real one.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-            <Link
-              to="/search"
-              className={`inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary/90 sm:px-6 ${press}`}
-            >
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Link to="/search" className={button.primary}>
               <Search className="size-4" /> Find a room
             </Link>
-            <Link
-              to="/"
-              className={`inline-flex min-h-12 items-center rounded-full border px-5 font-medium hover:bg-muted sm:px-6 ${press}`}
-            >
+            <Link to="/" className={button.outline}>
               Back to home
             </Link>
           </div>
 
           {universities.length > 0 && (
-            <div className="mt-7 border-t pt-5">
-              <p className="text-sm text-muted-foreground">Or go straight to homes near</p>
-              <ul className="mt-3 flex flex-wrap justify-center gap-2 lg:justify-start">
+            <div className="mt-6 w-full max-w-md border-t pt-5">
+              <p className="text-[13px] text-muted-foreground">Or go straight to homes near</p>
+              <ul className="mt-3 flex flex-wrap justify-center gap-2">
                 {universities.slice(0, 6).map((uni, i) => (
                   <li key={uni.id} className={i >= 4 ? "hidden sm:block" : undefined}>
                     <Link
                       to="/search"
                       search={{ university: uni.id }}
-                      className={`group inline-flex min-h-10 items-center gap-1.5 rounded-full bg-muted px-4 text-sm font-medium hover:bg-foreground/10 ${press}`}
+                      className={`group ${filterChip(false)}`}
                     >
                       {uni.short}
-                      <ArrowRight className="size-3.5 -translate-x-0.5 opacity-50 transition-[translate,opacity] duration-150 ease-out group-hover:translate-x-0 group-hover:opacity-100" />
+                      <ArrowRight className="size-3 transition-[translate] duration-150 ease-out group-hover:translate-x-0.5" />
                     </Link>
                   </li>
                 ))}
               </ul>
             </div>
           )}
-        </div>
-      </main>
+        </main>
+      </PagePanel>
       <SiteFooter />
     </div>
   );
@@ -71,7 +61,7 @@ export function NotFoundPage() {
 /** A closed door with a swinging "404" number plate and a little welcome mat, straight on the page. */
 function Door() {
   return (
-    <div className="group mx-auto w-[128px] sm:w-[160px] lg:w-[230px]">
+    <div className="group w-32 sm:w-40">
       <svg
         viewBox="70 54 260 400"
         role="img"
@@ -113,9 +103,9 @@ function Door() {
           x="200"
           y="444"
           textAnchor="middle"
-          className="fill-background text-[11px] font-medium tracking-[0.2em]"
+          className="fill-background text-[11px] font-medium"
         >
-          NOT HERE
+          Not here
         </text>
         {/* Number plate, hanging from a nail and swinging gently */}
         <circle cx="200" cy="126" r="4" className="fill-white" />

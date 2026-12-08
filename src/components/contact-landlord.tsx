@@ -14,14 +14,15 @@ import {
   Phone,
   RotateCcw,
   ShieldCheck,
-} from "lucide-react";
+  X,
+} from "@/components/icons";
 import { useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
+import { button, link as inlineLink } from "@/components/calm-ui";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { cn } from "@/lib/utils";
 import { recordContact } from "@/lib/activity";
 import { contactMessage, type Home, type Room } from "@/lib/homes";
 import { shortDate, teamWhatsApp, usePlus, usePlusStatus } from "@/lib/plus";
@@ -33,7 +34,7 @@ const press = `transition-[scale,background-color,border-color,color] duration-1
 const dialogMotion = "ease-out data-[state=closed]:duration-150";
 
 /** WhatsApp-green action, darker than the logo green so white text stays readable. */
-export const whatsappButton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-[#128C4A] px-5 py-3 text-sm font-semibold text-white hover:bg-[#0F7A40] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:active:scale-100 ${press}`;
+export const whatsappButton = `inline-flex min-h-9 items-center justify-center gap-2 rounded-full bg-[#128C4A] px-3.5 text-sm font-medium text-white hover:bg-[#0F7A40] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:active:scale-100 ${press}`;
 
 export type ContactTarget = { message: string; phone: string };
 
@@ -132,20 +133,20 @@ function MessageField({
   return (
     <div>
       <div className="flex h-5 items-end justify-between gap-3">
-        <label htmlFor="contact-message" className="text-sm font-semibold">
+        <label htmlFor="contact-message" className="font-medium">
           Your message
         </label>
         {edited && (
           <button
             type="button"
             onClick={() => setMessage(initialMessage)}
-            className={`inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground animate-in fade-in-0 duration-150 ${focusRing}`}
+            className={`inline-flex items-center gap-1 rounded-md text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground animate-in fade-in-0 duration-150 ${focusRing}`}
           >
             <RotateCcw className="size-3" /> Reset
           </button>
         )}
       </div>
-      <div className="mt-2 rounded-2xl rounded-tr-[4px] bg-[#D9FDD3] p-1 ring-1 ring-black/[0.06] transition-[box-shadow] duration-150 ease-out focus-within:ring-2 focus-within:ring-[#128C4A]/45 dark:bg-[#144D37]">
+      <div className="mt-1.5 rounded-[20px] rounded-tr-md bg-[#D9FDD3] p-1 ring-1 ring-black/[0.06] transition-[box-shadow] duration-150 ease-out focus-within:ring-2 focus-within:ring-[#128C4A]/45 dark:bg-[#144D37]">
         <textarea
           id="contact-message"
           value={message}
@@ -163,7 +164,7 @@ function MessageField({
               onSubmit();
             }
           }}
-          className="block w-full resize-none bg-transparent px-3 py-2.5 text-[15px] leading-6 text-[#111B21] outline-none dark:text-white md:text-sm md:leading-6"
+          className="block w-full resize-none bg-transparent px-3 py-1.5 text-base leading-6 text-[#111B21] outline-none dark:text-white md:text-sm md:leading-6"
         />
       </div>
       <p className="mt-1.5 text-xs text-muted-foreground">
@@ -176,11 +177,11 @@ function MessageField({
 function SafetyNote({ className = "" }: { className?: string }) {
   return (
     <p
-      className={`flex items-start gap-2.5 rounded-xl bg-muted px-3.5 py-3 text-xs leading-5 text-muted-foreground ${className}`}
+      className={`flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-[13px] leading-5 text-muted-foreground ${className}`}
     >
       <ShieldCheck className="mt-0.5 size-4 shrink-0 text-foreground" />
       <span>
-        <span className="font-semibold text-foreground">Stay safe:</span> see the room in person
+        <span className="font-medium text-foreground">Stay safe:</span> see the room in person
         before you pay a deposit or any rent.
       </span>
     </p>
@@ -194,7 +195,7 @@ function LandlordAvatar({ home, className = "size-11" }: { home: Home; className
     <span className="relative shrink-0">
       {failed || !home.landlord.photo ? (
         <span
-          className={`flex items-center justify-center rounded-full bg-muted font-semibold ${className}`}
+          className={`flex items-center justify-center rounded-full bg-muted font-medium ${className}`}
         >
           {home.landlord.firstName.trim().charAt(0).toUpperCase() || "?"}
         </span>
@@ -213,166 +214,87 @@ function LandlordAvatar({ home, className = "size-11" }: { home: Home; className
   );
 }
 
-const sendButton = cn(whatsappButton, "rounded-full text-[15px]");
-
-/** Phones: a single column in the bottom sheet (its title and description sit above this). */
-function ComposeBody({ home, initialMessage, room, onSend, onCancel }: ComposeProps) {
-  const { firstName, whatsapp } = home.landlord;
-  const [message, setMessage] = useState(initialMessage);
-  return (
-    <div>
-      <div className="flex items-center gap-3 rounded-xl border px-3.5 py-3">
-        <LandlordAvatar home={home} />
-        <span className="min-w-0 flex-1">
-          <span className="flex min-w-0 items-center gap-1 text-sm font-semibold">
-            <span className="truncate">{firstName || "Landlord"}</span>{" "}
-            {home.landlordVerified && <VerifiedIcon className="size-4 shrink-0" />}
-          </span>
-          <span className="block truncate text-xs text-muted-foreground">
-            {room ? `${room.shortName} · ` : ""}
-            {home.shortTitle}
-          </span>
-          <span className="block text-xs tabular-nums text-muted-foreground">{whatsapp}</span>
-        </span>
-      </div>
-
-      <div className="mt-4">
-        <MessageField
-          message={message}
-          setMessage={setMessage}
-          initialMessage={initialMessage}
-          rows={4}
-        />
-      </div>
-      <SafetyNote className="mt-4" />
-
-      <button
-        type="button"
-        disabled={!message.trim()}
-        onClick={() => onSend(message.trim(), room)}
-        className={`${sendButton} mt-5 h-12 w-full`}
-      >
-        <WhatsAppIcon className="size-5" /> Open WhatsApp
-      </button>
-      <p className="mt-2 text-center text-xs text-muted-foreground">
-        Opens the WhatsApp app with your message
-      </p>
-      <button
-        type="button"
-        onClick={onCancel}
-        className={`mt-1 flex min-h-11 w-full items-center justify-center rounded-md text-sm font-semibold text-muted-foreground hover:text-foreground ${press}`}
-      >
-        Not now
-      </button>
-    </div>
-  );
-}
-
 const nextSteps = (firstName: string) => [
   "WhatsApp opens with your message",
   `You press send to ${firstName}`,
   "Ask your questions and arrange a viewing",
 ];
 
-/** Desktop: a wide window. Left, the home and who they're messaging; right, the message and send. */
-function ComposeDesktop({ home, initialMessage, room, onSend, onCancel }: ComposeProps) {
+/** Who they're messaging and the editable message, with the actions pinned below. */
+function ComposeBody({
+  home,
+  initialMessage,
+  room,
+  onSend,
+  onCancel,
+  desktop,
+}: ComposeProps & { desktop: boolean }) {
   const { firstName, whatsapp } = home.landlord;
   const [message, setMessage] = useState(initialMessage);
   const send = () => message.trim() && onSend(message.trim(), room);
-  const cover = room?.images[0]?.src ?? home.photos[0]?.src;
-
   return (
-    <div className="grid min-h-[520px] grid-cols-[320px_1fr]">
-      {/* Left: where the message is going. */}
-      <aside className="flex flex-col border-r bg-muted/40 p-6">
-        <div className="relative">
-          {cover ? (
-            <img src={cover} alt="" className="aspect-[16/10] w-full rounded-xl object-cover" />
-          ) : (
-            <div className="aspect-[16/10] w-full rounded-xl bg-muted" />
-          )}
-          {/* Landlord overlapping the photo's bottom edge. */}
-          <div className="absolute -bottom-5 left-4">
-            <span className="block rounded-full ring-4 ring-background">
-              <LandlordAvatar home={home} className="size-12" />
-            </span>
-          </div>
-        </div>
-        <div className="mt-8">
-          <p className="flex min-w-0 items-center gap-1 text-[15px] font-semibold">
-            <span className="truncate">{firstName || "Landlord"}</span>{" "}
-            {home.landlordVerified && <VerifiedIcon className="size-4 shrink-0" />}
-          </p>
-          <p className="mt-0.5 truncate text-sm text-muted-foreground">
-            {room ? `${room.shortName} · ` : ""}
-            {home.shortTitle}
-          </p>
-          <p className="mt-0.5 text-sm tabular-nums text-muted-foreground">{whatsapp}</p>
-        </div>
-
-        <p className="mt-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          What happens next
-        </p>
-        <ol className="mt-3 space-y-2.5">
-          {nextSteps(firstName).map((step, i) => (
-            <li key={step} className="flex items-start gap-2.5 text-sm">
-              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-background text-[11px] font-semibold tabular-nums ring-1 ring-border">
-                {i + 1}
-              </span>
-              <span className="pt-px text-muted-foreground">{step}</span>
-            </li>
-          ))}
-        </ol>
-
-        {/* mt-auto pins it to the bottom; pt-6 keeps a gap from the steps when space is tight. */}
-        <div className="mt-auto pt-6">
-          <SafetyNote className="bg-background ring-1 ring-border" />
-        </div>
-      </aside>
-
-      {/* Right: the message itself. */}
-      <div className="flex flex-col p-8">
-        <DialogTitle className="line-clamp-2 pr-8 text-2xl font-medium tracking-[-0.03em] wrap-anywhere">
-          Message {firstName} on WhatsApp
-        </DialogTitle>
-        <DialogDescription className="mt-1.5 text-pretty text-sm text-muted-foreground">
+    <>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
+        <p className="mb-4 text-pretty text-muted-foreground">
           We'll open WhatsApp with this message ready to send. Nothing is sent until you press send
           there.
-        </DialogDescription>
+        </p>
+        <div className="flex items-center gap-3 rounded-xl border p-3">
+          <LandlordAvatar home={home} />
+          <span className="min-w-0 flex-1">
+            <span className="flex min-w-0 items-center gap-1 font-medium">
+              <span className="truncate">{firstName || "Landlord"}</span>{" "}
+              {home.landlordVerified && <VerifiedIcon className="size-4 shrink-0" />}
+            </span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {room ? `${room.shortName} · ` : ""}
+              {home.shortTitle}
+            </span>
+            <span className="block text-xs tabular-nums text-muted-foreground">{whatsapp}</span>
+          </span>
+        </div>
 
-        <div className="mt-6">
+        <div className="mt-4">
           <MessageField
             message={message}
             setMessage={setMessage}
             initialMessage={initialMessage}
-            rows={6}
-            autoFocus
+            rows={4}
+            autoFocus={desktop}
+            // Ctrl/⌘ + Enter in the message also sends.
             onSubmit={send}
           />
         </div>
 
-        {/* Ctrl/⌘ + Enter in the message also sends; no badge for it, to keep the button clean. */}
-        <div className="mt-auto flex items-center justify-end gap-2.5 pt-8">
-          <button
-            type="button"
-            onClick={onCancel}
-            className={`h-11 whitespace-nowrap rounded-full border px-5 text-sm font-semibold hover:bg-muted ${press}`}
-          >
-            Not now
-          </button>
-          <button
-            type="button"
-            disabled={!message.trim()}
-            onClick={send}
-            className={`${sendButton} h-11 whitespace-nowrap px-6`}
-          >
-            <WhatsAppIcon className="size-4.5" /> Open WhatsApp
-            <ExternalLink className="size-3.5 opacity-75" aria-hidden />
-            <span className="sr-only">(opens in a new tab)</span>
-          </button>
-        </div>
+        {desktop && (
+          <>
+            <p className="type-subtitle mt-4">What happens next</p>
+            <ol className="mt-2 space-y-2">
+              {nextSteps(firstName).map((step, i) => (
+                <li key={step} className="flex items-start gap-2.5 text-[13px]">
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs tabular-nums">
+                    {i + 1}
+                  </span>
+                  <span className="text-muted-foreground">{step}</span>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+        <SafetyNote className="mt-4" />
       </div>
-    </div>
+
+      <div className="flex shrink-0 items-center justify-end gap-2 border-t px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <button type="button" onClick={onCancel} className={button.outline}>
+          Not now
+        </button>
+        <button type="button" disabled={!message.trim()} onClick={send} className={whatsappButton}>
+          <WhatsAppIcon className="size-4" /> Open WhatsApp
+          <ExternalLink className="size-3.5 opacity-75" aria-hidden />
+          <span className="sr-only">(opens in a new tab)</span>
+        </button>
+      </div>
+    </>
   );
 }
 
@@ -390,15 +312,15 @@ function CopyRow({ icon, label, value }: { icon: ReactNode; label: string; value
           setCopied(false);
         }
       }}
-      className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3.5 text-left text-sm font-semibold hover:bg-muted ${press}`}
+      className={`${rowLink} text-left`}
     >
-      {copied ? <Check className="size-4 text-emerald-600" /> : icon}
+      {copied ? <Check className="size-4 text-success" /> : icon}
       {copied ? "Copied" : label}
     </button>
   );
 }
 
-const rowLink = `flex w-full items-center gap-3 rounded-xl border px-4 py-3.5 text-sm font-semibold hover:bg-muted ${press}`;
+const rowLink = `flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2 font-medium hover:bg-muted ${press}`;
 
 function ContactSheet({
   home,
@@ -440,6 +362,7 @@ function ContactSheet({
         room={sheet.room}
         onSend={onSend}
         onCancel={onClose}
+        desktop={!isMobile}
       />
     ) : (
       sheet && (
@@ -448,11 +371,8 @@ function ContactSheet({
             <>
               {phone.trim() ? (
                 <>
-                  <a
-                    href={tel}
-                    className={`inline-flex w-full items-center justify-center gap-2 rounded-md bg-foreground px-5 py-3.5 text-base font-semibold text-background hover:bg-foreground/90 ${press}`}
-                  >
-                    <Phone className="size-5" /> Call <span className="tabular-nums">{phone}</span>
+                  <a href={tel} className={`${button.primary} h-11 w-full text-[15px]!`}>
+                    <Phone className="size-4" /> Call <span className="tabular-nums">{phone}</span>
                   </a>
                   <a
                     href={`sms:${phone.replace(/\s/g, "")}?body=${encodeURIComponent(sheet.message)}`}
@@ -463,18 +383,18 @@ function ContactSheet({
                   <CopyRow icon={<Copy className="size-4" />} label="Copy number" value={phone} />
                 </>
               ) : (
-                <p className="text-pretty text-sm text-muted-foreground">
+                <p className="text-pretty text-muted-foreground">
                   This landlord hasn't shared a number with us yet.
                 </p>
               )}
               {teamLink && (
-                <p className="pt-3 text-center text-sm text-muted-foreground">
+                <p className="pt-3 text-center text-[13px] text-muted-foreground">
                   Prefer WhatsApp?{" "}
                   <a
                     href={teamLink}
                     target="_blank"
                     rel="noreferrer"
-                    className={`rounded-sm font-semibold text-foreground underline underline-offset-4 ${focusRing}`}
+                    className={`rounded-md ${inlineLink} ${focusRing}`}
                   >
                     Our team can connect you
                   </a>
@@ -483,7 +403,7 @@ function ContactSheet({
             </>
           ) : (
             <>
-              <p className="pb-1 text-sm font-semibold">WhatsApp didn't open?</p>
+              <p className="type-subtitle pb-1">WhatsApp didn't open?</p>
               <a
                 href={whatsappLink({ phone: whatsapp, message: sheet.message })}
                 className={rowLink}
@@ -508,15 +428,29 @@ function ContactSheet({
               </a>
             </>
           )}
-          <button
-            type="button"
-            onClick={onClose}
-            className={`mt-1 flex min-h-11 w-full items-center justify-center rounded-md text-sm font-semibold underline underline-offset-4 hover:bg-muted ${press}`}
-          >
+          <button type="button" onClick={onClose} className={`${button.ghost} mt-1 w-full`}>
             Done
           </button>
         </div>
       )
+    );
+
+  const headerClass =
+    "relative flex min-h-14 shrink-0 items-center justify-center border-b px-14 py-2 text-center";
+  const titleClass = "type-subtitle text-balance wrap-anywhere";
+  const content = (Description: typeof DialogDescription | typeof DrawerDescription) =>
+    sheet?.kind === "compose" ? (
+      <>
+        <Description className="sr-only">{description}</Description>
+        {body}
+      </>
+    ) : (
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <Description className="mb-4 text-pretty text-sm text-muted-foreground">
+          {description}
+        </Description>
+        {body}
+      </div>
     );
 
   if (isMobile) {
@@ -526,48 +460,35 @@ function ContactSheet({
         onOpenChange={(open) => !open && onClose()}
         shouldScaleBackground={false}
       >
-        <DrawerContent className="max-h-[92dvh]">
-          <div className="overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
-            <DrawerTitle className="text-xl font-medium tracking-[-0.03em]">{title}</DrawerTitle>
-            <DrawerDescription className="mb-5 mt-1 text-pretty text-sm text-muted-foreground">
-              {description}
-            </DrawerDescription>
-            {body}
+        <DrawerContent className="max-h-[92dvh] rounded-t-2xl">
+          <div className={headerClass}>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="absolute left-3 grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-4" />
+            </button>
+            <DrawerTitle className={titleClass}>{title}</DrawerTitle>
           </div>
+          {content(DrawerDescription)}
         </DrawerContent>
       </Drawer>
     );
   }
   return (
     <Dialog open={Boolean(sheet)} onOpenChange={(open) => !open && onClose()}>
-      {sheet?.kind === "compose" ? (
-        <DialogContent
-          className={`max-h-[90dvh] w-[calc(100vw-3rem)] max-w-220 gap-0 overflow-hidden p-0 sm:rounded-3xl [&>button:last-child]:right-5 [&>button:last-child]:top-5 [&>button:last-child]:rounded-full [&>button:last-child]:p-1.5 ${dialogMotion}`}
-        >
-          <ComposeDesktop
-            key={sheet.message}
-            home={home}
-            initialMessage={sheet.message}
-            room={sheet.room}
-            onSend={onSend}
-            onCancel={onClose}
-          />
-        </DialogContent>
-      ) : (
-        <DialogContent
-          className={`max-h-[90dvh] max-w-sm overflow-y-auto rounded-2xl ${dialogMotion}`}
-        >
-          <div className="pr-6">
-            <DialogTitle className="text-balance text-xl font-medium tracking-[-0.03em]">
-              {title}
-            </DialogTitle>
-            <DialogDescription className="mt-1 text-pretty text-sm text-muted-foreground">
-              {description}
-            </DialogDescription>
-          </div>
-          {body}
-        </DialogContent>
-      )}
+      <DialogContent
+        // A typed message isn't thrown away by a stray click outside.
+        onInteractOutside={(event) => sheet?.kind === "compose" && event.preventDefault()}
+        className={`flex max-h-[min(85dvh,780px)] max-w-[568px] flex-col gap-0 overflow-hidden p-0 shadow-xl sm:rounded-2xl [&>button:last-child]:left-3 [&>button:last-child]:right-auto [&>button:last-child]:top-3 [&>button:last-child]:rounded-full [&>button:last-child]:p-2 ${dialogMotion}`}
+      >
+        <div className={headerClass}>
+          <DialogTitle className={titleClass}>{title}</DialogTitle>
+        </div>
+        {content(DialogDescription)}
+      </DialogContent>
     </Dialog>
   );
 }

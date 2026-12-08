@@ -12,8 +12,8 @@ import {
   Search,
   UserRound,
   XCircle,
-  type LucideIcon,
-} from "lucide-react";
+  type AdminIcon,
+} from "@/components/admin-icons";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -247,7 +247,7 @@ function NextStep({
 }) {
   const team = useTeam();
   let tone = "bg-muted/70";
-  let icon: LucideIcon = Flag;
+  let icon: AdminIcon = Flag;
   let title: string;
   let body: ReactNode = null;
   let action: ReactNode = null;
@@ -555,7 +555,7 @@ function Notes({
 
 /* ── History ── */
 
-const actionIcon: Record<string, { icon: LucideIcon; cls: string }> = {
+const actionIcon: Record<string, { icon: AdminIcon; cls: string }> = {
   resolve: {
     icon: CheckCircle2,
     cls: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",

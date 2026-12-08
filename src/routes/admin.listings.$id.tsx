@@ -23,7 +23,7 @@ import {
   Star,
   Trash2,
   X,
-} from "lucide-react";
+} from "@/components/admin-icons";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import { adminHead, SegmentedControl, StatusPill } from "@/components/admin-ui";
@@ -80,6 +80,7 @@ import {
   type ListingStatus,
   type ListingStep,
 } from "@/lib/admin-listings";
+import { videoLink } from "@/lib/video";
 import {
   campusLabel,
   googleMapsUrl,
@@ -214,13 +215,16 @@ function Editor({ stored }: { stored: Listing }) {
       title: "Photos",
       description: "The first photo is the cover unless you pick another.",
       body: (
-        <PhotosEditor
-          listingId={d.id}
-          photos={d.photos}
-          onChange={(v) => set("photos", v)}
-          coverId={coverPhoto(d)?.id ?? null}
-          onCover={(pid) => set("coverPhotoId", pid)}
-        />
+        <div className="space-y-6">
+          <PhotosEditor
+            listingId={d.id}
+            photos={d.photos}
+            onChange={(v) => set("photos", v)}
+            coverId={coverPhoto(d)?.id ?? null}
+            onCover={(pid) => set("coverPhotoId", pid)}
+          />
+          <VideoField value={d.videoUrl ?? ""} onChange={(v) => set("videoUrl", v)} />
+        </div>
       ),
     },
     rooms: {
@@ -767,6 +771,30 @@ function Basics({ d, set, landlordDb }: { d: Listing; set: SetFn; landlordDb: La
           className={cn(softField, "resize-y")}
         />
       </div>
+    </div>
+  );
+}
+
+function VideoField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const wrong = value.trim() !== "" && !videoLink(value);
+  return (
+    <div>
+      <TextField
+        id="b-video"
+        label="Video tour"
+        hint="Optional"
+        type="url"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Paste a YouTube link"
+        autoComplete="off"
+        note="Shown on the listing page. An unlisted YouTube video works."
+      />
+      {wrong && (
+        <p role="alert" className="mt-1.5 text-[13px] text-destructive">
+          That isn't a YouTube link, so it won't be saved.
+        </p>
+      )}
     </div>
   );
 }

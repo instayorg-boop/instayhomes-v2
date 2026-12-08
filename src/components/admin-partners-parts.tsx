@@ -12,15 +12,25 @@ import {
   Handshake,
   Pencil,
   Phone,
-} from "lucide-react";
+} from "@/components/admin-icons";
 import { toast } from "sonner";
-import { MoneyPair, StatusPill } from "@/components/admin-ui";
+import {
+  cardCls,
+  Feed,
+  FeedItem,
+  inputCls,
+  MoneyPair,
+  Notice,
+  pillLink,
+  StatusPill,
+  tagCls,
+  textareaCls,
+} from "@/components/admin-ui";
 import {
   DetailDrawer,
   primaryButton,
   ResponsiveModal,
   secondaryButton,
-  softField,
 } from "@/components/admin-overlay";
 import {
   currencyOptions,
@@ -110,7 +120,7 @@ export function PartnerDrawer({
         open={open && Boolean(partnerId)}
         onOpenChange={onOpenChange}
         title="We couldn't find this partner"
-        icon={<RoundIcon icon={Handshake} tone="bg-muted text-foreground/70" />}
+        icon={<RoundIcon icon={Handshake} tone="bg-subtle text-muted-foreground" />}
       >
         <p className="text-sm text-muted-foreground">
           They may have been removed, or the link is wrong.
@@ -136,8 +146,8 @@ export function PartnerDrawer({
       title={p.name}
       description={[p.contactName, p.phone].filter(Boolean).join(" · ") || "No contact details yet"}
     >
-      <div className="space-y-7">
-        <div className="space-y-4">
+      <div className="divide-y *:py-4 *:first:pt-0 *:last:pb-0">
+        <div className="space-y-3">
           <StatusPill
             status={p.rule.kind === "none" ? "neutral" : "info"}
             label={ruleLabel(p.rule)}
@@ -160,50 +170,38 @@ export function PartnerDrawer({
         </div>
 
         {/* The balance */}
-        <section
-          aria-label="Balance"
-          className={cn(
-            "rounded-3xl p-5",
-            owe ? "bg-amber-50 dark:bg-amber-500/10" : "bg-emerald-50 dark:bg-emerald-500/10",
-          )}
-        >
-          <div className="flex items-start gap-3">
-            {owe ? (
-              <Clock className="mt-0.5 size-5 shrink-0 text-foreground/70" aria-hidden />
-            ) : (
-              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-foreground/70" aria-hidden />
-            )}
-            <div className="min-w-0 flex-1">
-              <h3 className="font-semibold">
-                {owe ? (
-                  <>
-                    We owe <SignedMoneyPair value={b.owed} />
-                  </>
-                ) : paidAhead ? (
-                  <>
-                    Paid ahead by{" "}
-                    <SignedMoneyPair
-                      value={{ ZMW: Math.max(0, -b.owed.ZMW), USD: Math.max(0, -b.owed.USD) }}
-                    />
-                  </>
-                ) : (
-                  "All settled"
-                )}
-              </h3>
-              <p className="mt-1 text-pretty text-sm text-foreground/80">
-                <Explain p={p} b={b} />
-              </p>
-            </div>
-          </div>
-          {canPay && owe && (
-            <button
-              type="button"
-              onClick={() => onPayout(p)}
-              className={cn(pillSoft, "mt-4 w-full bg-background hover:bg-background/70 sm:w-auto")}
-            >
-              <Banknote className="size-4" aria-hidden /> Record payout
-            </button>
-          )}
+        <section aria-label="Balance">
+          <Notice
+            tone={owe ? "warning" : "success"}
+            icon={owe ? Clock : CheckCircle2}
+            action={
+              canPay && owe ? (
+                <button type="button" onClick={() => onPayout(p)} className={pillSoft}>
+                  <Banknote className="size-4" aria-hidden /> Record payout
+                </button>
+              ) : undefined
+            }
+          >
+            <h3 className="type-subtitle text-foreground">
+              {owe ? (
+                <>
+                  We owe <SignedMoneyPair value={b.owed} />
+                </>
+              ) : paidAhead ? (
+                <>
+                  Paid ahead by{" "}
+                  <SignedMoneyPair
+                    value={{ ZMW: Math.max(0, -b.owed.ZMW), USD: Math.max(0, -b.owed.USD) }}
+                  />
+                </>
+              ) : (
+                "All settled"
+              )}
+            </h3>
+            <p className="mt-1">
+              <Explain p={p} b={b} />
+            </p>
+          </Notice>
         </section>
 
         <KeyNumbers
@@ -277,17 +275,10 @@ export function PartnerDrawer({
                       {c}
                     </Link>
                   ) : (
-                    <span className="font-mono font-semibold">{c}</span>
+                    <span className="font-mono font-medium">{c}</span>
                   )}
                   {can("finance.revenue") && (
-                    <Link
-                      to="/admin/finance/payments"
-                      search={{ promo: c }}
-                      className={cn(
-                        "inline-flex min-h-10 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground",
-                        quietLink,
-                      )}
-                    >
+                    <Link to="/admin/finance/payments" search={{ promo: c }} className={pillLink}>
                       <ArrowDownLeft className="size-3.5" aria-hidden /> Payments
                     </Link>
                   )}
@@ -319,7 +310,7 @@ export function PartnerDrawer({
                       {fmtDay(e.date)} · {e.createdBy}
                     </span>
                   </span>
-                  <span className="shrink-0 font-semibold tabular-nums">
+                  <span className="shrink-0 font-medium tabular-nums">
                     {money(e.amount, e.currency)}
                   </span>
                 </li>
@@ -344,7 +335,7 @@ export function PartnerDrawer({
                       {fmtDay(x.createdAt)}
                     </span>
                   </span>
-                  <span className="shrink-0 font-semibold tabular-nums">
+                  <span className="shrink-0 font-medium tabular-nums">
                     {money(x.amount, x.currency)}
                   </span>
                 </li>
@@ -357,19 +348,16 @@ export function PartnerDrawer({
           {history.length === 0 ? (
             <p className="text-sm text-muted-foreground">Changes the team makes show here.</p>
           ) : (
-            <ol className="space-y-3">
+            <Feed>
               {history.map((h) => (
-                <li key={h.id} className="text-sm">
+                <FeedItem key={h.id} meta={`${h.by} · ${fmtDateTime(h.at)}`}>
                   <p className="text-pretty">{h.summary}</p>
                   {h.reason && (
                     <p className="text-[13px] text-muted-foreground">Reason: {h.reason}</p>
                   )}
-                  <p className="text-xs text-muted-foreground">
-                    {h.by} · {fmtDateTime(h.at)}
-                  </p>
-                </li>
+                </FeedItem>
               ))}
-            </ol>
+            </Feed>
           )}
         </Section>
       </div>
@@ -379,8 +367,7 @@ export function PartnerDrawer({
 
 /* ── Card: one partner on the Promos & partners page ── */
 
-const codeTag =
-  "inline-flex h-6 items-center rounded-md bg-muted px-2 font-mono text-[11px] font-semibold tracking-wide";
+const codeTag = cn(tagCls, "h-6 font-mono");
 
 export function PartnerCard({
   p,
@@ -402,7 +389,12 @@ export function PartnerCard({
   const owe = owesUs(b);
   const paidAhead = b.owed.ZMW < 0 || b.owed.USD < 0;
   return (
-    <li className="relative flex flex-col rounded-3xl border bg-card p-5 transition-[border-color] duration-150 ease-out hover:border-foreground/25">
+    <li
+      className={cn(
+        cardCls,
+        "relative flex flex-col p-4 transition-[border-color] duration-150 ease-out hover:border-foreground/25",
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <Link
@@ -410,7 +402,7 @@ export function PartnerCard({
             search={{ partner: p.id }}
             onClick={onPlainClick(() => onOpen(p.id))}
             className={cn(
-              "block rounded-sm text-[17px] font-semibold leading-snug tracking-[-0.02em] after:absolute after:inset-0 after:rounded-3xl",
+              "type-title block rounded-sm after:absolute after:inset-0 after:rounded-2xl",
               ring,
             )}
           >
@@ -467,7 +459,7 @@ export function PartnerCard({
               aria-label={`Open code ${c}`}
               className={cn(
                 codeTag,
-                "relative z-10 transition-colors duration-150 hover:bg-foreground/10",
+                "relative z-10 transition-colors duration-150 hover:text-foreground",
                 ring,
               )}
             >
@@ -480,22 +472,22 @@ export function PartnerCard({
       <dl className="mb-auto mt-4 grid grid-cols-2 gap-3 text-sm">
         <div>
           <dt className="text-[13px] text-muted-foreground">People</dt>
-          <dd className="mt-0.5 font-semibold tabular-nums">{b.payers}</dd>
+          <dd className="mt-0.5 font-medium tabular-nums">{b.payers}</dd>
         </div>
         <div className="min-w-0">
           <dt className="text-[13px] text-muted-foreground">Money in</dt>
-          <dd className="mt-0.5 font-semibold">
+          <dd className="mt-0.5 font-medium">
             <MoneyPair zmw={b.revenue.ZMW} usd={b.revenue.USD} empty={money(0, "ZMW")} />
           </dd>
         </div>
       </dl>
 
-      <div className="mt-4 flex min-h-11 items-center justify-between gap-3 border-t pt-4">
+      <div className="-mx-4 mt-3 flex min-h-11 items-center justify-between gap-3 border-t px-4 pt-3">
         <div className="min-w-0 text-sm">
           {owe ? (
             <>
               <span className="block text-[13px] text-muted-foreground">We owe</span>
-              <span className="font-semibold text-amber-800 dark:text-amber-300">
+              <span className="font-medium text-amber-800">
                 <SignedMoneyPair
                   value={{ ZMW: Math.max(0, b.owed.ZMW), USD: Math.max(0, b.owed.USD) }}
                 />
@@ -620,7 +612,7 @@ export function PartnerFormModal({
         value={v[k] as string}
         onChange={(e) => set(k, e.target.value)}
         placeholder={placeholder}
-        className={cn(softField, "h-12")}
+        className={inputCls}
       />
     </div>
   );
@@ -647,9 +639,9 @@ export function PartnerFormModal({
         id={formId}
         onSubmit={submit}
         noValidate
-        className="grid gap-x-10 gap-y-6 md:grid-cols-2"
+        className="grid gap-x-6 gap-y-4 md:grid-cols-2"
       >
-        <div className="space-y-5">
+        <div className="space-y-4">
           {text("pf-name", "name", "Name", "e.g. CBU Students' Union")}
           {text("pf-contact", "contactName", "Contact person", "e.g. Natasha, welfare secretary", {
             hint: "Optional",
@@ -676,11 +668,11 @@ export function PartnerFormModal({
               value={v.notes}
               onChange={(e) => set("notes", e.target.value)}
               placeholder="e.g. How and when we pay them"
-              className={cn(softField, "resize-none")}
+              className={cn(textareaCls, "min-h-16")}
             />
           </div>
         </div>
-        <div className="space-y-6">
+        <div className="space-y-4">
           <div>
             <OptionPills<RuleKind>
               label="How we pay them"
@@ -704,7 +696,7 @@ export function PartnerFormModal({
                 <div className="relative">
                   {kind === "per-signup" && (
                     <span
-                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground"
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground"
                       aria-hidden
                     >
                       K
@@ -721,14 +713,14 @@ export function PartnerFormModal({
                     }}
                     placeholder={kind === "per-signup" ? "30" : "10"}
                     className={cn(
-                      softField,
-                      "h-12 tabular-nums",
-                      kind === "per-signup" ? "pl-9" : "pr-10",
+                      inputCls,
+                      "tabular-nums",
+                      kind === "per-signup" ? "pl-7" : "pr-8",
                     )}
                   />
                   {kind === "percent" && (
                     <span
-                      className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground"
+                      className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground"
                       aria-hidden
                     >
                       %
@@ -822,7 +814,6 @@ export function PayoutModal({
       open={open}
       onOpenChange={onOpenChange}
       size="lg"
-      icon={<RoundIcon icon={Banknote} />}
       title={`Pay ${partner.name}`}
       description={`We owe ${moneyBoth(balance.owed)}. Send the money first, then record it here. It's saved in Money out and lowers the balance.`}
       footer={
@@ -840,9 +831,9 @@ export function PayoutModal({
         id={formId}
         onSubmit={submit}
         noValidate
-        className="grid gap-x-10 gap-y-6 md:grid-cols-2"
+        className="grid gap-x-6 gap-y-4 md:grid-cols-2"
       >
-        <div className="space-y-6">
+        <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="po-amount">Amount</Label>
@@ -871,7 +862,7 @@ export function PayoutModal({
             options={currencyOptions}
           />
         </div>
-        <div className="space-y-6">
+        <div className="space-y-4">
           <div>
             <Label htmlFor="po-note" hint="Optional">
               Note
@@ -882,7 +873,7 @@ export function PayoutModal({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="e.g. Airtel Money, ref AM12345"
-              className={cn(softField, "resize-none")}
+              className={cn(textareaCls, "min-h-16")}
             />
           </div>
           <div>

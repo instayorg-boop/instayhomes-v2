@@ -10,7 +10,7 @@ import {
   UserMinus,
   UserX,
   Minus,
-} from "lucide-react";
+} from "@/components/admin-icons";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import type { ReactNode } from "react";
 import { press } from "@/components/admin-overlay";

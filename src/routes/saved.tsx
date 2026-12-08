@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Heart } from "lucide-react";
+import { Heart } from "@/components/icons";
 import { HomeCard, HomeCardSkeleton } from "@/components/home-card";
 import { LoadError } from "@/components/load-error";
-import { FindRoomButton } from "@/components/page-bits";
+import { button, link as inlineLink } from "@/components/calm-ui";
+import { FindRoomButton, PageHero, PagePanel } from "@/components/page-bits";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { removeSaved, useSavedIds } from "@/lib/activity";
@@ -31,10 +32,7 @@ export const Route = createFileRoute("/saved")({
   component: SavedPage,
 });
 
-const press =
-  "transition-[scale,background-color,text-decoration-color] duration-150 ease-out active:scale-[0.97]";
-const focusRing =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const grid = "grid gap-3 sm:grid-cols-2 lg:grid-cols-3";
 
 function SavedPage() {
   const ids = useSavedIds();
@@ -49,91 +47,84 @@ function SavedPage() {
   const gone = ids.filter((id) => !homeById(id));
   const removeGone = () => gone.forEach(removeSaved);
 
-  return (
-    <div className="min-h-svh bg-background text-foreground">
-      <SiteHeader />
-      <main className="mx-auto min-h-[60svh] max-w-7xl px-4 pb-10 pt-8 sm:px-12 md:pt-12">
-        <h1 className="text-balance text-[34px] font-medium uppercase leading-[0.95] tracking-[-0.06em] md:text-6xl">
-          Saved homes
-        </h1>
+  const unlisted = homes.length - listed + gone.length;
 
-        {catalog.loading && ids.length > 0 ? (
-          <div
-            className="mt-8 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3"
-            aria-busy="true"
-            aria-label="Loading saved homes"
-          >
-            {ids.slice(0, 6).map((id) => (
-              <HomeCardSkeleton key={id} />
-            ))}
-          </div>
-        ) : catalog.failed && ids.length > 0 ? (
-          <LoadError what="your saved homes" />
-        ) : homes.length === 0 ? (
-          <div className="mt-10 flex flex-col items-center border-y px-6 py-14 text-center md:py-20">
-            <span className="flex size-16 items-center justify-center rounded-full bg-background shadow-sm animate-in fade-in zoom-in-90 duration-250 ease-out">
-              <Heart className="size-7 fill-primary/15 text-primary" aria-hidden />
-            </span>
-            <h2 className="mt-5 text-balance text-xl font-medium tracking-[-0.035em] md:text-2xl">
-              {gone.length > 0 ? "Your saved homes are no longer listed" : "No saved homes yet"}
-            </h2>
-            <p className="mt-1.5 max-w-sm text-pretty text-[15px] leading-6 text-muted-foreground">
-              {gone.length > 0
-                ? "The landlords have taken them down. Have a look at what's available now."
-                : "Tap the heart on any home to keep it here and compare your favourites."}
-            </p>
-            <div className="mt-6 flex flex-col items-center gap-2">
-              <FindRoomButton label="Browse homes" />
-              {gone.length > 0 && (
-                <button
-                  type="button"
-                  onClick={removeGone}
-                  className={`inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground ${press} ${focusRing}`}
-                >
-                  Clear my list
-                </button>
-              )}
+  return (
+    <div className="min-h-svh bg-page text-foreground">
+      <SiteHeader />
+      <PagePanel>
+        <PageHero
+          title="Saved homes"
+          sub={
+            homes.length > 0 ? (
+              <span className="tabular-nums">
+                {listed} {listed === 1 ? "home" : "homes"}
+                {unlisted > 0 && ` · ${unlisted} no longer listed`}
+                {!user && (
+                  <>
+                    {" · "}
+                    <Link to="/login" search={{ from: "/saved" }} className={inlineLink}>
+                      Log in
+                    </Link>{" "}
+                    to keep them on every phone
+                  </>
+                )}
+              </span>
+            ) : undefined
+          }
+        />
+        <main className="mx-auto min-h-[50svh] max-w-6xl px-4 py-5 sm:px-6">
+          {catalog.loading && ids.length > 0 ? (
+            // Skeletons wait 120ms so a fast load doesn't flash them.
+            <div
+              className={`${grid} animate-in fade-in-0 fill-mode-backwards delay-[120ms]`}
+              aria-busy="true"
+              aria-label="Loading saved homes"
+            >
+              {ids.slice(0, 6).map((id) => (
+                <HomeCardSkeleton key={id} />
+              ))}
             </div>
-          </div>
-        ) : (
-          <>
-            <p className="mt-3 text-pretty text-sm leading-6 text-muted-foreground tabular-nums">
-              {listed} {listed === 1 ? "home" : "homes"}
-              {homes.length - listed + gone.length > 0 &&
-                ` · ${homes.length - listed + gone.length} no longer listed`}
-              {!user && (
-                <>
-                  {" · "}
-                  <Link
-                    to="/login"
-                    search={{ from: "/saved" }}
-                    className="rounded-sm font-semibold text-foreground underline decoration-foreground/30 underline-offset-4 transition-[text-decoration-color] duration-150 ease-out hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    Log in
-                  </Link>{" "}
-                  to keep them on every phone
-                </>
-              )}
-            </p>
-            <div className="mt-6 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          ) : catalog.failed && ids.length > 0 ? (
+            <LoadError what="your saved homes" />
+          ) : homes.length === 0 ? (
+            <div className="flex flex-col items-center px-6 py-10 text-center">
+              <span className="grid size-12 place-items-center rounded-full bg-tint text-primary">
+                <Heart className="size-6" aria-hidden />
+              </span>
+              <h2 className="type-title mt-3">
+                {gone.length > 0 ? "Your saved homes are no longer listed" : "No saved homes yet"}
+              </h2>
+              <p className="mt-1 max-w-sm text-muted-foreground">
+                {gone.length > 0
+                  ? "The landlords have taken them down. Have a look at what's available now."
+                  : "Tap the heart on any home to keep it here and compare your favourites."}
+              </p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <FindRoomButton label="Browse homes" />
+                {gone.length > 0 && (
+                  <button type="button" onClick={removeGone} className={button.ghost}>
+                    Clear my list
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className={grid}>
               {homes.map((home) => (
                 <HomeCard
                   key={home.id}
                   card={homeCard(home)}
                   footer={
                     home.status === "removed" ? (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <Link
-                          to="/listing"
-                          search={{ home: home.id }}
-                          className={`inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold hover:bg-muted ${press} ${focusRing}`}
-                        >
+                      <div className="flex flex-wrap gap-2 px-4 pb-3">
+                        <Link to="/listing" search={{ home: home.id }} className={button.outline}>
                           See similar homes
                         </Link>
                         <button
                           type="button"
                           onClick={() => removeSaved(home.id)}
-                          className={`inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold underline decoration-foreground/30 underline-offset-4 hover:bg-muted hover:decoration-foreground ${press} ${focusRing}`}
+                          className={button.ghost}
                         >
                           Remove
                         </button>
@@ -143,9 +134,9 @@ function SavedPage() {
                 />
               ))}
             </div>
-          </>
-        )}
-      </main>
+          )}
+        </main>
+      </PagePanel>
       <SiteFooter />
     </div>
   );

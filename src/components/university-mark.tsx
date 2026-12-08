@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import type { University } from "@/lib/universities";
 
 const fallbackColors = [
-  "bg-primary text-primary-foreground",
-  "bg-foreground text-background",
-  "bg-stat text-foreground",
+  "bg-tint text-primary",
+  "bg-muted text-foreground",
+  "bg-card text-foreground",
 ];
 
 /** A university's logo from its own site, or its short name when there's no logo or it fails to load. */
@@ -41,14 +41,14 @@ export function UniversityMark({
         />
       </span>
     ) : (
-      <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-primary/10 px-0.5 text-[10px] font-semibold leading-none text-primary">
+      <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-tint px-0.5 text-[10px] font-semibold leading-none text-primary">
         <span className="truncate">{university.short}</span>
       </span>
     );
   }
 
   return showLogo ? (
-    <span className="flex aspect-[5/3] w-full items-center justify-center rounded-lg border bg-white p-4 transition-[scale,border-color] duration-200 ease-out group-hover:border-foreground/30 group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-active:scale-[0.97] group-active:duration-100">
+    <span className="flex aspect-[5/3] w-full items-center justify-center rounded-2xl border bg-white p-4 transition-[scale,border-color] duration-150 ease-out group-hover:border-primary group-active:scale-[0.98]">
       <img
         ref={img}
         src={university.logo!}
@@ -61,7 +61,7 @@ export function UniversityMark({
     </span>
   ) : (
     <span
-      className={`flex aspect-[5/3] w-full items-center justify-center rounded-lg font-display text-3xl tracking-wide transition-[scale,opacity] duration-200 ease-out group-hover:opacity-90 group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-active:scale-[0.97] group-active:duration-100 ${fallbackColors[index % fallbackColors.length]}`}
+      className={`flex aspect-[5/3] w-full items-center justify-center rounded-2xl border font-display text-[22px] font-medium transition-[scale,border-color] duration-150 ease-out group-hover:border-primary group-active:scale-[0.98] ${fallbackColors[index % fallbackColors.length]}`}
     >
       <span className="max-w-full truncate px-3">{university.short}</span>
     </span>

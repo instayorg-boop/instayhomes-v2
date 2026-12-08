@@ -2,16 +2,22 @@
 // (landscape on desktop: the form beside a preview) and the remove-link window.
 import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowDownLeft, Compass, Link2, Trash2 } from "lucide-react";
+import { ArrowDownLeft, Compass, Link2, Trash2 } from "@/components/admin-icons";
 import { toast } from "sonner";
-import { MoneyPair, StatusPill } from "@/components/admin-ui";
+import {
+  Feed,
+  FeedItem,
+  inputCls,
+  MoneyPair,
+  StatusPill,
+  textareaCls,
+} from "@/components/admin-ui";
 import {
   dangerButton,
   DetailDrawer,
   primaryButton,
   ResponsiveModal,
   secondaryButton,
-  softField,
 } from "@/components/admin-overlay";
 import {
   CopyButton,
@@ -83,7 +89,7 @@ export function SourceDrawer({
         open={open && Boolean(sourceId)}
         onOpenChange={onOpenChange}
         title="Unknown traffic source"
-        icon={<RoundIcon icon={Compass} tone="bg-muted text-foreground/70" />}
+        icon={<RoundIcon icon={Compass} tone="bg-subtle text-muted-foreground" />}
       >
         <p className="text-sm text-muted-foreground">The link may be wrong.</p>
       </DetailDrawer>
@@ -107,7 +113,7 @@ export function SourceDrawer({
       title={sourceLabel[id]}
       description={`People who said they came from here · ${rangeLabel(range)}`}
     >
-      <div className="space-y-7">
+      <div className="divide-y *:py-4 *:first:pt-0 *:last:pb-0">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -153,7 +159,7 @@ export function SourceDrawer({
                   },
                   {
                     label: "Per subscriber",
-                    value: <span className="text-[17px]">{costLabel(s)}</span>,
+                    value: <span className="text-[15px]">{costLabel(s)}</span>,
                   },
                 ]
               : []),
@@ -170,7 +176,7 @@ export function SourceDrawer({
               {rows.map((r) => (
                 <li key={r.key} className="px-4 py-3 text-sm">
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className={r.key ? "font-semibold" : "text-muted-foreground"}>
+                    <span className={r.key ? "font-medium" : "text-muted-foreground"}>
                       {r.label}
                     </span>
                     {showRevenue && (
@@ -178,7 +184,7 @@ export function SourceDrawer({
                         zmw={r.revenue.ZMW}
                         usd={r.revenue.USD}
                         empty={money(0, "ZMW")}
-                        className="shrink-0 font-semibold"
+                        className="shrink-0 font-medium"
                       />
                     )}
                   </div>
@@ -213,7 +219,7 @@ export function SourceDrawer({
               {links.map((c) => (
                 <li key={c.id} className="flex items-center gap-2 py-2 pl-4 pr-2 text-sm">
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{c.name}</span>
+                    <span className="block font-medium">{c.name}</span>
                     <span className="block break-all font-mono text-xs text-muted-foreground">
                       {trackingLink(c.slug)}
                     </span>
@@ -274,19 +280,16 @@ export function SourceDrawer({
 
         {history.length > 0 && (
           <Section title="History">
-            <ol className="space-y-3">
+            <Feed>
               {history.map((h) => (
-                <li key={h.id} className="text-sm">
+                <FeedItem key={h.id} meta={`${h.by} · ${fmtDateTime(h.at)}`}>
                   <p className="text-pretty">{h.summary}</p>
                   {h.reason && (
                     <p className="text-[13px] text-muted-foreground">Reason: {h.reason}</p>
                   )}
-                  <p className="text-xs text-muted-foreground">
-                    {h.by} · {fmtDateTime(h.at)}
-                  </p>
-                </li>
+                </FeedItem>
               ))}
-            </ol>
+            </Feed>
           </Section>
         )}
       </div>
@@ -345,9 +348,9 @@ export function TrackedLinkModal({
         id={formId}
         onSubmit={submit}
         noValidate
-        className="grid gap-x-10 gap-y-6 md:grid-cols-[1.1fr_1fr]"
+        className="grid gap-x-6 gap-y-4 md:grid-cols-[1.1fr_1fr]"
       >
-        <div className="space-y-6">
+        <div className="space-y-4">
           <OptionPills
             label="Where will you share it?"
             value={source}
@@ -368,7 +371,7 @@ export function TrackedLinkModal({
               }}
               placeholder="e.g. Story ad, December"
               autoComplete="off"
-              className={cn(softField, "h-12")}
+              className={inputCls}
             />
           </div>
           <div>
@@ -385,22 +388,22 @@ export function TrackedLinkModal({
               }}
               placeholder="ig-dec"
               autoComplete="off"
-              className={cn(softField, "h-12 font-mono")}
+              className={cn(inputCls, "font-mono")}
             />
           </div>
         </div>
         <div className="flex flex-col gap-4">
-          <div className="rounded-3xl bg-muted/70 p-5">
+          <div className="rounded-xl bg-subtle p-4">
             <p className="text-[13px] font-medium text-muted-foreground">Your link</p>
-            <p className="mt-2 break-all font-mono text-[15px] font-semibold">
+            <p className="mt-2 break-all font-mono text-sm font-medium">
               {shown ? trackingLink(shown) : `${SITE}/?src=…`}
             </p>
-            <p className="mt-4 text-[13px] text-muted-foreground">
+            <p className="mt-3 text-[13px] text-muted-foreground">
               People who arrive through it will show under{" "}
-              <span className="font-semibold text-foreground">{sourceLabel[source]}</span>
+              <span className="font-medium text-foreground">{sourceLabel[source]}</span>
               {name.trim() ? (
                 <>
-                  , campaign <span className="font-semibold text-foreground">{name.trim()}</span>
+                  , campaign <span className="font-medium text-foreground">{name.trim()}</span>
                 </>
               ) : null}
               .
@@ -438,7 +441,6 @@ export function RemoveLinkModal({
       open={open}
       onOpenChange={onOpenChange}
       size="sm"
-      icon={<RoundIcon icon={Trash2} tone="bg-destructive/10 text-destructive" />}
       title={`Remove ${campaign.name}?`}
       description="The link stops being listed. People who already came through it keep their campaign name."
       footer={
@@ -465,7 +467,7 @@ export function RemoveLinkModal({
             setError("");
           }}
           placeholder="e.g. Campaign ended"
-          className={cn(softField, "resize-none")}
+          className={textareaCls}
           aria-invalid={Boolean(error)}
         />
         {error && (

@@ -1,7 +1,7 @@
 // One payment, opened from Money in (?payment=<id>): a side panel on desktop, a tall bottom drawer
 // on phones. Who paid, how, the promo code, the reference, and a refund button for people allowed.
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, CreditCard, Undo2, UserRound } from "lucide-react";
+import { AlertTriangle, CreditCard, Undo2, UserRound } from "@/components/admin-icons";
 import { StatusPill } from "@/components/admin-ui";
 import { DetailDrawer, press } from "@/components/admin-overlay";
 import {

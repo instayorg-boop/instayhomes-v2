@@ -1,0 +1,79 @@
+/*
+ * Calm theme for redesigned public pages. A page opts in with the `calm-shell` class; pages without
+ * it keep the old :root look. Scoped with :has() so menus, sheets and dialogs portalled to <body>
+ * match too. Same colour roles and radii as the admin theme.
+ */
+:root:has(.calm-shell) {
+  --app-font-display: "Poppins", "Inter", sans-serif;
+  --app-font-sans: "Inter", system-ui, sans-serif;
+  --default-transition-timing-function: var(--ease-out);
+
+  /* 6px badges (md), 8px inputs and rows (lg), 12px menus (xl), 16px cards (2xl). */
+  --radius: 0.5rem;
+
+  --page: oklch(0.973 0.002 60);
+  --background: oklch(1 0 0); /* panel */
+  --card: oklch(1 0 0);
+  --popover: oklch(1 0 0);
+  --muted: oklch(0.955 0.003 60); /* subtle */
+  --secondary: oklch(0.955 0.003 60);
+  --accent: oklch(0.955 0.003 60);
+  --selected: oklch(0.928 0.004 60);
+  --border: oklch(0.915 0.003 60); /* line */
+  --input: oklch(0.915 0.003 60);
+  --foreground: oklch(0.252 0 0);
+  --text-soft: oklch(0.4 0 0);
+  --muted-foreground: oklch(0.52 0 0);
+
+  /* The brand red, deepened so white text on it passes AA. */
+  --primary: oklch(0.552 0.216 17);
+  --primary-strong: oklch(0.485 0.19 17);
+  --primary-foreground: oklch(1 0 0);
+  --tint: oklch(0.967 0.017 12);
+  --ring: oklch(0.552 0.216 17);
+
+  --success: oklch(0.527 0.13 155);
+  --warning: oklch(0.666 0.145 65);
+  --destructive: oklch(0.52 0.18 32);
+  --info: oklch(0.54 0.12 240);
+}
+
+:root:has(.calm-shell) body {
+  background-color: var(--page);
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@layer base {
+  :root:has(.calm-shell) :is(h1, h2, h3) {
+    font-family: var(--app-font-display);
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  :root:has(.calm-shell) p {
+    text-wrap: pretty;
+  }
+  /* Scrollbars are hidden everywhere. Areas still scroll. */
+  :root:has(.calm-shell),
+  :root:has(.calm-shell) * {
+    scrollbar-width: none;
+  }
+  :root:has(.calm-shell) *::-webkit-scrollbar {
+    display: none;
+  }
+  :root:has(.calm-shell) :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Bottom sheets use the lighter scrim. */
+:root:has(.calm-shell) [data-vaul-overlay] {
+  background-color: rgb(0 0 0 / 0.4);
+}
+/* The shared dialog's scrim is a utility class, so match it and lighten it the same way. */
+:root:has(.calm-shell) .fixed.inset-0.bg-black\/80 {
+  background-color: rgb(0 0 0 / 0.4);
+}

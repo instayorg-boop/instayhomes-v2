@@ -26,7 +26,7 @@ import {
   Wifi,
   SearchX,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { VerifiedIcon } from "@/components/verified-badge";
@@ -39,6 +39,8 @@ import { AccessReassurance, ViewingSteps } from "@/components/access-explainer";
 import { VideoPlayer, VideoTile, VideoTourButton } from "@/components/video-tour";
 import { HomeCard } from "@/components/home-card";
 import { LoadError } from "@/components/load-error";
+import { button, link as inlineLink } from "@/components/calm-ui";
+import { PagePanel } from "@/components/page-bits";
 import { ReportHomeButton } from "@/components/report-home";
 import { toggleSaved, useSavedIds } from "@/lib/activity";
 import {
@@ -238,30 +240,39 @@ function ListingPage() {
 
 function ListingShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="min-h-svh bg-page pb-2 text-foreground">
       <SiteHeader />
-      <main className="mx-auto max-w-7xl px-4 pb-10 pt-5 sm:px-12">{children}</main>
+      <PagePanel>
+        <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6">{children}</main>
+      </PagePanel>
     </div>
   );
 }
 
 function ListingSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading this home" className="animate-pulse">
-      <div className="-mx-4 h-72 bg-muted sm:mx-0 sm:h-[340px] sm:rounded-xl" />
-      <div className="mx-auto mt-6 h-8 w-3/4 rounded bg-muted lg:mx-0 lg:w-1/2" />
-      <div className="mx-auto mt-3 h-4 w-1/2 rounded bg-muted lg:mx-0 lg:w-1/4" />
-      <div className="mt-8 flex items-center gap-4">
-        <div className="size-14 rounded-full bg-muted" />
-        <div className="flex-1 space-y-2">
-          <div className="h-4 w-40 rounded bg-muted" />
-          <div className="h-3.5 w-56 rounded bg-muted" />
+    // Waits 120ms so a fast load doesn't flash it.
+    <div
+      aria-busy="true"
+      aria-label="Loading this home"
+      className="animate-in fade-in-0 fill-mode-backwards delay-[120ms]"
+    >
+      <div className="animate-pulse">
+        <div className="h-72 rounded-2xl bg-muted sm:h-80" />
+        <div className="mt-5 h-7 w-3/4 rounded-md bg-muted lg:w-1/2" />
+        <div className="mt-2 h-4 w-1/2 rounded-md bg-muted lg:w-1/4" />
+        <div className="mt-6 flex items-center gap-3">
+          <div className="size-14 rounded-full bg-muted" />
+          <div className="flex-1 space-y-2">
+            <div className="h-4 w-40 rounded-md bg-muted" />
+            <div className="h-3.5 w-56 rounded-md bg-muted" />
+          </div>
         </div>
-      </div>
-      <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="h-72 rounded-xl bg-muted" />
-        ))}
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-72 rounded-2xl bg-muted" />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -273,8 +284,8 @@ function HomeUnavailable({ home }: { home: Home | null }) {
   const allUniversities = useUniversities();
   const uni = home ? universityById(home.universities[0]?.id, allUniversities) : null;
   return (
-    <div className="pt-6 md:pt-12">
-      <div className="mx-auto flex max-w-lg flex-col items-center text-center">
+    <div>
+      <div className="flex flex-col items-center px-6 py-10 text-center">
         {home?.photos[0] ? (
           <img
             src={home.photos[0].src}
@@ -282,14 +293,14 @@ function HomeUnavailable({ home }: { home: Home | null }) {
             className="size-24 rounded-2xl object-cover grayscale"
           />
         ) : (
-          <span className="flex size-20 items-center justify-center rounded-full bg-muted">
-            <SearchX className="size-8 text-muted-foreground" />
+          <span className="grid size-12 place-items-center rounded-full bg-tint text-primary">
+            <SearchX className="size-6" />
           </span>
         )}
-        <h1 className="mt-6 text-balance text-[28px] font-medium leading-[1.05] tracking-[-0.045em] md:text-4xl">
+        <h1 className="type-title mt-3">
           {home ? "This home is no longer listed" : "We couldn't find this home"}
         </h1>
-        <p className="mt-3 text-pretty text-[15px] leading-6 text-muted-foreground">
+        <p className="mt-1 max-w-sm text-pretty text-muted-foreground">
           {home
             ? `The landlord has taken ${home.title} down, so it can't be booked.`
             : "The link may be wrong or out of date."}
@@ -298,22 +309,18 @@ function HomeUnavailable({ home }: { home: Home | null }) {
               ? " Here are similar homes nearby."
               : " Here are some homes you can look at instead.")}
         </p>
-        <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-          <Link
-            to="/search"
-            search={uni ? { university: uni.id } : {}}
-            className={`inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground hover:bg-primary/90 ${press}`}
-          >
-            {uni ? `More homes near ${uni.short}` : "Search homes"}
-          </Link>
-        </div>
+        <Link
+          to="/search"
+          search={uni ? { university: uni.id } : {}}
+          className={`${button.primary} mt-4`}
+        >
+          {uni ? `More homes near ${uni.short}` : "Search homes"}
+        </Link>
       </div>
       {similar.length > 0 && (
         <>
-          <h2 className="mt-14 text-xl font-medium tracking-[-0.035em]">
-            {home ? "Similar homes" : "Other homes"}
-          </h2>
-          <div className="mt-5 grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          <h2 className="type-heading border-t pt-5">{home ? "Similar homes" : "Other homes"}</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {similar.map((h) => (
               <HomeCard key={h.id} card={homeCard(h)} />
             ))}
@@ -434,493 +441,477 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
   };
 
   return (
-    <div className="min-h-svh bg-background pb-24 text-foreground lg:pb-0">
+    <div className="min-h-svh bg-page pb-36 text-foreground lg:pb-2">
       <SiteHeader />
 
-      <main className="mx-auto max-w-7xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-0 sm:px-12 sm:pt-5 lg:pb-10">
-        {/* Above the photos on desktop: only where you are, and share / save. */}
-        <div className="hidden items-center justify-between gap-4 sm:flex">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground"
-          >
-            <Link
-              to="/search"
-              className={`flex items-center gap-1 rounded-sm underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline ${focusRing}`}
+      <PagePanel>
+        <main className="mx-auto max-w-6xl px-4 pb-8 pt-0 sm:px-6 sm:pt-4">
+          {/* Above the photos on desktop: only where you are, and share / save. */}
+          <div className="hidden items-center justify-between gap-4 sm:flex">
+            <nav
+              aria-label="Breadcrumb"
+              className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground"
             >
-              <ArrowLeft className="size-3.5" /> Search
-            </Link>
-            <ChevronRight className="size-3 shrink-0" aria-hidden />
-            <Link
-              to="/search"
-              search={home.universities[0] ? { university: home.universities[0].id } : {}}
-              className={`max-w-40 shrink-0 truncate rounded-sm underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline ${focusRing}`}
-            >
-              {home.city}
-            </Link>
-            <ChevronRight className="size-3 shrink-0" aria-hidden />
-            <span className="truncate text-foreground">{home.shortTitle}</span>
-          </nav>
-          <div className="flex shrink-0 gap-1">
-            <button
-              type="button"
-              onClick={shareListing}
-              className={`flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold underline-offset-4 hover:bg-muted ${press}`}
-            >
-              <Share2 className="size-4" /> {shared ? "Link copied" : "Share"}
-            </button>
-            <button
-              type="button"
-              aria-pressed={saved}
-              onClick={toggleSave}
-              className={`flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold hover:bg-muted ${press}`}
-            >
-              <Heart
-                className={`size-4 transition-[fill,color] duration-150 ease-out ${saved ? "fill-primary text-primary" : ""}`}
-              />{" "}
-              {saved ? "Saved" : "Save"}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex flex-col">
-          <section aria-label="Property photos" className="relative -mx-4 sm:mx-0 sm:mt-4">
-            {stripPhotos.length === 0 && (
-              // No photos yet: one calm block instead of an empty strip and grid.
-              <div className="flex h-56 flex-col items-center justify-center gap-2 bg-muted text-muted-foreground sm:h-[260px] sm:rounded-3xl">
-                <HomeIcon className="size-8 opacity-60" aria-hidden />
-                <p className="text-sm font-medium">Photos coming soon</p>
-              </div>
-            )}
-            <div className="flex h-72 snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:hidden">
-              {stripPhotos.map((photo, index) => (
-                <button
-                  key={photo.src}
-                  type="button"
-                  aria-label={`Open photo ${index + 1} of ${stripPhotos.length}`}
-                  onClick={() => setLightbox({ title: "Photos", photos: stripPhotos, index })}
-                  className={`h-full w-[88%] shrink-0 snap-center overflow-hidden ${photoFocus}`}
-                >
-                  <img src={photo.src} alt={photo.alt} className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
-
-            <div className="absolute left-4 top-4 z-10 sm:hidden">
               <Link
                 to="/search"
-                aria-label="Back to search"
-                className={`flex size-10 items-center justify-center rounded-full bg-background shadow-md ${press}`}
+                className={`flex items-center gap-1 rounded-sm underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline ${focusRing}`}
               >
-                <ArrowLeft className="size-5" />
+                <ArrowLeft className="size-3.5" /> Search
               </Link>
-            </div>
-            <div className="absolute right-4 top-4 z-10 flex gap-2 sm:hidden">
-              <button
-                type="button"
-                aria-label={shared ? "Link copied" : "Share this home"}
-                onClick={shareListing}
-                className={`flex size-10 items-center justify-center rounded-full bg-background shadow-md ${press}`}
+              <ChevronRight className="size-3 shrink-0" aria-hidden />
+              <Link
+                to="/search"
+                search={home.universities[0] ? { university: home.universities[0].id } : {}}
+                className={`max-w-40 shrink-0 truncate rounded-sm underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline ${focusRing}`}
               >
-                {shared ? (
-                  <Check className="size-4 text-emerald-600" />
-                ) : (
-                  <Share2 className="size-4" />
-                )}
+                {home.city}
+              </Link>
+              <ChevronRight className="size-3 shrink-0" aria-hidden />
+              <span className="truncate text-foreground">{home.shortTitle}</span>
+            </nav>
+            <div className="flex shrink-0 gap-1">
+              <button type="button" onClick={shareListing} className={button.ghost}>
+                <Share2 className="size-4" /> {shared ? "Link copied" : "Share"}
               </button>
               <button
                 type="button"
-                aria-label={saved ? "Remove this home from saved homes" : "Save this home"}
                 aria-pressed={saved}
                 onClick={toggleSave}
-                className={`flex size-10 items-center justify-center rounded-full bg-background shadow-md ${press}`}
+                className={button.ghost}
               >
                 <Heart
-                  className={`size-4 transition-[fill,color] duration-150 ease-out ${saved ? "fill-primary text-primary" : ""}`}
-                />
+                  weight={saved ? "fill" : "duotone"}
+                  className={`size-4 transition-colors duration-150 ease-out ${saved ? "text-primary" : ""}`}
+                />{" "}
+                {saved ? "Saved" : "Save"}
               </button>
             </div>
+          </div>
 
-            <div
-              className={`hidden h-[320px] grid-rows-2 gap-2 overflow-hidden rounded-3xl lg:h-[380px] ${stripPhotos.length ? "sm:grid" : ""} ${
-                stripPhotos.length >= 5
-                  ? "grid-cols-4"
-                  : stripPhotos.length >= 3
-                    ? "grid-cols-3"
-                    : stripPhotos.length === 2
-                      ? "grid-cols-2"
-                      : "grid-cols-1"
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => setGalleryOpen(true)}
-                className={`row-span-2 h-full w-full overflow-hidden bg-muted ${photoFocus} ${stripPhotos.length >= 3 ? "col-span-2" : ""}`}
-              >
-                {stripPhotos[0] && (
-                  <img
-                    src={stripPhotos[0].src}
-                    alt={stripPhotos[0].alt}
-                    className={`h-full w-full object-cover ${photoZoom}`}
-                  />
-                )}
-              </button>
-              {stripPhotos
-                .slice(1, stripPhotos.length >= 5 ? 5 : stripPhotos.length === 2 ? 2 : 3)
-                .map((photo, i, list) => (
+          <div className="flex flex-col">
+            <section aria-label="Property photos" className="relative -mx-4 sm:mx-0 sm:mt-3">
+              {stripPhotos.length === 0 && (
+                // No photos yet: one calm block instead of an empty strip and grid.
+                <div className="flex h-56 flex-col items-center justify-center gap-2 bg-muted text-muted-foreground sm:h-[260px] sm:rounded-2xl">
+                  <HomeIcon className="size-8 opacity-60" aria-hidden />
+                  <p className="font-medium">Photos coming soon</p>
+                </div>
+              )}
+              <div className="flex h-72 snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:hidden">
+                {stripPhotos.map((photo, index) => (
                   <button
                     key={photo.src}
                     type="button"
-                    onClick={() => setGalleryOpen(true)}
-                    className={`h-full w-full overflow-hidden bg-muted ${photoFocus} ${list.length === 1 ? "row-span-2" : ""}`}
+                    aria-label={`Open photo ${index + 1} of ${stripPhotos.length}`}
+                    onClick={() => setLightbox({ title: "Photos", photos: stripPhotos, index })}
+                    className={`h-full w-[88%] shrink-0 snap-center overflow-hidden ${photoFocus}`}
                   >
-                    <img
-                      src={photo.src}
-                      alt={photo.alt}
-                      className={`h-full w-full object-cover ${photoZoom}`}
-                    />
+                    <img src={photo.src} alt={photo.alt} className="h-full w-full object-cover" />
                   </button>
                 ))}
-            </div>
+              </div>
 
-            {/* Bottom corner of the photos: the video tour (when there is one), then all photos. */}
-            <div className="absolute bottom-4 right-4 flex items-center gap-2">
-              {home.video && (
-                <VideoTourButton video={home.video} onClick={() => setVideoOpen(true)} />
-              )}
-              {photoTotal > 0 && (
+              <div className="absolute left-4 top-4 z-10 sm:hidden">
+                <Link
+                  to="/search"
+                  aria-label="Back to search"
+                  className={`flex size-9 items-center justify-center rounded-full border bg-background shadow-sm ${press}`}
+                >
+                  <ArrowLeft className="size-4" />
+                </Link>
+              </div>
+              <div className="absolute right-4 top-4 z-10 flex gap-2 sm:hidden">
+                <button
+                  type="button"
+                  aria-label={shared ? "Link copied" : "Share this home"}
+                  onClick={shareListing}
+                  className={`flex size-9 items-center justify-center rounded-full border bg-background shadow-sm ${press}`}
+                >
+                  {shared ? (
+                    <Check className="size-4 text-success" />
+                  ) : (
+                    <Share2 className="size-4" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  aria-label={saved ? "Remove this home from saved homes" : "Save this home"}
+                  aria-pressed={saved}
+                  onClick={toggleSave}
+                  className={`flex size-9 items-center justify-center rounded-full border bg-background shadow-sm ${press}`}
+                >
+                  <Heart
+                    weight={saved ? "fill" : "duotone"}
+                    className={`size-4 transition-colors duration-150 ease-out ${saved ? "text-primary" : ""}`}
+                  />
+                </button>
+              </div>
+
+              <div
+                className={`hidden h-[320px] grid-rows-2 gap-2 overflow-hidden rounded-2xl lg:h-[380px] ${stripPhotos.length ? "sm:grid" : ""} ${
+                  stripPhotos.length >= 5
+                    ? "grid-cols-4"
+                    : stripPhotos.length >= 3
+                      ? "grid-cols-3"
+                      : stripPhotos.length === 2
+                        ? "grid-cols-2"
+                        : "grid-cols-1"
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => setGalleryOpen(true)}
-                  className={`flex min-h-10 items-center gap-2 rounded-full bg-background/95 px-4 py-2 text-[13px] font-semibold tabular-nums shadow-md backdrop-blur-sm hover:bg-background ${press}`}
+                  className={`row-span-2 h-full w-full overflow-hidden bg-muted ${photoFocus} ${stripPhotos.length >= 3 ? "col-span-2" : ""}`}
                 >
-                  <Expand className="size-4" />{" "}
-                  {photoTotal === 1 ? "1 photo" : `All ${photoTotal} photos`}
-                </button>
-              )}
-            </div>
-          </section>
-        </div>
-
-        <div className="mt-6 grid gap-10 sm:mt-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
-          <div className="min-w-0">
-            <div className="min-w-0 border-b pb-8">
-              {/* Clean stack: what it is, where, when you can move in, what it's like, why trust it. */}
-              <h1 className="max-w-3xl text-balance text-center text-[26px] font-medium leading-[1.05] tracking-[-0.045em] sm:text-4xl lg:text-left lg:text-[40px]">
-                {home.title}
-              </h1>
-              {/* Phones and tablets: centred, location and gender side by side, availability below.
-                Desktop: location, availability and gender on one left-aligned line. */}
-              <div className="mt-2 flex flex-col items-center gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:gap-y-2">
-                <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 lg:contents">
-                  <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground lg:order-1">
-                    <MapPin className="size-4 shrink-0" />{" "}
-                    <span className="min-w-0 wrap-anywhere">{placeName(home)}</span>
-                  </p>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm lg:order-3">
-                    <Users className="size-3.5 text-muted-foreground" /> {genderLabel[home.gender]}
-                  </span>
-                </div>
-                <div className="lg:order-2">
-                  {soonest ? (
-                    <Availability
-                      available={soonest.available}
-                      left={roomsLeft}
-                      leftLabel={(count) => `${count} rooms left`}
-                      className="text-base lg:text-sm"
-                    />
-                  ) : (
-                    <p className="text-base font-medium text-muted-foreground lg:text-sm">
-                      Fully booked right now
-                    </p>
-                  )}
-                </div>
-              </div>
-              {listingRooms.length > 1 && (
-                <button
-                  type="button"
-                  onClick={scrollToRooms}
-                  className={`group mx-auto mt-5 flex w-full max-w-sm items-center gap-3 rounded-2xl border p-3.5 text-left hover:border-foreground/25 hover:bg-muted/40 lg:mx-0 ${press}`}
-                >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
-                    <BedDouble className="size-5" aria-hidden />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">
-                      {listingRooms.length} room options in this home
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      Compare photos, prices and spaces left
-                    </span>
-                  </span>
-                  <ChevronRight
-                    className="size-4 shrink-0 text-muted-foreground transition-[translate] duration-150 ease-out group-hover:translate-x-0.5"
-                    aria-hidden
-                  />
-                </button>
-              )}
-              <TenantProtectionLink
-                className={`mx-auto mt-5 flex max-w-sm items-center gap-3 rounded-2xl bg-muted p-3.5 hover:bg-foreground/[0.07] lg:hidden ${press} w-full text-left`}
-              >
-                {home.landlordVerified && <VerifiedIcon className="size-7 shrink-0" />}
-                <span className="min-w-0 flex-1">
-                  {home.landlordVerified ? (
-                    <>
-                      <span className="block text-sm font-semibold">Verified landlord</span>
-                      <span className="block text-xs text-muted-foreground">
-                        Covered by our Money-back Promise
-                      </span>
-                    </>
-                  ) : (
-                    <span className="block text-sm font-semibold">
-                      Covered by our Money-back Promise
-                    </span>
-                  )}
-                </span>
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-              </TenantProtectionLink>
-            </div>
-
-            <LandlordRow home={home} hasPlus={Boolean(plan)} onMessage={() => contactAbout(null)} />
-
-            <section aria-labelledby="room-heading" className="scroll-mt-24 border-b py-10">
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 id="room-heading" className="text-[22px] font-medium tracking-[-0.04em]">
-                  Choose your room
-                </h2>
-                <p className="shrink-0 text-sm text-muted-foreground">
-                  {listingRooms.length} {listingRooms.length === 1 ? "room type" : "room types"}
-                </p>
-              </div>
-
-              {listingRooms.length === 0 ? (
-                <p className="mt-4 text-[15px] text-muted-foreground">
-                  The landlord hasn't added rooms yet. Message them to ask what's available.
-                </p>
-              ) : (
-                <ShowAll
-                  items={listingRooms}
-                  limit={LIST_LIMIT.rooms}
-                  noun={["room type", "room types"]}
-                  className="mt-5 grid gap-5 sm:grid-cols-2 lg:gap-3 xl:grid-cols-3"
-                  render={(room) => (
-                    <RoomCard
-                      key={room.id}
-                      room={room}
-                      deposit={roomDeposit(room, home.deposit)}
-                      onAsk={() => contactAbout(room)}
-                      hasPlus={Boolean(plan)}
-                      onOpenPhotos={() => setRoomGalleryId(room.id)}
+                  {stripPhotos[0] && (
+                    <img
+                      src={stripPhotos[0].src}
+                      alt={stripPhotos[0].alt}
+                      className={`h-full w-full object-cover ${photoZoom}`}
                     />
                   )}
-                />
-              )}
-            </section>
-
-            <ViewingSteps />
-
-            {nearbyUniversities.length > 0 && (
-              <section aria-labelledby="universities-heading" className="border-b py-10">
-                <h2
-                  id="universities-heading"
-                  className="text-[22px] font-medium tracking-[-0.04em]"
-                >
-                  Nearby universities
-                </h2>
-                <ShowAll
-                  as="ul"
-                  items={nearbyUniversities}
-                  limit={LIST_LIMIT.universities}
-                  noun={["university", "universities"]}
-                  className="mt-5 grid gap-2 sm:grid-cols-2"
-                  render={({ id, distance }) => {
-                    const uni = universityById(id, allUniversities);
-                    const walk = walkingMinutes(distance);
-                    return (
-                      <li key={id} className="min-w-0">
-                        <Link
-                          to="/search"
-                          search={{ university: id }}
-                          className={`group flex min-h-14 items-center gap-3 rounded-2xl border px-3 py-2.5 transition-[border-color,background-color,scale] duration-150 ease-out hover:border-foreground/25 hover:bg-muted/40 active:scale-[0.98] ${focusRing}`}
-                        >
-                          {uni ? <UniversityMark university={uni} size="chip" /> : null}
-                          <span
-                            className="min-w-0 flex-1 truncate text-[15px] font-semibold"
-                            title={uni?.name ?? id}
-                          >
-                            {uni?.name ?? id}
-                          </span>
-                          {distance && (
-                            <span className="max-w-[45%] shrink-0 truncate rounded-full bg-muted px-2.5 py-1 text-xs font-semibold tabular-nums">
-                              {distance}
-                              {walk ? ` · ~${walk} min walk` : ""}
-                            </span>
-                          )}
-                        </Link>
-                      </li>
-                    );
-                  }}
-                />
-              </section>
-            )}
-
-            {home.about.trim() && (
-              <section className="border-b py-10">
-                <h2 className="text-[22px] font-medium tracking-[-0.04em]">About this home</h2>
-                <ReadMore text={home.about.trim()} />
-              </section>
-            )}
-
-            {offers.length > 0 && (
-              <section className="border-b py-10">
-                <h2 className="text-[22px] font-medium tracking-[-0.04em]">
-                  What this place offers
-                </h2>
-                <IconList
-                  labels={offers}
-                  icons={offerIcons}
-                  limit={LIST_LIMIT.offers}
-                  noun={["item", "items"]}
-                />
-              </section>
-            )}
-
-            {rules.length > 0 && (
-              <section className="py-10">
-                <h2 className="text-[22px] font-medium tracking-[-0.04em]">House rules</h2>
-                <IconList
-                  labels={rules}
-                  icons={ruleIcons}
-                  limit={LIST_LIMIT.rules}
-                  noun={["rule", "rules"]}
-                />
-              </section>
-            )}
-
-            {/* Phones: the report box sits at the end of the details. Desktop has it under the side card. */}
-            <section className="flex flex-col gap-3 rounded-2xl bg-muted p-5 sm:flex-row sm:items-center sm:justify-between lg:hidden">
-              <div className="min-w-0">
-                <p className="font-semibold">Something not right?</p>
-                <p className="mt-0.5 text-pretty text-sm text-muted-foreground">
-                  Fake, already taken or not as shown. Our team checks every report.
-                </p>
+                </button>
+                {stripPhotos
+                  .slice(1, stripPhotos.length >= 5 ? 5 : stripPhotos.length === 2 ? 2 : 3)
+                  .map((photo, i, list) => (
+                    <button
+                      key={photo.src}
+                      type="button"
+                      onClick={() => setGalleryOpen(true)}
+                      className={`h-full w-full overflow-hidden bg-muted ${photoFocus} ${list.length === 1 ? "row-span-2" : ""}`}
+                    >
+                      <img
+                        src={photo.src}
+                        alt={photo.alt}
+                        className={`h-full w-full object-cover ${photoZoom}`}
+                      />
+                    </button>
+                  ))}
               </div>
-              <ReportHomeButton home={home} className="shrink-0" />
+
+              {/* Bottom corner of the photos: the video tour (when there is one), then all photos. */}
+              <div className="absolute bottom-4 right-4 flex items-center gap-2">
+                {home.video && (
+                  <VideoTourButton video={home.video} onClick={() => setVideoOpen(true)} />
+                )}
+                {photoTotal > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setGalleryOpen(true)}
+                    className={`flex h-9 items-center gap-2 rounded-full border bg-background px-3.5 text-[13px] font-medium tabular-nums shadow-sm hover:text-primary ${press}`}
+                  >
+                    <Expand className="size-4" />{" "}
+                    {photoTotal === 1 ? "1 photo" : `All ${photoTotal} photos`}
+                  </button>
+                )}
+              </div>
             </section>
           </div>
 
-          <aside className="hidden lg:sticky lg:top-[calc(var(--site-header-h,0px)+1.5rem)] lg:block lg:self-start lg:transition-[top] lg:duration-300 lg:ease-out">
-            <div className="rounded-3xl border border-border/70 bg-card p-6 shadow-[0_6px_24px_-8px_rgba(0,0,0,0.14)]">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                From
-              </p>
-              <p className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
-                <span className="text-[30px] font-medium leading-none tracking-[-0.04em]">
-                  K{fromPrice.toLocaleString("en")}
-                </span>
-                <span className="text-[15px] text-muted-foreground">/ month</span>
-              </p>
-
-              {/* The key facts in one bordered block, read at a glance. */}
-              <dl className="mt-5 overflow-hidden rounded-2xl border text-sm">
-                {(depositSummary || home.minStay.trim()) && (
-                  <div
-                    className={`grid divide-x border-b ${depositSummary && home.minStay.trim() ? "grid-cols-2" : "grid-cols-1"}`}
-                  >
-                    {depositSummary && (
-                      <div className="min-w-0 px-4 py-3">
-                        <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Deposit
-                        </dt>
-                        <dd className="mt-0.5 line-clamp-3 font-medium tabular-nums wrap-anywhere">
-                          {depositSummary}
-                        </dd>
-                      </div>
-                    )}
-                    {home.minStay.trim() && (
-                      <div className="min-w-0 px-4 py-3">
-                        <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Minimum stay
-                        </dt>
-                        <dd className="mt-0.5 line-clamp-3 font-medium tabular-nums wrap-anywhere">
-                          {home.minStay}
-                        </dd>
-                      </div>
-                    )}
+          <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
+            <div className="min-w-0">
+              <div className="min-w-0 border-b pb-5">
+                {/* Clean stack: what it is, where, when you can move in, what it's like, why trust it. */}
+                <h1 className="type-page max-w-3xl text-balance text-center lg:text-left">
+                  {home.title}
+                </h1>
+                {/* Phones and tablets: centred, location and gender side by side, availability below.
+                Desktop: location, availability and gender on one left-aligned line. */}
+                <div className="mt-2 flex flex-col items-center gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:gap-y-2">
+                  <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 lg:contents">
+                    <p className="flex min-w-0 items-center gap-1.5 text-muted-foreground lg:order-1">
+                      <MapPin className="size-4 shrink-0" />{" "}
+                      <span className="min-w-0 wrap-anywhere">{placeName(home)}</span>
+                    </p>
+                    <span className="inline-flex items-center gap-1.5 rounded-md border bg-muted px-1.5 py-0.5 text-xs font-medium lg:order-3">
+                      <Users className="size-3 text-muted-foreground" /> {genderLabel[home.gender]}
+                    </span>
                   </div>
-                )}
-                <div className="px-4 py-3">
-                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Availability
-                  </dt>
-                  <dd className="mt-0.5">
+                  <div className="lg:order-2">
                     {soonest ? (
                       <Availability
                         available={soonest.available}
                         left={roomsLeft}
                         leftLabel={(count) => `${count} rooms left`}
+                        className="justify-center"
                       />
                     ) : (
-                      <span className="font-medium text-muted-foreground">
-                        Fully booked right now
-                      </span>
+                      <p className="font-medium text-muted-foreground">Fully booked right now</p>
                     )}
-                  </dd>
+                  </div>
                 </div>
-              </dl>
+                {listingRooms.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={scrollToRooms}
+                    className={`group mx-auto mt-4 flex w-full max-w-sm items-center gap-3 rounded-xl border p-3 text-left hover:border-foreground/25 lg:mx-0 ${press}`}
+                  >
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-tint text-primary">
+                      <BedDouble className="size-5" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">
+                        {listingRooms.length} room options in this home
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        Compare photos, prices and spaces left
+                      </span>
+                    </span>
+                    <ChevronRight
+                      className="size-4 shrink-0 text-muted-foreground transition-[translate] duration-150 ease-out group-hover:translate-x-0.5"
+                      aria-hidden
+                    />
+                  </button>
+                )}
+                <TenantProtectionLink
+                  className={`mx-auto mt-3 flex max-w-sm items-center gap-3 rounded-xl bg-muted p-3 hover:bg-selected lg:hidden ${press} w-full text-left`}
+                >
+                  {home.landlordVerified && <VerifiedIcon className="size-7 shrink-0" />}
+                  <span className="min-w-0 flex-1">
+                    {home.landlordVerified ? (
+                      <>
+                        <span className="block font-medium">Verified landlord</span>
+                        <span className="block text-xs text-muted-foreground">
+                          Covered by our Money-back Promise
+                        </span>
+                      </>
+                    ) : (
+                      <span className="block font-medium">Covered by our Money-back Promise</span>
+                    )}
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </TenantProtectionLink>
+              </div>
 
-              {home.bills.trim() && (
-                <p className="mt-3 rounded-xl bg-muted px-4 py-2.5 text-center text-sm text-muted-foreground wrap-anywhere">
-                  {home.bills}
-                </p>
+              <LandlordRow
+                home={home}
+                hasPlus={Boolean(plan)}
+                onMessage={() => contactAbout(null)}
+              />
+
+              <section aria-labelledby="room-heading" className="scroll-mt-24 border-b py-5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 id="room-heading" className="type-heading">
+                    Choose your room
+                  </h2>
+                  <p className="shrink-0 text-[13px] tabular-nums text-muted-foreground">
+                    {listingRooms.length} {listingRooms.length === 1 ? "room type" : "room types"}
+                  </p>
+                </div>
+
+                {listingRooms.length === 0 ? (
+                  <p className="mt-2 text-muted-foreground">
+                    The landlord hasn't added rooms yet. Message them to ask what's available.
+                  </p>
+                ) : (
+                  <ShowAll
+                    items={listingRooms}
+                    limit={LIST_LIMIT.rooms}
+                    noun={["room type", "room types"]}
+                    className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+                    render={(room) => (
+                      <RoomCard
+                        key={room.id}
+                        room={room}
+                        deposit={roomDeposit(room, home.deposit)}
+                        onAsk={() => contactAbout(room)}
+                        hasPlus={Boolean(plan)}
+                        onOpenPhotos={() => setRoomGalleryId(room.id)}
+                      />
+                    )}
+                  />
+                )}
+              </section>
+
+              <ViewingSteps />
+
+              {nearbyUniversities.length > 0 && (
+                <section aria-labelledby="universities-heading" className="border-b py-5">
+                  <h2 id="universities-heading" className="type-heading">
+                    Nearby universities
+                  </h2>
+                  <ShowAll
+                    as="ul"
+                    items={nearbyUniversities}
+                    limit={LIST_LIMIT.universities}
+                    noun={["university", "universities"]}
+                    className="mt-4 grid gap-2 sm:grid-cols-2"
+                    render={({ id, distance }) => {
+                      const uni = universityById(id, allUniversities);
+                      const walk = walkingMinutes(distance);
+                      return (
+                        <li key={id} className="min-w-0">
+                          <Link
+                            to="/search"
+                            search={{ university: id }}
+                            className={`group flex min-h-14 items-center gap-3 rounded-xl border px-3 py-2 transition-[border-color,scale] duration-150 ease-out hover:border-foreground/25 active:scale-[0.98] ${focusRing}`}
+                          >
+                            {uni ? <UniversityMark university={uni} size="chip" /> : null}
+                            <span
+                              className="min-w-0 flex-1 truncate font-medium"
+                              title={uni?.name ?? id}
+                            >
+                              {uni?.name ?? id}
+                            </span>
+                            {distance && (
+                              <span className="max-w-[45%] shrink-0 truncate rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium tabular-nums">
+                                {distance}
+                                {walk ? ` · ~${walk} min walk` : ""}
+                              </span>
+                            )}
+                          </Link>
+                        </li>
+                      );
+                    }}
+                  />
+                </section>
               )}
 
-              <button
-                type="button"
-                onClick={() => contactAbout(null)}
-                className={cn(whatsappButton, "mt-5 h-13 w-full rounded-full text-base")}
-              >
-                {home.landlord.whatsapp || !plan ? <WhatsAppIcon /> : <Phone className="size-4" />}{" "}
-                {contactLabel}
-              </button>
-              <PlusHint home={home} className="mt-2.5 justify-center text-center" />
-              <AccessReassurance className="mt-3 text-center" />
+              {home.about.trim() && (
+                <section className="border-b py-5">
+                  <h2 className="type-heading">About this home</h2>
+                  <ReadMore text={home.about.trim()} />
+                </section>
+              )}
 
-              <TenantProtectionLink
-                className={`group -mx-2 mt-5 flex w-[calc(100%+1rem)] items-center gap-3 rounded-xl border-t-0 px-2 py-2.5 text-left transition-colors hover:bg-muted ${press}`}
-              >
-                {home.landlordVerified && <VerifiedIcon className="size-6 shrink-0" />}
-                <span className="min-w-0 flex-1">
-                  {home.landlordVerified ? (
-                    <>
-                      <span className="block text-sm font-semibold">Verified landlord</span>
-                      <span className="block text-xs text-muted-foreground">
-                        Covered by our Money-back Promise
-                      </span>
-                    </>
-                  ) : (
-                    <span className="block text-sm font-semibold">
-                      Covered by our Money-back Promise
-                    </span>
+              {offers.length > 0 && (
+                <section className="border-b py-5">
+                  <h2 className="type-heading">What this place offers</h2>
+                  <IconList
+                    labels={offers}
+                    icons={offerIcons}
+                    limit={LIST_LIMIT.offers}
+                    noun={["item", "items"]}
+                  />
+                </section>
+              )}
+
+              {rules.length > 0 && (
+                <section className="py-5">
+                  <h2 className="type-heading">House rules</h2>
+                  <IconList
+                    labels={rules}
+                    icons={ruleIcons}
+                    limit={LIST_LIMIT.rules}
+                    noun={["rule", "rules"]}
+                  />
+                </section>
+              )}
+
+              {/* Phones: the report box sits at the end of the details. Desktop has it under the side card. */}
+              <section className="flex flex-col gap-3 rounded-xl bg-muted p-4 sm:flex-row sm:items-center sm:justify-between lg:hidden">
+                <div className="min-w-0">
+                  <p className="type-subtitle">Something not right?</p>
+                  <p className="mt-0.5 text-pretty text-[13px] text-muted-foreground">
+                    Fake, already taken or not as shown. Our team checks every report.
+                  </p>
+                </div>
+                <ReportHomeButton home={home} className="self-start border bg-card sm:self-auto" />
+              </section>
+            </div>
+
+            <aside className="hidden lg:sticky lg:top-[calc(var(--site-header-h,0px)+0.5rem)] lg:block lg:self-start lg:transition-[top] lg:duration-300 lg:ease-out">
+              <div className="rounded-2xl border bg-card p-4">
+                <p className="text-[13px] font-medium text-muted-foreground">From</p>
+                <p className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
+                  <span className="type-stat">K{fromPrice.toLocaleString("en")}</span>
+                  <span className="text-muted-foreground">/ month</span>
+                </p>
+
+                {/* The key facts in one bordered block, read at a glance. */}
+                <dl className="mt-3 overflow-hidden rounded-xl border text-[13px]">
+                  {(depositSummary || home.minStay.trim()) && (
+                    <div
+                      className={`grid divide-x border-b ${depositSummary && home.minStay.trim() ? "grid-cols-2" : "grid-cols-1"}`}
+                    >
+                      {depositSummary && (
+                        <div className="min-w-0 px-3 py-2">
+                          <dt className="text-xs text-muted-foreground">Deposit</dt>
+                          <dd className="mt-0.5 line-clamp-3 font-medium tabular-nums wrap-anywhere">
+                            {depositSummary}
+                          </dd>
+                        </div>
+                      )}
+                      {home.minStay.trim() && (
+                        <div className="min-w-0 px-3 py-2">
+                          <dt className="text-xs text-muted-foreground">Minimum stay</dt>
+                          <dd className="mt-0.5 line-clamp-3 font-medium tabular-nums wrap-anywhere">
+                            {home.minStay}
+                          </dd>
+                        </div>
+                      )}
+                    </div>
                   )}
-                </span>
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-[translate] duration-200 ease-out group-hover:translate-x-0.5" />
-              </TenantProtectionLink>
-            </div>
+                  <div className="px-3 py-2">
+                    <dt className="text-xs text-muted-foreground">Availability</dt>
+                    <dd className="mt-0.5">
+                      {soonest ? (
+                        <Availability
+                          available={soonest.available}
+                          left={roomsLeft}
+                          leftLabel={(count) => `${count} rooms left`}
+                        />
+                      ) : (
+                        <span className="font-medium text-muted-foreground">
+                          Fully booked right now
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
 
-            <div className="mt-4 flex justify-center">
-              <ReportHomeButton
-                home={home}
-                className="text-muted-foreground hover:text-foreground"
-              />
-            </div>
-          </aside>
-        </div>
-      </main>
+                {home.bills.trim() && (
+                  <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-center text-[13px] text-muted-foreground wrap-anywhere">
+                    {home.bills}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => contactAbout(null)}
+                  className={cn(whatsappButton, "mt-4 h-11 w-full text-[15px]")}
+                >
+                  {home.landlord.whatsapp || !plan ? (
+                    <WhatsAppIcon />
+                  ) : (
+                    <Phone className="size-4" />
+                  )}{" "}
+                  {contactLabel}
+                </button>
+                <PlusHint home={home} className="mt-2.5 justify-center text-center" />
+                <AccessReassurance className="mt-3 text-center" />
+
+                <TenantProtectionLink
+                  className={`group -mx-2 mt-3 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted ${press}`}
+                >
+                  {home.landlordVerified && <VerifiedIcon className="size-6 shrink-0" />}
+                  <span className="min-w-0 flex-1">
+                    {home.landlordVerified ? (
+                      <>
+                        <span className="block font-medium">Verified landlord</span>
+                        <span className="block text-xs text-muted-foreground">
+                          Covered by our Money-back Promise
+                        </span>
+                      </>
+                    ) : (
+                      <span className="block font-medium">Covered by our Money-back Promise</span>
+                    )}
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-[translate] duration-200 ease-out group-hover:translate-x-0.5" />
+                </TenantProtectionLink>
+              </div>
+
+              <div className="mt-2 flex justify-center">
+                <ReportHomeButton home={home} />
+              </div>
+            </aside>
+          </div>
+        </main>
+      </PagePanel>
 
       {/* Phone bar: starting price and the one action. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 backdrop-blur lg:hidden">
-        <p className="mx-auto mb-2 max-w-lg text-pretty text-center text-[11px] leading-4 text-muted-foreground">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden">
+        <p className="mx-auto mb-2 max-w-lg text-pretty text-center text-xs leading-4 text-muted-foreground">
           Pay once for access. Free viewings and landlord chats for every property. No agent or
           viewing fees.
         </p>
@@ -931,12 +922,12 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
               onClick={scrollToRooms}
               className={`block max-w-full rounded-sm text-left ${focusRing}`}
             >
-              <span className="block truncate text-lg font-semibold tabular-nums">
+              <span className="block truncate font-display text-lg font-medium tabular-nums">
                 <span className="text-xs font-normal text-muted-foreground">From </span>K
                 {fromPrice.toLocaleString("en")}
                 <span className="text-xs font-normal text-muted-foreground"> / month</span>
               </span>
-              <span className="block truncate text-xs font-semibold underline underline-offset-2">
+              <span className="block truncate text-xs font-medium text-primary">
                 {listingRooms.length > 1 ? `Compare ${listingRooms.length} rooms` : "View room"}
               </span>
             </button>
@@ -944,7 +935,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
           <button
             type="button"
             onClick={() => contactAbout(null)}
-            className={cn("shrink-0", whatsappButton, "h-12 rounded-full px-5 min-[400px]:px-6")}
+            className={cn("shrink-0", whatsappButton, "h-11 px-5")}
           >
             {plan ? (
               home.landlord.whatsapp ? (
@@ -1004,7 +995,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
               <button
                 type="button"
                 onClick={() => contactAbout(roomGallery)}
-                className={`w-full ${whatsappButton}`}
+                className={cn(whatsappButton, "h-11 w-full")}
               >
                 <WhatsAppIcon />
                 <span className="min-w-0 truncate">
@@ -1072,9 +1063,7 @@ function RoomCard({
   const bookedOut = room.availableRooms === 0;
   const photoCount = room.images.length;
   return (
-    <article
-      className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border transition-shadow duration-200 ease-out hover:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.2)]`}
-    >
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card">
       <button
         type="button"
         disabled={photoCount === 0}
@@ -1090,18 +1079,24 @@ function RoomCard({
           room={room}
           className={`aspect-[16/10] w-full transition-transform duration-250 ease-out group-hover:scale-[1.02] sm:aspect-[4/3] lg:aspect-[16/10] ${bookedOut ? "opacity-60" : ""}`}
         />
-        <span className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-background/95 px-2.5 py-1 text-xs font-semibold tabular-nums shadow-sm backdrop-blur-sm">
-          {photoCount > 0 && <Expand className="size-3.5" aria-hidden />}
+        <span className="absolute bottom-3 right-3 flex items-center gap-1 rounded-md border bg-background px-1.5 py-0.5 text-xs font-medium tabular-nums">
+          {photoCount > 0 && <Expand className="size-3" aria-hidden />}
           {photoCount === 0 ? "Photos soon" : photoCount === 1 ? "1 photo" : `${photoCount} photos`}
         </span>
       </button>
-      <div className="flex flex-1 flex-col p-4">
-        <h3 className="line-clamp-2 font-semibold wrap-anywhere" title={room.name}>
+      <div className="flex flex-1 flex-col px-4 py-3">
+        <h3
+          className="line-clamp-2 font-sans font-medium tracking-normal wrap-anywhere"
+          title={room.name}
+        >
           {room.shortName || room.name || "Room"}
         </h3>
-        <p className="mt-1.5 text-xl font-semibold tracking-[-0.02em] tabular-nums">
+        <p className="mt-1 font-display text-lg font-medium tabular-nums">
           K{room.price.toLocaleString("en")}
-          <span className="text-xs font-normal text-muted-foreground"> {roomPriceBasis(room)}</span>
+          <span className="font-sans text-xs font-normal text-muted-foreground">
+            {" "}
+            {roomPriceBasis(room)}
+          </span>
         </p>
         {deposit && (
           <p className="text-[13px] text-muted-foreground wrap-anywhere">
@@ -1112,13 +1107,16 @@ function RoomCard({
           available={room.available}
           left={room.availableRooms}
           leftLabel={(count) => `${count} left`}
-          className="mb-4 mt-2"
+          className="mb-3 mt-1.5"
         />
         <button
           type="button"
           disabled={bookedOut}
           onClick={onAsk}
-          className={`mt-auto flex min-h-11 w-full items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold text-[#128C4A] hover:bg-[#128C4A]/5 disabled:cursor-not-allowed disabled:text-muted-foreground ${press}`}
+          className={cn(
+            button.outline,
+            "mt-auto w-full text-[#128C4A] hover:border-[#128C4A] hover:text-[#128C4A]",
+          )}
         >
           {bookedOut ? (
             "Fully booked"
@@ -1168,9 +1166,9 @@ function Lightbox({ state, onClose }: { state: LightboxState; onClose: () => voi
       aria-label={`${state.title} image viewer`}
       className="fixed inset-0 z-[70] flex flex-col bg-neutral-950 text-white animate-in fade-in duration-200 ease-out"
     >
-      <div className="flex items-center justify-between gap-4 px-5 py-4 sm:px-8">
+      <div className="flex min-h-14 items-center justify-between gap-4 px-4 py-2 sm:px-6">
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{state.title}</p>
+          <p className="type-subtitle truncate">{state.title}</p>
           <p className="mt-0.5 text-xs tabular-nums text-white/70">
             {index + 1} / {count}
           </p>
@@ -1180,7 +1178,7 @@ function Lightbox({ state, onClose }: { state: LightboxState; onClose: () => voi
           type="button"
           aria-label="Close image viewer"
           onClick={onClose}
-          className={`flex size-10 shrink-0 items-center justify-center rounded-full border border-white/30 hover:bg-white/10 ${press} focus-visible:outline-white`}
+          className={`flex size-9 shrink-0 items-center justify-center rounded-full border border-white/30 hover:bg-white/10 ${press} focus-visible:outline-white`}
         >
           <X className="size-5" />
         </button>
@@ -1216,7 +1214,7 @@ function Lightbox({ state, onClose }: { state: LightboxState; onClose: () => voi
               onClick={() => go(-1)}
               className={`absolute left-6 top-1/2 hidden -translate-y-1/2 rounded-full border border-white/30 bg-black/30 p-2.5 hover:bg-white/10 sm:block ${press} focus-visible:outline-white`}
             >
-              <ChevronLeft className="size-6" />
+              <ChevronLeft className="size-5" />
             </button>
             <button
               type="button"
@@ -1224,7 +1222,7 @@ function Lightbox({ state, onClose }: { state: LightboxState; onClose: () => voi
               onClick={() => go(1)}
               className={`absolute right-6 top-1/2 hidden -translate-y-1/2 rounded-full border border-white/30 bg-black/30 p-2.5 hover:bg-white/10 sm:block ${press} focus-visible:outline-white`}
             >
-              <ChevronRight className="size-6" />
+              <ChevronRight className="size-5" />
             </button>
           </>
         )}
@@ -1261,30 +1259,28 @@ function PhotoGalleryDialog({
       aria-label={`${title} photo gallery`}
       className="fixed inset-0 z-50 flex flex-col bg-background animate-in fade-in slide-in-from-bottom-4 duration-300 ease-out"
     >
-      <div className="flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-8">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{title}</p>
-          <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-            {video ? "Video tour · " : ""}
-            {photoCount === 1 ? "1 photo" : `${photoCount} photos`}
-          </p>
-        </div>
+      <div className="relative flex min-h-14 flex-col items-center justify-center border-b px-16 py-2">
         <button
           autoFocus
           type="button"
           aria-label="Close photo gallery"
           onClick={onClose}
-          className={`flex size-10 shrink-0 items-center justify-center rounded-full border hover:bg-muted ${press}`}
+          className={`absolute left-3 top-1/2 -mt-4 flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground ${press}`}
         >
-          <X className="size-5" />
+          <X className="size-4" />
         </button>
+        <p className="type-subtitle max-w-full truncate">{title}</p>
+        <p className="text-xs tabular-nums text-muted-foreground">
+          {video ? "Video tour · " : ""}
+          {photoCount === 1 ? "1 photo" : `${photoCount} photos`}
+        </p>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="mx-auto max-w-4xl px-5 py-7 sm:px-8 sm:py-10">
+        <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6">
           {video && (
-            <section aria-labelledby="gallery-video" className="mb-10">
-              <h2 id="gallery-video" className="mb-4 text-lg font-medium tracking-[-0.03em]">
+            <section aria-labelledby="gallery-video" className="mb-5">
+              <h2 id="gallery-video" className="type-title mb-3">
                 Video tour
               </h2>
               {video}
@@ -1294,13 +1290,10 @@ function PhotoGalleryDialog({
             <section
               key={section.id}
               aria-labelledby={`gallery-${section.id}`}
-              className="mb-10 last:mb-0"
+              className="mb-5 last:mb-0"
             >
-              <div className="mb-4 flex items-end justify-between gap-4">
-                <h2
-                  id={`gallery-${section.id}`}
-                  className="min-w-0 text-lg font-medium tracking-[-0.03em] wrap-anywhere"
-                >
+              <div className="mb-3 flex items-end justify-between gap-4">
+                <h2 id={`gallery-${section.id}`} className="type-title min-w-0 wrap-anywhere">
                   {section.title}
                 </h2>
                 <p className="shrink-0 text-xs tabular-nums text-muted-foreground">
@@ -1314,7 +1307,7 @@ function PhotoGalleryDialog({
                     type="button"
                     aria-label={`Enlarge ${photo.alt}`}
                     onClick={() => onOpenPhoto(section, index)}
-                    className={`overflow-hidden rounded-md bg-muted ${photoFocus} ${index === 0 ? "col-span-2" : "col-span-1"}`}
+                    className={`overflow-hidden rounded-lg bg-muted ${photoFocus} ${index === 0 ? "col-span-2" : "col-span-1"}`}
                   >
                     <img
                       src={photo.src}
@@ -1331,7 +1324,7 @@ function PhotoGalleryDialog({
       </div>
 
       {footer && (
-        <div className="border-t bg-background px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-8">
+        <div className="border-t bg-background px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
           <div className="mx-auto max-w-4xl">{footer}</div>
         </div>
       )}
@@ -1355,12 +1348,12 @@ function LandlordRow({
   const years = landlord.years;
   const number = (landlord.whatsapp || landlord.phone).trim();
   return (
-    <section aria-labelledby="landlord-heading" className="border-b py-8">
-      <div className="flex flex-col gap-4 rounded-3xl border p-5 sm:flex-row sm:items-center sm:justify-between">
+    <section aria-labelledby="landlord-heading" className="border-b py-5">
+      <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">
           <span className="size-14 shrink-0">
             {photoFailed || !landlord.photo ? (
-              <span className="flex size-14 items-center justify-center rounded-full bg-muted text-lg font-semibold">
+              <span className="flex size-14 items-center justify-center rounded-full bg-muted text-lg font-medium">
                 {landlord.firstName.trim().charAt(0).toUpperCase() || "?"}
               </span>
             ) : (
@@ -1375,7 +1368,7 @@ function LandlordRow({
           <div className="min-w-0">
             <h2
               id="landlord-heading"
-              className="line-clamp-2 text-lg font-medium tracking-[-0.03em] wrap-anywhere"
+              className="type-title line-clamp-2 wrap-anywhere"
               title={landlord.firstName}
             >
               {landlord.firstName.trim()
@@ -1384,7 +1377,7 @@ function LandlordRow({
                   ? "Verified landlord"
                   : "Landlord"}
             </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
               {home.landlordVerified && (
                 <>
                   {/* Tap the badge to see what "verified" means for this landlord. */}
@@ -1392,8 +1385,8 @@ function LandlordRow({
                     <PopoverTrigger className="inline-flex items-center gap-1 font-medium text-foreground underline decoration-dotted underline-offset-4">
                       <VerifiedIcon className="size-4 shrink-0" /> Verified landlord
                     </PopoverTrigger>
-                    <PopoverContent align="start" className="w-72 text-sm">
-                      <p className="flex items-center gap-1.5 font-semibold">
+                    <PopoverContent align="start" className="w-72 rounded-xl text-[13px] shadow-lg">
+                      <p className="type-subtitle flex items-center gap-1.5">
                         <VerifiedIcon className="size-4 shrink-0" /> What we checked
                       </p>
                       <p className="mt-1.5 text-muted-foreground">
@@ -1415,7 +1408,7 @@ function LandlordRow({
             </p>
             {/* One number for WhatsApp and calls. With Plus it's tappable to call. */}
             {number && (
-              <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm">
+              <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[13px]">
                 {landlord.whatsapp ? (
                   <WhatsAppIcon className="size-4 shrink-0 text-[#128C4A]" />
                 ) : (
@@ -1449,8 +1442,11 @@ function LandlordRow({
           onClick={onMessage}
           className={
             hasPlus
-              ? cn("shrink-0 sm:w-auto lg:hidden", whatsappButton, "rounded-full")
-              : `inline-flex min-h-11 shrink-0 items-center lg:hidden justify-center gap-2 rounded-full border-2 px-5 py-2.5 text-sm font-semibold text-[#128C4A] hover:bg-[#128C4A]/5 ${press}`
+              ? cn("shrink-0 sm:w-auto lg:hidden", whatsappButton)
+              : cn(
+                  button.outline,
+                  "text-[#128C4A] hover:border-[#128C4A] hover:text-[#128C4A] lg:hidden",
+                )
           }
         >
           {home.landlord.whatsapp ? <WhatsAppIcon /> : <Phone className="size-4" />}{" "}
@@ -1489,7 +1485,7 @@ function ShowAll<T>({
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className={`mt-5 inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold tabular-nums hover:bg-muted ${press}`}
+          className={`${button.outline} mt-4 tabular-nums`}
         >
           {open ? "Show less" : `Show all ${items.length} ${noun[1]}`}
         </button>
@@ -1503,9 +1499,9 @@ function ReadMore({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const long = text.length > ABOUT_LIMIT || text.split("\n").length > 4;
   return (
-    <div className="mt-4 max-w-prose">
+    <div className="mt-3 max-w-prose">
       <p
-        className={`whitespace-pre-line text-pretty text-[15px] leading-7 text-muted-foreground wrap-anywhere ${long && !open ? "line-clamp-5" : ""}`}
+        className={`whitespace-pre-line text-pretty leading-6 text-muted-foreground wrap-anywhere ${long && !open ? "line-clamp-5" : ""}`}
       >
         {text}
       </p>
@@ -1514,7 +1510,7 @@ function ReadMore({ text }: { text: string }) {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className={`mt-3 inline-flex min-h-10 items-center gap-1 rounded-sm text-sm font-semibold underline underline-offset-4 ${focusRing}`}
+          className={`${inlineLink} mt-2 inline-flex min-h-9 items-center gap-1 rounded-md ${focusRing}`}
         >
           {open ? "Show less" : "Read more"}
         </button>
@@ -1541,13 +1537,13 @@ function IconList({
       items={labels}
       limit={limit}
       noun={noun}
-      className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2"
+      className="mt-4 grid gap-x-5 gap-y-3 sm:grid-cols-2"
       render={(label) => {
         const Icon = icons[label] ?? Check;
         return (
-          <li key={label} className="flex min-w-0 items-center gap-3.5 text-[15px]">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
-              <Icon className="size-[18px]" />
+          <li key={label} className="flex min-w-0 items-center gap-3">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
+              <Icon className="size-4" />
             </span>
             <span className="min-w-0 wrap-anywhere">{label}</span>
           </li>

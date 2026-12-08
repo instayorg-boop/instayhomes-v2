@@ -1,8 +1,8 @@
 // One card for a home, the same in search, saved homes and the home page.
 import { Link } from "@tanstack/react-router";
-import { Heart, Home as HomeIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Availability } from "@/components/availability";
+import { HomeIcon, SaveIcon } from "@/components/icons";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { toggleSaved, useSavedIds } from "@/lib/activity";
 import { formatKwacha, type HomeCard as Card } from "@/lib/homes";
@@ -32,10 +32,11 @@ export function SaveHeart({
       className={`rounded-full bg-background/95 p-2 shadow-sm outline-none transition-[scale] duration-150 ease-out before:absolute before:-inset-1 before:content-[''] hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.92] ${className}`}
     >
       {/* Re-keyed so saving pops the heart once; unsaving just fades. */}
-      <Heart
+      <SaveIcon
         key={saved ? "saved" : "unsaved"}
         aria-hidden
-        className={`size-4 transition-[color,fill] ease-out ${saved ? `fill-primary text-primary ${tapped ? "animate-in zoom-in-50 duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:animate-none" : ""}` : "fill-transparent duration-150"}`}
+        weight={saved ? "fill" : "regular"}
+        className={`size-4 transition-[color,fill] ease-out ${saved ? `text-primary ${tapped ? "animate-in zoom-in-50 duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:animate-none" : ""}` : "duration-150"}`}
       />
     </button>
   );
@@ -46,13 +47,13 @@ export function HomeCard({ card, footer }: { card: Card; footer?: ReactNode }) {
   const [imageLoaded, setImageLoaded] = useState(false);
   const removed = Boolean(card.removed);
   return (
-    <article className="group min-w-0">
-      <div className="relative overflow-hidden rounded-xl bg-muted">
+    <article className="group min-w-0 overflow-hidden rounded-2xl border bg-card transition-[scale,border-color] duration-150 ease-out hover:border-primary has-[a:active]:scale-[0.98]">
+      <div className={`relative overflow-hidden bg-muted `}>
         <Link
           to="/listing"
           search={{ home: card.id }}
           aria-label={`View ${card.title}`}
-          className="block aspect-[4/3] rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          className={`block aspect-[4/3] outline-none   focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring`}
         >
           {imageFailed || !card.image ? (
             <span className="flex size-full items-center justify-center">
@@ -87,11 +88,11 @@ export function HomeCard({ card, footer }: { card: Card; footer?: ReactNode }) {
       <Link
         to="/listing"
         search={{ home: card.id }}
-        className={`mt-3 block rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${removed ? "opacity-60" : ""}`}
+        className={`block outline-none focus-visible:ring-2 focus-visible:ring-ring px-4 py-3 focus-visible:ring-inset ${removed ? "opacity-60" : ""}`}
       >
         <div className="flex items-start justify-between gap-3">
           <h2
-            className="line-clamp-2 min-w-0 text-pretty text-sm font-semibold leading-5 underline-offset-2 wrap-anywhere group-hover:underline"
+            className={`line-clamp-2 min-w-0 text-pretty text-sm leading-5 wrap-anywhere font-sans font-medium tracking-normal`}
             title={card.title}
           >
             {card.title}
@@ -110,7 +111,9 @@ export function HomeCard({ card, footer }: { card: Card; footer?: ReactNode }) {
         ) : (
           <>
             <p className="mt-2 text-base tabular-nums">
-              <span className="font-semibold">From {formatKwacha(card.price)}</span>
+              <span className="font-display text-lg font-medium">
+                From {formatKwacha(card.price)}
+              </span>
             </p>
             <p className="text-xs text-muted-foreground">
               {cardPriceBasis(card.rooms, card.price)}
@@ -131,11 +134,13 @@ export function HomeCard({ card, footer }: { card: Card; footer?: ReactNode }) {
 /** Grey blocks in the shape of a card, while homes load. */
 export function HomeCardSkeleton() {
   return (
-    <div aria-hidden className="animate-pulse">
-      <div className="aspect-[4/3] rounded-xl bg-muted" />
-      <div className="mt-3 h-4 w-4/5 rounded bg-muted" />
-      <div className="mt-2 h-3.5 w-1/2 rounded bg-muted" />
-      <div className="mt-3 h-4 w-1/3 rounded bg-muted" />
+    <div aria-hidden className={`animate-pulse overflow-hidden rounded-2xl border bg-card`}>
+      <div className={`aspect-[4/3] bg-muted `} />
+      <div className="px-4 pb-4">
+        <div className="mt-3 h-4 w-4/5 rounded-md bg-muted" />
+        <div className="mt-2 h-3.5 w-1/2 rounded-md bg-muted" />
+        <div className="mt-3 h-4 w-1/3 rounded-md bg-muted" />
+      </div>
     </div>
   );
 }

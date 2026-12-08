@@ -1,17 +1,15 @@
 // Promo codes: one code in a drawer (?code=UNZA25), the new-code window (landscape on desktop,
-// three columns) and the pause window.
+// two columns) and the pause window.
 import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowDownLeft, Pause, Play, Shuffle, Ticket } from "lucide-react";
+import { ArrowDownLeft, Pause, Play, Shuffle, Ticket } from "@/components/admin-icons";
 import { toast } from "sonner";
-import { MoneyPair, ShareBar, StatusPill } from "@/components/admin-ui";
+import { buttonCls, inputCls, MoneyPair, ShareBar, StatusPill } from "@/components/admin-ui";
 import {
   DetailDrawer,
-  press,
   primaryButton,
   ResponsiveModal,
   secondaryButton,
-  softField,
 } from "@/components/admin-overlay";
 import {
   CopyButton,
@@ -90,12 +88,12 @@ export function PromoDrawer({
         open={open && Boolean(code)}
         onOpenChange={onOpenChange}
         title="We couldn't find this code"
-        icon={<RoundIcon icon={Ticket} tone="bg-muted text-foreground/70" />}
+        icon={<RoundIcon icon={Ticket} tone="bg-subtle text-muted-foreground" />}
       >
         <p className="text-sm text-muted-foreground">
           {code ? (
             <>
-              <span className="font-mono font-semibold text-foreground">{code}</span> doesn't
+              <span className="font-mono font-medium text-foreground">{code}</span> doesn't
               exist.{" "}
             </>
           ) : null}
@@ -119,8 +117,8 @@ export function PromoDrawer({
       title={<span className="font-mono">{p.code}</span>}
       description={`${promoDiscount(p)} · ${fmtDay(p.starts)} to ${fmtDay(p.ends)}`}
     >
-      <div className="space-y-7">
-        <div className="space-y-4">
+      <div className="divide-y *:py-4 *:first:pt-0 *:last:pb-0">
+        <div className="space-y-3">
           <PromoPill p={p} />
           <div className="flex flex-wrap items-center gap-2">
             <CopyButton
@@ -224,12 +222,12 @@ export function PromoDrawer({
                   className="flex items-start justify-between gap-3 px-4 py-3 text-sm"
                 >
                   <span className="min-w-0">
-                    <span className="block font-semibold">{u.name}</span>
+                    <span className="block font-medium">{u.name}</span>
                     <span className="block truncate text-[13px] text-muted-foreground">
                       {planName(u.plan)} · {fmtDay(u.date)}
                     </span>
                   </span>
-                  <span className="shrink-0 font-semibold tabular-nums">
+                  <span className="shrink-0 font-medium tabular-nums">
                     {formatMoney(u.amount, u.currency)}
                   </span>
                 </li>
@@ -315,9 +313,9 @@ export function NewPromoModal({
         id={formId}
         onSubmit={submit}
         noValidate
-        className="grid gap-x-8 gap-y-6 md:grid-cols-3"
+        className="grid gap-x-6 gap-y-4 md:grid-cols-2"
       >
-        <div className="space-y-6">
+        <div className="space-y-4">
           <div>
             <Label htmlFor="np-code">Code</Label>
             <div className="flex gap-2">
@@ -330,7 +328,7 @@ export function NewPromoModal({
                 }}
                 placeholder="e.g. UNZA25"
                 autoComplete="off"
-                className={cn(softField, "h-12 min-w-0 font-mono placeholder:font-sans")}
+                className={cn(inputCls, "min-w-0 font-mono placeholder:font-sans")}
               />
               <button
                 type="button"
@@ -339,10 +337,7 @@ export function NewPromoModal({
                   clear();
                 }}
                 aria-label="Make up a code"
-                className={cn(
-                  "inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-muted hover:bg-foreground/10",
-                  press,
-                )}
+                className={buttonCls("outline", "icon")}
               >
                 <Shuffle className="size-4" aria-hidden />
               </button>
@@ -365,7 +360,7 @@ export function NewPromoModal({
             <div className="relative">
               {type === "fixed" && (
                 <span
-                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground"
                   aria-hidden
                 >
                   K
@@ -380,11 +375,11 @@ export function NewPromoModal({
                   setValue(e.target.value.replace(/[^\d.]/g, ""));
                   clear();
                 }}
-                className={cn(softField, "h-12 tabular-nums", type === "fixed" && "pl-9")}
+                className={cn(inputCls, "tabular-nums", type === "fixed" && "pl-7")}
               />
               {type === "percent" && (
                 <span
-                  className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 font-semibold text-muted-foreground"
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground"
                   aria-hidden
                 >
                   %
@@ -393,7 +388,7 @@ export function NewPromoModal({
             </div>
           </div>
         </div>
-        <div className="space-y-6">
+        <div className="space-y-4">
           <TogglePills
             label="Works on"
             values={picked}
@@ -417,12 +412,12 @@ export function NewPromoModal({
                 clear();
               }}
               placeholder="No limit"
-              className={cn(softField, "h-12 tabular-nums")}
+              className={cn(inputCls, "tabular-nums")}
             />
           </div>
         </div>
-        <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-1">
+        <div className="space-y-4 md:col-span-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="np-starts">Starts</Label>
               <DayField
@@ -459,7 +454,7 @@ export function NewPromoModal({
           />
         </div>
         {error && (
-          <div className="md:col-span-3">
+          <div className="md:col-span-2">
             <ErrorNote>{error}</ErrorNote>
           </div>
         )}
@@ -486,12 +481,6 @@ export function PauseModal({
       open={open}
       onOpenChange={onOpenChange}
       size="sm"
-      icon={
-        <RoundIcon
-          icon={Pause}
-          tone="bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200"
-        />
-      }
       title={`Pause ${promo.code}?`}
       description="Nobody can use it until you turn it back on. People who already paid with it keep their discount."
       footer={

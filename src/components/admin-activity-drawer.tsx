@@ -1,7 +1,7 @@
 // One change from the activity log, in a drawer: the full wording and reason, exactly when and by
 // whom, a link to the record, and every other change to that same record. Rows in the list are
 // cut short, so this is where the whole story is.
-import { ArrowUpRight, History } from "lucide-react";
+import { ArrowUpRight, History } from "@/components/admin-icons";
 import type { MouseEvent, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { StatusPill } from "@/components/admin-ui";

@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, Loader2, LogIn, ShieldCheck } from "lucide-react";
+import { Check, LogIn, ShieldCheck } from "@/components/icons";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { button, input, link as inlineLink } from "@/components/calm-ui";
 import { ClaimCard } from "@/components/claim-status";
 import { teamChatLink } from "@/components/contact-landlord";
 import { RenewButton } from "@/components/plus-status";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { TickList } from "@/components/page-bits";
+import { PageHero, PagePanel, TickList } from "@/components/page-bits";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import {
   addClaim,
@@ -60,12 +61,6 @@ export const Route = createFileRoute("/claim")({
   component: ClaimPage,
 });
 
-const press =
-  "transition-[scale,background-color,border-color,color,opacity] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97]";
-const heading =
-  "text-[30px] font-medium leading-[1.02] tracking-[-0.05em] text-balance md:text-[44px]";
-const field =
-  "rounded-xl border-2 bg-background text-base outline-none transition-colors duration-150 ease-out";
 const teamChat = teamChatLink("Hi Instayhomes, I need help with the Money-back Promise.");
 const OTHER = "__other";
 
@@ -78,7 +73,18 @@ function ClaimPage() {
 
   let content: ReactNode;
   if (loading) {
-    content = <div className="min-h-[40svh]" aria-busy="true" aria-label="Loading" />;
+    content = (
+      // Skeletons wait 120ms so a fast load doesn't flash them.
+      <div
+        className="mx-auto max-w-6xl space-y-3 px-4 py-5 animate-in fade-in-0 fill-mode-backwards delay-[120ms] sm:px-6"
+        aria-busy="true"
+        aria-label="Loading"
+      >
+        <div className="h-7 w-64 animate-pulse rounded-md bg-muted" />
+        <div className="h-24 max-w-[960px] animate-pulse rounded-2xl bg-muted" />
+        <div className="h-24 max-w-[960px] animate-pulse rounded-2xl bg-muted" />
+      </div>
+    );
   } else if (!user) {
     content = (
       <Gate
@@ -88,7 +94,7 @@ function ClaimPage() {
           <Link
             to="/login"
             search={{ from: `/claim${search.home ? `?home=${search.home}` : ""}` }}
-            className={`inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground ${press}`}
+            className={button.primary}
           >
             <LogIn className="size-4" /> Log in
           </Link>
@@ -112,13 +118,8 @@ function ClaimPage() {
         text="The Money-back Promise covers the 30 days of your Plus. If something went wrong during that time, our team can still look at it."
         action={
           teamChat ? (
-            <a
-              href={teamChat}
-              target="_blank"
-              rel="noreferrer"
-              className={`inline-flex items-center gap-2 rounded-full bg-[#128C4A] px-6 py-3 font-semibold text-white ${press}`}
-            >
-              <WhatsAppIcon className="size-5" /> Chat with our team
+            <a href={teamChat} target="_blank" rel="noreferrer" className={button.primary}>
+              <WhatsAppIcon className="size-4" /> Chat with our team
             </a>
           ) : null
         }
@@ -128,57 +129,70 @@ function ClaimPage() {
     const open = claims.filter((c) => c.status === "received" || c.status === "reviewing");
     content = (
       <>
-        {open.length > 0 && (
-          <div className="mb-8">
-            <p className="mb-3 text-sm font-semibold">
-              Your open {open.length === 1 ? "request" : "requests"}
-            </p>
-            <div className="space-y-3">
-              {open.map((c) => (
-                <ClaimCard key={c.reference} claim={c} />
-              ))}
-            </div>
-          </div>
-        )}
-        <ClaimForm
-          initialHome={search.home}
-          coverEnds={status.endsAt}
-          defaultPhone={status.record.phone || rememberedMomoNumber()}
-          onSent={setSent}
+        <PageHero
+          title="Ask for a refund or credit"
+          sub={`Money-back Promise. You're covered until ${shortDate(status.endsAt)}. Tell us what happened and our team will usually check within 24 hours.`}
         />
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="max-w-[960px]">
+            {open.length > 0 && (
+              <FormRow title={`Your open ${open.length === 1 ? "request" : "requests"}`}>
+                <div className="space-y-3">
+                  {open.map((c) => (
+                    <ClaimCard key={c.reference} claim={c} />
+                  ))}
+                </div>
+              </FormRow>
+            )}
+            <ClaimForm
+              initialHome={search.home}
+              defaultPhone={status.record.phone || rememberedMomoNumber()}
+              onSent={setSent}
+            />
+          </div>
+        </div>
       </>
     );
   }
 
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="min-h-svh bg-page text-foreground">
       <SiteHeader />
-      <main className="mx-auto max-w-xl px-5 pb-10 pt-8 md:pt-14">
-        <p className="flex items-center gap-2 text-sm font-semibold text-primary">
-          <ShieldCheck className="size-4" /> Money-back Promise
-        </p>
-        {content}
-      </main>
+      <PagePanel>
+        <main className="min-h-[50svh]">{content}</main>
+      </PagePanel>
       <SiteFooter />
+    </div>
+  );
+}
+
+/** Title and hint on the left, fields on the right; stacks on small screens. */
+function FormRow({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-4 border-b py-6 md:grid-cols-[200px_minmax(0,1fr)] md:gap-8">
+      <div>
+        <h2 className="type-title">{title}</h2>
+        {hint && <p className="mt-1 text-[13px] text-muted-foreground">{hint}</p>}
+      </div>
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }
 
 function Gate({ title, text, action }: { title: string; text: string; action: ReactNode }) {
   return (
-    <div className="mt-3">
-      <h1 className={heading}>{title}</h1>
-      <p className="mt-3 text-[15px] text-pretty text-muted-foreground md:text-[17px]">{text}</p>
-      <div className="mt-7">{action}</div>
+    <div className="flex flex-col items-center px-6 py-10 text-center">
+      <span className="grid size-12 place-items-center rounded-full bg-tint text-primary">
+        <ShieldCheck className="size-6" aria-hidden />
+      </span>
+      <p className="mt-3 text-xs text-muted-foreground">Money-back Promise</p>
+      <h1 className="type-heading mt-1">{title}</h1>
+      <p className="mt-1 max-w-sm text-muted-foreground">{text}</p>
+      <div className="mt-4">{action}</div>
       {teamChat && (
-        <p className="mt-10 border-t pt-5 text-sm text-muted-foreground">
+        <p className="mt-6 w-full max-w-sm border-t pt-4 text-[13px] text-muted-foreground">
           Questions?{" "}
-          <a
-            href={teamChat}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-sm font-semibold text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
+          <a href={teamChat} target="_blank" rel="noreferrer" className={inlineLink}>
             Chat with our team
           </a>
           , we reply {teamReplyTime}.
@@ -188,6 +202,7 @@ function Gate({ title, text, action }: { title: string; text: string; action: Re
   );
 }
 
+/** A choice card with its own radio mark. */
 function Choice({
   name,
   checked,
@@ -203,18 +218,20 @@ function Choice({
 }) {
   return (
     <label
-      className={`flex cursor-pointer gap-3 rounded-xl border-2 px-4 py-3.5 transition-[border-color,scale] duration-150 ease-out active:scale-[0.99] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${checked ? "border-foreground" : "hover:border-foreground/30"}`}
+      className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-[border-color,background-color,scale] duration-150 ease-out active:scale-[0.98] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${
+        checked ? "border-primary bg-muted" : "hover:border-foreground/25"
+      }`}
     >
-      <input
-        type="radio"
-        name={name}
-        checked={checked}
-        onChange={onChange}
-        className="mt-1 size-4 shrink-0 accent-primary"
-      />
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
+      <span
+        aria-hidden
+        className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border ${checked ? "border-primary" : "border-foreground/25"}`}
+      >
+        {checked && <span className="size-2 rounded-full bg-primary" />}
+      </span>
       <span className="min-w-0">
-        <span className="block text-[15px] font-semibold">{children}</span>
-        {hint && <span className="mt-0.5 block text-sm text-muted-foreground">{hint}</span>}
+        <span className="block font-medium">{children}</span>
+        {hint && <span className="mt-0.5 block text-xs text-muted-foreground">{hint}</span>}
       </span>
     </label>
   );
@@ -222,12 +239,10 @@ function Choice({
 
 function ClaimForm({
   initialHome,
-  coverEnds,
   defaultPhone,
   onSent,
 }: {
   initialHome: string | undefined;
-  coverEnds: Date;
   defaultPhone: string;
   onSent: (claim: Claim) => void;
 }) {
@@ -287,165 +302,150 @@ function ClaimForm({
   };
 
   return (
-    <form onSubmit={submit} className="mt-3">
-      <h1 className={heading}>Ask for a refund or credit</h1>
-      <p className="mt-3 text-[15px] text-pretty text-muted-foreground">
-        You're covered until {shortDate(coverEnds)}. Tell us what happened and our team will usually
-        check within 24 hours.
-      </p>
-
-      <fieldset className="mt-8 space-y-2">
-        <legend className="mb-3 text-lg font-medium tracking-[-0.03em]">Which home?</legend>
-        {options.map((home) => (
-          <Choice
-            key={home.id}
-            name="home"
-            checked={homeId === home.id}
-            onChange={() => setHomeId(home.id)}
-            hint={`${home.area}, ${home.city} · ${home.landlord.firstName}`}
-          >
-            {home.title}
+    <form onSubmit={submit}>
+      <FormRow title="Which home?">
+        <fieldset className="space-y-2">
+          <legend className="sr-only">Which home?</legend>
+          {options.map((home) => (
+            <Choice
+              key={home.id}
+              name="home"
+              checked={homeId === home.id}
+              onChange={() => setHomeId(home.id)}
+              hint={`${home.area}, ${home.city} · ${home.landlord.firstName}`}
+            >
+              {home.title}
+            </Choice>
+          ))}
+          <Choice name="home" checked={homeId === OTHER} onChange={() => setHomeId(OTHER)}>
+            {options.length ? "Another home" : "Name the home"}
           </Choice>
-        ))}
-        <Choice name="home" checked={homeId === OTHER} onChange={() => setHomeId(OTHER)}>
-          {options.length ? "Another home" : "Name the home"}
-        </Choice>
-        {homeId === OTHER && (
-          <input
-            autoFocus
-            value={otherHome}
-            onChange={(event) => setOtherHome(event.target.value)}
-            placeholder="Name of the listing, or its area and landlord"
-            className={`h-12 w-full px-4 focus:border-foreground ${field}`}
-          />
-        )}
-      </fieldset>
+          {homeId === OTHER && (
+            <input
+              autoFocus
+              aria-label="Name the home"
+              value={otherHome}
+              onChange={(event) => setOtherHome(event.target.value)}
+              placeholder="Name of the listing, or its area and landlord"
+              className={input}
+            />
+          )}
+        </fieldset>
+      </FormRow>
 
-      <fieldset className="mt-8 space-y-2">
-        <legend className="mb-3 text-lg font-medium tracking-[-0.03em]">What happened?</legend>
-        {(Object.keys(problemLabel) as ClaimProblem[]).map((key) => (
-          <Choice
-            key={key}
-            name="problem"
-            checked={problem === key}
-            onChange={() => setProblem(key)}
-          >
-            {problemLabel[key]}
-          </Choice>
-        ))}
-      </fieldset>
+      <FormRow title="What happened?">
+        <fieldset className="grid gap-2 sm:grid-cols-2">
+          <legend className="sr-only">What happened?</legend>
+          {(Object.keys(problemLabel) as ClaimProblem[]).map((key) => (
+            <Choice
+              key={key}
+              name="problem"
+              checked={problem === key}
+              onChange={() => setProblem(key)}
+            >
+              {problemLabel[key]}
+            </Choice>
+          ))}
+        </fieldset>
+      </FormRow>
 
-      <label className="mt-8 block">
-        <span className="text-lg font-medium tracking-[-0.03em]">Tell us more</span>
+      <FormRow title="Tell us more" hint="Dates and amounts help us check faster.">
         <textarea
           required
+          aria-label="Tell us more"
           value={details}
           onChange={(event) => setDetails(event.target.value)}
-          rows={4}
-          placeholder="What did you find when you got there, or what did the landlord say? Dates and amounts help."
-          className={`mt-3 w-full px-4 py-3 focus:border-foreground ${field}`}
+          placeholder="What did you find when you got there, or what did the landlord say?"
+          className={`${input} h-auto min-h-24 resize-none py-2`}
         />
-      </label>
+      </FormRow>
 
-      <fieldset className="mt-8 space-y-2">
-        <legend className="mb-3 text-lg font-medium tracking-[-0.03em]">
-          What would you like?
-        </legend>
-        <Choice
-          name="outcome"
-          checked={outcome === "refund"}
-          onChange={() => setOutcome("refund")}
-          hint="Your full Plus payment, back to your mobile money."
-        >
-          Full refund
-        </Choice>
-        {outcome === "refund" && (
-          <label className="block pl-1 text-sm font-semibold">
-            Refund to
-            <span className={`mt-2 flex h-12 items-center focus-within:border-foreground ${field}`}>
-              <span className="border-r-2 px-4 font-normal text-muted-foreground">+260</span>
-              <input
-                type="tel"
-                inputMode="tel"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                placeholder="97 123 4567"
-                className="h-full min-w-0 flex-1 bg-transparent px-4 text-base font-normal tabular-nums outline-none"
-              />
-            </span>
-          </label>
-        )}
-        <Choice
-          name="outcome"
-          checked={outcome === "credit"}
-          onChange={() => setOutcome("credit")}
-          hint="Another 30 days of chats to keep searching, added once we approve."
-        >
-          30 free days
-        </Choice>
-      </fieldset>
+      <FormRow title="What would you like?">
+        <fieldset className="space-y-2">
+          <legend className="sr-only">What would you like?</legend>
+          <Choice
+            name="outcome"
+            checked={outcome === "refund"}
+            onChange={() => setOutcome("refund")}
+            hint="Your full Plus payment, back to your mobile money."
+          >
+            Full refund
+          </Choice>
+          {outcome === "refund" && (
+            <label className="block py-1 font-medium">
+              Refund to
+              <span className="mt-1.5 flex h-9 items-center rounded-lg border bg-card transition-[border-color,box-shadow] duration-150 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
+                <span className="border-r px-3 font-normal text-muted-foreground">+260</span>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  placeholder="97 123 4567"
+                  className="h-full min-w-0 flex-1 bg-transparent px-3 text-base font-normal tabular-nums outline-none md:text-sm"
+                />
+              </span>
+            </label>
+          )}
+          <Choice
+            name="outcome"
+            checked={outcome === "credit"}
+            onChange={() => setOutcome("credit")}
+            hint="Another 30 days of chats to keep searching, added once we approve."
+          >
+            30 free days
+          </Choice>
+        </fieldset>
+      </FormRow>
 
-      <button
-        type="submit"
-        disabled={!ready || busy}
-        className={`mt-8 inline-flex w-full items-center justify-center rounded-full bg-primary px-6 py-4 text-base font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40 ${press}`}
-      >
-        {/* Remounts on each state, so the label morphs in with a slight blur instead of snapping. */}
-        <span
-          key={busy ? "busy" : "idle"}
-          className="inline-flex items-center gap-2 transition-[opacity,filter] duration-200 ease-out starting:opacity-0 starting:blur-[2px]"
-        >
-          {busy && <Loader2 className="size-5 animate-spin" />} {busy ? "Sending…" : "Send request"}
-        </span>
-      </button>
+      <div className="flex flex-col gap-3 py-5 sm:flex-row-reverse sm:items-center sm:justify-between">
+        <button type="submit" disabled={!ready || busy} className={`${button.primary} max-sm:h-11`}>
+          {busy ? "Sending" : "Send request"}
+        </button>
+        <p className="text-xs text-muted-foreground max-sm:text-center">
+          We may message you on WhatsApp for screenshots or receipts.
+        </p>
+      </div>
       {error && (
-        <p role="alert" className="mt-3 text-center text-sm font-medium text-destructive">
+        <p role="alert" className="pb-5 text-[13px] text-destructive">
           {error}
         </p>
       )}
-      <p className="mt-3 text-center text-xs text-muted-foreground">
-        We may message you on WhatsApp for screenshots or receipts.
-      </p>
     </form>
   );
 }
 
 function Received({ claim }: { claim: Claim }) {
   return (
-    <div className="mt-3 animate-in fade-in zoom-in-95 duration-250 ease-out" aria-live="polite">
-      <span className="flex size-14 items-center justify-center rounded-full bg-emerald-600/10 text-emerald-600">
-        <Check className="size-7" />
+    <div
+      className="mx-auto flex max-w-lg flex-col items-center px-4 py-10 text-center animate-in fade-in zoom-in-95 duration-200 ease-out"
+      aria-live="polite"
+    >
+      <span className="grid size-12 place-items-center rounded-full bg-success/10 text-success">
+        <Check className="size-6" />
       </span>
-      <h1 className={`mt-5 ${heading}`}>We've got your request</h1>
-      <p className="mt-3 text-[15px] text-pretty text-muted-foreground">
+      <h1 className="type-heading mt-3">We&apos;ve got your request</h1>
+      <p className="mt-1 text-muted-foreground">
         Our team will check {claim.homeName} within 2 working days and message you on WhatsApp.
       </p>
-      <div className="mt-6">
+      <div className="mt-5 w-full text-left">
         <ClaimCard claim={claim} />
       </div>
       <TickList
-        className="mt-6"
+        className="mt-5 self-start text-left"
         items={[
           "Don't pay the landlord anything more while we check.",
           "Keep screenshots of your chats and any receipts.",
           "You'll see updates in your account.",
         ]}
       />
-      <div className="mt-8 flex flex-col gap-2 sm:flex-row">
-        <Link
-          to="/account"
-          className={`inline-flex flex-1 items-center justify-center rounded-full bg-foreground px-6 py-3.5 font-semibold text-background ${press}`}
-        >
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <Link to="/account" className={button.primary}>
           Go to your account
         </Link>
         {teamChat && (
-          <a
-            href={teamChat}
-            target="_blank"
-            rel="noreferrer"
-            className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full border-2 px-6 py-3.5 font-semibold ${press}`}
-          >
-            <WhatsAppIcon className="size-5 text-[#128C4A]" /> Chat with our team
+          <a href={teamChat} target="_blank" rel="noreferrer" className={button.outline}>
+            <WhatsAppIcon className="size-4" /> Chat with our team
           </a>
         )}
       </div>

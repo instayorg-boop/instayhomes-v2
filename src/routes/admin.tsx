@@ -6,6 +6,8 @@ import {
   useNavigate,
   useRouterState,
 } from "@tanstack/react-router";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { IconContext } from "@phosphor-icons/react";
 import {
   LayoutDashboard,
   Home,
@@ -20,31 +22,16 @@ import {
   Flag,
   ShieldCheck,
   History,
+  ChevronDown,
   ChevronsUpDown,
   Lock,
   Menu as MenuIcon,
   X,
-  type LucideIcon,
-} from "lucide-react";
+  type AdminIcon,
+} from "@/components/admin-icons";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { useAuth, whenAuthReady } from "@/lib/auth";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarTrigger,
-  useSidebar,
-} from "@/components/ui/sidebar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,8 +40,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { adminHead, EmptyState, focusRing } from "@/components/admin-ui";
+import { adminHead, cardCls, EmptyState, focusRing } from "@/components/admin-ui";
 import { Avatar } from "@/components/account-menu";
+import { Brand } from "@/components/brand";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import {
@@ -70,8 +58,15 @@ import { useReportsDb } from "@/lib/admin-reports";
 import { isStale, useListingDb } from "@/lib/admin-listings";
 
 export const Route = createFileRoute("/admin")({
-  head: () =>
-    adminHead("Admin", "Manage users, finances, listings, universities, promos and the team."),
+  head: () => ({
+    ...adminHead("Admin", "Manage users, finances, listings, universities, promos and the team."),
+    links: [
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@400;500&display=swap",
+      },
+    ],
+  }),
   // Client navigation guard (the real security is requireAdmin + RLS on the server). On the
   // server the session is unknown, so SSR renders nothing until the client confirms admin.
   beforeLoad: async ({ location }) => {
@@ -99,7 +94,7 @@ export type NavGroup =
 type NavItem = {
   to: string;
   label: string;
-  icon: LucideIcon;
+  icon: AdminIcon;
   permission: Permission;
   group: NavGroup;
   exact?: boolean;
@@ -188,13 +183,17 @@ const permissionFor = (path: string): Permission => {
   return match?.permission ?? "overview";
 };
 
-/** The nav item a path belongs to, for the top bar's "People / Users" context. */
-const navFor = (path: string) => {
-  const p = path.replace(/\/$/, "") || "/admin";
-  return [...adminNav]
-    .sort((a, b) => b.to.length - a.to.length)
-    .find((n) => (n.exact ? p === n.to : p.startsWith(n.to)));
+const isHere = (item: NavItem, path: string) =>
+  item.exact ? path === item.to || path === "/admin/" : path.startsWith(item.to);
+
+/** Groups with more than one page become a collapsible row; the rest are plain rows. */
+const groupIcon: Partial<Record<NavGroup, AdminIcon>> = {
+  People: Users,
+  Money: Wallet,
+  Inventory: Home,
 };
+
+type Counts = Partial<Record<string, { n: number; label: string }>>;
 
 function AdminLayout() {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -202,106 +201,140 @@ function AdminLayout() {
   const ready = useTeamReady();
   useTrackActivity();
   const allowed = !ready || can(me, permissionFor(path));
-  const current = navFor(path);
   const [menuOpen, setMenuOpen] = useState(false);
+  const main = useRef<HTMLElement>(null);
+  // The panel scrolls, not the window, so a new page starts at the top by hand.
+  useEffect(() => {
+    if (main.current) main.current.scrollTop = 0;
+  }, [path]);
   return (
-    <SidebarProvider className="admin-shell">
-      <Sidebar className="border-r">
-        {/* Same height and wordmark as the public header. */}
-        <SidebarHeader className="h-16 justify-center px-5 py-0">
-          <Link
-            to="/admin"
-            aria-label="Instayhomes admin home"
-            className={cn("flex w-fit items-center gap-2 rounded-md", focusRing)}
-          >
-            <span className="font-display text-[22px] leading-none tracking-wide text-primary">
-              INSTAYHOMES
-            </span>
-            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-              Admin
-            </span>
-          </Link>
-        </SidebarHeader>
-        <SidebarContent className="gap-0 px-3 pb-2">
-          <SidebarNav path={path} />
-        </SidebarContent>
-        <SidebarFooter className="border-t p-3">
-          <AccountMenu />
-        </SidebarFooter>
-      </Sidebar>
-      <SidebarInset className="min-w-0">
-        {/* Like the public header: white with a light blur, a round grey menu button, pill links. */}
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur-md md:px-6">
-          <SidebarTrigger
-            className={cn(
-              "hidden md:inline-flex",
-              "size-10 rounded-full bg-muted transition-[scale,background-color] duration-150 ease-out active:scale-95 motion-reduce:active:scale-100",
-              "md:size-9 md:bg-transparent [@media(hover:hover)]:hover:bg-muted",
-              focusRing,
-            )}
-          />
-          <nav aria-label="You are here" className="flex min-w-0 items-center gap-1.5 text-[15px]">
-            {current && current.group !== "Overview" && (
-              <>
-                <span className="hidden text-muted-foreground sm:inline">{current.group}</span>
-                <span aria-hidden className="hidden text-muted-foreground/50 sm:inline">
-                  /
-                </span>
-              </>
-            )}
-            <span className="truncate font-semibold text-foreground">
-              {current?.label ?? "Admin"}
-            </span>
-          </nav>
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            <Link
-              to="/"
-              className={cn(
-                "hidden items-center gap-1 rounded-full px-3 py-2 text-sm font-medium text-foreground transition-colors sm:inline-flex [@media(hover:hover)]:hover:bg-muted",
-                focusRing,
-              )}
-            >
-              View website <ArrowUpRight className="size-4" aria-hidden />
-            </Link>
-            {/* Phones: the public site's menu button, on the right like there. */}
-            <button
-              type="button"
-              aria-label="Open menu"
-              aria-haspopup="dialog"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen(true)}
-              className={cn(
-                "ml-1 flex size-10 items-center justify-center rounded-full bg-muted transition-[scale] duration-150 ease-out active:scale-95 motion-reduce:active:scale-100 md:hidden",
-                focusRing,
-              )}
-            >
-              <MenuIcon className="size-5" aria-hidden />
-            </button>
-          </div>
-        </header>
-        <AdminMobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} path={path} />
-        <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-8 md:py-8">
-          {allowed ? (
-            <Outlet />
-          ) : (
-            <div className="rounded-xl border bg-card shadow-xs">
-              <EmptyState
-                icon={Lock}
-                title={<span className="text-base">You don't have access to this page</span>}
+    <IconContext.Provider value={{ weight: "duotone" }}>
+      <div className="admin-shell flex h-dvh overflow-hidden bg-page text-foreground">
+        <aside className="hidden w-[232px] shrink-0 flex-col lg:flex">
+          <SidebarBody path={path} />
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col lg:py-2 lg:pr-2">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background lg:rounded-2xl lg:border">
+            <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2 lg:hidden">
+              <button
+                type="button"
+                aria-label="Open menu"
+                aria-haspopup="dialog"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen(true)}
+                className={cn(
+                  "flex size-9 items-center justify-center rounded-full text-muted-foreground transition-[scale,background-color] duration-150 hover:bg-subtle active:scale-[0.97]",
+                  focusRing,
+                )}
               >
-                Your role is {roleLabel[me.role]}. Ask the owner if you need it.
-              </EmptyState>
-            </div>
-          )}
+                <MenuIcon className="size-5" aria-hidden />
+              </button>
+              <BrandLink />
+            </header>
+            <main
+              ref={main}
+              className="min-h-0 flex-1 overflow-y-auto overflow-x-clip overscroll-contain"
+            >
+              <div className="mx-auto w-full max-w-[1152px] p-4 sm:p-6">
+                {allowed ? (
+                  <Outlet />
+                ) : (
+                  <div className={cardCls}>
+                    <EmptyState icon={Lock} title="You don't have access to this page">
+                      Your role is {roleLabel[me.role]}. Ask the owner if you need it.
+                    </EmptyState>
+                  </div>
+                )}
+              </div>
+            </main>
+          </div>
         </div>
-      </SidebarInset>
-      <Toaster />
-    </SidebarProvider>
+        <MobileDrawer open={menuOpen} onOpenChange={setMenuOpen} path={path} />
+        <Toaster position="bottom-right" duration={5000} />
+      </div>
+    </IconContext.Provider>
   );
 }
 
-/** Things waiting on someone, as a count beside the menu item (like "Saved homes" on the public site). */
-function useNavCounts(): Partial<Record<string, { n: number; label: string }>> {
+function BrandLink({ onClick }: { onClick?: (() => void) | undefined }) {
+  return (
+    <Link
+      to="/admin"
+      onClick={onClick}
+      aria-label="Instayhomes admin home"
+      className={cn("flex h-10 w-fit shrink-0 items-center rounded-lg px-1", focusRing)}
+    >
+      <Brand />
+    </Link>
+  );
+}
+
+function SidebarBody({
+  path,
+  onNavigate,
+}: {
+  path: string;
+  onNavigate?: (() => void) | undefined;
+}) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 p-3">
+      <BrandLink onClick={onNavigate} />
+      <SidebarNav path={path} onNavigate={onNavigate} />
+      <div className="border-t pt-3">
+        <AccountMenu />
+      </div>
+    </div>
+  );
+}
+
+/** Phones and tablets: the same sidebar as a drawer from the left. */
+function MobileDrawer({
+  open,
+  onOpenChange,
+  path,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  path: string;
+}) {
+  const anim =
+    "duration-300 ease-drawer data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200";
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay
+          className={cn(
+            "fixed inset-0 z-50 bg-black/40 data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 lg:hidden",
+            anim,
+          )}
+        />
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          className={cn(
+            "fixed inset-y-0 left-0 z-50 flex w-[272px] max-w-[85vw] flex-col border-r bg-page shadow-xl outline-none lg:hidden",
+            "data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left motion-reduce:data-[state=closed]:slide-out-to-left-0 motion-reduce:data-[state=open]:slide-in-from-left-0",
+            anim,
+          )}
+        >
+          <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
+          <DialogPrimitive.Close
+            aria-label="Close menu"
+            className={cn(
+              "absolute right-3 top-3 flex size-9 items-center justify-center rounded-full text-muted-foreground transition-[scale,background-color] duration-150 hover:bg-subtle active:scale-[0.97]",
+              focusRing,
+            )}
+          >
+            <X className="size-4" aria-hidden />
+          </DialogPrimitive.Close>
+          <SidebarBody path={path} onNavigate={() => onOpenChange(false)} />
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}
+
+/** Things waiting on someone, as a count beside the menu item. */
+function useNavCounts(): Counts {
   const users = useAdminDb();
   const reports = useReportsDb();
   const listings = useListingDb();
@@ -321,292 +354,198 @@ function useNavCounts(): Partial<Record<string, { n: number; label: string }>> {
   };
 }
 
-function SidebarNav({ path }: { path: string }) {
+const navRow = cn(
+  "flex h-9 w-full shrink-0 items-center gap-2.5 rounded-lg px-3.5 text-left text-sm font-medium",
+  "transition-[background-color,color,scale] duration-150 active:scale-[0.98]",
+  focusRing,
+);
+const navIdle = "text-soft hover:bg-subtle hover:text-foreground";
+
+function Count({ count }: { count: Counts[string] }) {
+  if (!count || count.n === 0) return null;
+  return (
+    <span
+      title={count.label}
+      className="rounded-full border bg-background px-1.5 text-xs font-medium leading-[18px] tabular-nums text-muted-foreground"
+    >
+      {count.n}
+      <span className="sr-only">: {count.label}</span>
+    </span>
+  );
+}
+
+function SidebarNav({ path, onNavigate }: { path: string; onNavigate?: (() => void) | undefined }) {
   const me = useCurrentAdmin();
-  const { setOpenMobile } = useSidebar();
   const counts = useNavCounts();
   const visible = adminNav.filter((item) => can(me, item.permission));
   return (
-    <nav aria-label="Admin">
+    <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
       {groupOrder.map((group) => {
         const items = visible.filter((i) => i.group === group);
+        const icon = groupIcon[group];
         if (items.length === 0) return null;
-        return (
-          <SidebarGroup key={group} className="px-0 py-2">
-            {group !== "Overview" && (
-              <SidebarGroupLabel className="h-7 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                {group}
-              </SidebarGroupLabel>
-            )}
-            <SidebarGroupContent>
-              <SidebarMenu className="gap-0.5">
-                {items.map((item) => {
-                  const active = item.exact
-                    ? path === item.to || path === "/admin/"
-                    : path.startsWith(item.to);
-                  const count = counts[item.to];
-                  const showCount = !!count && count.n > 0;
-                  return (
-                    <SidebarMenuItem key={item.to}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={active}
-                        className={cn(
-                          // Public nav pills: rounded-full, medium weight, grey on hover. The same
-                          // weight active or not, so labels never shift width.
-                          "h-11 gap-3 rounded-full px-3 text-[15px] font-medium text-foreground/75 md:h-9 md:text-[14px]",
-                          "transition-[background-color,color,scale] duration-150 ease-out active:scale-[0.98] motion-reduce:active:scale-100",
-                          // Hover tint only for real pointers, so a tap on a phone doesn't leave it stuck.
-                          "hover:bg-transparent hover:text-foreground/75 active:bg-muted [@media(hover:hover)]:hover:bg-muted [@media(hover:hover)]:hover:text-foreground",
-                          "data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-foreground",
-                          "[@media(hover:hover)]:data-[active=true]:hover:bg-sidebar-accent data-[active=true]:active:bg-sidebar-accent",
-                          "[&>svg]:size-[18px] [&>svg]:text-muted-foreground data-[active=true]:[&>svg]:text-foreground",
-                        )}
-                      >
-                        <Link
-                          to={item.to}
-                          onClick={() => setOpenMobile(false)}
-                          aria-current={active ? "page" : undefined}
-                        >
-                          <item.icon aria-hidden />
-                          <span className="flex-1 truncate">{item.label}</span>
-                          {showCount && (
-                            <span
-                              title={count.label}
-                              className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground ring-1 ring-inset ring-border"
-                            >
-                              {count.n}
-                              <span className="sr-only">: {count.label}</span>
-                            </span>
-                          )}
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        );
+        if (icon) {
+          return (
+            <NavSection
+              key={group}
+              label={group}
+              icon={icon}
+              items={items}
+              path={path}
+              counts={counts}
+              onNavigate={onNavigate}
+            />
+          );
+        }
+        return items.map((item) => {
+          const here = isHere(item, path);
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              onClick={onNavigate}
+              aria-current={here ? "page" : undefined}
+              className={cn(navRow, here ? "bg-selected font-semibold text-primary" : navIdle)}
+            >
+              <item.icon className="size-5 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              <Count count={counts[item.to]} />
+            </Link>
+          );
+        });
       })}
     </nav>
   );
 }
 
-/**
- * The public site's account menu, for the team: illustrated avatar, name and role, and a menu with
- * their details.
- */
+function NavSection({
+  label,
+  icon: Glyph,
+  items,
+  path,
+  counts,
+  onNavigate,
+}: {
+  label: string;
+  icon: AdminIcon;
+  items: NavItem[];
+  path: string;
+  counts: Counts;
+  onNavigate?: (() => void) | undefined;
+}) {
+  const reduce = useReducedMotion();
+  const holdsPage = items.some((i) => isHere(i, path));
+  const [open, setOpen] = useState(holdsPage);
+  // Opens by itself when you arrive on one of its pages.
+  useEffect(() => {
+    if (holdsPage) setOpen(true);
+  }, [holdsPage]);
+  const waiting = items.reduce((t, i) => t + (counts[i.to]?.n ?? 0), 0);
+  const waitingLabel = items
+    .map((i) => counts[i.to])
+    .filter((c) => c && c.n > 0)
+    .map((c) => c!.label)
+    .join(", ");
+  return (
+    <div className="shrink-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className={cn(
+          navRow,
+          !open && holdsPage ? "bg-selected font-semibold text-primary" : navIdle,
+        )}
+      >
+        <Glyph className="size-5 shrink-0" aria-hidden />
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        {!open && <Count count={{ n: waiting, label: waitingLabel }} />}
+        <ChevronDown
+          className={cn("size-4 shrink-0 transition-transform duration-200", !open && "-rotate-90")}
+          aria-hidden
+        />
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: reduce ? "auto" : 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: reduce ? "auto" : 0, opacity: 0 }}
+            transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
+            className="overflow-hidden"
+          >
+            <ul className="relative flex flex-col gap-0.5 pt-0.5">
+              <span aria-hidden className="absolute inset-y-0 left-[23.5px] w-px bg-border" />
+              {items.map((item) => {
+                const here = isHere(item, path);
+                return (
+                  <li key={item.to} className="relative">
+                    <Link
+                      to={item.to}
+                      onClick={onNavigate}
+                      aria-current={here ? "page" : undefined}
+                      className={cn(
+                        navRow,
+                        "pl-11",
+                        here
+                          ? "bg-selected font-semibold text-foreground"
+                          : "text-muted-foreground hover:bg-subtle hover:text-foreground",
+                      )}
+                    >
+                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                      <Count count={counts[item.to]} />
+                    </Link>
+                    {here && (
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute inset-y-2 left-[22.5px] w-[3px] rounded-full bg-primary"
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** The signed-in team member, with their role and the way back to the website. */
 function AccountMenu() {
   const me = useCurrentAdmin();
-  const item =
-    "gap-3 rounded-lg px-2.5 py-2 text-[14px] font-medium [&>svg]:size-[18px] [&>svg]:text-muted-foreground focus:[&>svg]:text-foreground";
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label={`Account: ${me.name}, ${roleLabel[me.role]}`}
         className={cn(
-          "flex w-full items-center gap-2.5 rounded-full border bg-background py-1 pl-1 pr-3 text-left",
-          "transition-[scale,background-color] duration-150 ease-out active:scale-[0.98] motion-reduce:active:scale-100",
-          "data-[state=open]:bg-muted [@media(hover:hover)]:hover:bg-muted",
-          focusRing,
+          navRow,
+          "h-10 px-1.5 data-[state=open]:bg-subtle hover:bg-subtle",
+          "text-muted-foreground",
         )}
       >
-        <Avatar name={me.name} seed={me.email} className="size-9 text-sm" />
-        <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-sm font-semibold text-foreground">{me.name}</span>
-          <span className="block truncate text-xs text-muted-foreground">{roleLabel[me.role]}</span>
-        </span>
-        <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <Avatar name={me.name} seed={me.email} className="size-7 text-xs" />
+        <span className="min-w-0 flex-1 truncate text-[13px] font-normal">{me.email}</span>
+        <ChevronsUpDown className="size-4 shrink-0" aria-hidden />
       </DropdownMenuTrigger>
-      {/* Opens quickly and closes quicker, growing from the trigger (Radix sets the origin). */}
       <DropdownMenuContent
         side="top"
         align="start"
-        sideOffset={8}
-        className="w-(--radix-dropdown-menu-trigger-width) min-w-64 rounded-2xl border-border/60 p-1.5 shadow-soft duration-150 ease-out data-[state=closed]:duration-100"
+        sideOffset={6}
+        className="w-(--radix-dropdown-menu-trigger-width) min-w-52"
       >
-        <DropdownMenuLabel className="flex items-center gap-3 px-2.5 pb-3 pt-2.5 font-normal">
-          <Avatar name={me.name} seed={me.email} className="size-10 text-base" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-semibold leading-tight">
-              {me.name}
-            </span>
-            <span className="block truncate text-[13px] text-muted-foreground" title={me.email}>
-              {me.email}
-            </span>
-          </span>
+        <DropdownMenuLabel className="font-normal">
+          <span className="block truncate font-medium">{me.name}</span>
+          <span className="block truncate text-xs text-muted-foreground">{roleLabel[me.role]}</span>
         </DropdownMenuLabel>
-        <div className="mx-1 mb-1 flex items-center justify-between gap-2 rounded-xl bg-muted/70 px-2.5 py-2 text-[13px]">
-          <span className="text-muted-foreground">Role</span>
-          <span className="rounded-full bg-background px-2.5 py-1 text-xs font-semibold text-foreground shadow-xs">
-            {roleLabel[me.role]}
-          </span>
-        </div>
-        <DropdownMenuSeparator className="mx-1.5 my-1.5 bg-border/70" />
-        <DropdownMenuItem asChild className={item}>
+        <DropdownMenuSeparator className="bg-border" />
+        <DropdownMenuItem asChild>
           <Link to="/">
             <ArrowUpRight /> View website
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-/* ── Phones: a full-screen menu, the same as the public site's ── */
-
-const menuEase = [0.23, 1, 0.32, 1] as const;
-
-function AdminMobileMenu({
-  open,
-  onClose,
-  path,
-}: {
-  open: boolean;
-  onClose: () => void;
-  path: string;
-}) {
-  const reduce = useReducedMotion();
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const me = useCurrentAdmin();
-  const counts = useNavCounts();
-  const visible = adminNav.filter((item) => can(me, item.permission));
-
-  // While open: no page scroll behind it, Escape closes, focus starts on the close button.
-  useEffect(() => {
-    if (!open) return;
-    const { overflow } = document.body.style;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    closeRef.current?.focus();
-    return () => {
-      document.body.style.overflow = overflow;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open, onClose]);
-
-  // Groups rise in one after another, quickly; with reduced motion they only fade.
-  const rise = (i: number) => ({
-    initial: { opacity: 0, y: reduce ? 0 : 10 },
-    animate: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.3, ease: menuEase, delay: 0.04 + i * 0.035 },
-    },
-  });
-
-  return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menu"
-          className="fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-background text-foreground md:hidden"
-          initial={{ opacity: 0, y: reduce ? 0 : -8 }}
-          animate={{ opacity: 1, y: 0, transition: { duration: 0.22, ease: menuEase } }}
-          exit={{ opacity: 0, y: reduce ? 0 : -6, transition: { duration: 0.15, ease: menuEase } }}
-        >
-          <div className="flex h-16 shrink-0 items-center justify-between px-4">
-            <Link
-              to="/admin"
-              onClick={onClose}
-              className={cn("flex items-center gap-2 rounded-md", focusRing)}
-            >
-              <span className="font-display text-[22px] leading-none tracking-wide text-primary">
-                INSTAYHOMES
-              </span>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-                Admin
-              </span>
-            </Link>
-            {/* Exactly where the menu button was, so opening and closing is one spot. */}
-            <button
-              ref={closeRef}
-              type="button"
-              aria-label="Close menu"
-              onClick={onClose}
-              className={cn(
-                "flex size-10 items-center justify-center rounded-full bg-muted transition-[scale] duration-150 ease-out active:scale-95",
-                focusRing,
-              )}
-            >
-              <X className="size-5" />
-            </button>
-          </div>
-
-          <nav aria-label="Admin" className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-4">
-            {groupOrder.map((group, gi) => {
-              const items = visible.filter((i) => i.group === group);
-              if (items.length === 0) return null;
-              return (
-                <motion.section key={group} {...rise(gi)} className="mb-5">
-                  {group !== "Overview" && (
-                    <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      {group}
-                    </p>
-                  )}
-                  <ul>
-                    {items.map((item) => {
-                      const here = item.exact
-                        ? path === item.to || path === "/admin/"
-                        : path.startsWith(item.to);
-                      const count = counts[item.to];
-                      return (
-                        <li key={item.to}>
-                          <Link
-                            to={item.to}
-                            onClick={onClose}
-                            aria-current={here ? "page" : undefined}
-                            className={cn(
-                              "flex items-center justify-between gap-3 rounded-sm py-2 text-[24px] font-medium leading-tight tracking-[-0.04em] transition-colors active:text-primary",
-                              here && "text-primary",
-                              focusRing,
-                            )}
-                          >
-                            {item.label}
-                            {count && count.n > 0 && (
-                              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold tracking-normal tabular-nums text-muted-foreground">
-                                {count.n}
-                                <span className="sr-only">: {count.label}</span>
-                              </span>
-                            )}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </motion.section>
-              );
-            })}
-          </nav>
-
-          <motion.div
-            {...rise(groupOrder.length)}
-            className="flex shrink-0 items-center gap-3 border-t px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4"
-          >
-            <Avatar name={me.name} seed={me.email} className="size-10 text-sm" />
-            <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[15px] font-semibold">{me.name}</span>
-              <span className="block truncate text-[13px] text-muted-foreground">
-                {roleLabel[me.role]}
-              </span>
-            </span>
-            <Link
-              to="/"
-              onClick={onClose}
-              className={cn(
-                "inline-flex h-11 items-center gap-1 rounded-full bg-muted px-4 text-sm font-semibold transition-[scale] duration-150 ease-out active:scale-[0.97]",
-                focusRing,
-              )}
-            >
-              View website <ArrowUpRight className="size-4" aria-hidden />
-            </Link>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
   );
 }

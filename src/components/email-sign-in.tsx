@@ -1,18 +1,18 @@
 // The one sign-in and sign-up form, with no redirects or emails: email and password, plus a name
 // when the account is new. Used by the login page and the payment screen.
 import { Link } from "@tanstack/react-router";
-import { AlertCircle, Clock, Eye, EyeOff, Loader2 } from "lucide-react";
+import { AlertCircle, Clock, Eye, EyeOff, Loader2 } from "@/components/icons";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { button, input, link } from "@/components/calm-ui";
 import { teamChatLink } from "@/components/contact-landlord";
 import { logIn, signUp } from "@/lib/auth";
 import { describeSignInError, type SignInError } from "@/lib/signin";
+import { cn } from "@/lib/utils";
 
 type Heading = (title: string, description: ReactNode) => ReactNode;
 
-const press =
-  "outline-none transition-[scale,background-color,border-color,color,opacity] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100 motion-reduce:active:scale-100";
-const textLink =
-  "rounded-sm underline underline-offset-4 outline-none decoration-foreground/40 transition-[text-decoration-color] duration-150 hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+const textLink = `rounded-md ${link}`;
+const field = cn(input, "mt-1.5 block font-normal user-invalid:border-destructive");
 const errorTitle = {
   rate: "Slow down a little",
   password: "Check your password",
@@ -73,7 +73,7 @@ export function EmailSignIn({
       {intro}
       {error && <ErrorNote error={error} />}
 
-      <form onSubmit={(event) => void submit(event)} className="mt-5 space-y-3">
+      <form onSubmit={(event) => void submit(event)} className="mt-4 space-y-3">
         {mode === "signup" && (
           <Field label="Your name">
             <input
@@ -83,7 +83,7 @@ export function EmailSignIn({
               pattern=".*\S.*"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              className="w-full bg-transparent text-base outline-none"
+              className={field}
             />
           </Field>
         )}
@@ -96,7 +96,7 @@ export function EmailSignIn({
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
-            className="w-full bg-transparent text-base outline-none placeholder:text-muted-foreground/70"
+            className={field}
           />
         </Field>
         <div className="relative">
@@ -111,16 +111,16 @@ export function EmailSignIn({
               placeholder={mode === "login" ? undefined : "At least 8 characters"}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="w-full bg-transparent pr-10 text-base outline-none placeholder:text-muted-foreground/70"
+              className={cn(field, "pr-10")}
             />
           </Field>
           <button
             type="button"
             onClick={() => setShow((value) => !value)}
             aria-label={show ? "Hide password" : "Show password"}
-            className={`absolute right-2 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted ${press}`}
+            className="absolute bottom-0 right-0 flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:text-foreground"
           >
-            {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+            {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
         </div>
         {mode === "login" && helpLink && (
@@ -128,7 +128,7 @@ export function EmailSignIn({
             href={helpLink}
             target="_blank"
             rel="noreferrer"
-            className={`inline-flex min-h-10 items-center text-sm font-medium ${textLink}`}
+            className={`inline-flex min-h-8 items-center text-[13px] ${textLink}`}
           >
             Forgot password?
           </a>
@@ -136,31 +136,31 @@ export function EmailSignIn({
         <button
           type="submit"
           disabled={busy}
-          className={`inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3.5 text-base font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60 ${press}`}
+          className={cn(button.primary, "h-11 w-full text-[15px]")}
         >
-          {busy && <Loader2 className="size-5 animate-spin" />}
+          {busy && <Loader2 className="size-4 animate-spin" />}
           {copy.action}
         </button>
       </form>
 
-      <p className="mt-3 text-center text-sm text-muted-foreground">
+      <p className="mt-3 text-center text-[13px] text-muted-foreground">
         {mode === "signup" ? "Already have an account?" : "New here?"}{" "}
         <button
           type="button"
           onClick={() => change(mode === "login" ? "signup" : "login")}
-          className={`min-h-10 font-semibold text-foreground ${textLink}`}
+          className={`min-h-8 ${textLink}`}
         >
           {mode === "signup" ? "Log in" : "Sign up"}
         </button>
       </p>
       {mode === "signup" && (
-        <p className="mt-2 text-xs leading-5 text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           Your name is shared with landlords you message. By signing up you agree to our{" "}
-          <Link to="/terms" className={`font-medium text-foreground ${textLink}`}>
+          <Link to="/terms" className={textLink}>
             Terms
           </Link>{" "}
           and{" "}
-          <Link to="/privacy" className={`font-medium text-foreground ${textLink}`}>
+          <Link to="/privacy" className={textLink}>
             Privacy Policy
           </Link>
           .
@@ -175,11 +175,11 @@ function ErrorNote({ error }: { error: SignInError }) {
   return (
     <div
       role="alert"
-      className="mt-5 flex gap-3 rounded-xl bg-destructive/10 p-3.5 text-sm animate-in fade-in slide-in-from-top-1 duration-200 ease-out"
+      className="mt-4 flex gap-2.5 rounded-lg bg-destructive/10 px-3 py-2 text-[13px] animate-in fade-in slide-in-from-top-1 duration-200 ease-out"
     >
       <Icon className="mt-0.5 size-4 shrink-0 text-destructive" />
       <div className="min-w-0 text-pretty">
-        <p className="font-semibold">{errorTitle[error.kind]}</p>
+        <p className="font-medium">{errorTitle[error.kind]}</p>
         <p className="text-muted-foreground">{error.text}</p>
       </div>
     </div>
@@ -188,8 +188,8 @@ function ErrorNote({ error }: { error: SignInError }) {
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="block rounded-lg border-2 px-4 pb-2.5 pt-2 transition-[border-color] duration-150 ease-out focus-within:border-foreground focus-within:shadow-[0_0_0_4px_var(--color-muted)] has-[input:user-invalid]:border-destructive">
-      <span className="block text-xs font-semibold text-muted-foreground">{label}</span>
+    <label className="block">
+      <span className="block font-medium">{label}</span>
       {children}
     </label>
   );

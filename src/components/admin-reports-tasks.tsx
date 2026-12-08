@@ -1,7 +1,7 @@
 // Task windows for a report: resolve (with what was done), dismiss and reopen. Each is a
 // ResponsiveModal: a wide window on desktop with the report on the left and the form on the right,
 // a bottom drawer on phones. The Reports page renders one <ReportTasks> and every button opens it.
-import { AlertTriangle, Check, CheckCircle2, EyeOff, RotateCcw, XCircle } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, EyeOff, RotateCcw, XCircle } from "@/components/admin-icons";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {

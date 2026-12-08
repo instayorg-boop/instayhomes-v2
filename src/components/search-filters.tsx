@@ -2,11 +2,21 @@
 // whether they want their own room or to share, and the kind of home. Each chip opens its own
 // panel (a sheet on phones, a dropdown on desktop); "Filters" opens all of them at once.
 // Changes apply straight away and live in the URL, so Back and shared links keep them.
-import { BedSingle, Check, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { button as calm, filterChip, input } from "@/components/calm-ui";
+import {
+  CaretDown,
+  Check,
+  Close,
+  FiltersIcon,
+  GenderIcon,
+  HomeTypeIcon,
+  PriceIcon,
+  RoomIcon,
+} from "@/components/icons";
 import { formatKwacha, type Gender, type HomeType } from "@/lib/homes";
 
 import { activeCount, amount, type Filters, type RoomKind } from "@/lib/search-filters";
@@ -84,18 +94,29 @@ const clearOf: Record<Section, Filters> = {
 
 // ---------- styles ----------
 
-const ease = "ease-[cubic-bezier(0.23,1,0.32,1)]";
-const focusRing =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const chipBase = `inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[13px] font-medium transition-[scale,background-color,color,border-color] duration-150 ${ease} active:scale-[0.97] sm:h-9 ${focusRing}`;
-const chipOn = "border-foreground bg-foreground text-background";
-const chipOff = "bg-background hover:border-foreground/40";
-const tile = (on: boolean) =>
-  `relative rounded-xl border text-left transition-[scale,background-color,border-color,box-shadow] duration-150 ${ease} active:scale-[0.97] ${focusRing} ${
-    on
-      ? "border-foreground bg-foreground/[0.03] shadow-[inset_0_0_0_1px_var(--color-foreground)]"
-      : "hover:border-foreground/40"
+const choiceCard = (on: boolean) =>
+  `flex items-start gap-2.5 rounded-xl border p-3 text-left transition-[scale,background-color,border-color] duration-150 ease-out active:scale-[0.98] ${
+    on ? "border-primary bg-muted" : "hover:border-foreground/25"
   }`;
+
+/** The radio (round) or checkbox (square) mark on a choice card. */
+function Mark({ on, multi = false }: { on: boolean; multi?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`mt-0.5 grid size-4 shrink-0 place-items-center border ${multi ? "rounded" : "rounded-full"} ${
+        on ? "border-primary" : "border-foreground/25"
+      } ${on && multi ? "bg-primary text-primary-foreground" : ""}`}
+    >
+      {on &&
+        (multi ? (
+          <Check className="size-3" />
+        ) : (
+          <span className="size-2 rounded-full bg-primary" />
+        ))}
+    </span>
+  );
+}
 
 // ---------- the bar ----------
 
@@ -131,13 +152,13 @@ export function FilterBar({
         type="button"
         onClick={isMobile ? () => setOpen(which) : undefined}
         aria-haspopup="dialog"
-        className={`${chipBase} ${which === "all" ? "" : on ? chipOn : chipOff} ${which === "all" ? "bg-background hover:border-foreground/40" : ""}`}
+        className={`${filterChip(on && which !== "all")} min-h-9`}
       >
         {which === "all" ? (
           <>
-            <SlidersHorizontal className="size-3.5" aria-hidden /> Filters
+            <FiltersIcon className="size-4" aria-hidden /> Filters
             {total > 0 && (
-              <span className="-mr-1.5 grid size-5 place-items-center rounded-full bg-foreground text-[11px] font-semibold tabular-nums text-background">
+              <span className="-mr-1 grid size-5 place-items-center rounded-full bg-primary text-xs tabular-nums text-primary-foreground">
                 {total}
               </span>
             )}
@@ -145,9 +166,9 @@ export function FilterBar({
         ) : (
           <>
             {label ?? chipName[which]}
-            <ChevronDown
+            <CaretDown
               aria-hidden
-              className={`-mr-1 size-3.5 transition-transform duration-200 ${ease} ${open === which ? "rotate-180" : ""}`}
+              className={`-mr-1 size-3.5 transition-transform duration-200 ease-out ${open === which ? "rotate-180" : ""}`}
             />
           </>
         )}
@@ -164,7 +185,7 @@ export function FilterBar({
         <PopoverContent
           align="start"
           sideOffset={8}
-          className={`max-h-[min(70dvh,560px)] overflow-hidden rounded-2xl p-0 shadow-xl ${which === "all" ? "w-[400px]" : "w-[360px]"}`}
+          className={`max-h-[min(70dvh,560px)] overflow-hidden rounded-xl p-0 shadow-lg ${which === "all" ? "w-[400px]" : "w-[360px]"}`}
         >
           {panel(which)}
         </PopoverContent>
@@ -174,7 +195,7 @@ export function FilterBar({
 
   return (
     <>
-      <div className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:-mx-1 sm:px-1 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden">
+      <div className="-mx-4 mt-2 flex lg:hidden items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] sm:-mx-1 sm:px-1 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden">
         {chip("all")}
         <span className="h-5 w-px shrink-0 bg-border" aria-hidden />
         {sections.map(chip)}
@@ -184,7 +205,7 @@ export function FilterBar({
             onClick={() =>
               onChange({ ...clearOf.gender, ...clearOf.price, ...clearOf.room, ...clearOf.type })
             }
-            className={`ml-1 shrink-0 whitespace-nowrap rounded-full px-2 py-2 text-[13px] font-semibold underline decoration-foreground/30 underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-foreground ${focusRing}`}
+            className={calm.ghost}
           >
             Clear all
           </button>
@@ -197,7 +218,7 @@ export function FilterBar({
           onOpenChange={(next) => !next && setOpen(null)}
           shouldScaleBackground={false}
         >
-          <DrawerContent className="max-h-[88dvh]">
+          <DrawerContent className="max-h-[92dvh] rounded-t-2xl">
             <DrawerTitle className="sr-only">
               {open && open !== "all" ? sectionTitle[open] : "Filters"}
             </DrawerTitle>
@@ -233,22 +254,22 @@ function FilterPanel({
 
   return (
     <div className="flex max-h-[inherit] min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between border-b px-5 py-3.5">
-        <p className="text-[15px] font-semibold">{single ? sectionTitle[shown[0]!] : "Filters"}</p>
+      <div className="relative flex min-h-14 items-center justify-center border-b px-14">
         <button
           type="button"
           onClick={onDone}
           aria-label="Close"
-          className={`-mr-1.5 rounded-full p-1.5 text-muted-foreground transition-[scale,color] duration-150 ${ease} hover:text-foreground active:scale-90 ${focusRing}`}
+          className="absolute left-3 rounded-full p-2 text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
         >
-          <X className="size-4" />
+          <Close className="size-4" />
         </button>
+        <p className="type-subtitle">{single ? sectionTitle[shown[0]!] : "Filters"}</p>
       </div>
 
       <div className="min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain">
         {shown.map((section) => (
           <div key={section} className="px-5 py-5">
-            {!single && <p className="mb-3 text-sm font-semibold">{sectionTitle[section]}</p>}
+            {!single && <p className="type-subtitle mb-3">{sectionTitle[section]}</p>}
             {section === "gender" && <GenderOptions filters={filters} onChange={onChange} />}
             {section === "price" && <PriceOptions filters={filters} onChange={onChange} />}
             {section === "room" && <RoomOptions filters={filters} onChange={onChange} />}
@@ -257,20 +278,16 @@ function FilterPanel({
         ))}
       </div>
 
-      <div className="flex items-center gap-3 border-t px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+      <div className="flex items-center justify-between gap-2 border-t px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <button
           type="button"
           onClick={clearShown}
           disabled={!anyShownActive}
-          className={`rounded-md px-1 py-2 text-sm font-semibold underline decoration-foreground/30 underline-offset-4 transition-[opacity,text-decoration-color] duration-150 hover:decoration-foreground disabled:pointer-events-none disabled:opacity-40 ${focusRing}`}
+          className={calm.ghost}
         >
           Clear
         </button>
-        <button
-          type="button"
-          onClick={onDone}
-          className={`ml-auto inline-flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-sm font-semibold text-background transition-[scale,opacity] duration-150 ${ease} hover:opacity-90 active:scale-[0.97] ${focusRing}`}
-        >
+        <button type="button" onClick={onDone} className={calm.primary}>
           {count === 0 ? "No homes match" : `Show ${count} ${count === 1 ? "home" : "homes"}`}
         </button>
       </div>
@@ -292,10 +309,10 @@ function GenderOptions({ filters, onChange }: OptionProps) {
             role="radio"
             aria-checked={on}
             onClick={() => onChange({ gender: option.value })}
-            className={`${tile(on)} flex h-12 items-center justify-between px-3.5 text-sm font-medium`}
+            className={`${choiceCard(on)} font-medium`}
           >
+            <Mark on={on} />
             {option.label}
-            {on && <Check className="size-4 animate-in zoom-in-75 duration-150" aria-hidden />}
           </button>
         );
       })}
@@ -304,21 +321,6 @@ function GenderOptions({ filters, onChange }: OptionProps) {
 }
 
 function PriceOptions({ filters, onChange }: OptionProps) {
-  const field = (key: "min" | "max", label: string, placeholder: string) => (
-    <label className="block min-w-0 flex-1">
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      <span className="mt-1 flex h-11 items-center rounded-xl border px-3 transition-[border-color] duration-150 focus-within:border-foreground">
-        <span className="text-sm text-muted-foreground">K</span>
-        <input
-          inputMode="numeric"
-          value={filters[key] ?? ""}
-          placeholder={placeholder}
-          onChange={(event) => onChange({ [key]: amount(event.target.value.replace(/\D/g, "")) })}
-          className="min-w-0 flex-1 bg-transparent pl-1 text-base tabular-nums outline-none placeholder:text-muted-foreground/60 md:text-sm"
-        />
-      </span>
-    </label>
-  );
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -330,26 +332,43 @@ function PriceOptions({ filters, onChange }: OptionProps) {
               type="button"
               aria-pressed={on}
               onClick={() => onChange(on ? clearOf.price : { min: preset.min, max: preset.max })}
-              className={`${chipBase} ${on ? chipOn : chipOff}`}
+              className={filterChip(on)}
             >
               {preset.label}
             </button>
           );
         })}
       </div>
-      <div className="mt-4 flex items-end gap-2">
-        {field("min", "Minimum", "Any")}
-        <span className="pb-3 text-muted-foreground" aria-hidden>
-          –
-        </span>
-        {field("max", "Maximum", "Any")}
+      <PriceFields filters={filters} onChange={onChange} className="mt-4" />
+    </>
+  );
+}
+
+function PriceFields({ filters, onChange, className = "" }: OptionProps & { className?: string }) {
+  const field = (key: "min" | "max", label: string, placeholder: string) => (
+    <label className="block min-w-0 flex-1">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <input
+        inputMode="numeric"
+        value={filters[key] ?? ""}
+        placeholder={placeholder}
+        onChange={(event) => onChange({ [key]: amount(event.target.value.replace(/\D/g, "")) })}
+        className={`${input} mt-1.5 tabular-nums`}
+      />
+    </label>
+  );
+  return (
+    <div className={className}>
+      <div className="flex gap-2">
+        {field("min", "Minimum (K)", "800")}
+        {field("max", "Maximum (K)", "2500")}
       </div>
       {filters.min !== undefined && filters.max !== undefined && filters.min > filters.max && (
-        <p className="mt-2 text-xs font-medium text-primary">
-          The minimum is higher than the maximum.
+        <p className="mt-2 text-[13px] text-destructive">
+          Make the minimum lower than the maximum.
         </p>
       )}
-    </>
+    </div>
   );
 }
 
@@ -359,35 +378,19 @@ function RoomOptions({ filters, onChange }: OptionProps) {
     <div className="grid grid-cols-2 gap-2">
       {roomOptions.map((option) => {
         const on = chosen.includes(option.value);
-        const beds = Number(option.value);
         return (
           <button
             key={option.value}
             type="button"
             aria-pressed={on}
-            onClick={() =>
-              onChange({
-                rooms: on
-                  ? chosen.filter((r) => r !== option.value)
-                  : [...chosen, option.value].sort(),
-              })
-            }
-            className={`${tile(on)} px-3.5 py-3`}
+            onClick={() => onChange({ rooms: toggle(chosen, option.value).sort() })}
+            className={choiceCard(on)}
           >
-            <span className="flex h-5 items-center gap-0.5 text-foreground" aria-hidden>
-              {Array.from({ length: beds }, (_, i) => (
-                <BedSingle key={i} className="size-4" />
-              ))}
-              {option.value === "4" && <span className="ml-0.5 text-xs font-semibold">+</span>}
+            <Mark on={on} multi />
+            <span className="min-w-0">
+              <span className="block font-medium">{option.label}</span>
+              <span className="block text-xs text-muted-foreground">{option.hint}</span>
             </span>
-            <span className="mt-2 block text-sm font-semibold">{option.label}</span>
-            <span className="block text-xs text-muted-foreground">{option.hint}</span>
-            {on && (
-              <Check
-                className="absolute right-3 top-3 size-4 animate-in zoom-in-75 duration-150"
-                aria-hidden
-              />
-            )}
           </button>
         );
       })}
@@ -406,16 +409,132 @@ function TypeOptions({ filters, onChange }: OptionProps) {
             key={option.value}
             type="button"
             aria-pressed={on}
-            onClick={() =>
-              onChange({
-                types: on ? chosen.filter((t) => t !== option.value) : [...chosen, option.value],
-              })
-            }
-            className={`${chipBase} ${on ? chipOn : chipOff}`}
+            onClick={() => onChange({ types: toggle(chosen, option.value) })}
+            className={filterChip(on)}
           >
-            {on && <Check className="-ml-1 size-3.5" aria-hidden />}
+            {on && <Check className="-ml-0.5 size-3" aria-hidden />}
             {option.label}
           </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const toggle = <T,>(list: T[], value: T) =>
+  list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+
+// ---------- the desktop sidebar ----------
+
+const groupIcon = { gender: GenderIcon, price: PriceIcon, room: RoomIcon, type: HomeTypeIcon };
+
+type Row = { label: string; on: boolean; patch: Filters };
+
+function rowsFor(section: Section, f: Filters): Row[] {
+  if (section === "gender")
+    return genderOptions.map((o) => ({
+      label: o.label,
+      on: f.gender === o.value,
+      patch: { gender: o.value },
+    }));
+  if (section === "price")
+    return pricePresets.map((p) => {
+      const on = f.min === p.min && f.max === p.max;
+      return { label: p.label, on, patch: on ? clearOf.price : { min: p.min, max: p.max } };
+    });
+  if (section === "room")
+    return roomOptions.map((o) => ({
+      label: o.label,
+      on: (f.rooms ?? []).includes(o.value),
+      patch: { rooms: toggle(f.rooms ?? [], o.value).sort() },
+    }));
+  return typeOptions.map((o) => ({
+    label: o.label,
+    on: (f.types ?? []).includes(o.value),
+    patch: { types: toggle(f.types ?? [], o.value) },
+  }));
+}
+
+/** Large screens: the filters live in the sidebar as groups that open and close. */
+export function FilterSidebar({ filters, onChange }: OptionProps) {
+  const [opened, setOpened] = useState<Partial<Record<Section, boolean>>>({});
+  return (
+    <div className="space-y-0.5">
+      <div className="flex h-9 items-center justify-between pl-3.5">
+        <p className="text-xs font-medium text-muted-foreground">Filters</p>
+        {activeCount(filters) > 0 && (
+          <button
+            type="button"
+            onClick={() =>
+              onChange({ ...clearOf.gender, ...clearOf.price, ...clearOf.room, ...clearOf.type })
+            }
+            className={`${calm.ghost} h-8! px-2.5! text-[13px]!`}
+          >
+            Clear all
+          </button>
+        )}
+      </div>
+      {sections.map((section) => {
+        const active = Boolean(chipLabel(section, filters));
+        // Gender and price start open; any group with a filter on opens by itself.
+        const open = opened[section] ?? (active || section === "gender" || section === "price");
+        const Icon = groupIcon[section];
+        return (
+          <div key={section}>
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpened((prev) => ({ ...prev, [section]: !open }))}
+              className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-3.5 font-medium transition-[scale,background-color,color] duration-150 ease-out active:scale-[0.98] ${
+                active && !open
+                  ? "bg-selected text-primary"
+                  : "text-soft hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              <Icon className="size-5 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1 truncate text-left">{chipName[section]}</span>
+              <CaretDown
+                aria-hidden
+                className={`size-4 transition-transform duration-[260ms] ease-out ${open ? "" : "-rotate-90"}`}
+              />
+            </button>
+            <div
+              inert={!open}
+              className={`grid transition-[grid-template-rows,opacity] duration-[260ms] ease-out ${
+                open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div className="min-h-0 overflow-hidden">
+                <div className="relative space-y-0.5 pt-0.5">
+                  <span aria-hidden className="absolute inset-y-0 left-[23.5px] w-px bg-border" />
+                  {rowsFor(section, filters).map((row) => (
+                    <button
+                      key={row.label}
+                      type="button"
+                      aria-pressed={row.on}
+                      onClick={() => onChange(row.patch)}
+                      className={`relative flex h-9 w-full items-center rounded-lg pl-11 pr-3 text-left tabular-nums transition-[scale,background-color,color] duration-150 ease-out active:scale-[0.98] ${
+                        row.on
+                          ? "bg-selected font-semibold"
+                          : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                      }`}
+                    >
+                      {row.on && (
+                        <span
+                          aria-hidden
+                          className="absolute inset-y-2 left-[22.5px] w-[3px] rounded-full bg-primary"
+                        />
+                      )}
+                      {row.label}
+                    </button>
+                  ))}
+                  {section === "price" && (
+                    <PriceFields filters={filters} onChange={onChange} className="py-2 pl-11" />
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
         );
       })}
     </div>

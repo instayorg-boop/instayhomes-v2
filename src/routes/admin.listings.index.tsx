@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { BedDouble, ImageOff, Plus } from "lucide-react";
-import { adminHead, StatusPill } from "@/components/admin-ui";
+import { BedDouble, ImageOff, Plus } from "@/components/admin-icons";
+import { adminHead, cardCls, focusRing, StatusPill } from "@/components/admin-ui";
 import { primaryButton, ResponsiveModal, secondaryButton } from "@/components/admin-overlay";
 import {
   cardNameCls,
@@ -195,7 +195,7 @@ function Listings() {
             <span className="tabular-nums">{all.length}</span> homes ·{" "}
             <span className="tabular-nums">{count("live")}</span> live ·{" "}
             {staleCount > 0 ? (
-              <span className="font-semibold text-foreground">
+              <span className="font-medium text-foreground">
                 <span className="tabular-nums">{staleCount}</span> not updated for {STALE_DAYS}+
                 days
               </span>
@@ -257,7 +257,7 @@ function Listings() {
           </>
         }
       >
-        <div className="grid gap-6 md:grid-cols-2 md:gap-x-10">
+        <div className="grid gap-4 md:grid-cols-2 md:gap-x-6">
           <OptionPills label="Sort by" value={sort} onChange={setSort} options={sortOptions} />
           <OptionPills
             label="Last updated"
@@ -309,7 +309,7 @@ function Listings() {
         </EmptyList>
       ) : (
         <>
-          <ul className="mt-4 space-y-3 md:hidden" aria-label="Listings">
+          <ul className="mt-3 space-y-3 md:hidden" aria-label="Listings">
             {rows.map((l) => (
               <ListingCard
                 key={l.id}
@@ -378,13 +378,13 @@ function Thumb({ l, className }: { l: Listing; className?: string }) {
     <img
       src={cover.src}
       alt=""
-      className={cn("shrink-0 rounded-xl object-cover", className)}
+      className={cn("shrink-0 rounded-lg object-cover", className)}
       loading="lazy"
     />
   ) : (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground",
+        "flex shrink-0 items-center justify-center rounded-lg bg-subtle text-muted-foreground",
         className,
       )}
     >
@@ -441,7 +441,7 @@ function ListingRow({
     <tr onClick={() => onOpen(l.id)} className={rowCls}>
       <td>
         <div className="flex min-w-0 items-center gap-3">
-          <Thumb l={l} className="size-12" />
+          <Thumb l={l} className="size-10" />
           <div className="min-w-0">
             <Link
               to="/admin/listings"
@@ -486,9 +486,12 @@ function ListingRow({
               onTask({ kind: "availability", listingId: l.id });
             }}
             aria-label={`${totalAvailable(l)} free at ${l.title}. Update rooms free`}
-            className="group -mx-2 inline-flex min-h-9 flex-col items-start rounded-xl px-2 py-1 text-left transition-colors hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-ring"
+            className={cn(
+              "group -mx-2 inline-flex min-h-9 flex-col items-start rounded-lg px-2 py-1 text-left transition-colors duration-150 hover:bg-foreground/5",
+              focusRing,
+            )}
           >
-            <span className="font-semibold tabular-nums">{totalAvailable(l)} free</span>
+            <span className="font-medium tabular-nums">{totalAvailable(l)} free</span>
             <span className="text-xs text-muted-foreground underline-offset-4 group-hover:underline">
               {l.rooms.length} room type{l.rooms.length === 1 ? "" : "s"} · update
             </span>
@@ -526,9 +529,9 @@ function ListingCard({ l, landlord, uniDb, campuses, from, onOpen, onTask }: Row
   const near = nearest(l)[0];
   const stale = isStale(l);
   return (
-    <li className="relative rounded-3xl border bg-card p-4">
+    <li className={cn(cardCls, "relative p-4")}>
       <div className="flex gap-3">
-        <Thumb l={l} className="size-16" />
+        <Thumb l={l} className="size-14" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <button type="button" onClick={() => onOpen(l.id)} className={cardNameCls}>
@@ -547,7 +550,7 @@ function ListingCard({ l, landlord, uniDb, campuses, from, onOpen, onTask }: Row
         </div>
       </div>
       <p className="mt-3 text-sm">
-        <span className="font-semibold tabular-nums">{totalAvailable(l)} free</span>
+        <span className="font-medium tabular-nums">{totalAvailable(l)} free</span>
         <span className="text-muted-foreground"> · updated {fmtShortDate(l.updatedAt)}</span>
       </p>
       {stale && (
@@ -557,7 +560,7 @@ function ListingCard({ l, landlord, uniDb, campuses, from, onOpen, onTask }: Row
           className="mt-1.5"
         />
       )}
-      <div className="relative z-10 mt-4 flex gap-2">
+      <div className="relative z-10 mt-3 flex gap-2">
         {l.rooms.length > 0 && (
           <button
             type="button"

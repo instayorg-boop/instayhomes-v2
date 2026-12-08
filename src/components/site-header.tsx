@@ -1,22 +1,24 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Menu } from "lucide-react";
+import { Menu } from "@/components/icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccountMenu } from "@/components/account-menu";
+import { Brand } from "@/components/brand";
+import { button } from "@/components/calm-ui";
 import { MobileMenu } from "@/components/mobile-menu";
 import { goToHowItWorks } from "@/lib/how-it-works";
 
 const navItems = ["How it works", "Pricing", "Blog", "Help"];
 
 /**
- * The site header stays fixed and visible at the top on every page.
+ * The site header stays fixed at the top on every page, directly on the page colour with no fill of
+ * its own or border; the content sits below it in a panel (see PagePanel).
  *
- * `overlay` is for pages that open on a photo (the home page): at the very top the header is
- * see-through with white text, and turns solid once you scroll. Other pages get a spacer so the
- * content starts below the header.
+ * `overlay` is for the home page on phones: at the very top the header is see-through over the
+ * hero photo, and turns solid once you scroll.
  */
 export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [atTop, setAtTop] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
   // The registration strip is pinned above the header on every page (none on admin pages), so
   // the header always sits just below it.
   const [stripOffset, setStripOffset] = useState(0);
@@ -25,9 +27,8 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
 
   useEffect(() => {
     const onScroll = () => {
-      const y = Math.max(0, window.scrollY);
+      setAtTop(window.scrollY < 10);
       setStripOffset(document.getElementById("registered-strip")?.offsetHeight ?? 0);
-      setAtTop(y < 10);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -76,54 +77,40 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
       <header
         ref={headerRef}
         style={{ top: stripOffset }}
-        className={`fixed inset-x-0 top-0 z-40 transition-[background-color,color,border-color] duration-300 ease-out motion-reduce:transition-none ${clear ? "bg-transparent text-white" : "bg-background/95 text-foreground backdrop-blur-md"}`}
+        className={`fixed inset-x-0 top-0 z-40 bg-page transition-[background-color,color] duration-300 ${clear ? "max-md:bg-transparent max-md:text-white" : ""}`}
       >
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-5 sm:px-12 md:h-20">
-          <Link
-            to="/"
-            aria-label="Instayhomes home"
-            className={`font-display text-[22px] tracking-wide md:text-[26px] ${clear ? "" : "text-primary"}`}
-          >
-            INSTAYHOMES
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Link to="/" aria-label="Instayhomes home" className="rounded-lg">
+            <Brand />
           </Link>
-          <nav
-            aria-label="Main navigation"
-            className="flex items-center gap-1 text-[15px] font-medium"
-          >
+          <nav aria-label="Main navigation" className="flex items-center gap-1 font-medium">
             {navItems.map((item) => (
               <a
                 key={item}
                 href="#"
                 onClick={(event) => navClick(event, item)}
-                className={`hidden rounded-full px-3 py-2 md:block ${clear ? "hover:bg-white/15" : "hover:bg-muted"}`}
+                className="hidden h-9 items-center rounded-lg px-3 text-soft transition-colors duration-150 hover:bg-muted hover:text-foreground md:flex"
               >
                 {item}
               </a>
             ))}
-            <AccountMenu tone={clear ? "light" : "default"} />
-            <Link
-              to="/landlords"
-              className={`ml-1.5 hidden rounded-full px-4 py-2.5 font-semibold transition-[scale] duration-150 ease-out active:scale-[0.97] sm:block ${
-                clear ? "bg-white text-foreground" : "bg-foreground text-background"
-              }`}
-            >
+            <AccountMenu />
+            <Link to="/landlords" className={`${button.outline} ml-1 max-sm:hidden`}>
               I&apos;m a landlord
             </Link>
             <button
               type="button"
               aria-label="Open menu"
               onClick={() => setMenuOpen(true)}
-              className={`ml-1.5 flex size-10 items-center justify-center rounded-full transition-[scale] duration-150 ease-out active:scale-95 md:hidden ${
-                clear ? "bg-black/45 backdrop-blur-sm" : "bg-muted"
-              }`}
+              className={`${button.icon} ml-1 md:hidden ${clear ? "max-md:border-transparent max-md:bg-black/45" : ""}`}
             >
-              <Menu className="size-5" />
+              <Menu className="size-4" />
             </button>
           </nav>
         </div>
       </header>
-      {/* Keeps page content clear of the fixed header (the home page's photo sits under it instead). */}
-      {!overlay && <div aria-hidden className="h-16 md:h-20" />}
+      {/* Keeps page content clear of the fixed header. */}
+      <div aria-hidden className={overlay ? "hidden h-14 md:block" : "h-14"} />
 
       <MobileMenu open={menuOpen} items={navItems} onClose={closeMenu} onNavigate={navClick} />
     </>

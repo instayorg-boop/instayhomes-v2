@@ -16,10 +16,10 @@ import {
   Phone,
   Rocket,
   Undo2,
-} from "lucide-react";
+} from "@/components/admin-icons";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { StatusPill } from "@/components/admin-ui";
+import { buttonCls, StatusPill, textLink } from "@/components/admin-ui";
 import { DetailDrawer } from "@/components/admin-overlay";
 import {
   ChangeFeed,
@@ -88,7 +88,7 @@ export function ListingDrawer({
         open={open && Boolean(listingId)}
         onOpenChange={onOpenChange}
         title="We couldn't find this listing"
-        icon={<RoundIcon icon={Building2} tone="bg-muted text-foreground/70" />}
+        icon={<RoundIcon icon={Building2} tone="bg-subtle text-muted-foreground" />}
       >
         <p className="text-sm text-muted-foreground">
           It may have been removed, or the link is wrong.
@@ -131,11 +131,11 @@ export function ListingMenu({
         aria-label={`More for ${l.title}`}
         className={cn(iconPill, className)}
       >
-        <MoreHorizontal className="size-5" aria-hidden />
+        <MoreHorizontal className="size-4" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="min-w-60 rounded-2xl border-0 p-1.5 shadow-soft"
+        className="min-w-56 rounded-xl p-1.5 shadow-lg"
         onClick={stop}
       >
         {onOpen && (
@@ -261,6 +261,8 @@ function ListingDetails({
   };
   const sub = [`${l.area}, ${l.city}`, l.homeType, genderLabel[l.gender]].join(" · ");
   const wa = landlord?.whatsapp ? landlord.whatsapp : null;
+  // The next-step box carries the primary button when it shows, so "Edit listing" steps back.
+  const hasNext = l.status !== "live" || stale;
 
   return (
     <DetailDrawer
@@ -269,14 +271,14 @@ function ListingDetails({
       title={l.title || "Untitled listing"}
       description={sub}
     >
-      <div className="space-y-7">
+      <div className="space-y-5">
         {/* Photos */}
         {cover ? (
           <div className="space-y-2">
             <img
               src={cover.src}
               alt={cover.alt}
-              className="aspect-[16/9] w-full rounded-3xl object-cover"
+              className="aspect-[16/9] w-full rounded-2xl object-cover"
             />
             {others.length > 0 && (
               <div className="grid grid-cols-4 gap-2">
@@ -285,20 +287,20 @@ function ListingDetails({
                     key={p.id}
                     src={p.src}
                     alt={p.alt}
-                    className="aspect-[4/3] w-full rounded-2xl object-cover"
+                    className="aspect-[4/3] w-full rounded-lg object-cover"
                   />
                 ))}
               </div>
             )}
           </div>
         ) : (
-          <div className="flex aspect-[16/7] items-center justify-center gap-2 rounded-3xl bg-muted text-sm text-muted-foreground">
+          <div className="flex aspect-[16/7] items-center justify-center gap-2 rounded-2xl bg-subtle text-sm text-muted-foreground">
             <ImageOff className="size-4" aria-hidden /> No photos yet
           </div>
         )}
 
         {/* Status and quick buttons */}
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill status={l.status} label={statusLabel[l.status]} />
             {stale && (
@@ -315,7 +317,7 @@ function ListingDetails({
               to="/admin/listings/$id"
               params={{ id: l.id }}
               search={{ edit: true }}
-              className={cn(pillInk, "min-w-0 flex-1 md:flex-none")}
+              className={cn(hasNext ? pillSoft : pillInk, "min-w-0 flex-1 md:flex-none")}
             >
               <Pencil className="size-4" aria-hidden /> Edit listing
             </Link>
@@ -333,7 +335,7 @@ function ListingDetails({
               landlord={landlord}
               campuses={uniDb.campuses}
               onTask={onTask}
-              className="bg-muted hover:bg-foreground/10"
+              className="border bg-background"
             />
           </div>
         </div>
@@ -363,7 +365,7 @@ function ListingDetails({
                 {l.rooms.map((r) => (
                   <li key={r.id} className="flex items-center gap-3 px-4 py-3">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">
+                      <span className="block truncate text-sm font-medium">
                         {r.name || "Unnamed room"}
                       </span>
                       <span className="block text-[13px] tabular-nums text-muted-foreground">
@@ -373,7 +375,7 @@ function ListingDetails({
                     <span
                       className={cn(
                         "shrink-0 text-sm tabular-nums",
-                        r.available === 0 ? "text-muted-foreground" : "font-semibold",
+                        r.available === 0 ? "text-muted-foreground" : "font-medium",
                       )}
                     >
                       {r.available === 0 ? "Full" : `${r.available} free`}
@@ -389,8 +391,8 @@ function ListingDetails({
           )}
         </Section>
 
-        <div className="grid gap-x-6 gap-y-7 sm:grid-cols-2">
-          <Section title="Nearby campuses">
+        <div className="grid gap-x-6 gap-y-5 border-t pt-4 sm:grid-cols-2">
+          <Section title="Nearby campuses" className="border-t-0 pt-0">
             {campuses.length === 0 ? (
               <p className="text-sm text-muted-foreground">None linked yet.</p>
             ) : (
@@ -406,20 +408,17 @@ function ListingDetails({
               </ul>
             )}
           </Section>
-          <Section title="Landlord">
+          <Section title="Landlord" className="border-t-0 pt-0">
             {!landlord ? (
               <p className="text-sm text-muted-foreground">No landlord picked yet.</p>
             ) : (
-              <dl className="space-y-2.5 text-sm">
+              <dl className="space-y-2">
                 <Fact label="Name">
                   {can("landlords") ? (
                     <Link
                       to="/admin/landlords"
                       search={{ landlord: landlord.id }}
-                      className={cn(
-                        "rounded-sm font-semibold underline-offset-4 hover:underline",
-                        ring,
-                      )}
+                      className={textLink}
                     >
                       {landlord.name}
                     </Link>
@@ -427,7 +426,7 @@ function ListingDetails({
                     landlord.name
                   )}
                   {landlord.verification === "verified" && landlord.active && (
-                    <VerifiedBadge className="ml-1 text-sm" />
+                    <VerifiedBadge className="ml-1 text-[13px]" />
                   )}
                 </Fact>
                 <Fact label="Phone">
@@ -456,11 +455,11 @@ function ListingDetails({
           </Section>
         </div>
 
-        <div className="grid gap-x-6 gap-y-7 sm:grid-cols-2">
-          <Section title="Amenities">
+        <div className="grid gap-x-6 gap-y-5 border-t pt-4 sm:grid-cols-2">
+          <Section title="Amenities" className="border-t-0 pt-0">
             <Chips items={l.amenities} />
           </Section>
-          <Section title="House rules">
+          <Section title="House rules" className="border-t-0 pt-0">
             <Chips items={l.rules} />
           </Section>
         </div>
@@ -483,10 +482,7 @@ function ListingDetails({
               () => toast.error("Couldn't copy"),
             );
           }}
-          className={cn(
-            "inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 text-[13px] text-muted-foreground hover:text-foreground md:min-h-8",
-            ring,
-          )}
+          className={cn(buttonCls("ghost", "sm"), "-ml-2.5")}
         >
           <Copy className="size-3.5" aria-hidden /> <span className="font-mono">{l.id}</span>
         </button>
@@ -523,7 +519,7 @@ function ListingNext({
             to="/admin/listings/$id"
             params={{ id: l.id }}
             search={{ step: "review" }}
-            className={cn(pillInk, "bg-foreground")}
+            className={pillInk}
           >
             {missing.length ? "Finish the listing" : "Check and go live"}
           </Link>
@@ -576,7 +572,7 @@ function ListingNext({
                 confirmUpToDate(l.id);
                 toast.success("Marked as checked today");
               }}
-              className={cn(pillSoft, "bg-background hover:bg-background/70")}
+              className={pillSoft}
             >
               Still correct
             </button>

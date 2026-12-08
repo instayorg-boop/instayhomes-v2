@@ -1,6 +1,6 @@
-// Small pieces shared by the Users list, the user drawer and the task windows, in the public
-// site's style: round pills, soft filled fields, option chips that fill dark when picked.
-import { CalendarDays, Check, ChevronDown } from "lucide-react";
+// Small pieces shared by the admin lists, drawers and task windows: pill buttons, choice cards,
+// filter chips and the date field.
+import { CalendarDays, Check, ChevronDown } from "@/components/admin-icons";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { useId, useState, type MouseEvent, type ReactNode } from "react";
 import { Calendar } from "@/components/ui/calendar";
@@ -14,27 +14,27 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { press } from "@/components/admin-overlay";
+import { buttonCls } from "@/components/admin-ui";
 import { formatMoney, planName } from "@/lib/admin-format";
 import { addDays, fmtDate, whatsappUrl, type UserAction } from "@/lib/admin-users";
 import type { PlanId } from "@/lib/plus";
 import { cn } from "@/lib/utils";
 
 export const ring =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
-/** Smaller pill buttons for rows and cards. 44px tall on phones, 36px on desktop. */
+/** Pill buttons for rows and cards. */
 export const pillSm = cn(
-  "inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold md:h-9 md:px-3.5",
+  "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium",
   press,
 );
-export const pillInk = cn(pillSm, "bg-foreground text-background hover:bg-foreground/85");
-export const pillSoft = cn(pillSm, "bg-muted text-foreground hover:bg-foreground/10");
-export const pillWhatsApp = cn(
-  pillSm,
-  "bg-emerald-600/10 text-emerald-800 hover:bg-emerald-600/15 dark:text-emerald-300",
-);
+/** The primary pill. Once per screen area: never repeat it down a list's rows. */
+export const pillInk = buttonCls("primary", "sm");
+/** The outline pill: row actions and everything that isn't the one primary. */
+export const pillSoft = buttonCls("outline", "sm");
+export const pillWhatsApp = cn(pillSm, "border bg-background text-success hover:border-success");
 export const iconPill = cn(
-  "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-muted md:size-9",
+  "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-subtle hover:text-foreground",
   press,
 );
 
@@ -55,13 +55,13 @@ export function Label({
   hint?: ReactNode;
 }) {
   return (
-    <div className="mb-2 flex items-baseline justify-between gap-3">
+    <div className="mb-1.5 flex items-baseline justify-between gap-3">
       {htmlFor ? (
-        <label htmlFor={htmlFor} className="text-sm font-semibold">
+        <label htmlFor={htmlFor} className="text-sm font-medium">
           {children}
         </label>
       ) : (
-        <span className="text-sm font-semibold">{children}</span>
+        <span className="text-sm font-medium">{children}</span>
       )}
       {hint && <span className="text-[13px] text-muted-foreground">{hint}</span>}
     </div>
@@ -85,7 +85,7 @@ export function OptionPills<T extends string>({
   const name = useId();
   return (
     <fieldset className={className}>
-      <legend className="mb-2 text-sm font-semibold">{label}</legend>
+      <legend className="mb-1.5 text-sm font-medium">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => {
           const on = o.value === value;
@@ -93,8 +93,10 @@ export function OptionPills<T extends string>({
             <label
               key={o.value}
               className={cn(
-                "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-[background-color,color,scale] duration-150 ease-out active:scale-[0.97] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring md:min-h-10",
-                on ? "bg-foreground text-background" : "bg-muted hover:bg-foreground/10",
+                "inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-medium transition-[background-color,border-color,color,scale] duration-150 ease-out active:scale-[0.97] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
+                on
+                  ? "border-foreground bg-foreground text-background"
+                  : "bg-background hover:border-foreground/25",
               )}
             >
               <input
@@ -105,7 +107,7 @@ export function OptionPills<T extends string>({
                 onChange={() => onChange(o.value)}
                 className="sr-only"
               />
-              {on && <Check className="-ml-0.5 size-4" aria-hidden />}
+              {on && <Check className="-ml-0.5 size-3.5" aria-hidden />}
               {o.label}
             </label>
           );
@@ -115,7 +117,7 @@ export function OptionPills<T extends string>({
   );
 }
 
-/** Pick one from bigger cards (plans). */
+/** Pick one from choice cards (plans), instead of a radio list. */
 export function OptionCards<T extends string>({
   label,
   value,
@@ -130,7 +132,7 @@ export function OptionCards<T extends string>({
   const name = useId();
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-semibold">{label}</legend>
+      <legend className="mb-1.5 text-sm font-medium">{label}</legend>
       <div className="grid gap-2 sm:grid-cols-3">
         {options.map((o) => {
           const on = o.value === value;
@@ -138,10 +140,8 @@ export function OptionCards<T extends string>({
             <label
               key={o.value}
               className={cn(
-                "relative flex cursor-pointer items-center gap-3 rounded-2xl border p-4 pr-11 transition-[scale,background-color,border-color,box-shadow] duration-150 ease-out active:scale-[0.98] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring sm:flex-col sm:items-start sm:gap-1 sm:pr-4",
-                on
-                  ? "border-foreground bg-foreground/[0.03] shadow-[inset_0_0_0_1px_var(--color-foreground)]"
-                  : "hover:border-foreground/40",
+                "flex cursor-pointer items-start gap-2 rounded-xl border p-3 transition-[scale,background-color,border-color] duration-150 ease-out active:scale-[0.98] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
+                on ? "border-primary bg-subtle" : "hover:border-foreground/25",
               )}
             >
               <input
@@ -152,23 +152,23 @@ export function OptionCards<T extends string>({
                 onChange={() => onChange(o.value)}
                 className="sr-only"
               />
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{o.title}</span>
-                {o.sub && <span className="block text-[13px] text-muted-foreground">{o.sub}</span>}
-              </span>
-              {o.aside && (
-                <span className="text-lg font-medium tracking-[-0.03em] tabular-nums">
-                  {o.aside}
-                </span>
-              )}
               <span
                 aria-hidden
                 className={cn(
-                  "absolute right-3 top-3 flex size-5 items-center justify-center rounded-full transition-opacity duration-150",
-                  on ? "bg-foreground text-background opacity-100" : "opacity-0",
+                  "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border bg-background",
+                  on && "border-primary",
                 )}
               >
-                <Check className="size-3" />
+                {on && <span className="size-2 rounded-full bg-primary" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{o.title}</span>
+                {o.sub && <span className="block text-xs text-muted-foreground">{o.sub}</span>}
+                {o.aside && (
+                  <span className="mt-1 block font-display text-lg font-medium tracking-[-0.025em] tabular-nums">
+                    {o.aside}
+                  </span>
+                )}
               </span>
             </label>
           );
@@ -185,7 +185,7 @@ const fromIso = (iso: string) => {
   return new Date(y!, m! - 1, d!);
 };
 
-/** A date picker: a soft field that opens a calendar. Value is YYYY-MM-DD. */
+/** A date picker that looks like an input and opens a calendar. Value is YYYY-MM-DD. */
 export function DateField({
   id,
   value,
@@ -204,15 +204,15 @@ export function DateField({
         <PopoverTrigger
           id={id}
           className={cn(
-            "flex h-12 w-full items-center gap-3 rounded-2xl border border-transparent bg-muted px-4 text-left text-base hover:bg-foreground/[0.06] data-[state=open]:border-foreground/20 data-[state=open]:bg-background",
-            press,
+            "flex h-9 w-full items-center gap-2 rounded-lg border bg-background px-3 text-left text-sm tabular-nums transition-colors duration-150 hover:border-foreground/25 data-[state=open]:border-primary",
+            ring,
           )}
         >
           <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
           <span className="flex-1">{fmtDate(value)}</span>
           <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-auto rounded-2xl border-0 p-2 shadow-soft">
+        <PopoverContent align="start" className="w-auto rounded-xl p-2 shadow-lg">
           <Calendar
             mode="single"
             selected={fromIso(value)}
@@ -227,10 +227,10 @@ export function DateField({
           />
         </PopoverContent>
       </Popover>
-      <p className="mt-2 text-[13px] text-muted-foreground">
+      <p className="mt-1.5 text-xs text-muted-foreground">
         Access ends{" "}
-        <span className="font-semibold text-foreground">{fmtDate(addDays(value, days))}</span>,
-        after {days} days.
+        <span className="font-medium text-foreground">{fmtDate(addDays(value, days))}</span>, after{" "}
+        {days} days.
       </p>
     </div>
   );
@@ -256,30 +256,23 @@ export function ChipMenu<T extends string>({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[13px] font-medium",
+          "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-medium",
           press,
           on
             ? "border-foreground bg-foreground text-background"
-            : "bg-background hover:border-foreground/40",
+            : "bg-background hover:border-foreground/25",
         )}
       >
         {on ? current?.label : label}
         <ChevronDown className="size-3.5 opacity-70" aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        className="min-w-56 rounded-2xl border-0 p-1.5 shadow-soft"
-      >
-        <DropdownMenuLabel className="px-3 text-xs font-medium text-muted-foreground">
+      <DropdownMenuContent align="start" className="min-w-56">
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
           {label}
         </DropdownMenuLabel>
         <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(v as T)}>
           {options.map((o) => (
-            <DropdownMenuRadioItem
-              key={o.value}
-              value={o.value}
-              className="min-h-10 rounded-xl pl-8 pr-3 text-sm"
-            >
+            <DropdownMenuRadioItem key={o.value} value={o.value} className="pl-8 pr-2">
               {o.label}
             </DropdownMenuRadioItem>
           ))}
@@ -315,9 +308,7 @@ export function WhatsAppLink({
       onClick={onClick}
       aria-label={iconOnly ? (label ?? "Message on WhatsApp") : undefined}
       className={cn(
-        iconOnly
-          ? cn(iconPill, "text-emerald-700 hover:bg-emerald-600/10 dark:text-emerald-400")
-          : pillWhatsApp,
+        iconOnly ? cn(iconPill, "text-success hover:text-success") : pillWhatsApp,
         className,
       )}
     >

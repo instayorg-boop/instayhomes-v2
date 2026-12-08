@@ -1,6 +1,6 @@
 // Task windows for universities: add or edit a university (name, short name, logo), add or edit a
-// campus (with its map location), and delete a campus. Each is a ResponsiveModal: wide and side by
-// side on desktop, a bottom drawer on phones.
+// campus (with its map location), and delete a campus. Each is a ResponsiveModal: a centred window on
+// desktop, a bottom drawer on phones.
 import {
   AlertTriangle,
   ExternalLink,
@@ -9,7 +9,7 @@ import {
   MapPin,
   Pencil,
   Trash2,
-} from "lucide-react";
+} from "@/components/admin-icons";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
@@ -18,6 +18,7 @@ import {
   ResponsiveModal,
   secondaryButton,
 } from "@/components/admin-overlay";
+import { inputCls, Notice, pillLink, textLink } from "@/components/admin-ui";
 import {
   FieldLabel,
   FileButton,
@@ -27,7 +28,7 @@ import {
   TextField,
 } from "@/components/admin-listings-kit";
 import { UniLogo } from "@/components/admin-universities-drawer";
-import { pillSoft, ring } from "@/components/admin-users-kit";
+import { pillSoft } from "@/components/admin-users-kit";
 import { listingsUsingCampus, unlinkCampus, useListingDb } from "@/lib/admin-listings";
 import {
   createCampus,
@@ -162,7 +163,7 @@ function UniversityModal({
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      icon={<RoundIcon icon={u ? Pencil : GraduationCap} size="lg" />}
+      icon={<RoundIcon size="lg" icon={u ? Pencil : GraduationCap} />}
       title={u ? `Edit ${u.short}` : "Add a university"}
       description={
         u ? "Changes go in the log." : "Then add its campuses, so listings can link to them."
@@ -183,13 +184,8 @@ function UniversityModal({
         </>
       }
     >
-      <form
-        id={formId}
-        onSubmit={submit}
-        noValidate
-        className="grid gap-6 md:grid-cols-2 md:gap-x-10"
-      >
-        <div className="space-y-5">
+      <form id={formId} onSubmit={submit} noValidate className="space-y-4">
+        <div className="space-y-4">
           <TextField
             id="u-name"
             label="Full name"
@@ -237,30 +233,23 @@ function UniversityModal({
                 value={logo}
                 onChange={(e) => setLogo(e.target.value.trim())}
                 placeholder="Or paste an image link"
-                className="block h-11 w-full rounded-full border border-transparent bg-muted px-4 text-sm outline-none transition-[background-color,border-color] duration-150 placeholder:text-muted-foreground/80 focus:border-foreground/20 focus:bg-background md:h-10"
+                className={inputCls}
               />
               {logo && (
-                <button
-                  type="button"
-                  onClick={() => setLogo("")}
-                  className={cn(
-                    "min-h-11 rounded-full px-1 text-[13px] font-semibold text-muted-foreground underline underline-offset-4 hover:text-foreground md:min-h-8",
-                    ring,
-                  )}
-                >
+                <button type="button" onClick={() => setLogo("")} className={pillLink}>
                   Remove logo
                 </button>
               )}
             </div>
           </div>
           {warn && (
-            <p className="mt-3 flex items-start gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm dark:bg-amber-500/10">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {warn}
-            </p>
+            <Notice tone="warning" icon={AlertTriangle} className="mt-3">
+              {warn}
+            </Notice>
           )}
         </div>
         {error && (
-          <p role="alert" className="text-sm font-medium text-destructive md:col-span-2">
+          <p role="alert" className="text-[13px] text-destructive">
             {error}
           </p>
         )}
@@ -314,7 +303,7 @@ function CampusModal({
       open={open}
       onOpenChange={onOpenChange}
       size="lg"
-      icon={<RoundIcon icon={MapPin} size="lg" />}
+      icon={<RoundIcon size="lg" icon={MapPin} />}
       title={campus ? `Edit ${campus.name}` : `Add a campus${u ? ` to ${u.short}` : ""}`}
       description="The map location is used to work out how far each listing is."
       footer={
@@ -328,13 +317,8 @@ function CampusModal({
         </>
       }
     >
-      <form
-        id={formId}
-        onSubmit={submit}
-        noValidate
-        className="grid gap-6 md:grid-cols-2 md:gap-x-10"
-      >
-        <div className="space-y-5">
+      <form id={formId} onSubmit={submit} noValidate className="grid gap-5 md:grid-cols-2">
+        <div className="space-y-4">
           <TextField
             id="c-name"
             label="Campus name"
@@ -402,15 +386,15 @@ function CampusModal({
                 target="_blank"
                 rel="noreferrer"
                 className={cn(
-                  "inline-flex min-h-11 items-center gap-1 rounded-full text-sm font-semibold underline-offset-4 hover:underline md:min-h-8",
-                  ring,
+                  textLink,
+                  "inline-flex min-h-11 items-center gap-1 text-[13px] md:min-h-8",
                 )}
               >
                 Open in Google Maps <ExternalLink className="size-3.5" aria-hidden />
               </a>
             </div>
           ) : (
-            <div className="flex h-full min-h-40 items-center justify-center gap-2 rounded-2xl bg-muted/60 px-4 text-center text-sm text-muted-foreground">
+            <div className="flex h-full min-h-40 items-center justify-center gap-2 rounded-2xl bg-subtle px-4 text-center text-sm text-muted-foreground">
               <MapPin className="size-4 shrink-0" aria-hidden />{" "}
               {lat !== null || lng !== null
                 ? "Enter a valid latitude and longitude to see the map."
@@ -419,7 +403,7 @@ function CampusModal({
           )}
         </div>
         {error && (
-          <p role="alert" className="text-sm font-medium text-destructive md:col-span-2">
+          <p role="alert" className="text-[13px] text-destructive md:col-span-2">
             {error}
           </p>
         )}
@@ -468,7 +452,7 @@ function DeleteCampusModal({
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      icon={<RoundIcon icon={Trash2} size="lg" tone="bg-destructive/10 text-destructive" />}
+      icon={<RoundIcon size="lg" icon={Trash2} tone="bg-destructive/10 text-destructive" />}
       title={`Delete ${campus.name}?`}
       description={
         used.length === 0
@@ -486,15 +470,10 @@ function DeleteCampusModal({
         </>
       }
     >
-      <form
-        id={formId}
-        onSubmit={submit}
-        noValidate
-        className={cn("grid gap-6", used.length > 0 && "md:grid-cols-2 md:gap-x-10")}
-      >
+      <form id={formId} onSubmit={submit} noValidate className="space-y-4">
         {used.length > 0 && (
-          <div className="rounded-2xl bg-muted/60 p-4">
-            <p className="text-sm font-semibold">Listings that lose this campus</p>
+          <div className="rounded-xl bg-subtle p-4">
+            <p className="text-sm font-medium">Listings that lose this campus</p>
             <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm">
               {used.map((t) => (
                 <li key={t}>{t}</li>

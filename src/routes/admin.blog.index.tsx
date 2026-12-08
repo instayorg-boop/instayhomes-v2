@@ -9,7 +9,7 @@ import {
   PenLine,
   Plus,
   Trash2,
-} from "lucide-react";
+} from "@/components/admin-icons";
 import { adminHead, StatusPill } from "@/components/admin-ui";
 import { primaryButton, ResponsiveModal, secondaryButton } from "@/components/admin-overlay";
 import { MenuItem } from "@/components/admin-users-drawer";

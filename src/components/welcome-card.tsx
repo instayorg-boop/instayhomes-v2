@@ -11,7 +11,7 @@ const SEEN_KEY = "instayhomes-welcome-seen";
 function Mascot() {
   return (
     <svg viewBox="0 0 120 120" className="size-28 shrink-0 sm:size-32" aria-hidden>
-      <path d="M60 14 12 54h12v46a6 6 0 0 0 6 6h60a6 6 0 0 0 6-6V54h12L60 14Z" fill="#16a34a" />
+      <path d="M60 14 12 54h12v46a6 6 0 0 0 6 6h60a6 6 0 0 0 6-6V54h12L60 14Z" className="fill-primary" />
       <rect x="30" y="54" width="60" height="46" rx="6" fill="#dcfce7" />
       <circle cx="48" cy="74" r="4" fill="#14532d" />
       <circle cx="72" cy="74" r="4" fill="#14532d" />

@@ -35,16 +35,16 @@ function Mascot() {
 
 const steps = [
   [
-    "Search near your campus.",
-    "Pick your university to see hostels, boarding houses and student apartments. Browsing is free.",
+    "Search for free.",
+    "Pick your university and browse hostels and boarding houses near it. Photos, prices and distances cost nothing.",
   ],
   [
-    "Open the homes you like.",
-    "See photos, rooms, prices and distance to campus. Every landlord is checked.",
+    "Pay to contact landlords.",
+    "Landlord numbers are locked until you pay K199 for Instay Plus. One payment by MTN, Airtel or Zamtel mobile money, and no auto-renewal.",
   ],
   [
-    "Chat on WhatsApp.",
-    "Instay Plus (K199, 30 days) lets you message landlords directly. Fake or not as shown? Money back.",
+    "Chat and book a viewing.",
+    "Message as many landlords as you like for 30 days. If a hostel is fake, taken or not as shown, you get your money back.",
   ],
 ] as const;
 

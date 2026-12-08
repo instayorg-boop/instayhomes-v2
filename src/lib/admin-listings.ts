@@ -176,6 +176,27 @@ export function computedDistance(
   return isValidLatLng(at) ? roundKm(haversineKm(at, campus)) : null;
 }
 
+/** Default "nearby" radius for auto-linking campuses, in km. */
+export const NEARBY_KM = 10;
+
+/**
+ * Pure: links every campus within `radiusKm` of the listing's map location, with the straight-line
+ * distance. Campuses already linked keep their entry (a typed distance stays); others are added.
+ */
+export function autoLinkCampuses(l: Listing, campuses: Campus[], radiusKm = NEARBY_KM): Listing {
+  const have = new Set(l.campuses.map((c) => c.campusId));
+  const added: ListingCampus[] = [];
+  for (const c of campuses) {
+    if (have.has(c.id)) continue;
+    const d = computedDistance(l, c);
+    if (d !== null && d <= radiusKm) added.push({ campusId: c.id, distanceKm: d, manual: false });
+  }
+  return withComputedDistances(
+    { ...l, campuses: [...l.campuses, ...added].sort((a, b) => a.distanceKm - b.distanceKm) },
+    campuses,
+  );
+}
+
 /** Recomputes every distance the admin didn't type in, e.g. after the map location changed. */
 export function withComputedDistances(l: Listing, campuses: Campus[]): Listing {
   return {
@@ -333,7 +354,11 @@ export type ListingBasics = Pick<
 >;
 
 /** Creates a draft from the basics and returns its id. */
-export function createListing(basics: ListingBasics): string {
+export function createListing(
+  basics: ListingBasics,
+  at: { lat: number; lng: number } | null = null,
+  campuses: Campus[] = [],
+): string {
   const now = new Date().toISOString();
   const slug =
     basics.title
@@ -343,15 +368,15 @@ export function createListing(basics: ListingBasics): string {
       .slice(0, 40) || "listing";
   let id = slug;
   for (let i = 2; state.listings.some((l) => l.id === id); i++) id = `${slug}-${i}`;
-  const l: Listing = {
+  const l0: Listing = {
     ...basics,
     title: basics.title.trim(),
     area: basics.area.trim(),
     city: basics.city.trim(),
     id,
     description: "",
-    lat: null,
-    lng: null,
+    lat: at?.lat ?? null,
+    lng: at?.lng ?? null,
     photos: [],
     coverPhotoId: null,
     rooms: [],
@@ -363,6 +388,7 @@ export function createListing(basics: ListingBasics): string {
     updatedAt: now,
     publishedAt: null,
   };
+  const l = at ? autoLinkCampuses(l0, campuses) : l0;
   putListing(l);
   persist(() => createListingFn({ data: { listing: l } }), putListing);
   log(l, "create", "Created as a draft");

@@ -302,3 +302,34 @@ describe("list pages: search params, sorting and quick edits", () => {
     );
   });
 });
+
+import { autoLinkCampuses as _auto } from "@/lib/admin-listings";
+import { toPlaces as _toPlaces } from "@/lib/mapbox";
+describe("address search and nearby campuses", () => {
+  it("shortens a Mapbox feature to address, city, country", () => {
+    const [p] = _toPlaces([
+      {
+        geometry: { coordinates: [28.3, -15.4] },
+        properties: {
+          name: "Kabulonga Road",
+          place_formatted: "Lusaka, Zambia",
+          context: { neighborhood: { name: "Kabulonga" }, place: { name: "Lusaka" } },
+        },
+      },
+    ]);
+    expect(p).toMatchObject({
+      label: "Kabulonga Road, Lusaka, Zambia",
+      area: "Kabulonga",
+      city: "Lusaka",
+      lat: -15.4,
+      lng: 28.3,
+    });
+  });
+  it("links only campuses within the radius, nearest first", () => {
+    const l = { lat: -15.4, lng: 28.3, campuses: [] } as never;
+    const near = { id: "a", lat: -15.41, lng: 28.3 };
+    const far = { id: "b", lat: -14.0, lng: 28.3 };
+    const out = _auto(l, [far, near] as never);
+    expect(out.campuses.map((c) => c.campusId)).toEqual(["a"]);
+  });
+});

@@ -49,12 +49,14 @@ function LoginPage() {
   const returnTo = safeReturnPath(search.from);
   useCatalog();
   const room = homeById(search.home)?.rooms.find((r) => r.id === search.room) ?? null;
-  const { status } = useAuth();
+  const { status, isAdmin } = useAuth();
 
   // Signed in (just now, or already): back to where they were, query string included.
+  // Admins land on the dashboard instead (status is only "signedIn" once roles have loaded).
   useEffect(() => {
-    if (status === "signedIn") router.history.replace(returnTo);
-  }, [status, router, returnTo]);
+    if (status !== "signedIn") return;
+    router.history.replace(isAdmin && !returnTo.startsWith("/admin") ? "/admin" : returnTo);
+  }, [status, isAdmin, router, returnTo]);
 
   return (
     <div className="grid min-h-[calc(100svh-2rem)] bg-page text-foreground lg:grid-cols-2 lg:gap-2 lg:p-2">

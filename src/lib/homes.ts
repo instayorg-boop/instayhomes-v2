@@ -515,9 +515,9 @@ export const defaultHome = homes[0]!;
 
 type CatalogState = {
   status: "loading" | "ready";
-  /** "database" when live listings were found, otherwise the demo fallback is showing. */
+  /** "database" whenever a database is configured (even with no homes); "demo" only when none is. */
   source: "database" | "demo";
-  /** The database call failed (the demo fallback is showing). */
+  /** The database call failed (the catalog is empty). */
   failed: boolean;
 };
 
@@ -561,13 +561,14 @@ export function loadCatalog(force = false): Promise<void> {
         );
         setState({ status: "ready", source: "database", failed: false });
       } else {
-        catalog = homes;
-        setState({ status: "ready", source: "demo", failed: false });
+        // The database is connected and has no live homes: show that, never demo homes.
+        catalog = [];
+        setState({ status: "ready", source: "database", failed: false });
       }
     } catch (error) {
-      console.warn("Could not load homes from the database; showing demo homes.", error);
-      catalog = homes;
-      setState({ status: "ready", source: "demo", failed: true });
+      console.warn("Could not load homes from the database.", error);
+      catalog = [];
+      setState({ status: "ready", source: "database", failed: true });
     }
     loadedAt = Date.now();
   })().finally(() => {

@@ -1,3 +1,6 @@
+-- DEMO DATA ONLY. Do NOT run this against a database that holds real data: it inserts demo
+-- universities, landlords and listings. The V2 project's demo listings were deleted on 2026-12-08
+-- and the public pages no longer fall back to demo homes when a database is configured.
 -- Demo seed for instay homes V2. Idempotent: safe to re-run. Generated from the demo data in src/lib.
 
 insert into public.universities (id,name,short,city,logo) values

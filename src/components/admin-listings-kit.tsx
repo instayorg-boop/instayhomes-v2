@@ -219,7 +219,7 @@ export function ListTable({
   children: ReactNode;
 }) {
   return (
-    <div className="mt-4 hidden overflow-hidden rounded-3xl border bg-card md:block">
+    <div className="mt-4 hidden overflow-x-auto rounded-3xl border bg-card md:block">
       <table className="w-full text-sm" aria-label={label}>
         <thead>
           <tr className="border-b text-left text-xs text-muted-foreground [&>th]:h-11 [&>th]:px-3 [&>th]:font-medium [&>th:first-child]:pl-5 [&>th:last-child]:pr-5">

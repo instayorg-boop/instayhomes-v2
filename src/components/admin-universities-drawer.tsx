@@ -73,6 +73,7 @@ export function UniLogo({
     <img
       src={u.logo}
       alt=""
+      referrerPolicy="no-referrer"
       onError={() => setBroken(u.logo)}
       className={cn("shrink-0 rounded-2xl border bg-white object-contain p-1", className)}
     />

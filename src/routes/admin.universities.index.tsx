@@ -9,7 +9,6 @@ import {
   FiltersButton,
   ListNote,
   ListTable,
-  nameLinkCls,
   PageTop,
   plainClick,
   rowCls,
@@ -262,25 +261,33 @@ function Universities() {
               <UniCard key={r.u.id} row={r} onOpen={openUni} onTask={setTask} />
             ))}
           </ul>
-          <ListTable
-            label="Universities"
-            head={
-              <>
-                <th scope="col">University</th>
-                <th scope="col">Status</th>
-                <th scope="col">Campuses</th>
-                <th scope="col">Listings nearby</th>
-                <th scope="col">Updated</th>
-                <th scope="col">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </>
-            }
-          >
-            {rows.map((r) => (
-              <UniRow key={r.u.id} row={r} search={search} onOpen={openUni} onTask={setTask} />
-            ))}
-          </ListTable>
+          <div className="@container">
+            <ListTable
+              label="Universities"
+              head={
+                <>
+                  <th scope="col">University</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="@max-2xl:hidden">
+                    Campuses
+                  </th>
+                  <th scope="col" className="whitespace-nowrap @max-4xl:hidden">
+                    Listings
+                  </th>
+                  <th scope="col" className="@max-5xl:hidden">
+                    Updated
+                  </th>
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </>
+              }
+            >
+              {rows.map((r) => (
+                <UniRow key={r.u.id} row={r} search={search} onOpen={openUni} onTask={setTask} />
+              ))}
+            </ListTable>
+          </div>
         </>
       )}
 
@@ -316,11 +323,11 @@ function UniRow({
 }: RowProps & { search: UniversitiesSearch }) {
   const cities = [...new Set(campuses.map((c) => c.city))].join(", ");
   return (
-    <tr onClick={() => onOpen(u.id)} className={cn(rowCls, !u.active && "text-muted-foreground")}>
-      <td>
-        <div className={cn("flex min-w-0 items-center gap-3", !u.active && "opacity-60")}>
-          <UniLogo u={u} />
-          <div className="min-w-0">
+    <tr onClick={() => onOpen(u.id)} className={rowCls}>
+      <td className="w-1/2">
+        <div className="flex items-center gap-3">
+          <UniLogo u={u} className="h-11 w-14" />
+          <div className="min-w-40">
             <Link
               to="/admin/universities"
               search={{ ...search, university: u.id }}
@@ -331,31 +338,37 @@ function UniRow({
                   onOpen(u.id);
                 }
               }}
-              className={cn(nameLinkCls, "max-w-72")}
+              className="block rounded-sm font-semibold text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
             >
               {u.name}
             </Link>
-            <span className="block truncate text-xs text-muted-foreground">{u.short}</span>
+            <span className="block text-xs text-muted-foreground">{u.short}</span>
           </div>
         </div>
       </td>
       <td>
         <ActiveBadge active={u.active} />
       </td>
-      <td>
+      {/* max-w-0 lets this column take the space left over and cut long names short. */}
+      <td className="w-1/2 max-w-0 @max-2xl:hidden">
         {campuses.length === 0 ? (
           <StatusPill status="danger" label="No campus yet" />
         ) : (
           <>
-            <span className="block max-w-72 truncate">{campusLine(campuses)}</span>
-            <span className="block text-xs text-muted-foreground">{cities}</span>
+            <span className="block truncate" title={campuses.map((c) => c.name).join(", ")}>
+              {campuses[0]!.name}
+            </span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {cities}
+              {campuses.length > 1 && ` · ${campuses.length} campuses`}
+            </span>
           </>
         )}
       </td>
-      <td className="tabular-nums">
+      <td className="tabular-nums @max-4xl:hidden">
         {n === 0 ? <span className="text-muted-foreground">None</span> : n}
       </td>
-      <td className="whitespace-nowrap tabular-nums text-muted-foreground">
+      <td className="whitespace-nowrap tabular-nums text-muted-foreground @max-5xl:hidden">
         {fmtShortDate(u.updatedAt)}
       </td>
       <td>

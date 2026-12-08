@@ -1,0 +1,83 @@
+// Real money-in for the admin Finance and Users pages: payments and subscriptions written by the
+// payments edge function (after Lenco confirms), read here with the admin's finance permission.
+import { createServerFn } from "@tanstack/react-start";
+import type { AdminUser, Payment, PaymentMethod, Subscription } from "@/lib/admin-users";
+import type { PlanId } from "@/lib/plus";
+
+export type RealPayments = {
+  users: AdminUser[];
+  payments: Payment[];
+  subscriptions: Subscription[];
+};
+
+const METHOD: Record<string, PaymentMethod> = {
+  mtn: "mtn-momo",
+  airtel: "airtel-money",
+  zamtel: "zamtel-kwacha",
+};
+const FIFTEEN_MIN = 15 * 60_000;
+
+export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
+  async (): Promise<RealPayments> => {
+    const { adminClient } = await import("@/lib/db/service.server");
+    const sb = await adminClient(["finance.revenue", "users.view"]);
+    const [pays, subs] = await Promise.all([
+      sb.from("payments").select("*").order("created_at", { ascending: false }).limit(2000),
+      sb.from("subscriptions").select("*").order("starts_at", { ascending: false }).limit(2000),
+    ]);
+    if (pays.error) throw pays.error;
+    if (subs.error) throw subs.error;
+    const ids = [...new Set(pays.data.map((p) => p.user_id))];
+    const profiles = ids.length
+      ? await sb.from("profiles").select("id, name, phone, university_id, created_at").in("id", ids)
+      : { data: [], error: null };
+    if (profiles.error) throw profiles.error;
+    const emailOf = new Map(pays.data.map((p) => [p.user_id, p.email]));
+
+    const payments: Payment[] = [];
+    for (const p of pays.data) {
+      const stale = Date.now() - Date.parse(p.created_at) > FIFTEEN_MIN;
+      if (p.status === "pending" && !stale) continue; // still waiting on the phone
+      payments.push({
+        id: p.id,
+        userId: p.user_id,
+        plan: p.plan as PlanId,
+        amount: Number(p.amount),
+        currency: p.currency === "USD" ? "USD" : "ZMW",
+        method: METHOD[p.operator ?? ""] ?? "mtn-momo",
+        channel: "online",
+        status:
+          p.status === "succeeded" ? "succeeded" : p.status === "failed" ? "failed" : "abandoned",
+        failureReason: p.failure_reason,
+        reference: p.provider_reference ?? p.reference,
+        promoCode: p.promo_code,
+        createdAt: p.created_at,
+        recordedBy: null,
+        refundedAt: null,
+        refundReason: null,
+        refundedBy: null,
+      });
+    }
+    const subscriptions: Subscription[] = subs.data.map((s) => ({
+      id: s.id,
+      userId: s.user_id,
+      paymentId: s.payment_id,
+      plan: s.plan as PlanId,
+      startsAt: s.starts_at.slice(0, 10),
+      endsAt: s.ends_at.slice(0, 10),
+      endedAt: null,
+    }));
+    const users: AdminUser[] = profiles.data.map((u) => ({
+      id: u.id,
+      name: u.name || "Student",
+      email: emailOf.get(u.id) ?? "",
+      phone: u.phone,
+      universityId: u.university_id,
+      signedUpAt: u.created_at,
+      source: "other",
+      sourceDetail: null,
+      promoCode: null,
+    }));
+    return { users, payments, subscriptions };
+  },
+);

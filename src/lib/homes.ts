@@ -172,6 +172,23 @@ function ensureLandlord(id: string): Promise<void> {
 }
 
 /**
+ * Re-reads every loaded landlord contact (without blanking the page). Call after access starts or
+ * ends: the server only returns real numbers to someone with a running plan.
+ */
+export function refreshLandlordContacts(): Promise<void> {
+  const ids = [...landlordDone];
+  return Promise.all(
+    ids.map((id) =>
+      getLandlordContact({ data: { listingId: id } })
+        .then((landlord) => {
+          if (landlord) catalog = catalog.map((h) => (h.id === id ? { ...h, landlord } : h));
+        })
+        .catch((error) => console.warn("Could not refresh the landlord's details.", error)),
+    ),
+  ).then(() => setState({}));
+}
+
+/**
  * Subscribes a component to the catalog and starts loading it. `loading` is true until homes
  * have loaded and, for each id in `withLandlords`, until that home's landlord contact has too.
  * Render a skeleton while `loading`; the helpers below read the catalog.

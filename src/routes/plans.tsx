@@ -44,23 +44,28 @@ import {
   teamReplyTime,
   planById,
   plans,
+  checkPromo,
   promoPercent,
+  usePromoQuotes,
   recommendedPlanId,
   plusPromise,
   rememberMomoNumber,
   rememberedMomoNumber,
-  safeReturnPath,
   setPlus,
+  syncPlus,
+  safeReturnPath,
   shortDate,
   usePlus,
   usePlusStatus,
   useSignedInUser,
   type PlusStatus,
   type Plan,
+  type PlanId,
   type PlusUser,
 } from "@/lib/plus";
 import { recordContact } from "@/lib/activity";
-import { signOut } from "@/lib/auth";
+import { checkPayment, startPayment, wasDeclined, type PaymentView } from "@/lib/payments";
+import { getAuthState, signOut } from "@/lib/auth";
 import {
   contactMessage,
   formatKwacha,
@@ -167,7 +172,11 @@ function PlansContent() {
   const room = home?.rooms.find((item) => item.id === search.room) ?? null;
   const basePlan = contactPlan(search.plan);
   // An applied promo code lowers the price everywhere on the payment screen.
-  const promo = promoPercent(search.promo);
+  usePromoQuotes();
+  useEffect(() => {
+    if (search.promo) void checkPromo(search.promo);
+  }, [search.promo]);
+  const promo = promoPercent(search.promo, basePlan.id);
   const plan = {
     ...basePlan,
     price: discountedPrice(basePlan, basePlan.id === "international" ? null : promo),
@@ -295,6 +304,9 @@ function PayScreen({
   const [emailOpen, setEmailOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // What the payment is doing right now, so the button can show real progress.
+  const [phase, setPhase] = useState<"sending" | "approve" | "confirmed">("sending");
+  const [waited, setWaited] = useState(0);
   const resultRef = useRef(onResult);
   resultRef.current = onResult;
   const online = useOnline();
@@ -315,24 +327,67 @@ function PayScreen({
     if (user) setEmail((current) => current || user.email);
   }, [user]);
 
-  // DEMO payment: the real provider sends a prompt to the phone and reports success, failure
-  // or a decline once the customer responds. Swap this timer for that callback.
-  // To try the other outcomes: a number ending 0000 fails, one ending 1111 is declined.
+  // Real payment: start it on the server (Lenco sends the prompt to the phone), then watch it.
+  // The webhook confirms it and grants access; we also poll, so the page updates within ~2s.
   useEffect(() => {
-    // Offline: wait. The provider still has the request; we ask again once the phone reconnects.
-    if (!pending || !user || !online) return;
-    const digits = phone.replace(/\D/g, "");
-    const timer = window.setTimeout(() => {
+    if (!pending || !user) return;
+    let stop = false;
+    setPhase("sending");
+    setWaited(0);
+    const clock = window.setInterval(() => setWaited((n) => n + 1), 1000);
+    const receiptEmail = email || user.email;
+    const finish = (result: Result) => {
+      if (stop) return;
+      stop = true;
       setPending(false);
-      if (digits.endsWith("0000")) return resultRef.current({ kind: "failed", plan, phone });
-      if (digits.endsWith("1111")) return resultRef.current({ kind: "declined", plan, phone });
-      const reference = `IH-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-      const receiptEmail = email || user.email;
-      setPlus(plan.id, { reference, price: plan.price, phone, email: receiptEmail });
-      resultRef.current({ kind: "paid", receipt: { reference, plan, email: receiptEmail, phone } });
-    }, 3200);
-    return () => window.clearTimeout(timer);
-  }, [pending, attempt, plan, user, email, phone, online]);
+      resultRef.current(result);
+    };
+    const handle = async (view: PaymentView) => {
+      if (view.status === "succeeded") {
+        setPhase("confirmed");
+        // Load the access first, so the next screen already has it; then let them see "confirmed".
+        await Promise.all([
+          syncPlus(getAuthState().user?.id ?? ""),
+          new Promise((r) => window.setTimeout(r, 1100)),
+        ]);
+        finish({
+          kind: "paid",
+          receipt: { reference: view.reference, plan, email: receiptEmail, phone },
+        });
+      } else if (view.status === "failed") {
+        finish({ kind: wasDeclined(view.reason) ? "declined" : "failed", plan, phone });
+      }
+    };
+    void (async () => {
+      let reference: string | null = null;
+      try {
+        const started = await startPayment({
+          plan: plan.id,
+          phone,
+          email: receiptEmail,
+          promo,
+        });
+        reference = started.reference;
+        if (started.status === "pending") setPhase("approve");
+        await handle(started);
+      } catch {
+        return finish({ kind: "failed", plan, phone });
+      }
+      while (!stop) {
+        await new Promise((r) => window.setTimeout(r, 2000));
+        if (stop || !navigator.onLine) continue; // offline: keep waiting, Lenco still has the request
+        try {
+          await handle(await checkPayment(reference));
+        } catch {
+          // A blip: try again on the next tick.
+        }
+      }
+    })();
+    return () => {
+      stop = true;
+      window.clearInterval(clock);
+    };
+  }, [pending, attempt, plan, user, email, phone, promo]);
 
   const isIntl = plan.id === "international";
   const badNumber = networkFor(phone) === "unknown";
@@ -418,7 +473,7 @@ function PayScreen({
           </button>
         </div>
 
-        {!isIntl && <PayPromo applied={promo} onApply={onPromo} />}
+        {!isIntl && <PayPromo applied={promo} onApply={onPromo} planId={plan.id as PlanId} />}
 
         {authLoading ? (
           <div className="mt-6 h-[116px]" aria-busy="true" aria-label="Checking your login" />
@@ -528,6 +583,8 @@ function PayScreen({
               >
                 {!online ? (
                   <WifiOff className="size-4" />
+                ) : pending && phase === "confirmed" ? (
+                  <Check className="size-4" />
                 ) : pending ? (
                   <Smartphone className="size-4 animate-pulse" />
                 ) : (
@@ -538,10 +595,15 @@ function PayScreen({
                     ? "Connection lost"
                     : "You're offline"
                   : pending
-                    ? `Check your phone to approve ${plan.price}`
+                    ? phase === "sending"
+                      ? "Sending the request…"
+                      : phase === "confirmed"
+                        ? "Payment confirmed"
+                        : `Check your phone to approve ${plan.price}`
                     : `Pay ${plan.price}`}
               </span>
             </button>
+            {pending && online && <PayProgress phase={phase} waited={waited} />}
             {pending && !online && (
               <div
                 role="status"
@@ -628,9 +690,12 @@ function ComparePlans({
   onChoose: (id: Plan["id"], promo: string | undefined) => void;
 }) {
   // One promo code for the page: applying it on any card applies to all plans.
-  const [applied, setApplied] = useState<string | undefined>(
-    promoPercent(promo) ? promo?.toUpperCase() : undefined,
-  );
+  usePromoQuotes();
+  const [applied, setApplied] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    // A code from the link counts once the server has confirmed it.
+    if (promo && !applied && promoPercent(promo)) setApplied(promo.toUpperCase());
+  }, [promo, applied]);
   const percent = promoPercent(applied);
 
   return (
@@ -639,7 +704,7 @@ function ComparePlans({
       <p className="mx-auto mt-1 max-w-xl text-center text-muted-foreground">{plusPromise}</p>
       {percent && (
         <p className="mx-auto mt-3 w-fit rounded-md border border-success/30 bg-success/10 px-1.5 py-0.5 text-xs font-medium text-success animate-in fade-in duration-200">
-          {applied} applied: {percent}% off every plan
+          {applied} applied: {Math.round(percent)}% off
         </p>
       )}
 
@@ -648,7 +713,10 @@ function ComparePlans({
           const recommended = option.id === recommendedPlanId;
           const intl = option.id === "international";
           const selected = option.id === current.id;
-          const price = discountedPrice(option, intl ? null : percent);
+          const price = discountedPrice(
+            option,
+            intl ? null : promoPercent(applied, option.id as PlanId),
+          );
           return (
             <article
               key={option.id}
@@ -737,6 +805,7 @@ function PromoCode({
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState(false);
+  const [checking, setChecking] = useState(false);
 
   if (applied) {
     return (
@@ -769,12 +838,14 @@ function PromoCode({
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (promoPercent(code)) {
-          onApply(code.trim().toUpperCase());
-          setError(false);
-        } else {
-          setError(true);
-        }
+        setChecking(true);
+        void checkPromo(code).then((ok) => {
+          setChecking(false);
+          if (ok) {
+            onApply(code.trim().toUpperCase());
+            setError(false);
+          } else setError(true);
+        });
       }}
       className="mt-4 border-t px-4 py-3 text-left animate-in fade-in duration-200"
     >
@@ -792,8 +863,8 @@ function PromoCode({
           autoCapitalize="characters"
           className={`${input} min-w-0 flex-1 uppercase placeholder:normal-case aria-invalid:border-destructive ${error ? "animate-[shake_0.3s_ease-in-out]" : ""}`}
         />
-        <button type="submit" className={button.outline}>
-          Apply
+        <button type="submit" disabled={checking} className={button.outline}>
+          {checking ? "Checking…" : "Apply"}
         </button>
       </div>
       {error && (
@@ -1118,24 +1189,79 @@ function NetworkHint({ phone, remembered }: { phone: string; remembered: boolean
   return <>Airtel, MTN or Zamtel.</>;
 }
 
+/** Four honest steps, so the wait reads as progress: sent, approve, confirmed, unlocked. */
+function PayProgress({
+  phase,
+  waited,
+}: {
+  phase: "sending" | "approve" | "confirmed";
+  waited: number;
+}) {
+  const at = phase === "sending" ? 0 : phase === "approve" ? 1 : 3;
+  const steps = ["Request sent", "Approve on your phone", "Payment confirmed", "Access unlocked"];
+  const note =
+    phase === "confirmed"
+      ? "Unlocking your access…"
+      : phase === "sending"
+        ? "Contacting your mobile money provider…"
+        : waited > 90
+          ? "Taking longer than usual. If you've approved, your access appears on its own: you won't be charged twice."
+          : waited > 40
+            ? "Still waiting for your approval. The prompt can take a moment to arrive."
+            : "Enter your PIN when the prompt appears.";
+  return (
+    <div role="status" aria-live="polite" className="mt-3 animate-in fade-in duration-200">
+      <ol className="flex items-start gap-1.5">
+        {steps.map((label, i) => {
+          const done = i < at || (phase === "confirmed" && i <= at);
+          const active = i === at && !done;
+          return (
+            <li key={label} className="min-w-0 flex-1">
+              <span
+                className={cn(
+                  "block h-1 rounded-full transition-colors duration-300",
+                  done ? "bg-success" : active ? "animate-pulse bg-primary" : "bg-border",
+                )}
+              />
+              <span
+                className={cn(
+                  "mt-1.5 block text-[11px] leading-tight transition-colors duration-300",
+                  done || active ? "font-medium text-foreground" : "text-muted-foreground",
+                )}
+              >
+                {label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-2 text-[13px] text-muted-foreground">{note}</p>
+    </div>
+  );
+}
+
 /** "Have a promo code?" right on the payment screen. */
 function PayPromo({
   applied,
   onApply,
+  planId,
 }: {
   applied: string | undefined;
   onApply: (code: string | undefined) => void;
+  planId: PlanId;
 }) {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState(false);
+  const [checking, setChecking] = useState(false);
 
   if (applied) {
     return (
       <p className="mt-3 flex items-center gap-2 text-[13px]">
         <Check className="size-4 text-success" />
         <span>
-          <span className="font-medium">{applied}</span> applied: {promoPercent(applied)}% off
+          <span className="font-medium">{applied}</span> applied:{" "}
+          {Math.round(promoPercent(applied, planId) ?? 0)}% off
         </span>
         <button
           type="button"
@@ -1159,8 +1285,12 @@ function PayPromo({
     );
   }
   const apply = () => {
-    if (promoPercent(code)) onApply(code.trim().toUpperCase());
-    else setError(true);
+    setChecking(true);
+    void checkPromo(code).then((ok) => {
+      setChecking(false);
+      if (ok) onApply(code.trim().toUpperCase());
+      else setError(true);
+    });
   };
   return (
     <div className="mt-3 animate-in fade-in duration-200">
@@ -1186,7 +1316,7 @@ function PayPromo({
           className={`${input} min-w-0 flex-1 uppercase placeholder:normal-case aria-invalid:border-destructive ${error ? "animate-[shake_0.3s_ease-in-out]" : ""}`}
         />
         <button type="button" onClick={apply} className={button.outline}>
-          Apply
+          {checking ? "Checking…" : "Apply"}
         </button>
       </div>
       {error && (

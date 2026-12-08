@@ -1,10 +1,11 @@
 // Instay Plus: the paid plans that unlock direct WhatsApp contact with landlords.
 import { company } from "@/lib/company";
 import { safePath } from "@/lib/auth-core";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import { supabase } from "@/lib/db/client";
 import { useAuth } from "@/lib/auth";
 import { toSignedInUser } from "@/lib/signin";
-import { readRaw, useRaw, writeJson, writeRaw } from "@/lib/store";
+import { readJson, readRaw, useJson, useRaw, writeJson, writeRaw } from "@/lib/store";
 import { useUniversities } from "@/lib/universities";
 
 // Prices are real. One payment unlocks contact with every landlord. The rest of `features`
@@ -121,9 +122,59 @@ function statusOf(record: PlusRecord | null, signedIn: boolean): PlusStatus {
 /** Plus for the signed-in student: none, active, ending soon or ended. */
 export function usePlusStatus(): PlusStatus {
   const raw = useRaw(KEY);
-  const { status } = useAuth();
+  const { status, user } = useAuth();
+  const userId = user?.id;
+  useEffect(() => {
+    if (status === "signedIn" && userId) void syncPlus(userId);
+    else if (status === "signedOut") {
+      const wasOpen = isOpen(parseRecord(readRaw(KEY)));
+      writeRaw(KEY, null);
+      if (wasOpen) refreshContacts();
+    }
+  }, [status, userId]);
   return useMemo(() => statusOf(parseRecord(raw), status === "signedIn"), [raw, status]);
 }
+
+/**
+ * Loads the real subscription (written only by the server after Lenco confirms payment) and
+ * caches it for instant display. The cache is for speed only; the database row is the truth.
+ */
+export async function syncPlus(userId: string): Promise<void> {
+  if (!userId) return;
+  const { data } = await supabase
+    .from("subscriptions")
+    .select(
+      "plan, starts_at, ends_at, payments(reference, amount, currency, phone, email, completed_at)",
+    )
+    .eq("user_id", userId)
+    .order("ends_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data || !planById(data.plan)) {
+    const wasOpen = isOpen(parseRecord(readRaw(KEY)));
+    writeRaw(KEY, null);
+    if (wasOpen) refreshContacts();
+    return;
+  }
+  const pay = Array.isArray(data.payments) ? data.payments[0] : data.payments;
+  const record: PlusRecord = {
+    plan: data.plan as PlanId,
+    paidAt: Date.parse(pay?.completed_at ?? data.starts_at),
+    endsAt: Date.parse(data.ends_at),
+    reference: pay?.reference ?? "",
+    price: planById(data.plan)!.price,
+    phone: pay?.phone ?? "",
+    email: pay?.email ?? "",
+  };
+  const next = JSON.stringify(record);
+  const wasOpen = isOpen(parseRecord(readRaw(KEY)));
+  if (readRaw(KEY) !== next) writeRaw(KEY, next);
+  if (wasOpen !== isOpen(record)) refreshContacts();
+}
+
+const isOpen = (record: PlusRecord | null) => Boolean(record && record.endsAt > Date.now());
+/** Landlord numbers are only sent to someone with a running plan, so reload them when that changes. */
+const refreshContacts = () => void import("@/lib/homes").then((m) => m.refreshLandlordContacts());
 
 /** The current plan while Plus is running, or null. */
 export function usePlus(): Plan | null {
@@ -211,15 +262,45 @@ export function rememberMomoNumber(phone: string) {
   }
 }
 
-// Promo codes. None are built in: real codes and their discounts belong in the database and must
-// be checked on the server when the payment is created. Until then no code is accepted.
-const promoCodes: Record<string, number> = {};
+// Promo codes live in the database (admin Promos). The server decides what a code takes off, both
+// here (a quote, so the page can show the price) and again when the payment is created. This cache
+// only remembers the quotes the server gave: final price per plan, by code.
+const PROMO_KEY = "instayhomes-promo-quotes";
+type Quotes = Record<string, Record<string, number>>;
 export const recommendedPlanId: PlanId = "assisted";
 
-/** The discount (percent) for a code, or null if it isn't valid. */
-export function promoPercent(code: string | null | undefined) {
+/** Re-renders the caller when a promo code has been checked. */
+export const usePromoQuotes = () => useJson<Quotes>(PROMO_KEY, {});
+
+/** Asks the server whether a code works and what it costs on each plan. Resolves true if valid. */
+export async function checkPromo(code: string): Promise<boolean> {
+  const clean = code.trim().toUpperCase();
+  if (!clean) return false;
+  try {
+    const url = `${import.meta.env["VITE_SUPABASE_URL"] as string}/functions/v1/payments?promo=${encodeURIComponent(clean)}`;
+    const res = await fetch(url, {
+      headers: { apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string },
+    });
+    const body = (await res.json()) as { valid?: boolean; amounts?: Record<string, number> };
+    if (!body.valid || !body.amounts) return false;
+    writeJson(PROMO_KEY, { ...readJson<Quotes>(PROMO_KEY, {}), [clean]: body.amounts });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The discount (percent, as it works out for that plan) for a checked code, or null. */
+export function promoPercent(code: string | null | undefined, planId?: PlanId) {
   if (!code) return null;
-  return promoCodes[code.trim().toUpperCase()] ?? null;
+  const amounts = readJson<Quotes>(PROMO_KEY, {})[code.trim().toUpperCase()];
+  if (!amounts) return null;
+  const id = planId ?? (Object.keys(amounts)[0] as PlanId | undefined);
+  const plan = planById(id);
+  const final = id ? amounts[id] : undefined;
+  if (!plan || final === undefined) return null;
+  const percent = (1 - final / plan.amount) * 100;
+  return percent > 0 ? percent : null;
 }
 
 /** "K399" with 10% off → "K359". Keeps the currency sign, rounds to a whole amount. */

@@ -99,7 +99,7 @@ const esc = (s: string) =>
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lusaka" });
 
-function receiptHtml(p: Record<string, any>, endsAt: string, standalone: boolean) {
+export function receiptHtml(p: Record<string, any>, endsAt: string, standalone: boolean) {
   const plan = PLANS[p.plan as PlanId]?.name ?? p.plan;
   const amount = `${p.currency === "USD" ? "$" : "K"}${Number(p.amount).toLocaleString("en-US")}`;
   const row = (k: string, v: string) =>
@@ -122,8 +122,6 @@ ${standalone ? "" : `<a href="https://instayhomes.com/search" style="display:blo
 }
 
 export async function sendReceipt(reference: string) {
-  const key = Deno.env.get("RESEND_API_KEY");
-  const from = Deno.env.get("RECEIPT_FROM") ?? "Instay Homes <onboarding@resend.dev>";
   const sb = db();
   // Claim the send so a webhook retry plus polling can never email twice.
   const { data: claimed } = await sb
@@ -135,30 +133,33 @@ export async function sendReceipt(reference: string) {
     .select("*")
     .maybeSingle();
   if (!claimed) return;
-  if (!key) {
-    console.error("RESEND_API_KEY not set: receipt not sent");
-    await sb.from("payments").update({ receipt_sent_at: null }).eq("id", claimed.id);
-    return;
-  }
   const { data: sub } = await sb.from("subscriptions").select("ends_at").eq("payment_id", claimed.id).single();
   const { data: prof } = await sb.from("profiles").select("name").eq("id", claimed.user_id).maybeSingle();
   const p = { ...claimed, name: (prof?.name ?? "").split(" ")[0] };
-  const html = receiptHtml(p, sub!.ends_at, false);
+  const res = await deliverReceipt(p, sub!.ends_at, claimed.email);
+  if (!res.ok) {
+    console.error("Resend error", res.status, res.body);
+    await sb.from("payments").update({ receipt_sent_at: null }).eq("id", claimed.id);
+  }
+}
+
+/** Builds the receipt (body + attachment) and hands it to Resend. */
+export async function deliverReceipt(p: Record<string, any>, endsAt: string, to: string) {
+  const key = Deno.env.get("RESEND_API_KEY");
+  const from = Deno.env.get("RECEIPT_FROM") ?? "Instay Homes <onboarding@resend.dev>";
+  if (!key) return { ok: false, status: 0, body: "RESEND_API_KEY is not set", from };
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({
       from,
-      to: [claimed.email],
-      subject: `Your Instay Homes receipt ${claimed.reference}`,
-      html,
+      to: [to],
+      subject: `Your Instay Homes receipt ${p.reference}`,
+      html: receiptHtml(p, endsAt, false),
       attachments: [
-        { filename: `receipt-${claimed.reference}.html`, content: btoa(unescape(encodeURIComponent(receiptHtml(p, sub!.ends_at, true)))) },
+        { filename: `receipt-${p.reference}.html`, content: btoa(unescape(encodeURIComponent(receiptHtml(p, endsAt, true)))) },
       ],
     }),
   });
-  if (!res.ok) {
-    console.error("Resend error", res.status, await res.text());
-    await sb.from("payments").update({ receipt_sent_at: null }).eq("id", claimed.id);
-  }
+  return { ok: res.ok, status: res.status, body: await res.text(), from };
 }

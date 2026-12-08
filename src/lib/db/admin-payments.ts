@@ -27,12 +27,21 @@ export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
     ]);
     if (pays.error) throw pays.error;
     if (subs.error) throw subs.error;
-    const ids = [...new Set(pays.data.map((p) => p.user_id))];
-    const profiles = ids.length
-      ? await sb.from("profiles").select("id, name, phone, university_id, created_at").in("id", ids)
-      : { data: [], error: null };
+    // Everyone who has an account: their profile, plus the email from the sign-in record.
+    const profiles = await sb
+      .from("profiles")
+      .select("id, name, phone, university_id, created_at")
+      .order("created_at", { ascending: false })
+      .limit(5000);
     if (profiles.error) throw profiles.error;
-    const emailOf = new Map(pays.data.map((p) => [p.user_id, p.email]));
+    const emailOf = new Map<string, string>();
+    for (let page = 1; page <= 20; page++) {
+      const { data, error } = await sb.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) throw error;
+      for (const u of data.users) if (u.email) emailOf.set(u.id, u.email);
+      if (data.users.length < 1000) break;
+    }
+    for (const p of pays.data) if (!emailOf.has(p.user_id)) emailOf.set(p.user_id, p.email);
 
     const payments: Payment[] = [];
     for (const p of pays.data) {

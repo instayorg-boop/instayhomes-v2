@@ -257,15 +257,7 @@ function Users() {
         title="Users"
         sub={
           <>
-            <span className="tabular-nums">{all.length}</span> signed up ·{" "}
-            <span className="tabular-nums">{haveAccess}</span> have access now ·{" "}
-            {followUp > 0 ? (
-              <span className="font-medium text-foreground">
-                <span className="tabular-nums">{followUp}</span> to follow up
-              </span>
-            ) : (
-              "nobody to follow up"
-            )}
+            <span className="tabular-nums">{all.length}</span> {all.length === 1 ? "user" : "users"}
           </>
         }
         action={
@@ -297,13 +289,6 @@ function Users() {
           placeholder="Search users"
           label="Search users"
           className="min-w-0 flex-1 md:max-w-80"
-        />
-        <ChipMenu
-          label="Status"
-          value={tab}
-          onChange={setTab}
-          options={tabs.map((t) => ({ value: t.id, label: `${t.label} · ${count(t.id)}` }))}
-          allValue="all"
         />
         <button
           type="button"
@@ -413,8 +398,8 @@ function Users() {
             <THead>
               <Th>Name</Th>
               <Th>Email</Th>
-              <Th>Status</Th>
-              <Th>Came from</Th>
+              <Th>Phone</Th>
+              <Th>University</Th>
               <Th>Signed up</Th>
               <Th>
                 <span className="sr-only">Actions</span>
@@ -428,10 +413,6 @@ function Users() {
           </TableCard>
         </>
       )}
-
-      <p className="mt-5 text-[13px] text-muted-foreground">
-        Users and payments are kept in this browser only until online payments are connected.
-      </p>
 
       <UserDrawer
         userId={shownUser}
@@ -517,7 +498,6 @@ function RowMenu({
 
 function UserRow({ row, search, from, ...rest }: RowProps & { search: Search }) {
   const { u, status } = row;
-  const note = statusNote(row);
   return (
     <tr onClick={() => rest.onOpen(u.id)} className={cn(trCls, "cursor-pointer")}>
       <Td>
@@ -540,22 +520,15 @@ function UserRow({ row, search, from, ...rest }: RowProps & { search: Search }) 
                 {u.name}
               </Link>
             }
-            secondary={<span className="tabular-nums">{u.phone}</span>}
           />
         </div>
       </Td>
       <Td className="max-w-56 truncate text-muted-foreground">{u.email}</Td>
-      <Td>
-        <StatusPill status={status.kind} label={statusLabel[status.kind]} />
-        {note && (
-          <span className="mt-1 block max-w-44 truncate text-xs text-muted-foreground" title={note}>
-            {note}
-          </span>
+      <Td className="whitespace-nowrap tabular-nums">{u.phone || "Not given"}</Td>
+      <Td className="max-w-48 truncate">
+        {universityById(u.universityId ?? "")?.short ?? (
+          <span className="text-muted-foreground">Not given</span>
         )}
-      </Td>
-      <Td>
-        <span className="block">{sourceLabel[u.source]}</span>
-        {u.promoCode && <span className={cn(tagCls, "mt-1 font-mono")}>{u.promoCode}</span>}
       </Td>
       <Td className="whitespace-nowrap tabular-nums text-muted-foreground">
         {fmtShortDate(u.signedUpAt)}
@@ -578,7 +551,6 @@ function UserRow({ row, search, from, ...rest }: RowProps & { search: Search }) 
 
 function UserCard({ row, from, ...rest }: RowProps) {
   const { u, status } = row;
-  const note = statusNote(row);
   return (
     <li className={cn(cardCls, "relative p-4")}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -593,20 +565,12 @@ function UserCard({ row, from, ...rest }: RowProps) {
         >
           {u.name}
         </button>
-        <StatusPill status={status.kind} label={statusLabel[status.kind]} className="shrink-0" />
       </div>
       <p className="mt-0.5 truncate text-[13px] text-muted-foreground">{u.email}</p>
       <p className="truncate text-[13px] text-muted-foreground tabular-nums">{u.phone}</p>
-      {note && (
-        <p
-          className={cn(
-            "mt-1.5 text-[13px]",
-            status.kind === "payment-failed" ? "text-destructive" : "text-foreground",
-          )}
-        >
-          {note}
-        </p>
-      )}
+      <p className="truncate text-[13px] text-muted-foreground">
+        {universityById(u.universityId ?? "")?.name ?? "University not given"}
+      </p>
       <div className="relative z-10 mt-3 flex gap-2">
         <WhatsAppLink phone={u.phone} text={reminderText(u, status, from)} className="flex-1">
           WhatsApp

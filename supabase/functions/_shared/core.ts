@@ -99,26 +99,80 @@ const esc = (s: string) =>
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lusaka" });
 
-export function receiptHtml(p: Record<string, any>, endsAt: string, standalone: boolean) {
+// Business details shown on every receipt (same as the website footer and Terms).
+const BIZ = {
+  name: "Instay Homes Limited",
+  reg: "PACRA company no. 120261049684",
+  address: "Kabanana 20/81, Kabanana, Lusaka, Zambia",
+  phone: "+260 77972215",
+  email: "hello@instayhomes.com",
+  hours: "Monday to Saturday, 8am to 8pm",
+};
+
+function receiptFacts(p: Record<string, any>, endsAt: string) {
   const plan = PLANS[p.plan as PlanId]?.name ?? p.plan;
-  const amount = `${p.currency === "USD" ? "$" : "K"}${Number(p.amount).toLocaleString("en-US")}`;
+  const sym = p.currency === "USD" ? "$" : "K";
+  const money = (n: number) => `${sym}${Number(n).toLocaleString("en-US")}`;
+  return {
+    plan,
+    total: money(p.amount),
+    description: `Instay Homes access, ${plan} plan (30 days)`,
+    method: `Mobile money${p.phone ? " +260 " + String(p.phone).replace(/^0/, "") : ""}`,
+    date: fmtDate(p.completed_at ?? new Date().toISOString()),
+    until: fmtDate(endsAt),
+  };
+}
+
+export function receiptText(p: Record<string, any>, endsAt: string) {
+  const f = receiptFacts(p, endsAt);
+  return `Payment receipt - Instay Homes
+
+${p.name ? "Hi " + p.name + ",\n\n" : ""}We have received your payment of ${f.total}. Thank you. You can contact every landlord on Instay Homes until ${f.until}.
+
+Receipt number: ${p.reference}
+Date: ${f.date}
+Description: ${f.description}
+Paid with: ${f.method}
+Total paid: ${f.total}
+Access until: ${f.until}
+
+Questions about this payment? Reply to this email, call or WhatsApp ${BIZ.phone} (${BIZ.hours}).
+
+${BIZ.name}, ${BIZ.reg}
+${BIZ.address}
+You are receiving this because you made a payment on instayhomes.com. Access lasts 30 days and does not renew by itself.
+`;
+}
+
+export function receiptHtml(p: Record<string, any>, endsAt: string) {
+  const f = receiptFacts(p, endsAt);
+  const font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
   const row = (k: string, v: string) =>
-    `<tr><td style="padding:10px 0;color:#7a7a7a;font-size:14px;border-top:1px solid #e8e6e4">${k}</td><td style="padding:10px 0;text-align:right;font-size:14px;font-weight:500;color:#232323;border-top:1px solid #e8e6e4">${v}</td></tr>`;
-  return `<!doctype html><html><body style="margin:0;background:#f7f6f5;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#232323">
-<div style="max-width:520px;margin:0 auto;padding:32px 16px">
-<div style="font-family:Poppins,Inter,sans-serif;font-weight:600;font-size:20px;color:#d0214a;margin-bottom:20px">Instay Homes</div>
-<div style="background:#fff;border:1px solid #e8e6e4;border-radius:16px;padding:28px">
-<div style="display:inline-block;background:#e9f5ee;color:#1e7a4a;font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px">Payment received</div>
-<h1 style="font-family:Poppins,Inter,sans-serif;font-size:22px;line-height:1.3;margin:14px 0 6px">You're in. Your access is active.</h1>
-<p style="margin:0 0 20px;color:#5a5a5a;font-size:15px;line-height:1.5">Thank you${p.name ? ", " + esc(p.name) : ""}. You can contact every landlord on Instay Homes until <b>${fmtDate(endsAt)}</b>.</p>
-<table style="width:100%;border-collapse:collapse">
-${row("Receipt no.", esc(p.reference))}${row("Plan", esc(plan))}${row("Paid with", `Mobile money ${p.phone ? "+260 " + esc(String(p.phone).replace(/^0/, "")) : ""}`)}${row("Date", fmtDate(p.completed_at ?? new Date().toISOString()))}${row("Access until", fmtDate(endsAt))}
-<tr><td style="padding:14px 0 0;border-top:1px solid #232323;font-weight:600">Total paid</td><td style="padding:14px 0 0;border-top:1px solid #232323;text-align:right;font-weight:600;font-size:18px">${amount}</td></tr>
+    `<tr><td style="padding:9px 0;color:#6b6b6b;font-size:14px;border-top:1px solid #ececec">${k}</td><td style="padding:9px 0;text-align:right;font-size:14px;color:#222;border-top:1px solid #ececec">${v}</td></tr>`;
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receipt ${esc(p.reference)}</title></head>
+<body style="margin:0;padding:0;background:#f6f5f4;font-family:${font};color:#222">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f6f5f4">We received your payment of ${f.total}. Receipt ${esc(p.reference)}.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f5f4"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+<tr><td style="padding:0 4px 14px;font-size:18px;font-weight:700;color:#c41e45">Instay Homes</td></tr>
+<tr><td style="background:#ffffff;border:1px solid #e6e4e2;border-radius:14px;padding:28px 26px">
+<p style="margin:0;font-size:13px;color:#6b6b6b">Payment receipt</p>
+<p style="margin:4px 0 0;font-size:30px;line-height:1.2;font-weight:700;color:#222">${f.total}</p>
+<p style="margin:6px 0 18px;font-size:14px;color:#1e7a4a;font-weight:600">Paid on ${f.date}</p>
+<p style="margin:0 0 18px;font-size:15px;line-height:1.55;color:#444">${p.name ? "Hi " + esc(p.name) + ", we" : "We"} have received your payment. Thank you. You can contact every landlord on Instay Homes until <strong>${f.until}</strong>.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">
+${row("Receipt number", esc(p.reference))}${row("Description", esc(f.description))}${row("Paid with", esc(f.method))}${row("Access until", f.until)}
+<tr><td style="padding:13px 0 0;border-top:2px solid #222;font-size:15px;font-weight:700">Total paid</td><td style="padding:13px 0 0;border-top:2px solid #222;text-align:right;font-size:15px;font-weight:700">${f.total}</td></tr>
 </table>
-${standalone ? "" : `<a href="https://instayhomes.com/search" style="display:block;margin-top:24px;background:#d0214a;color:#fff;text-align:center;text-decoration:none;font-weight:600;font-size:15px;padding:13px;border-radius:8px">Find a home</a>`}
-</div>
-<p style="color:#8a8a8a;font-size:12px;line-height:1.5;margin:18px 4px 0">Paid to Instay Homes Limited. Access lasts 30 days and does not renew by itself. Questions? Just reply to this email.</p>
-</div></body></html>`;
+<p style="margin:22px 0 0;font-size:14px;line-height:1.55;color:#444">Questions about this payment? Reply to this email, or call or WhatsApp us on ${BIZ.phone} (${BIZ.hours}).</p>
+</td></tr>
+<tr><td style="padding:16px 6px 0;font-size:12px;line-height:1.6;color:#8a8a8a">
+${BIZ.name} &middot; ${BIZ.reg}<br>${BIZ.address}<br>
+<a href="mailto:${BIZ.email}" style="color:#8a8a8a">${BIZ.email}</a> &middot; <a href="https://instayhomes.com" style="color:#8a8a8a">instayhomes.com</a><br>
+You are receiving this because you made a payment on instayhomes.com. Access lasts 30 days and does not renew by itself.
+</td></tr>
+</table></td></tr></table></body></html>`;
 }
 
 export async function sendReceipt(reference: string) {
@@ -143,7 +197,7 @@ export async function sendReceipt(reference: string) {
   }
 }
 
-/** Builds the receipt (body + attachment) and hands it to Resend. */
+/** Hands the receipt to Resend: HTML plus a plain-text copy, no attachment, replies go to the team. */
 export async function deliverReceipt(p: Record<string, any>, endsAt: string, to: string) {
   const key = Deno.env.get("RESEND_API_KEY");
   const from = Deno.env.get("RECEIPT_FROM") ?? "Instay Homes <onboarding@resend.dev>";
@@ -154,11 +208,10 @@ export async function deliverReceipt(p: Record<string, any>, endsAt: string, to:
     body: JSON.stringify({
       from,
       to: [to],
-      subject: `Your Instay Homes receipt ${p.reference}`,
-      html: receiptHtml(p, endsAt, false),
-      attachments: [
-        { filename: `receipt-${p.reference}.html`, content: btoa(unescape(encodeURIComponent(receiptHtml(p, endsAt, true)))) },
-      ],
+      reply_to: BIZ.email,
+      subject: `Receipt for your Instay Homes payment (${p.reference})`,
+      html: receiptHtml(p, endsAt),
+      text: receiptText(p, endsAt),
     }),
   });
   return { ok: res.ok, status: res.status, body: await res.text(), from };

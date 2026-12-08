@@ -146,30 +146,34 @@ You are receiving this because you made a payment on instayhomes.com. Access las
 
 export function receiptHtml(p: Record<string, any>, endsAt: string) {
   const f = receiptFacts(p, endsAt);
-  const font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  // Site design: Poppins for headings and the amount, Inter for the rest (system fonts when the
+  // mail app has neither), weights 400/500/600 only, 1px borders, no shadows.
+  const sans = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const display = "Poppins,Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
   const row = (k: string, v: string) =>
-    `<tr><td style="padding:9px 0;color:#6b6b6b;font-size:14px;border-top:1px solid #ececec">${k}</td><td style="padding:9px 0;text-align:right;font-size:14px;color:#222;border-top:1px solid #ececec">${v}</td></tr>`;
+    `<tr><td style="padding:10px 0;color:#757575;font-size:13px;line-height:20px;border-top:1px solid #e7e6e4">${k}</td><td style="padding:10px 0;text-align:right;font-size:14px;line-height:20px;font-weight:500;color:#232323;border-top:1px solid #e7e6e4">${v}</td></tr>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receipt ${esc(p.reference)}</title></head>
-<body style="margin:0;padding:0;background:#f6f5f4;font-family:${font};color:#222">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f6f5f4">We received your payment of ${f.total}. Receipt ${esc(p.reference)}.</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f5f4"><tr><td align="center" style="padding:28px 12px">
+<body style="margin:0;padding:0;background:#f7f6f5;font-family:${sans};font-size:14px;line-height:20px;color:#232323">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f7f6f5">We received your payment of ${f.total}. Receipt ${esc(p.reference)}.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f6f5"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
-<tr><td style="padding:0 4px 14px;font-size:18px;font-weight:700;color:#c41e45">Instay Homes</td></tr>
-<tr><td style="background:#ffffff;border:1px solid #e6e4e2;border-radius:14px;padding:28px 26px">
-<p style="margin:0;font-size:13px;color:#6b6b6b">Payment receipt</p>
-<p style="margin:4px 0 0;font-size:30px;line-height:1.2;font-weight:700;color:#222">${f.total}</p>
-<p style="margin:6px 0 18px;font-size:14px;color:#1e7a4a;font-weight:600">Paid on ${f.date}</p>
-<p style="margin:0 0 18px;font-size:15px;line-height:1.55;color:#444">${p.name ? "Hi " + esc(p.name) + ", we" : "We"} have received your payment. Thank you. You can contact every landlord on Instay Homes until <strong>${f.until}</strong>.</p>
+<tr><td style="padding:0 4px 14px;font-family:${display};font-size:18px;line-height:24px;font-weight:500;letter-spacing:-0.025em;color:#c41e45">Instay Homes</td></tr>
+<tr><td style="background:#ffffff;border:1px solid #e7e6e4;border-radius:16px;padding:24px">
+<span style="display:inline-block;background:#e8f3ec;border:1px solid #c9e3d3;color:#1f6b44;border-radius:6px;padding:2px 8px;font-size:12px;line-height:16px;font-weight:500">Payment received</span>
+<p style="margin:14px 0 0;font-family:${display};font-size:28px;line-height:36px;font-weight:500;letter-spacing:-0.03em;color:#232323">${f.total}</p>
+<p style="margin:2px 0 18px;font-size:13px;line-height:20px;color:#757575">Paid on ${f.date}</p>
+<p style="margin:0 0 16px;font-size:14px;line-height:22px;color:#4a4a4a">${p.name ? "Hi " + esc(p.name) + ", we" : "We"} have received your payment. Thank you.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px"><tr><td style="background:#f1f0ee;border-radius:8px;padding:8px 12px;font-size:13px;line-height:20px;font-weight:500;color:#232323">You can contact every landlord on Instay Homes until ${f.until}.</td></tr></table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">
 ${row("Receipt number", esc(p.reference))}${row("Description", esc(f.description))}${row("Paid with", esc(f.method))}${row("Access until", f.until)}
-<tr><td style="padding:13px 0 0;border-top:2px solid #222;font-size:15px;font-weight:700">Total paid</td><td style="padding:13px 0 0;border-top:2px solid #222;text-align:right;font-size:15px;font-weight:700">${f.total}</td></tr>
+<tr><td style="padding:12px 0 0;border-top:1px solid #232323;font-size:15px;line-height:20px;font-weight:600">Total paid</td><td style="padding:12px 0 0;border-top:1px solid #232323;text-align:right;font-size:15px;line-height:20px;font-weight:600">${f.total}</td></tr>
 </table>
-<p style="margin:22px 0 0;font-size:14px;line-height:1.55;color:#444">Questions about this payment? Reply to this email, or call or WhatsApp us on ${BIZ.phone} (${BIZ.hours}).</p>
+<p style="margin:20px 0 0;font-size:13px;line-height:20px;color:#757575">Questions about this payment? Reply to this email, or call or WhatsApp us on ${BIZ.phone} (${BIZ.hours}).</p>
 </td></tr>
-<tr><td style="padding:16px 6px 0;font-size:12px;line-height:1.6;color:#8a8a8a">
+<tr><td style="padding:16px 6px 0;font-size:12px;line-height:18px;color:#757575">
 ${BIZ.name} &middot; ${BIZ.reg}<br>${BIZ.address}<br>
-<a href="mailto:${BIZ.email}" style="color:#8a8a8a">${BIZ.email}</a> &middot; <a href="https://instayhomes.com" style="color:#8a8a8a">instayhomes.com</a><br>
+<a href="mailto:${BIZ.email}" style="color:#757575">${BIZ.email}</a> &middot; <a href="https://instayhomes.com" style="color:#757575">instayhomes.com</a><br>
 You are receiving this because you made a payment on instayhomes.com. Access lasts 30 days and does not renew by itself.
 </td></tr>
 </table></td></tr></table></body></html>`;

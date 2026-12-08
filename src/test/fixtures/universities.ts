@@ -107,6 +107,7 @@ function build(): UniversityDb {
       short: u.short,
       logo: u.logo,
       city: u.city,
+      active: true,
       createdAt: SEEDED,
       updatedAt: SEEDED,
     })),

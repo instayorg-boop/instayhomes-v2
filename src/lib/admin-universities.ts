@@ -9,10 +9,12 @@ import {
   createUniversityFn,
   deleteCampusFn,
   universityDbKey,
+  setUniversityActiveFn,
   universityDbQuery,
   updateCampusFn,
   updateUniversityFn,
 } from "@/lib/db/universities";
+import { optimistic } from "@/lib/saved-core";
 import { uploadImage } from "@/lib/db/uploads";
 
 /* ── Table shapes ── */
@@ -24,6 +26,8 @@ export type AdminUniversity = {
   logo: string;
   /** Main city, shown on the public site. May be empty. */
   city: string;
+  /** Instayhomes operates here. Only active universities are promoted on the public site. */
+  active: boolean;
   createdAt: string; // ISO
   updatedAt: string; // ISO
 };
@@ -164,6 +168,49 @@ export async function updateUniversity(id: string, input: UniversityInput) {
     entityLabel: input.name.trim(),
     action: "update",
     summary: `Changed ${changed.join(", ")}`,
+  });
+}
+
+/** Turns a university on or off for the public site. Updates the admin list at once; undoes it if the save fails. */
+export async function setUniversityActive(
+  id: string,
+  active: boolean,
+  reason: string | null = null,
+) {
+  const client = activeClient;
+  const before = readCache();
+  const u = before?.universities.find((x) => x.id === id);
+  if (!u || u.active === active) return;
+  const set = (value: boolean) =>
+    client?.setQueryData<UniversityDb>(
+      universityDbKey,
+      (db) =>
+        db && {
+          ...db,
+          universities: db.universities.map((x) => (x.id === id ? { ...x, active: value } : x)),
+        },
+    );
+  const error = await optimistic(
+    () => set(active),
+    async () => {
+      try {
+        await setUniversityActiveFn({ data: { id, active, reason, actor: actor() } });
+        return null;
+      } catch (e) {
+        return { message: e instanceof Error ? e.message : "Couldn't save. Try again." };
+      }
+    },
+    () => set(!active),
+  );
+  if (error) throw new Error(error);
+  await refresh();
+  logChange({
+    area: "universities",
+    entityId: id,
+    entityLabel: u.name,
+    action: active ? "activate" : "deactivate",
+    summary: `${active ? "Activated" : "Deactivated"} ${u.short}`,
+    reason,
   });
 }
 

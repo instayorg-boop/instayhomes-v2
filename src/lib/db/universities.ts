@@ -22,6 +22,7 @@ export const toAdminUniversity = (r: UniversityRow): AdminUniversity => ({
   short: r.short,
   city: r.city,
   logo: r.logo,
+  active: r.active,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -151,9 +152,14 @@ export const createUniversityFn = createServerFn({ method: "POST" })
     const { data: existing, error: e1 } = await sb.from("universities").select("id");
     if (e1) throw new Error(e1.message);
     const id = uniqueId(slugify(data.short || data.name), [...existing.map((r) => r.id), "new"]);
-    const { error } = await sb
-      .from("universities")
-      .insert({ id, name: data.name, short: data.short, city: data.city, logo: data.logo });
+    const { error } = await sb.from("universities").insert({
+      id,
+      name: data.name,
+      short: data.short,
+      city: data.city,
+      logo: data.logo,
+      active: false,
+    });
     if (error) throw new Error(error.message);
     await writeAudit(sb, {
       entityId: id,
@@ -184,6 +190,29 @@ export const updateUniversityFn = createServerFn({ method: "POST" })
       actor: data.actor,
     });
     return { id: data.id };
+  });
+
+/** Turns a university on or off for the public site. Inactive ones stay editable and assignable. */
+export const setUniversityActiveFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: text(100), active: z.boolean(), ...audit.shape }))
+  .handler(async ({ data }) => {
+    const sb = await db();
+    const { data: row, error } = await sb
+      .from("universities")
+      .update({ active: data.active })
+      .eq("id", data.id)
+      .select("name, short")
+      .single();
+    if (error) throw new Error(error.message);
+    await writeAudit(sb, {
+      entityId: data.id,
+      entityLabel: row.name,
+      action: data.active ? "activate" : "deactivate",
+      summary: `${data.active ? "Activated" : "Deactivated"} ${row.short}`,
+      reason: data.reason,
+      actor: data.actor,
+    });
+    return { id: data.id, active: data.active };
   });
 
 export const createCampusFn = createServerFn({ method: "POST" })

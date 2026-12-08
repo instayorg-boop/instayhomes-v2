@@ -69,7 +69,11 @@ function GuidePage() {
   return (
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader />
-      {guide ? <Article guide={guide} pool={guides} /> : <GuideNotFound hasGuides={guides.length > 0} />}
+      {guide ? (
+        <Article guide={guide} pool={guides} />
+      ) : (
+        <GuideNotFound hasGuides={guides.length > 0} />
+      )}
       <SiteFooter />
     </div>
   );

@@ -16,7 +16,13 @@ import {
   SearchBox,
   stop,
 } from "@/components/admin-listings-kit";
-import { UniLogo, UniversityDrawer, UniversityMenu } from "@/components/admin-universities-drawer";
+import {
+  ActiveBadge,
+  ActiveToggle,
+  UniLogo,
+  UniversityDrawer,
+  UniversityMenu,
+} from "@/components/admin-universities-drawer";
 import { UniversityTasks, type UniversityTask } from "@/components/admin-universities-tasks";
 import { ChipMenu, OptionPills, pillSoft } from "@/components/admin-users-kit";
 import { useListingDb } from "@/lib/admin-listings";
@@ -261,6 +267,7 @@ function Universities() {
             head={
               <>
                 <th scope="col">University</th>
+                <th scope="col">Status</th>
                 <th scope="col">Campuses</th>
                 <th scope="col">Listings nearby</th>
                 <th scope="col">Updated</th>
@@ -309,9 +316,9 @@ function UniRow({
 }: RowProps & { search: UniversitiesSearch }) {
   const cities = [...new Set(campuses.map((c) => c.city))].join(", ");
   return (
-    <tr onClick={() => onOpen(u.id)} className={rowCls}>
+    <tr onClick={() => onOpen(u.id)} className={cn(rowCls, !u.active && "text-muted-foreground")}>
       <td>
-        <div className="flex min-w-0 items-center gap-3">
+        <div className={cn("flex min-w-0 items-center gap-3", !u.active && "opacity-60")}>
           <UniLogo u={u} />
           <div className="min-w-0">
             <Link
@@ -333,6 +340,9 @@ function UniRow({
         </div>
       </td>
       <td>
+        <ActiveBadge active={u.active} />
+      </td>
+      <td>
         {campuses.length === 0 ? (
           <StatusPill status="danger" label="No campus yet" />
         ) : (
@@ -349,7 +359,8 @@ function UniRow({
         {fmtShortDate(u.updatedAt)}
       </td>
       <td>
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-end gap-2">
+          <ActiveToggle u={u} className="min-h-9 px-3 text-[13px]" />
           <UniversityMenu u={u} onOpen={() => onOpen(u.id)} onTask={onTask} />
         </div>
       </td>
@@ -361,7 +372,7 @@ function UniCard({ row: { u, campuses, listings: n }, onOpen, onTask }: RowProps
   const edit = useCan()("universities");
   return (
     <li className="relative rounded-3xl border bg-card p-4">
-      <div className="flex items-center gap-3">
+      <div className={cn("flex items-center gap-3", !u.active && "opacity-60")}>
         <UniLogo u={u} className="size-12" />
         <div className="min-w-0 flex-1">
           <button type="button" onClick={() => onOpen(u.id)} className={cardNameCls}>
@@ -373,7 +384,8 @@ function UniCard({ row: { u, campuses, listings: n }, onOpen, onTask }: RowProps
           </p>
         </div>
       </div>
-      <div className="mt-3">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <ActiveBadge active={u.active} />
         {campuses.length === 0 ? (
           <StatusPill status="danger" label="No campus yet" />
         ) : (
@@ -383,6 +395,7 @@ function UniCard({ row: { u, campuses, listings: n }, onOpen, onTask }: RowProps
         )}
       </div>
       <div className="relative z-10 mt-4 flex gap-2">
+        <ActiveToggle u={u} className="flex-1" />
         {edit && (
           <button
             type="button"

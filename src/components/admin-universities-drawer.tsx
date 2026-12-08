@@ -12,7 +12,9 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
+import { StatusPill } from "@/components/admin-ui";
 import { DetailDrawer } from "@/components/admin-overlay";
 import {
   ChangeFeed,
@@ -37,6 +39,7 @@ import { useCan } from "@/lib/admin-team";
 import {
   campusesOf,
   googleMapsUrl,
+  setUniversityActive,
   useUniversityDb,
   type AdminUniversity,
   type Campus,
@@ -73,6 +76,51 @@ export function UniLogo({
       onError={() => setBroken(u.logo)}
       className={cn("shrink-0 rounded-2xl border bg-white object-contain p-1", className)}
     />
+  );
+}
+
+/** Active / Inactive badge for a university. */
+export const ActiveBadge = ({ active }: { active: boolean }) => (
+  <StatusPill status={active ? "success" : "neutral"} label={active ? "Active" : "Inactive"} />
+);
+
+/** One-click Activate / Deactivate button. Renders nothing without the universities permission. */
+export function ActiveToggle({
+  u,
+  className,
+}: {
+  u: Pick<AdminUniversity, "id" | "name" | "short" | "active">;
+  className?: string;
+}) {
+  const edit = useCan()("universities");
+  const [busy, setBusy] = useState(false);
+  if (!edit) return null;
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      await setUniversityActive(u.id, !u.active);
+      toast.success(`${u.active ? "Deactivated" : "Activated"} ${u.short}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't save. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        stop(e);
+        void toggle();
+      }}
+      onKeyDown={stop}
+      disabled={busy}
+      aria-label={`${u.active ? "Deactivate" : "Activate"} ${u.name}`}
+      title={u.active ? "Hide from the public site" : "Show on the public site"}
+      className={cn(u.active ? pillSoft : pillInk, "disabled:opacity-60", className)}
+    >
+      {u.active ? "Deactivate" : "Activate"}
+    </button>
   );
 }
 
@@ -190,6 +238,7 @@ function UniversityDetails({
       <div className="space-y-7">
         {edit && (
           <div className="flex flex-wrap gap-2">
+            <ActiveToggle u={u} className="flex-1 md:flex-none" />
             <button
               type="button"
               onClick={addCampus}
@@ -309,6 +358,9 @@ function UniversityDetails({
           <dl className="space-y-2.5 text-sm">
             <Fact label="Full name">{u.name}</Fact>
             <Fact label="Short name">{u.short}</Fact>
+            <Fact label="Public site">
+              <ActiveBadge active={u.active} />
+            </Fact>
             <Fact label="Added">{fmtShortDate(u.createdAt)}</Fact>
             <Fact label="Updated">{fmtShortDate(u.updatedAt)}</Fact>
           </dl>

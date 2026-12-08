@@ -176,6 +176,8 @@ function SearchPage() {
     body = <UnknownUniversity />;
   } else if (dataset.length === 0 && university) {
     body = <NoHomesYet university={university} />;
+  } else if (dataset.length === 0 && (!params.q || searchHomes("").length === 0)) {
+    body = <NoHomesAtAll universities={allUniversities} />;
   } else if (dataset.length === 0) {
     body = (
       <EmptyState
@@ -219,6 +221,8 @@ function SearchPage() {
   }
 
   const showCount = !loading && !failed && !unknownUniversity && dataset.length > 0;
+  // Nothing to filter or write about when there are no homes here.
+  const hasHomes = loading || dataset.length > 0;
 
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -247,7 +251,9 @@ function SearchPage() {
             </div>
           </div>
 
-          <FilterBar filters={filters} onChange={changeFilters} count={matches.length} />
+          {hasHomes && (
+            <FilterBar filters={filters} onChange={changeFilters} count={matches.length} />
+          )}
         </div>
       </section>
 
@@ -285,7 +291,7 @@ function SearchPage() {
 
         {body}
 
-        <SearchStorySection university={university} />
+        {hasHomes && <SearchStorySection university={university} />}
       </main>
 
       <SiteFooter />
@@ -567,14 +573,14 @@ function SearchBox({
         onSearchText={searchText}
       />
 
-      {isMobile && open && (
+      {isMobile && open && rows > 0 && (
         <ul
           id={listId}
           role="listbox"
           aria-label="Universities"
           className="absolute inset-x-0 top-full z-30 mt-2 max-h-[min(60dvh,26rem)] origin-top overflow-y-auto overscroll-contain rounded-2xl border bg-background p-1.5 text-foreground shadow-soft animate-in fade-in-0 zoom-in-95 duration-150 ease-out"
         >
-          {!typed && (
+          {!typed && matches.length > 0 && (
             <li
               role="presentation"
               className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
@@ -671,6 +677,44 @@ function UnknownUniversity() {
   );
 }
 
+/** Nothing is listed anywhere yet: say so, and give students and landlords somewhere to go. */
+function NoHomesAtAll({ universities }: { universities: University[] }) {
+  return (
+    <EmptyState
+      title="Nothing here yet"
+      text={
+        universities.length > 0
+          ? "We're signing up landlords now. Pick your university and we'll message you when the first home near it is listed."
+          : "We're adding homes near universities. Check back soon."
+      }
+      action={
+        <>
+          {universities.length > 0 && (
+            <div className="mt-5 flex max-w-2xl flex-wrap justify-center gap-2">
+              {universities.slice(0, 10).map((uni) => (
+                <Link
+                  key={uni.id}
+                  to="/search"
+                  search={{ university: uni.id }}
+                  className={`${chip} hover:border-foreground`}
+                >
+                  {uni.short}
+                </Link>
+              ))}
+            </div>
+          )}
+          <Link
+            to="/landlords"
+            className={`mt-5 inline-flex h-10 items-center rounded-full px-3 text-sm font-semibold underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground ${focusRing}`}
+          >
+            Are you a landlord? List your home
+          </Link>
+        </>
+      }
+    />
+  );
+}
+
 /** A university with no homes yet: say so, and offer to tell them when there are. */
 function NoHomesYet({ university }: { university: University }) {
   const requests = useNotifyRequests();
@@ -685,7 +729,7 @@ function NoHomesYet({ university }: { university: University }) {
 
   return (
     <div className="mt-8 flex flex-col items-center px-2 py-6 text-center">
-      <NoResultsIllustration className="w-48 sm:w-56" />
+      <NoResultsIllustration className="w-56 sm:w-64" />
       <h2 className="mt-6 text-balance text-xl font-medium tracking-[-0.035em]">
         No homes near {university.short} yet
       </h2>
@@ -756,12 +800,14 @@ function NoHomesYet({ university }: { university: University }) {
           </div>
         </div>
       )}
-      <Link
-        to="/search"
-        className={`mt-4 inline-flex h-10 items-center rounded-full px-3 text-sm font-semibold underline decoration-foreground/30 underline-offset-4 transition-[text-decoration-color,scale] duration-150 ease-out hover:decoration-foreground active:scale-[0.97] ${focusRing}`}
-      >
-        See all homes in Zambia
-      </Link>
+      {searchHomes("").length > 0 && (
+        <Link
+          to="/search"
+          className={`mt-4 inline-flex h-10 items-center rounded-full px-3 text-sm font-semibold underline decoration-foreground/30 underline-offset-4 transition-[text-decoration-color,scale] duration-150 ease-out hover:decoration-foreground active:scale-[0.97] ${focusRing}`}
+        >
+          See all homes in Zambia
+        </Link>
+      )}
     </div>
   );
 }

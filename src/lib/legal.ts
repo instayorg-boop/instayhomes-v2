@@ -62,7 +62,7 @@ export const terms: LegalDoc = {
       id: "your-account",
       title: "Your account",
       paragraphs: [
-        "You log in with Google or with a code we email you. Keep access to your email safe, because anyone who can read it can log in as you.",
+        "You log in with your email and password. Keep your password safe, because anyone who knows it can log in as you.",
         "We may close accounts that break these terms, for example by advertising fake homes or harassing other people.",
       ],
     },

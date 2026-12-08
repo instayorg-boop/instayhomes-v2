@@ -42,7 +42,7 @@ backend on Supabase, then add authentication, then payments.
 
 ## Phase 4: Authentication
 
-- Email OTP and Google sign-in, replacing the demo 6-digit code in `login.tsx` and `plans.tsx`.
+- Email + password sign-in (no Google, no email verification for now), replacing the demo 6-digit code in `login.tsx` and `plans.tsx`.
 - Roles (student, landlord, admin) in a separate `user_roles` table; profiles table.
 - Server-function auth middleware; RLS enforces admin routes (today the UI is the only gate).
 - Saved homes, contacts and reports move from the browser to per-user rows.

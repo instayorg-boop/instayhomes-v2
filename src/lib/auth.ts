@@ -3,8 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, dbConfigured } from "@/lib/db/client";
-import { mapRoles, safePath, type AppRole } from "@/lib/auth-core";
-import { safeReturnPath } from "@/lib/plus";
+import { mapRoles, type AppRole } from "@/lib/auth-core";
 
 export type { AppRole };
 export type AuthStatus = "loading" | "signedOut" | "signedIn";
@@ -128,45 +127,36 @@ export async function refreshProfile(): Promise<void> {
   await applySession(data.session);
 }
 
-const msg = (e: { message: string } | null) => (e ? e.message : null);
 const fail = (e: unknown) => ({ error: e instanceof Error ? e.message : "Something went wrong." });
 
-export async function signInWithEmail(email: string): Promise<{ error: string | null }> {
-  try {
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { shouldCreateUser: true },
-    });
-    return { error: msg(error) };
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-export async function verifyEmailCode(
+// Accounts use email + password, with no emails sent: "Confirm email" is off in Supabase.
+export async function signUp(
+  name: string,
   email: string,
-  code: string,
+  password: string,
 ): Promise<{ error: string | null }> {
   try {
-    const { error } = await supabase.auth.verifyOtp({
+    const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
-      token: code.trim(),
-      type: "email",
+      password,
+      options: { data: { full_name: name.trim() } },
     });
-    return { error: msg(error) };
+    if (error) return { error: error.message };
+    // No session means Supabase is still asking for email confirmation.
+    if (!data.session) return { error: "Email not confirmed" };
+    await refreshProfile();
+    return { error: null };
   } catch (e) {
     return fail(e);
   }
 }
 
-export async function signInWithGoogle(redirectPath?: string): Promise<{ error: string | null }> {
+export async function logIn(email: string, password: string): Promise<{ error: string | null }> {
   try {
-    const path = safePath(safeReturnPath(redirectPath));
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin + path },
-    });
-    return { error: msg(error) };
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) return { error: error.message };
+    await refreshProfile();
+    return { error: null };
   } catch (e) {
     return fail(e);
   }

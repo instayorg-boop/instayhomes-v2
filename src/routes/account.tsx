@@ -21,7 +21,7 @@ import { ClaimCard } from "@/components/claim-status";
 import { PlusStatusCard, RenewButton } from "@/components/plus-status";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { MessagedLandlords } from "@/components/welcome-back";
+import { MessagedLandlords, useMessagedRows } from "@/components/welcome-back";
 import {
   setClaimStatus,
   useClaims,
@@ -72,6 +72,7 @@ function AccountPage() {
   const status = usePlusStatus();
   const claims = useClaims();
   const contacted = useContacted();
+  const messaged = useMessagedRows(contacted).length;
   const saved = useSavedIds();
   const signOut = useSignOut();
   const [momo, setMomo] = useState("");
@@ -161,7 +162,7 @@ function AccountPage() {
               <Stat
                 value={contacted.length}
                 label="Messaged"
-                {...(contacted.length > 0 ? { section: "messages" } : {})}
+                {...(messaged > 0 ? { section: "messages" } : {})}
               />
               <Stat
                 value={claims.length}
@@ -296,7 +297,7 @@ function AccountPage() {
             )}
           </Section>
 
-          {contacted.length > 0 && (
+          {messaged > 0 && (
             <Section id="messages" title="Messages" order={3}>
               <MessagedLandlords contacted={contacted} />
             </Section>

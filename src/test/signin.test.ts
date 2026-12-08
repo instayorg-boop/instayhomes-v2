@@ -3,38 +3,25 @@ import {
   describeSignInError,
   joinName,
   nameFromEmail,
-  needsName,
-  secondsFromMessage,
   splitName,
   toSignedInUser,
 } from "@/lib/signin";
 
 describe("describeSignInError", () => {
   it("returns null without a message", () => {
-    expect(describeSignInError(null, "verify")).toBeNull();
+    expect(describeSignInError(null)).toBeNull();
   });
-  it("explains rate limits and reads the wait", () => {
-    const e = describeSignInError(
-      "For security purposes, you can only request this after 46 seconds.",
-      "send",
-    );
-    expect(e?.kind).toBe("rate");
-    expect(e?.waitSeconds).toBe(46);
-    expect(describeSignInError("email rate limit exceeded", "send")?.waitSeconds).toBe(60);
+  it("explains rate limits", () => {
+    expect(describeSignInError("Request rate limit reached")?.kind).toBe("rate");
   });
-  it("treats a bad or expired code as a code problem", () => {
-    expect(describeSignInError("Token has expired or is invalid", "verify")?.kind).toBe("code");
+  it("explains password and existing-account problems", () => {
+    expect(describeSignInError("Invalid login credentials")?.kind).toBe("password");
+    expect(describeSignInError("Password should be at least 8 characters.")?.kind).toBe("password");
+    expect(describeSignInError("User already registered")?.text).toMatch(/Log in/);
   });
   it("detects network failures and falls back", () => {
-    expect(describeSignInError("Failed to fetch", "send")?.kind).toBe("network");
-    expect(describeSignInError("boom", "send")?.kind).toBe("other");
-  });
-});
-
-describe("secondsFromMessage", () => {
-  it("parses seconds", () => {
-    expect(secondsFromMessage("after 12 seconds")).toBe(12);
-    expect(secondsFromMessage("nope")).toBeNull();
+    expect(describeSignInError("Failed to fetch")?.kind).toBe("network");
+    expect(describeSignInError("boom")?.kind).toBe("other");
   });
 });
 
@@ -44,11 +31,6 @@ describe("names", () => {
     expect(splitName("")).toEqual({ first: "", last: "" });
     expect(joinName(" Mwila ", " Banda ")).toBe("Mwila Banda");
     expect(joinName("Mwila", "")).toBe("Mwila");
-  });
-  it("needsName is true for a missing or blank name", () => {
-    expect(needsName(null)).toBe(true);
-    expect(needsName({ name: "  " })).toBe(true);
-    expect(needsName({ name: "Mwila" })).toBe(false);
   });
   it("nameFromEmail makes a display fallback", () => {
     expect(nameFromEmail("mwila.banda@example.com")).toBe("Mwila Banda");

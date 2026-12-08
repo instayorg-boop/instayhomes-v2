@@ -8,7 +8,7 @@ import { UniversityMark } from "@/components/university-mark";
 import {
   cityAndCount,
   matchUniversities,
-  useUniversities,
+  useUniversitiesStatus,
   type University,
 } from "@/lib/universities";
 
@@ -30,7 +30,8 @@ export function UniversityPicker({
   const listRef = useRef<HTMLUListElement>(null);
   const [query, setQuery] = useState(initialQuery);
   const [active, setActive] = useState(0);
-  const matches = matchUniversities(query, useUniversities());
+  const { universities, ready } = useUniversitiesStatus();
+  const matches = matchUniversities(query, universities);
 
   // Each time it opens, start from what was typed into the hero box.
   useEffect(() => {
@@ -107,7 +108,11 @@ export function UniversityPicker({
           </form>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 [scrollbar-width:thin]">
-            {matches.length === 0 ? (
+            {!ready ? (
+              <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+                Loading universities…
+              </p>
+            ) : matches.length === 0 ? (
               <div className="px-4 py-10 text-center">
                 <p className="font-semibold">
                   {query.trim() ? `No university matches “${query.trim()}”` : "No universities yet"}
@@ -117,7 +122,7 @@ export function UniversityPicker({
                     ? "Try its short name or city."
                     : "Universities will appear here once they have been added."}
                 </p>
-                {onSearchText && (
+                {onSearchText && query.trim() && (
                   <button
                     type="button"
                     onClick={() => {

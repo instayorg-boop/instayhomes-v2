@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Heart } from "lucide-react";
 import { HomeCard, HomeCardSkeleton } from "@/components/home-card";
+import { LoadError } from "@/components/load-error";
 import { FindRoomButton } from "@/components/page-bits";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -44,6 +45,9 @@ function SavedPage() {
     return home ? [home] : [];
   });
   const listed = homes.filter((h) => h.status === "listed").length;
+  // Saved earlier but gone from the catalog: the home has since been taken down.
+  const gone = ids.filter((id) => !homeById(id));
+  const removeGone = () => gone.forEach(removeSaved);
 
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -63,27 +67,40 @@ function SavedPage() {
               <HomeCardSkeleton key={id} />
             ))}
           </div>
+        ) : catalog.failed && ids.length > 0 ? (
+          <LoadError what="your saved homes" />
         ) : homes.length === 0 ? (
           <div className="mt-10 flex flex-col items-center border-y px-6 py-14 text-center md:py-20">
             <span className="flex size-16 items-center justify-center rounded-full bg-background shadow-sm animate-in fade-in zoom-in-90 duration-250 ease-out">
               <Heart className="size-7 fill-primary/15 text-primary" aria-hidden />
             </span>
             <h2 className="mt-5 text-balance text-xl font-medium tracking-[-0.035em] md:text-2xl">
-              No saved homes yet
+              {gone.length > 0 ? "Your saved homes are no longer listed" : "No saved homes yet"}
             </h2>
             <p className="mt-1.5 max-w-sm text-pretty text-[15px] leading-6 text-muted-foreground">
-              Your shortlist is empty. Find a room near your campus and come back to compare your
-              favourites.
+              {gone.length > 0
+                ? "The landlords have taken them down. Have a look at what's available now."
+                : "Tap the heart on any home to keep it here and compare your favourites."}
             </p>
-            <div className="mt-6">
+            <div className="mt-6 flex flex-col items-center gap-2">
               <FindRoomButton label="Browse homes" />
+              {gone.length > 0 && (
+                <button
+                  type="button"
+                  onClick={removeGone}
+                  className={`inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground ${press} ${focusRing}`}
+                >
+                  Clear my list
+                </button>
+              )}
             </div>
           </div>
         ) : (
           <>
             <p className="mt-3 text-pretty text-sm leading-6 text-muted-foreground tabular-nums">
               {listed} {listed === 1 ? "home" : "homes"}
-              {homes.length > listed && ` · ${homes.length - listed} no longer listed`}
+              {homes.length - listed + gone.length > 0 &&
+                ` · ${homes.length - listed + gone.length} no longer listed`}
               {!user && (
                 <>
                   {" · "}

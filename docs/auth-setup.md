@@ -3,35 +3,29 @@
 Project "instay homes V2" (`zkvrgedjueguagoxruye`). Code: `src/lib/auth.ts` (client),
 `src/lib/db/auth.server.ts` (server), `src/start.ts` (token middleware).
 
-## 1. Email OTP
+## 1. Email and password
 
-- Authentication -> Providers -> Email: enabled. Confirm email on. Email OTP length 6, expiry 3600s or less.
-- Authentication -> Email Templates -> **Magic Link** (and **Confirm signup**, used for first sign-in):
-  the body must include the code, e.g. `Your Instay Homes code is {{ .Token }}`. Without
-  `{{ .Token }}` users get a link instead of a 6-digit code.
-- Configure custom SMTP before launch (the built-in sender is heavily rate limited).
+- Authentication -> Providers -> Email: enabled. **Confirm email off.** Minimum password length 8.
+- The app sends no emails, so there is no self-service password reset yet. "Forgot password?"
+  opens a WhatsApp chat with the team (shown only when the team number is set).
+- **Warning:** with confirmation off, nobody proves they own an address. See the invite warning
+  under "Admins and the team". Turn confirmation back on (needs custom SMTP and a code step in
+  the app) before relying on email addresses.
 
-## 2. Google
-
-- Google Cloud Console -> APIs & Services -> Credentials -> OAuth client (Web). Authorised redirect
-  URI: `https://zkvrgedjueguagoxruye.supabase.co/auth/v1/callback`.
-- Supabase -> Authentication -> Providers -> Google: paste client ID and secret, enable.
-
-## 3. URL configuration
+## 2. URL configuration
 
 - Authentication -> URL Configuration -> Site URL: the production origin.
-- Redirect URLs: production origin `/**`, any preview origin `/**`, and `http://localhost:3000/**`
-  (or the dev port). `signInWithGoogle` redirects to `window.location.origin + path`, so every
-  origin you use must be listed.
+- Sign-in never redirects (the code is typed on the page), so no redirect URLs are needed for it.
 
-## 4. Admins and the team
+## 3. Admins and the team
 
 New users get a profile and the `student` role automatically. Admin access comes from the **team**
 (`public.team_members`), never from the client.
 
+- **Invite warning while "Confirm email" is off:** whoever signs up first with an invited address
+  becomes that admin. Only invite someone who is about to sign up, and check that they did.
 - **Invite from the admin:** an owner uses Team -> Invite someone. That inserts a `team_members` row
-  with status `invited`. When the person confirms that email (first sign-in with the 6-digit code, or
-  Google), the database trigger `link_team_invite` links their user, sets the row `active` and grants
+  with status `invited`. When the person confirms that email (by signing up), the database trigger `link_team_invite` links their user, sets the row `active` and grants
   the `admin` role. Only a _confirmed_ email counts. If the person already has a confirmed account, the
   invite links and activates them immediately. No email is sent yet: tell them to sign in with the
   invited address.
@@ -78,13 +72,13 @@ New users get a profile and the `student` role automatically. Admin access comes
   `insert into public.user_roles (user_id, role) values ('<uuid>', 'admin');` still works but the
   person can do nothing in the admin until they have an active `team_members` row.
 
-## 5. Server env
+## 4. Server env
 
 `SUPABASE_SERVICE_ROLE_KEY` (server only; if your host refuses names starting with `SUPABASE_`, name it `SERVICE_ROLE_KEY` or `DB_SERVICE_ROLE_KEY`; the URL can then be `DB_URL`, and falls back to the public `VITE_SUPABASE_URL`). Do NOT use the Supabase Edge Functions secrets page: this app's server runs on your web host, not on Edge Functions. Optional `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY`
 override the `VITE_` values on the server. Admin server functions verify the Bearer token with
 `auth.getUser` and check `user_roles` for `admin`; the old `ALLOW_UNAUTHENTICATED_ADMIN` flag is gone.
 
-## 6. Abuse limits on public writes
+## 5. Abuse limits on public writes
 
 `createReportFn` and `createNotifyRequestFn` (guests allowed) have in-code caps counted from the
 database: reports per listing per hour (guests), 300 reports per hour overall, 200 notify requests
@@ -92,7 +86,7 @@ per hour overall and 50 per university per hour (`src/lib/db/activity.ts`). Thes
 shared by every visitor, so a determined attacker can still use up the quota for everyone. Real rate
 limiting per IP and a CAPTCHA (e.g. at the CDN/edge, or Turnstile) are still needed before launch.
 
-## 7. Uploads
+## 6. Uploads
 
 The `media` bucket accepts JPEG, PNG, WebP and GIF up to 8 MB. SVG is not accepted anywhere (it can
 carry script); the admin upload checks (`src/lib/db/uploads.ts`) match. A logo can still be set by

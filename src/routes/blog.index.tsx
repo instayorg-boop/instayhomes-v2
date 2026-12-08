@@ -49,6 +49,8 @@ function GuidesPage() {
   const older = category ? rest : rest.slice(3);
   const countFor = (c: GuideCategory | null) =>
     c ? guides.filter((g) => g.category === c).length : guides.length;
+  // Only topics with posts, so no filter ever leads to an empty list.
+  const topics = guideCategories.filter((c) => countFor(c) > 0);
 
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -62,14 +64,17 @@ function GuidesPage() {
             <p className="mt-2.5 max-w-sm text-pretty text-[15px] leading-relaxed text-muted-foreground lg:text-sm">
               Finding, renting and living near campus in Zambia.
             </p>
-            <p className="mt-8 hidden px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground lg:block">
+            <p
+              className={`mt-8 hidden px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground ${topics.length ? "lg:block" : ""}`}
+            >
               Topics
             </p>
             <nav
               aria-label="Blog topics"
+              hidden={topics.length === 0}
               className="-mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-12 sm:px-12 lg:mx-0 lg:mt-2 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
             >
-              {[null, ...guideCategories].map((c) => {
+              {(topics.length ? [null, ...topics] : []).map((c) => {
                 const on = category === c;
                 const count = countFor(c);
                 return (

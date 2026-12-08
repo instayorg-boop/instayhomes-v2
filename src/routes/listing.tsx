@@ -291,8 +291,12 @@ function HomeUnavailable({ home }: { home: Home | null }) {
         </h1>
         <p className="mt-3 text-pretty text-[15px] leading-6 text-muted-foreground">
           {home
-            ? `The landlord has taken ${home.title} down, so it can't be booked. Here are similar homes nearby.`
-            : "The link may be wrong or out of date. Here are some homes you can look at instead."}
+            ? `The landlord has taken ${home.title} down, so it can't be booked.`
+            : "The link may be wrong or out of date."}
+          {similar.length > 0 &&
+            (home
+              ? " Here are similar homes nearby."
+              : " Here are some homes you can look at instead.")}
         </p>
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">
           <Link
@@ -380,8 +384,9 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
   ];
   const photoTotal = gallerySections.reduce((total, section) => total + section.photos.length, 0);
   const tidy = (list: string[]) => [...new Set(list.map((item) => item.trim()).filter(Boolean))];
-  const offers = tidy(home.offers ?? Object.keys(offerIcons));
-  const rules = tidy(home.rules ?? Object.keys(ruleIcons));
+  // The standard sets never stand in for a real home's list: a real home that lists nothing shows no section.
+  const offers = tidy(home.offers ?? (home.fromDb ? [] : Object.keys(offerIcons)));
+  const rules = tidy(home.rules ?? (home.fromDb ? [] : Object.keys(ruleIcons)));
 
   const contactLabel = plan
     ? home.landlord.whatsapp

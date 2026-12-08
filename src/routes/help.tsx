@@ -161,7 +161,7 @@ const faqs: Faq[] = [
     id: "password",
     topic: "account",
     q: "Do I need a password?",
-    a: "No. Log in with Google, or with your email and a 6-digit code we send you.",
+    a: "Yes. Sign up with your name, email and a password. After that you only need your email and password. If you forget it, message our team.",
   },
   {
     id: "plan-length",

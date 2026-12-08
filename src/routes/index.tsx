@@ -390,7 +390,8 @@ function UniversitySearch() {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const matches = matchUniversities(query, useUniversities()).slice(0, 6);
+  const { universities, ready } = useUniversitiesStatus();
+  const matches = matchUniversities(query, universities).slice(0, 6);
   // Desktop opens the search window instead of the inline dropdown.
   const isMobile = useIsMobile();
   const [picker, setPicker] = useState(false);
@@ -418,6 +419,18 @@ function UniversitySearch() {
     else if (pick) go(pick);
     else void navigate({ to: "/search" });
   };
+
+  // Nothing to pick from: a plain way into the homes instead of a search box that finds nothing.
+  if (ready && universities.length === 0) {
+    return (
+      <Link
+        to="/search"
+        className="mt-1 inline-flex min-h-12 items-center gap-2 self-start rounded-full bg-primary px-6 font-semibold text-primary-foreground outline-none transition-[scale,background-color] duration-150 ease-out hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-white active:scale-[0.97]"
+      >
+        Find a room <ArrowRight className="size-[18px]" />
+      </Link>
+    );
+  }
 
   return (
     <form
@@ -494,7 +507,9 @@ function UniversitySearch() {
           aria-label="Universities"
           className="absolute inset-x-0 top-full z-20 mt-2 max-h-80 overflow-y-auto rounded-xl border bg-background p-1.5 text-foreground shadow-soft origin-top animate-in fade-in zoom-in-95 duration-150 ease-out"
         >
-          {matches.length === 0 ? (
+          {!ready ? (
+            <li className="px-3 py-3 text-sm text-muted-foreground">Loading universities…</li>
+          ) : matches.length === 0 ? (
             <li className="text-pretty px-3 py-3 text-sm text-muted-foreground">
               No university matches “{query}”. Try its short name or city.
             </li>
@@ -529,7 +544,9 @@ function UniversitySearch() {
 /** Under the search box: a link back to the last university they searched. Hidden until there is one. */
 function ContinueSearch() {
   const recent = useRecentSearch();
-  if (!recent) return null;
+  const universities = useUniversities();
+  // Also hidden when that university is no longer listed.
+  if (!recent || !universities.some((uni) => uni.id === recent.universityId)) return null;
   return (
     <p className="-mt-2 text-left text-sm font-semibold [text-shadow:0_1px_8px_rgba(0,0,0,0.45)]">
       Continue your search:{" "}

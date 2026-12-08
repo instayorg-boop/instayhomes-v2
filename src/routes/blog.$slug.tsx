@@ -69,7 +69,7 @@ function GuidePage() {
   return (
     <div className="min-h-svh bg-background text-foreground">
       <SiteHeader />
-      {guide ? <Article guide={guide} pool={guides} /> : <GuideNotFound />}
+      {guide ? <Article guide={guide} pool={guides} /> : <GuideNotFound hasGuides={guides.length > 0} />}
       <SiteFooter />
     </div>
   );
@@ -77,6 +77,7 @@ function GuidePage() {
 
 function Article({ guide, pool }: { guide: Guide; pool: Guide[] }) {
   const [shared, setShared] = useState(false);
+  const related = relatedGuides(guide, 2, pool);
 
   const share = async () => {
     const url = window.location.href;
@@ -175,14 +176,16 @@ function Article({ guide, pool }: { guide: Guide; pool: Guide[] }) {
           </Link>
         </div>
 
-        <section className="mt-10">
-          <h2 className="text-[22px] font-medium tracking-[-0.04em] lg:text-[28px]">
-            Keep reading
-          </h2>
-          {relatedGuides(guide, 2, pool).map((g) => (
-            <GuideRow key={g.slug} guide={g} />
-          ))}
-        </section>
+        {related.length > 0 && (
+          <section className="mt-10">
+            <h2 className="text-[22px] font-medium tracking-[-0.04em] lg:text-[28px]">
+              Keep reading
+            </h2>
+            {related.map((g) => (
+              <GuideRow key={g.slug} guide={g} />
+            ))}
+          </section>
+        )}
       </div>
     </main>
   );
@@ -288,7 +291,7 @@ function WasThisHelpful({ slug }: { slug: string }) {
 }
 
 /** A slug that is not a published post. */
-function GuideNotFound() {
+function GuideNotFound({ hasGuides }: { hasGuides: boolean }) {
   const router = useRouter();
   const title = "We couldn't find that guide";
 
@@ -315,12 +318,14 @@ function GuideNotFound() {
         >
           <ArrowLeft className="size-4" /> Back to your search
         </button>
-        <Link
-          to="/blog"
-          className="inline-flex min-h-11 items-center rounded-md px-5 py-3 text-sm font-semibold underline decoration-foreground/30 underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring transition-[text-decoration-color] duration-150 hover:decoration-foreground"
-        >
-          Read our other guides
-        </Link>
+        {hasGuides && (
+          <Link
+            to="/blog"
+            className="inline-flex min-h-11 items-center rounded-md px-5 py-3 text-sm font-semibold underline decoration-foreground/30 underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring transition-[text-decoration-color] duration-150 hover:decoration-foreground"
+          >
+            Read our other guides
+          </Link>
+        )}
       </div>
     </main>
   );

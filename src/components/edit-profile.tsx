@@ -104,27 +104,31 @@ export function EditProfileDialog({
                 className={field}
               />
             </label>
-            <div className="text-sm font-semibold">
-              University <span className="font-normal text-muted-foreground">(optional)</span>
-              <div className="mt-2 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPickerOpen(true)}
-                  className="h-12 min-w-0 flex-1 truncate rounded-md border-2 bg-background px-4 text-left text-base font-normal outline-none transition-colors duration-150 ease-out hover:bg-muted focus-visible:border-foreground"
-                >
-                  {uniName ?? <span className="text-muted-foreground">Choose your university</span>}
-                </button>
-                {uniId && (
+            {(list.length > 0 || uniId) && (
+              <div className="text-sm font-semibold">
+                University <span className="font-normal text-muted-foreground">(optional)</span>
+                <div className="mt-2 flex gap-2">
                   <button
                     type="button"
-                    onClick={() => setUniId(null)}
-                    className="rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                    onClick={() => setPickerOpen(true)}
+                    className="h-12 min-w-0 flex-1 truncate rounded-md border-2 bg-background px-4 text-left text-base font-normal outline-none transition-colors duration-150 ease-out hover:bg-muted focus-visible:border-foreground"
                   >
-                    Clear
+                    {uniName ?? (
+                      <span className="text-muted-foreground">Choose your university</span>
+                    )}
                   </button>
-                )}
+                  {uniId && (
+                    <button
+                      type="button"
+                      onClick={() => setUniId(null)}
+                      className="rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}

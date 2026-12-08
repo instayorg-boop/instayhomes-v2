@@ -9,7 +9,8 @@ import {
   createUniversityFn,
   deleteCampusFn,
   universityDbKey,
-  setUniversityActiveFn,
+  setCampusActiveFn,
+  setUniversityCampusesActiveFn,
   universityDbQuery,
   updateCampusFn,
   updateUniversityFn,
@@ -26,8 +27,6 @@ export type AdminUniversity = {
   logo: string;
   /** Main city, shown on the public site. May be empty. */
   city: string;
-  /** Instayhomes operates here. Only active universities are promoted on the public site. */
-  active: boolean;
   createdAt: string; // ISO
   updatedAt: string; // ISO
 };
@@ -39,6 +38,8 @@ export type Campus = {
   city: string;
   lat: number;
   lng: number;
+  /** Instayhomes serves this campus. Only active campuses are promoted on the public site. */
+  active: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -102,6 +103,22 @@ export const campusesOf = (db: UniversityDb, universityId: string) =>
   db.campuses
     .filter((c) => c.universityId === universityId)
     .sort((a, b) => a.name.localeCompare(b.name));
+/** Only the campuses Instayhomes serves (what the public site may use). */
+export const activeCampuses = <C extends { active: boolean }>(campuses: readonly C[]) =>
+  campuses.filter((c) => c.active);
+/** A university is active (public, with its logo) when at least one of its campuses is. */
+export const isUniversityActive = (
+  src: UniversityDb | readonly { universityId: string; active: boolean }[],
+  universityId: string,
+) =>
+  ("campuses" in src ? src.campuses : src).some((c) => c.universityId === universityId && c.active);
+/** "Active (2 of 3 campuses)" or "Inactive". */
+export const universityStatusLabel = (campuses: readonly { active: boolean }[]) => {
+  const on = campuses.filter((c) => c.active).length;
+  return on === 0
+    ? "Inactive"
+    : `Active (${on} of ${campuses.length} campus${campuses.length === 1 ? "" : "es"})`;
+};
 export const universityOf = (db: UniversityDb, campus: Campus) =>
   db.universities.find((u) => u.id === campus.universityId) ?? null;
 /** "UNZA Great East Road" */
@@ -171,45 +188,85 @@ export async function updateUniversity(id: string, input: UniversityInput) {
   });
 }
 
-/** Turns a university on or off for the public site. Updates the admin list at once; undoes it if the save fails. */
-export async function setUniversityActive(
-  id: string,
-  active: boolean,
-  reason: string | null = null,
-) {
-  const client = activeClient;
+const setCampusFlags = (ids: Set<string>, value: boolean) =>
+  activeClient?.setQueryData<UniversityDb>(
+    universityDbKey,
+    (db) =>
+      db && {
+        ...db,
+        campuses: db.campuses.map((c) => (ids.has(c.id) ? { ...c, active: value } : c)),
+      },
+  );
+
+/** Runs an optimistic campus-flag change: updates the admin list at once; undoes it if the save fails. */
+async function flipCampuses(ids: Set<string>, active: boolean, save: () => Promise<unknown>) {
   const before = readCache();
-  const u = before?.universities.find((x) => x.id === id);
-  if (!u || u.active === active) return;
-  const set = (value: boolean) =>
-    client?.setQueryData<UniversityDb>(
-      universityDbKey,
-      (db) =>
-        db && {
-          ...db,
-          universities: db.universities.map((x) => (x.id === id ? { ...x, active: value } : x)),
-        },
-    );
+  const prior = new Map(
+    (before?.campuses ?? []).filter((c) => ids.has(c.id)).map((c) => [c.id, c.active]),
+  );
   const error = await optimistic(
-    () => set(active),
+    () => setCampusFlags(ids, active),
     async () => {
       try {
-        await setUniversityActiveFn({ data: { id, active, reason, actor: actor() } });
+        await save();
         return null;
       } catch (e) {
         return { message: e instanceof Error ? e.message : "Couldn't save. Try again." };
       }
     },
-    () => set(!active),
+    () =>
+      activeClient?.setQueryData<UniversityDb>(
+        universityDbKey,
+        (db) =>
+          db && {
+            ...db,
+            campuses: db.campuses.map((c) =>
+              prior.has(c.id) ? { ...c, active: prior.get(c.id)! } : c,
+            ),
+          },
+      ),
   );
   if (error) throw new Error(error);
   await refresh();
+}
+
+/** Turns one campus on or off for the public site. Updates the admin list at once; undoes it if the save fails. */
+export async function setCampusActive(id: string, active: boolean, reason: string | null = null) {
+  const c = readCache()?.campuses.find((x) => x.id === id);
+  if (!c || c.active === active) return;
+  await flipCampuses(new Set([id]), active, () =>
+    setCampusActiveFn({ data: { id, active, reason, actor: actor() } }),
+  );
+  const u = readCache()?.universities.find((x) => x.id === c.universityId);
   logChange({
     area: "universities",
-    entityId: id,
-    entityLabel: u.name,
+    entityId: c.universityId,
+    entityLabel: u?.name ?? c.universityId,
     action: active ? "activate" : "deactivate",
-    summary: `${active ? "Activated" : "Deactivated"} ${u.short}`,
+    summary: `${active ? "Activated" : "Deactivated"} ${u?.short ?? c.universityId} – ${c.name}`,
+    reason,
+  });
+}
+
+/** Turns every campus of a university on or off at once (one activity entry). */
+export async function setUniversityCampusesActive(
+  universityId: string,
+  active: boolean,
+  reason: string | null = null,
+) {
+  const mine = (readCache()?.campuses ?? []).filter((c) => c.universityId === universityId);
+  const changing = mine.filter((c) => c.active !== active);
+  if (!changing.length) return;
+  await flipCampuses(new Set(changing.map((c) => c.id)), active, () =>
+    setUniversityCampusesActiveFn({ data: { universityId, active, reason, actor: actor() } }),
+  );
+  const u = readCache()?.universities.find((x) => x.id === universityId);
+  logChange({
+    area: "universities",
+    entityId: universityId,
+    entityLabel: u?.name ?? universityId,
+    action: active ? "activate" : "deactivate",
+    summary: `${active ? "Activated" : "Deactivated"} all campuses of ${u?.short ?? universityId}`,
     reason,
   });
 }

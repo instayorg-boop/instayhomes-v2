@@ -52,6 +52,7 @@ const campus = (id: string, lat: number, lng: number): Campus => ({
   city: "Lusaka",
   lat,
   lng,
+  active: true,
   createdAt: "",
   updatedAt: "",
 });

@@ -40,27 +40,21 @@ export function seedUniversitiesForTests(list: readonly University[]) {
   known = list;
 }
 
-/** Pure: shapes database rows for the public site. Only active universities are included. City falls back to the first campus's city. */
+/** Pure: shapes database rows for the public site. A university is included only when at least one of its campuses is active. City falls back to the first active campus's city. */
 export function toPublicUniversities(db: {
-  universities: {
-    id: string;
-    short: string;
-    name: string;
-    city: string;
-    logo: string;
-    active: boolean;
-  }[];
-  campuses: { universityId: string; city: string }[];
+  universities: { id: string; short: string; name: string; city: string; logo: string }[];
+  campuses: { universityId: string; city: string; active: boolean }[];
   listingCounts?: Record<string, number>;
 }): University[] {
+  const active = db.campuses.filter((c) => c.active);
   return db.universities
-    .filter((u) => u.active)
+    .filter((u) => active.some((c) => c.universityId === u.id))
     .map((u) => ({
       id: u.id,
       short: u.short,
       name: u.name,
       logo: u.logo,
-      city: u.city || db.campuses.find((c) => c.universityId === u.id)?.city || "",
+      city: u.city || active.find((c) => c.universityId === u.id)?.city || "",
       listings: db.listingCounts?.[u.id] ?? 0,
     }));
 }

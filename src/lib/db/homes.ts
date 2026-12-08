@@ -22,7 +22,7 @@ const SELECT = `
   *,
   listing_photos(id, src, alt, position),
   listing_rooms(*, room_photos(id, src, alt, position)),
-  listing_campuses(distance_km, campuses(university_id))
+  listing_campuses(distance_km, campuses(university_id, active))
 ` as const;
 
 type Row = NonNullable<Awaited<ReturnType<typeof runQuery>>["data"]>[number];
@@ -62,7 +62,7 @@ export function mapListing(row: Row): Home {
   const nearest = new Map<string, number>();
   for (const lc of row.listing_campuses) {
     const uni = lc.campuses?.university_id;
-    if (!uni) continue;
+    if (!uni || lc.campuses?.active === false) continue;
     const km = Number(lc.distance_km);
     nearest.set(uni, Math.min(nearest.get(uni) ?? Infinity, km));
   }
@@ -126,7 +126,8 @@ async function idsFor(query: HomeQuery): Promise<string[] | null> {
     const campuses = await supabase
       .from("campuses")
       .select("id")
-      .eq("university_id", query.universityId);
+      .eq("university_id", query.universityId)
+      .eq("active", true);
     if (campuses.error) throw campuses.error;
     const campusIds = campuses.data.map((c) => c.id);
     if (campusIds.length === 0) return [];

@@ -16,8 +16,8 @@ import {
   stop,
 } from "@/components/admin-listings-kit";
 import {
-  ActiveBadge,
-  ActiveToggle,
+  UniversityActiveAllToggle,
+  UniversityStatus,
   UniLogo,
   UniversityDrawer,
   UniversityMenu,
@@ -347,7 +347,7 @@ function UniRow({
         </div>
       </td>
       <td>
-        <ActiveBadge active={u.active} />
+        <UniversityStatus campuses={campuses} />
       </td>
       {/* max-w-0 lets this column take the space left over and cut long names short. */}
       <td className="w-1/2 max-w-0 @max-2xl:hidden">
@@ -373,7 +373,12 @@ function UniRow({
       </td>
       <td>
         <div className="flex items-center justify-end gap-2">
-          <ActiveToggle u={u} className="min-h-9 px-3 text-[13px]" />
+          <UniversityActiveAllToggle
+            universityId={u.id}
+            short={u.short}
+            campuses={campuses}
+            className="min-h-9 px-3 text-[13px]"
+          />
           <UniversityMenu u={u} onOpen={() => onOpen(u.id)} onTask={onTask} />
         </div>
       </td>
@@ -385,7 +390,9 @@ function UniCard({ row: { u, campuses, listings: n }, onOpen, onTask }: RowProps
   const edit = useCan()("universities");
   return (
     <li className="relative rounded-3xl border bg-card p-4">
-      <div className={cn("flex items-center gap-3", !u.active && "opacity-60")}>
+      <div
+        className={cn("flex items-center gap-3", !campuses.some((c) => c.active) && "opacity-60")}
+      >
         <UniLogo u={u} className="size-12" />
         <div className="min-w-0 flex-1">
           <button type="button" onClick={() => onOpen(u.id)} className={cardNameCls}>
@@ -398,7 +405,7 @@ function UniCard({ row: { u, campuses, listings: n }, onOpen, onTask }: RowProps
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <ActiveBadge active={u.active} />
+        <UniversityStatus campuses={campuses} />
         {campuses.length === 0 ? (
           <StatusPill status="danger" label="No campus yet" />
         ) : (
@@ -408,7 +415,12 @@ function UniCard({ row: { u, campuses, listings: n }, onOpen, onTask }: RowProps
         )}
       </div>
       <div className="relative z-10 mt-4 flex gap-2">
-        <ActiveToggle u={u} className="flex-1" />
+        <UniversityActiveAllToggle
+          universityId={u.id}
+          short={u.short}
+          campuses={campuses}
+          className="flex-1"
+        />
         {edit && (
           <button
             type="button"

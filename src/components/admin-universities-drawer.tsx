@@ -39,7 +39,9 @@ import { useCan } from "@/lib/admin-team";
 import {
   campusesOf,
   googleMapsUrl,
-  setUniversityActive,
+  setCampusActive,
+  setUniversityCampusesActive,
+  universityStatusLabel,
   useUniversityDb,
   type AdminUniversity,
   type Campus,
@@ -80,17 +82,25 @@ export function UniLogo({
   );
 }
 
-/** Active / Inactive badge for a university. */
+/** Active / Inactive badge (for a campus, or any plain flag). */
 export const ActiveBadge = ({ active }: { active: boolean }) => (
   <StatusPill status={active ? "success" : "neutral"} label={active ? "Active" : "Inactive"} />
 );
 
-/** One-click Activate / Deactivate button. Renders nothing without the universities permission. */
-export function ActiveToggle({
-  u,
+/** Derived university status: "Active (2 of 3 campuses)" or "Inactive". */
+export const UniversityStatus = ({ campuses }: { campuses: readonly { active: boolean }[] }) => {
+  const label = universityStatusLabel(campuses);
+  return <StatusPill status={label === "Inactive" ? "neutral" : "success"} label={label} />;
+};
+
+/** One-click Activate / Deactivate for a campus. Renders nothing without the universities permission. */
+export function CampusActiveToggle({
+  c,
+  universityShort,
   className,
 }: {
-  u: Pick<AdminUniversity, "id" | "name" | "short" | "active">;
+  c: Pick<Campus, "id" | "name" | "active">;
+  universityShort: string;
   className?: string;
 }) {
   const edit = useCan()("universities");
@@ -99,8 +109,8 @@ export function ActiveToggle({
   const toggle = async () => {
     setBusy(true);
     try {
-      await setUniversityActive(u.id, !u.active);
-      toast.success(`${u.active ? "Deactivated" : "Activated"} ${u.short}`);
+      await setCampusActive(c.id, !c.active);
+      toast.success(`${c.active ? "Deactivated" : "Activated"} ${universityShort} – ${c.name}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't save. Try again.");
     } finally {
@@ -116,11 +126,54 @@ export function ActiveToggle({
       }}
       onKeyDown={stop}
       disabled={busy}
-      aria-label={`${u.active ? "Deactivate" : "Activate"} ${u.name}`}
-      title={u.active ? "Hide from the public site" : "Show on the public site"}
-      className={cn(u.active ? pillSoft : pillInk, "disabled:opacity-60", className)}
+      aria-label={`${c.active ? "Deactivate" : "Activate"} ${c.name}`}
+      title={c.active ? "Hide from the public site" : "Show on the public site"}
+      className={cn(c.active ? pillSoft : pillInk, "disabled:opacity-60", className)}
     >
-      {u.active ? "Deactivate" : "Activate"}
+      {c.active ? "Deactivate" : "Activate"}
+    </button>
+  );
+}
+
+/** Activate all / Deactivate all campuses of a university. Hidden without permission or campuses. */
+export function UniversityActiveAllToggle({
+  universityId,
+  short,
+  campuses,
+  className,
+}: {
+  universityId: string;
+  short: string;
+  campuses: readonly { active: boolean }[];
+  className?: string;
+}) {
+  const edit = useCan()("universities");
+  const [busy, setBusy] = useState(false);
+  if (!edit || campuses.length === 0) return null;
+  const allOn = campuses.every((c) => c.active);
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      await setUniversityCampusesActive(universityId, !allOn);
+      toast.success(`${allOn ? "Deactivated" : "Activated"} all campuses of ${short}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't save. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        stop(e);
+        void toggle();
+      }}
+      onKeyDown={stop}
+      disabled={busy}
+      className={cn(allOn ? pillSoft : pillInk, "disabled:opacity-60", className)}
+    >
+      {allOn ? "Deactivate all campuses" : "Activate all campuses"}
     </button>
   );
 }
@@ -239,7 +292,12 @@ function UniversityDetails({
       <div className="space-y-7">
         {edit && (
           <div className="flex flex-wrap gap-2">
-            <ActiveToggle u={u} className="flex-1 md:flex-none" />
+            <UniversityActiveAllToggle
+              universityId={u.id}
+              short={u.short}
+              campuses={campuses}
+              className="flex-1 md:flex-none"
+            />
             <button
               type="button"
               onClick={addCampus}
@@ -273,7 +331,15 @@ function UniversityDetails({
                   <li key={c.id} className="rounded-3xl border p-4">
                     <div className="flex items-start gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold">{c.name}</p>
+                        <div
+                          className={cn(
+                            "flex flex-wrap items-center gap-2",
+                            !c.active && "opacity-60",
+                          )}
+                        >
+                          <p className="font-semibold">{c.name}</p>
+                          <ActiveBadge active={c.active} />
+                        </div>
                         <p className="text-[13px] text-muted-foreground">{c.city}</p>
                         <a
                           href={googleMapsUrl(c)}
@@ -289,6 +355,11 @@ function UniversityDetails({
                           <span className="sr-only">(opens Google Maps)</span>
                         </a>
                       </div>
+                      <CampusActiveToggle
+                        c={c}
+                        universityShort={u.short}
+                        className="min-h-9 px-3 text-[13px]"
+                      />
                       {edit && (
                         <DropdownMenu>
                           <DropdownMenuTrigger
@@ -360,7 +431,7 @@ function UniversityDetails({
             <Fact label="Full name">{u.name}</Fact>
             <Fact label="Short name">{u.short}</Fact>
             <Fact label="Public site">
-              <ActiveBadge active={u.active} />
+              <UniversityStatus campuses={campuses} />
             </Fact>
             <Fact label="Added">{fmtShortDate(u.createdAt)}</Fact>
             <Fact label="Updated">{fmtShortDate(u.updatedAt)}</Fact>

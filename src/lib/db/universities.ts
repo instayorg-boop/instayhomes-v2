@@ -22,7 +22,6 @@ export const toAdminUniversity = (r: UniversityRow): AdminUniversity => ({
   short: r.short,
   city: r.city,
   logo: r.logo,
-  active: r.active,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -33,6 +32,7 @@ export const toCampus = (r: CampusRow): Campus => ({
   city: r.city,
   lat: r.lat,
   lng: r.lng,
+  active: r.active,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -158,7 +158,6 @@ export const createUniversityFn = createServerFn({ method: "POST" })
       short: data.short,
       city: data.city,
       logo: data.logo,
-      active: false,
     });
     if (error) throw new Error(error.message);
     await writeAudit(sb, {
@@ -192,27 +191,59 @@ export const updateUniversityFn = createServerFn({ method: "POST" })
     return { id: data.id };
   });
 
-/** Turns a university on or off for the public site. Inactive ones stay editable and assignable. */
-export const setUniversityActiveFn = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ id: text(100), active: z.boolean(), ...audit.shape }))
+/** Turns one campus on or off for the public site. Inactive campuses stay editable and assignable. */
+export const setCampusActiveFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: text(200), active: z.boolean(), ...audit.shape }))
   .handler(async ({ data }) => {
     const sb = await db();
     const { data: row, error } = await sb
-      .from("universities")
+      .from("campuses")
       .update({ active: data.active })
       .eq("id", data.id)
-      .select("name, short")
+      .select("name, university_id")
       .single();
     if (error) throw new Error(error.message);
+    const { data: uni } = await sb
+      .from("universities")
+      .select("name, short")
+      .eq("id", row.university_id)
+      .maybeSingle();
     await writeAudit(sb, {
-      entityId: data.id,
-      entityLabel: row.name,
+      entityId: row.university_id,
+      entityLabel: uni?.name ?? row.university_id,
       action: data.active ? "activate" : "deactivate",
-      summary: `${data.active ? "Activated" : "Deactivated"} ${row.short}`,
+      summary: `${data.active ? "Activated" : "Deactivated"} ${uni?.short ?? row.university_id} – ${row.name}`,
       reason: data.reason,
       actor: data.actor,
     });
     return { id: data.id, active: data.active };
+  });
+
+/** Turns every campus of a university on or off at once (one audit entry). */
+export const setUniversityCampusesActiveFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ universityId: text(100), active: z.boolean(), ...audit.shape }))
+  .handler(async ({ data }) => {
+    const sb = await db();
+    const { data: rows, error } = await sb
+      .from("campuses")
+      .update({ active: data.active })
+      .eq("university_id", data.universityId)
+      .select("id");
+    if (error) throw new Error(error.message);
+    const { data: uni } = await sb
+      .from("universities")
+      .select("name, short")
+      .eq("id", data.universityId)
+      .maybeSingle();
+    await writeAudit(sb, {
+      entityId: data.universityId,
+      entityLabel: uni?.name ?? data.universityId,
+      action: data.active ? "activate" : "deactivate",
+      summary: `${data.active ? "Activated" : "Deactivated"} all campuses of ${uni?.short ?? data.universityId}`,
+      reason: data.reason,
+      actor: data.actor,
+    });
+    return { universityId: data.universityId, active: data.active, count: rows.length };
   });
 
 export const createCampusFn = createServerFn({ method: "POST" })
@@ -232,6 +263,7 @@ export const createCampusFn = createServerFn({ method: "POST" })
       city: data.city,
       lat: data.lat,
       lng: data.lng,
+      active: false,
     });
     if (error) throw new Error(error.message);
     await writeAudit(sb, {

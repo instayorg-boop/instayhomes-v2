@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { company } from "@/lib/company";
+import type { ReactNode } from "react";
 import {
   ArrowRight,
   BadgeCheck,
@@ -8,14 +9,18 @@ import {
   MessageCircle,
   ShieldCheck,
 } from "@/components/icons";
-import bandPhoto from "@/assets/cta-students.webp";
+import cultureDayPhoto from "@/assets/about/culture-day.jpg";
+import flagPhoto from "@/assets/about/flag.jpg";
+import flyersPhoto from "@/assets/about/flyers.jpg";
+import jacksonPhoto from "@/assets/about/jackson.jpg";
+import marcusPhoto from "@/assets/about/marcus.jpg";
+import teamPhoto from "@/assets/about/team.jpg";
 import ctaPhoto from "@/assets/hero-house.webp";
 import { link as inlineLink } from "@/components/calm-ui";
 import {
   FindRoomButton,
   PageHero,
   PagePanel,
-  PhotoBand,
   PhotoCta,
   sectionTitle,
 } from "@/components/page-bits";
@@ -69,6 +74,21 @@ const promises = [
   },
 ];
 
+const founders = [
+  {
+    name: "Marcus Chongwani",
+    role: "Chief Executive Officer · Software engineer",
+    text: "Builds Instayhomes and leads the team.",
+    photo: marcusPhoto,
+  },
+  {
+    name: "Jackson Njovu",
+    role: "Chief Strategy and Operations Officer",
+    text: "Runs strategy and day-to-day operations, and works with our landlords.",
+    photo: jacksonPhoto,
+  },
+];
+
 const linkCard =
   "group flex min-h-14 items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 text-left font-medium transition-[border-color,scale] duration-150 ease-out hover:border-primary active:scale-[0.98] motion-reduce:active:scale-100";
 
@@ -87,22 +107,84 @@ function AboutPage() {
             sub="Instayhomes helps students in Zambia find hostels, boarding houses and student apartments with landlords you chat with directly. Made in Lusaka."
           />
 
-          <PhotoBand photo={bandPhoto} alt="Four friends laughing at something on a phone" />
+          {/* The story, one chapter at a time: words on one side, photos on the other. */}
+          <Chapter
+            title="Why we started"
+            photos={[
+              {
+                src: teamPhoto,
+                alt: "Three of the team standing together in Instay Homes T-shirts",
+              },
+            ]}
+          >
+            <p>
+              Most students find a room through WhatsApp groups and Facebook posts: blurry photos,
+              prices that change when you call, and deposits paid to people who don't own the room.
+            </p>
+            <p>
+              We started Instayhomes so the search begins with homes that are real. Our team checks
+              every landlord, and every listing shows its price and move-in date.
+            </p>
+          </Chapter>
 
-          <section className="mx-auto max-w-6xl px-4 sm:px-6 mt-8 grid gap-4 md:grid-cols-[200px_1fr] md:gap-8">
-            <h2 className={sectionTitle}>Why we started</h2>
-            {/* PLACEHOLDER: replace with the founders' real story. */}
-            <div className="max-w-[62ch] space-y-3 text-pretty">
-              <p>
-                Most students find a room through WhatsApp groups and Facebook posts: blurry photos,
-                prices that change when you call, and deposits paid to people who don't own the
-                room.
-              </p>
-              <p>
-                We started Instayhomes so the search begins with homes that are real. Our team
-                checks every landlord, and every listing shows its price and move-in date.
-              </p>
-            </div>
+          <Chapter
+            flip
+            title="Out on campus"
+            photos={[
+              {
+                src: flyersPhoto,
+                alt: "An Instay Homes flyer held up over an event at Cavendish University",
+                caption: "Flyers in hand at Cavendish University",
+              },
+              {
+                src: cultureDayPhoto,
+                alt: "Three people with Instay Homes flyers at a campus culture day",
+                caption: "Meeting students at a culture day",
+              },
+            ]}
+          >
+            <p>
+              A website alone doesn't earn anyone's trust. So we go where students are, hand out
+              flyers, and listen to how they look for a place to stay.
+            </p>
+          </Chapter>
+
+          <Chapter
+            title="Far from home"
+            photos={[
+              {
+                src: flagPhoto,
+                alt: "Four people smiling and holding the flag of the Democratic Republic of the Congo",
+              },
+            ]}
+          >
+            <p>
+              Many students come to Lusaka from other towns and other countries, and have to find a
+              room in a city they don't know yet. We want that first search to feel safe.
+            </p>
+          </Chapter>
+
+          <section className="mx-auto mt-10 max-w-6xl px-4 sm:px-6">
+            <h2 className={sectionTitle}>Who's behind it</h2>
+            <ul className="mt-3 grid max-w-3xl gap-3 sm:grid-cols-2">
+              {founders.map((person) => (
+                <li key={person.name} className="overflow-hidden rounded-2xl border bg-card">
+                  <img
+                    src={person.photo}
+                    alt={person.name}
+                    loading="lazy"
+                    className="aspect-[4/5] w-full object-cover"
+                  />
+                  <div className="p-4">
+                    <p className="type-title">{person.name}</p>
+                    <p className="mt-0.5 text-[13px] font-medium text-primary">{person.role}</p>
+                    <p className="mt-1 text-pretty text-[13px] text-muted-foreground">
+                      {person.text}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </section>
 
           <section className="mx-auto max-w-6xl px-4 sm:px-6 mt-8">
@@ -179,5 +261,48 @@ function AboutPage() {
       </main>
       <SiteFooter />
     </div>
+  );
+}
+
+type Photo = { src: string; alt: string; caption?: string };
+
+/** One part of the story. Phones read words then photos; `flip` swaps the sides on wider screens. */
+function Chapter({
+  title,
+  photos,
+  flip = false,
+  children,
+}: {
+  title: string;
+  photos: Photo[];
+  flip?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section className="mx-auto mt-10 grid max-w-6xl items-center gap-4 px-4 sm:px-6 md:grid-cols-2 md:gap-10">
+      <div className={flip ? "md:order-2" : ""}>
+        <h2 className={sectionTitle}>{title}</h2>
+        <div className="mt-3 max-w-[52ch] space-y-3 text-pretty">{children}</div>
+      </div>
+      <div
+        className={`grid gap-3 ${photos.length > 1 ? "grid-cols-2" : "w-full max-w-md justify-self-center"}`}
+      >
+        {photos.map((photo) => (
+          <figure key={photo.src}>
+            <img
+              src={photo.src}
+              alt={photo.alt}
+              loading="lazy"
+              className="aspect-[4/5] w-full rounded-2xl object-cover"
+            />
+            {photo.caption && (
+              <figcaption className="mt-1.5 text-xs text-muted-foreground">
+                {photo.caption}
+              </figcaption>
+            )}
+          </figure>
+        ))}
+      </div>
+    </section>
   );
 }

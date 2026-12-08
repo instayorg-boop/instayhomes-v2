@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
+import protectionPhoto from "@/assets/protection-student.webp";
 
 // Centred modal, 568px at most; a bottom sheet under 640px. The close button moves to the top left.
 const modal =
@@ -32,9 +33,6 @@ export const protectionPerks = [
     "We look into every report, flag unfair lease terms, and remove dishonest landlords. Rent and deposits are between you and the landlord, so see the room before you pay them.",
   ],
 ] as const;
-
-export const protectionImage =
-  "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=70";
 
 export function ProtectionPerks() {
   return (
@@ -88,10 +86,11 @@ export function TenantProtectionSheet({
   const title = "font-sans text-sm font-semibold leading-5 tracking-normal";
   const body = (
     <div className="min-h-0 overflow-y-auto overscroll-contain p-5">
+      {/* The same photo as the Money-back Promise section on the home page. */}
       <img
-        src={protectionImage}
-        alt="Happy tenants at home"
-        className="h-40 w-full rounded-2xl object-cover object-[center_25%]"
+        src={protectionPhoto}
+        alt="A student smiling while chatting over a drink"
+        className="h-40 w-full rounded-2xl object-cover object-[center_42%]"
       />
       <div className="mt-4 [&_svg]:text-primary">
         <ProtectionPerks />

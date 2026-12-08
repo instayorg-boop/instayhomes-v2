@@ -34,6 +34,14 @@ export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
       .order("created_at", { ascending: false })
       .limit(5000);
     if (profiles.error) throw profiles.error;
+    // Team members (anyone holding a role) are staff, not customers: keep them off the list.
+    const roles = await sb.from("user_roles").select("user_id");
+    if (roles.error) throw roles.error;
+    const staff = new Set(roles.data.map((r) => r.user_id));
+    const team = await sb.from("team_members").select("user_id, email");
+    if (team.error) throw team.error;
+    const staffEmail = new Set(team.data.map((t) => t.email.toLowerCase()));
+    for (const t of team.data) if (t.user_id) staff.add(t.user_id);
     const emailOf = new Map<string, string>();
     for (let page = 1; page <= 20; page++) {
       const { data, error } = await sb.auth.admin.listUsers({ page, perPage: 1000 });
@@ -76,17 +84,19 @@ export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
       endsAt: s.ends_at.slice(0, 10),
       endedAt: null,
     }));
-    const users: AdminUser[] = profiles.data.map((u) => ({
-      id: u.id,
-      name: u.name || "Student",
-      email: emailOf.get(u.id) ?? "",
-      phone: u.phone,
-      universityId: u.university_id,
-      signedUpAt: u.created_at,
-      source: "other",
-      sourceDetail: null,
-      promoCode: null,
-    }));
+    const users: AdminUser[] = profiles.data
+      .filter((u) => !staff.has(u.id) && !staffEmail.has((emailOf.get(u.id) ?? "").toLowerCase()))
+      .map((u) => ({
+        id: u.id,
+        name: u.name || "Student",
+        email: emailOf.get(u.id) ?? "",
+        phone: u.phone,
+        universityId: u.university_id,
+        signedUpAt: u.created_at,
+        source: "other",
+        sourceDetail: null,
+        promoCode: null,
+      }));
     return { users, payments, subscriptions };
   },
 );

@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { accessBenefits, accessReassurance } from "@/lib/access-benefits";
-import { plans } from "@/lib/plus";
+import { plans, usePlanPrices } from "@/lib/plus";
 import { cn } from "@/lib/utils";
 
 export function AccessReassurance({ className }: { className?: string }) {
@@ -12,6 +12,7 @@ export function AccessReassurance({ className }: { className?: string }) {
 }
 
 export function AccessComparison({ className }: { className?: string }) {
+  usePlanPrices();
   const id = useId();
   const rows = [
     [

@@ -16,7 +16,7 @@ import {
 import { AirtelLogo, MtnLogo } from "@/components/payment-logos";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { accessPeriod, intlBilling, plans, recommendedPlanId } from "@/lib/plus";
+import { accessPeriod, intlBilling, plans, recommendedPlanId, usePlanPrices } from "@/lib/plus";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -91,6 +91,7 @@ const questions = [
 ] as const;
 
 function PricingPage() {
+  usePlanPrices();
   return (
     <div className="min-h-svh bg-page text-foreground">
       <SiteHeader />

@@ -39,6 +39,7 @@ import {
 import { revenueByPartner, usePartners } from "@/lib/admin-partners";
 import { costLabel, sourceStats } from "@/lib/admin-traffic";
 import { useCan } from "@/lib/admin-team";
+import { PlanPricesCard } from "@/components/admin-plan-prices";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/finance/")({
@@ -128,6 +129,7 @@ function Finance() {
           </>
         }
       />
+      {seeOut && <PlanPricesCard />}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <DateRangeMenu value={pick} onChange={setPick} wide />

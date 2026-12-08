@@ -63,6 +63,7 @@ import {
   type Plan,
   type PlanId,
   type PlusUser,
+  usePlanPrices,
 } from "@/lib/plus";
 import { recordContact } from "@/lib/activity";
 import { checkPayment, startPayment, wasDeclined, type PaymentView } from "@/lib/payments";
@@ -153,6 +154,7 @@ type IntlRequest = {
 
 /** Waits for the homes (and the landlord's number) before the page reads a contact from them. */
 function PlansPage() {
+  usePlanPrices();
   const { home } = Route.useSearch();
   const catalog = useCatalog(home ? [home] : []);
   if (catalog.loading) {

@@ -9,6 +9,13 @@ export const PLANS = {
 } as const;
 export type PlanId = keyof typeof PLANS;
 
+/** What a plan costs right now: the admin-set price, or the built-in one if the table can't be read. */
+export async function planAmount(sb: ReturnType<typeof db>, id: PlanId): Promise<number> {
+  const { data } = await sb.from("plan_prices").select("amount").eq("plan", id).maybeSingle();
+  const n = Number(data?.amount);
+  return Number.isFinite(n) && n >= 1 ? n : PLANS[id].amount;
+}
+
 export const db = () =>
   createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false, autoRefreshToken: false },

@@ -952,7 +952,7 @@ export type Database = {
       };
       universities: {
         Row: {
-          active: boolean
+          active: boolean;
           city: string;
           created_at: string;
           id: string;
@@ -963,7 +963,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          active?: boolean
+          active?: boolean;
           city?: string;
           created_at?: string;
           id?: string;
@@ -973,7 +973,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          active?: boolean
+          active?: boolean;
           city?: string;
           created_at?: string;
           id?: string;

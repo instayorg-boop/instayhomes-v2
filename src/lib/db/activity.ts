@@ -177,6 +177,11 @@ export const createReportFn = createServerFn({ method: "POST" })
       details: data.details,
     });
     if (error) throw new Error(error.message);
+    const { serverLog } = await import("@/lib/posthog-logs.server");
+    await serverLog("info", "home report created", {
+      reason: data.reason,
+      signed_in: Boolean(user),
+    });
     return { ok: true };
   });
 
@@ -221,7 +226,14 @@ export const createClaimFn = createServerFn({ method: "POST" })
         })
         .select("*")
         .single();
-      if (!error && row) return { ok: true, claim: toClaim(row) };
+      if (!error && row) {
+        const { serverLog } = await import("@/lib/posthog-logs.server");
+        await serverLog("info", "money-back claim created", {
+          problem: data.problem,
+          outcome: data.outcome,
+        });
+        return { ok: true, claim: toClaim(row) };
+      }
       if (error?.code !== "23505") throw new Error(error?.message ?? "Could not save the request.");
       // 23505: that reference is taken; try another.
     }

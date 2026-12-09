@@ -2,7 +2,7 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 
 import { renderErrorPage } from "./lib/error-page";
 
-const errorMiddleware = createMiddleware().server(async ({ next }) => {
+const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
   try {
     return await next();
   } catch (error) {
@@ -10,6 +10,26 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
       throw error;
     }
     console.error(error);
+    // Single server-side place where unhandled request errors reach PostHog. Never blocks the response.
+    try {
+      const { getPostHogClient } = await import("./lib/posthog.server");
+      const posthog = getPostHogClient();
+      if (posthog) {
+        const distinctId = request.headers.get("X-PostHog-Distinct-Id") || undefined;
+        posthog.captureException(error, {
+          ...(distinctId ? { distinctId } : {}),
+          properties: { $session_id: request.headers.get("X-PostHog-Session-Id") || undefined },
+        });
+        await posthog.flush().catch(() => {});
+        const { serverLog } = await import("./lib/posthog-logs.server");
+        await serverLog("error", "unhandled server request error", {
+          method: request.method,
+          error_name: error instanceof Error ? error.name : "UnknownError",
+        });
+      }
+    } catch {
+      // Analytics must never break error handling.
+    }
     return new Response(renderErrorPage(), {
       status: 500,
       headers: { "content-type": "text/html; charset=utf-8" },

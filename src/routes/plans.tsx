@@ -21,6 +21,7 @@ import {
   X,
 } from "@/components/icons";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { usePostHog } from "@posthog/react";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { EmailSignIn } from "@/components/email-sign-in";
 import {
@@ -190,6 +191,18 @@ function PlansContent() {
     : { phone: "", message: "" };
   const [result, setResult] = useState<Result | null>(null);
   const [intlRequest, setIntlRequest] = useState<IntlRequest | null>(null);
+  const posthog = usePostHog();
+
+  // The payment's answer: record how it ended, then show the matching screen.
+  const handleResult = (next: Result) => {
+    posthog?.capture(next.kind === "paid" ? "payment_succeeded" : "payment_failed", {
+      plan_id: next.kind === "paid" ? next.receipt.plan.id : next.plan.id,
+      promo_applied: Boolean(promo),
+      home_id: home?.id,
+      ...(next.kind === "paid" ? {} : { failure_reason: next.kind }),
+    });
+    setResult(next);
+  };
 
   const setView = (next: {
     plan?: string;
@@ -263,7 +276,7 @@ function PlansContent() {
           onChangePlan={() => setView({ view: "plans" })}
           onSwitchPlan={(id) => setView({ plan: id })}
           onIntlRequest={setIntlRequest}
-          onResult={setResult}
+          onResult={handleResult}
         />
       )}
     </Shell>
@@ -314,6 +327,7 @@ function PayScreen({
   const resultRef = useRef(onResult);
   resultRef.current = onResult;
   const online = useOnline();
+  const posthog = usePostHog();
 
   // While the phone prompt is open, keep them on this page: in-app links and the back button
   // do nothing, and closing or reloading the tab asks first.
@@ -404,6 +418,11 @@ function PayScreen({
     if (isIntl) return;
     if (!user || pending || !online) return;
     rememberMomoNumber(phone);
+    posthog?.capture("payment_started", {
+      plan_id: plan.id,
+      promo_applied: Boolean(promo),
+      home_id: home?.id,
+    });
     setPending(true);
   };
 
@@ -1394,6 +1413,7 @@ function IntlRequestForm({
   const [arriving, setArriving] = useState("");
   const [budget, setBudget] = useState("");
   const [sending, setSending] = useState(false);
+  const posthog = usePostHog();
 
   const numberDone = country !== "" && number.replace(/\D/g, "").length >= 7;
   const local = country === "+260";
@@ -1410,6 +1430,12 @@ function IntlRequestForm({
       roomName: room?.shortName ?? null,
     };
     saveIntlRequest(request);
+    posthog?.capture("international_request_submitted", {
+      reference: request.reference,
+      university_id: university,
+      arriving,
+      has_room: Boolean(room),
+    });
     window.setTimeout(() => onSent(request), 500);
   };
 

@@ -1,5 +1,6 @@
 // One card for a home, the same in search, saved homes and the home page.
 import { Link } from "@tanstack/react-router";
+import { usePostHog } from "@posthog/react";
 import { useState, type ReactNode } from "react";
 import { Availability } from "@/components/availability";
 import { HomeIcon, SaveIcon } from "@/components/icons";
@@ -18,6 +19,7 @@ export function SaveHeart({
   className?: string;
 }) {
   const saved = useSavedIds().includes(homeId);
+  const posthog = usePostHog();
   // Only a tap pops the heart, not hearts that were already saved when the page loaded.
   const [tapped, setTapped] = useState(false);
   return (
@@ -28,6 +30,10 @@ export function SaveHeart({
       onClick={() => {
         setTapped(true);
         toggleSaved(homeId);
+        posthog?.capture(saved ? "home_unsaved" : "home_saved", {
+          home_id: homeId,
+          source: "home_card",
+        });
       }}
       className={`rounded-full bg-background/95 p-2 shadow-sm outline-none transition-[scale] duration-150 ease-out before:absolute before:-inset-1 before:content-[''] hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.92] ${className}`}
     >

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, LogIn, ShieldCheck } from "@/components/icons";
+import { usePostHog } from "@posthog/react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { button, input, link as inlineLink } from "@/components/calm-ui";
 import { ClaimCard } from "@/components/claim-status";
@@ -265,6 +266,7 @@ function ClaimForm({
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const posthog = usePostHog();
 
   useEffect(() => {
     if (!homeId && options[0]) setHomeId(options[0].id);
@@ -292,6 +294,12 @@ function ClaimForm({
       phone: phone.trim(),
     }).then((res) => {
       if (res.claim) {
+        posthog?.capture("money_back_claim_submitted", {
+          home_id: res.claim.homeId,
+          problem: res.claim.problem,
+          outcome: res.claim.outcome,
+          claim_reference: res.claim.reference,
+        });
         onSent(res.claim);
         window.scrollTo({ top: 0 });
       } else {

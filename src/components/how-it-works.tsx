@@ -17,19 +17,19 @@ const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const steps: { title: string; text: string; picture: ReactNode; tint: string }[] = [
   {
     title: "Find a room near campus",
-    text: "Browse rooms near your university for free. Landlords who pass our checks get a blue tick.",
+    text: "Search by university, browse available accommodation and compare prices and photos. Searching is completely free.",
     picture: <SearchPicture />,
     tint: "bg-muted",
   },
   {
-    title: "One payment. Every landlord. 30 days.",
-    text: "Pay K199 with MTN MoMo or Airtel Money to unlock WhatsApp contact for 30 days. Approve the payment on your own phone.",
+    title: "Unlock verified landlord contacts",
+    text: "Pay K199 once using MTN MoMo or Airtel Money to access available verified landlord details and locations for 30 days.",
     picture: <PlusPicture />,
     tint: "bg-muted",
   },
   {
-    title: "Chat and view on WhatsApp",
-    text: "Message the landlord directly, book a viewing, and only pay rent once you've seen it.",
+    title: "Chat, view and decide",
+    text: "Contact landlords directly on WhatsApp, ask questions and arrange a viewing. Only pay rent or a deposit after you're satisfied with the property.",
     picture: <ChatPicture />,
     tint: "bg-muted",
   },
@@ -302,7 +302,7 @@ function SearchPicture() {
 function PlusPicture() {
   const landlords = [0, 1, 2];
   return (
-    <div className="w-full max-w-[270px] overflow-hidden rounded-2xl border bg-background">
+    <div className="w-full max-w-[270px] overflow-hidden rounded-md border bg-background">
       <p className="flex justify-between bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary">
         <span>Instay Plus</span>
         <span>30 days</span>
@@ -327,17 +327,7 @@ function PlusPicture() {
           </span>
         </div>
         <p className="mb-1 mt-3 flex items-center gap-1.5 text-xs font-semibold text-[#0F6B3A]">
-          <svg
-            viewBox="0 0 24 24"
-            className="size-3.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
-          </svg>
+         
           Chat with all of them for 30 days
         </p>
         {landlords.map((i) => (

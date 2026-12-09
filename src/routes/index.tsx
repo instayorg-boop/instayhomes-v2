@@ -28,6 +28,7 @@ import {
   useUniversitiesStatus,
   type University,
 } from "@/lib/universities";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -54,28 +55,40 @@ export const Route = createFileRoute("/")({
 
 const faqs = [
   [
-    "Is Instayhomes a rental agency?",
-    "No. We list homes near universities from landlords, and connect you with them directly on WhatsApp.",
+    "Is Instayhomes registered?",
+    "Yes. We're Instay Homes Limited, registered in Zambia with PACRA (no. 120261049684), and you can see our certificate. You pay us through a prompt on your own phone, never to a person's number.",
   ],
   [
-    "How does it work?",
-    "Search near your university and browse for free. When you find a room you like, get Instay Plus to message the landlord and book a viewing.",
+    "Why do I pay before I've seen the place?",
+    "The K199 isn't for the room. It gets you direct WhatsApp contact with every landlord for 30 days, so you can ask questions and book viewings. Rent and deposit go to the landlord, only after you've seen the room. And if a room you contacted turns out fake or already taken, you get your money back.",
   ],
   [
-    "What is Instay Plus?",
-    "A one-time payment by mobile money, from K199, that lets you message landlords for 30 days. It doesn't renew automatically.",
+    "Is the room still available?",
+    "Listings show whether the landlord has marked a room as available. Rooms near campus go fast, so confirm with the landlord on WhatsApp before you go to see it.",
   ],
   [
-    "Do I pay rent through Instayhomes?",
-    "No. Rent and deposit are agreed between you and the landlord. Always view the room before you pay anything.",
+    "What if the room is already taken?",
+    "Tell us within 30 days of starting your plan. If we confirm it was taken when you contacted the landlord, you choose: your money back or 30 free days. You can also keep messaging other landlords in the meantime.",
   ],
   [
-    "Why do I pay to chat with landlords?",
-    "Landlords list for free, so more of them list and you get more rooms to choose from. Your payment goes to Instay Homes Limited, a company registered with PACRA, never to a person's number. It pays for the team that checks landlords before they list, takes down homes that break our rules, and answers you on WhatsApp.",
+    "Do I pay rent or a deposit through Instayhomes?",
+    "No. You agree rent and deposit with the landlord. See the room first and get a receipt. If a landlord asks for rent or a deposit before a viewing, don't pay, and report them to us.",
   ],
   [
-    "What if the listing is fake or not as shown?",
-    "Tell us within your 30 days. We usually check within 24 hours. If we confirm it, you choose: your money back or 30 free days.",
+    "What do I get for K199?",
+    "Browsing is free. Instay Plus (K199) lets you message every landlord on WhatsApp for 30 days. It's a one-time payment by MTN MoMo or Airtel Money and doesn't renew automatically.",
+  ],
+  [
+    "I'm not in Lusaka yet. Can you help?",
+    "Yes. With Assisted (K399), an Instayhomes helper shortlists rooms and arranges viewings for you. Moving from abroad? Talk to our team about the International plan first.",
+  ],
+  [
+    "What if a listing is fake, not as shown or the price changes?",
+    "Tell us within 30 days of starting your plan. We usually check within 24 hours. If we confirm it, you choose: your money back or 30 free days. Landlords must honour the rent, deposit and move-in date they list.",
+  ],
+  [
+    "What if I don't find a room in 30 days?",
+    "Your plan simply ends and nothing renews. You can buy another 30 days whenever you're ready. Refunds cover homes that were fake, taken or not as shown.",
   ],
 ] as const;
 
@@ -91,9 +104,10 @@ function AllUniversitiesButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`${button.outline} mt-4 tabular-nums`}
+        className={`${inlineLink} mt-4 inline-flex items-center gap-1.5 tabular-nums`}
       >
-        See all {universities.length} universities <ArrowRight className="size-4" />
+        Can't find your university? Search all {universities.length} universities{" "}
+        <ArrowRight className="size-4" />
       </button>
       <UniversityPicker
         open={open}
@@ -127,7 +141,7 @@ function Index() {
             className="relative flex min-h-[560px] flex-col justify-end text-white md:min-h-[420px]"
           >
             <img
-              src={heroPhoto}
+              src="https://ailsausnebzlvikttqkh.supabase.co/storage/v1/object/public/listings/listings/9f11eb3b-9999-4a54-9ddc-3b038fce396e/89214def-5aa0-4912-b541-e5c1cd04466d.jpg"
               alt=""
               className="absolute inset-0 size-full object-cover object-[center_55%] md:rounded-2xl"
               fetchPriority="high"
@@ -135,15 +149,13 @@ function Index() {
             {/* Phones keep the top of the photo clear and darken only behind the text. */}
             <div
               aria-hidden
-              className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.4)_0%,rgba(0,0,0,0)_20%,rgba(0,0,0,0.05)_34%,rgba(0,0,0,0.7)_100%)] md:rounded-2xl md:bg-none md:bg-black/45"
+              className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.35)_0%,rgba(0,0,0,0.08)_18%,rgba(0,0,0,0.32)_40%,rgba(0,0,0,0.88)_100%)] md:rounded-2xl"
             />
 
             <div className="relative flex flex-col gap-3 px-4 pb-5 sm:px-6 md:py-6">
-              <h1 className="type-page max-w-2xl">Student accommodation near your university</h1>
+              <h1 className="type-page max-w-2xl">Find student accommodation with confidence.</h1>
               <p className="max-w-xl text-pretty">
-                Hostels, boarding houses and student apartments near universities in Zambia, from
-                landlords we've checked. Browse free. When you're ready, K199 lets you chat with all
-                of them on WhatsApp for 30 days.
+                Hostels, boarding houses and student apartments near universities across Zambia. Explore listings, compare prices and connect directly with verified landlords on WhatsApp.
               </p>
               {ready && universities.length === 0 ? <BrowseAllHomes /> : <UniversitySearch />}
               <ContinueSearch />
@@ -201,42 +213,57 @@ function Index() {
                   </Link>
                 ))}
               </div>
-              {universities.length > featuredUniversities.length && <AllUniversitiesButton />}
+              <div className="mt-4 text-center">
+                <AllUniversitiesButton />
+              </div>
             </section>
           )}
 
-          <HowItWorks titleClassName={sectionTitle} />
 
           <section
             id="tenant-protection"
             aria-labelledby="tp-h"
-            className="grid scroll-mt-24 overflow-hidden rounded-2xl border bg-card md:grid-cols-2"
+            className="grid scroll-mt-24 overflow-hidden rounded-2xl border border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40 md:grid-cols-2"
           >
-            <img
-              src={protectionPhoto}
-              alt="A student smiling while chatting at a table"
-              loading="lazy"
-              className="aspect-[4/3] size-full object-cover object-[center_35%] md:aspect-auto md:min-h-72"
-            />
-            <div className="self-center p-4 sm:p-6">
-              <h2 id="tp-h" className={sectionTitle}>
-                Money-back Promise
+            <div className="grid place-items-center px-6 pt-10 md:min-h-96 md:py-10">
+              <img
+                src="https://ailsausnebzlvikttqkh.supabase.co/storage/v1/object/public/companyPics/Mint%20Green%20Shield%20Checkmark%20Badge.png"
+                alt=""
+                loading="lazy"
+                width={1536}
+                height={1024}
+                className="h-36 w-auto sm:h-44 md:h-56"
+              />
+            </div>
+            <div className="self-center p-5 sm:p-8">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                <ShieldCheck aria-hidden="true" className="size-3.5" /> 30-day money-back promise
+              </span>
+              <h2 id="tp-h" className={cn(sectionTitle, "mt-3 text-2xl sm:text-3xl")}>
+                Fake or already taken? Get your money back.
               </h2>
-              <ul className="mt-4 space-y-4">
-                {protectionPerks.map(([title, body]) => (
-                  <li key={title} className="flex gap-2.5">
-                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-tint text-primary">
-                      <Check className="size-3" />
-                    </span>
-                    <span>
-                      <span className="block font-medium">{title}</span>
-                      <span className="block text-muted-foreground">{body}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <p className="mt-3 text-muted-foreground max-w-sm">
+                Report it within 30 days and choose a full refund of your plan or 30 free days.
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground  max-w-sm">
+                Rent and deposits go to the landlord, so see the room before you pay.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-4">
+                <Link
+                  to="/claim"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 font-medium text-white transition-colors hover:bg-emerald-700"
+                >
+                  How to claim <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+                <Link to="/claim" className="font-medium text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-300">
+                  Full details
+                </Link>
+              </div>
             </div>
           </section>
+
+          <HowItWorks titleClassName={sectionTitle} />
+
 
           <section
             aria-labelledby="faq-h"

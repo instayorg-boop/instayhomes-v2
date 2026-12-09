@@ -24,6 +24,7 @@ import {
 import { button, filterChip, input, link as inlineLink } from "@/components/calm-ui";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { AccountMenu } from "@/components/account-menu";
+import { Brand } from "@/components/brand";
 import { SiteFooter } from "@/components/site-footer";
 import { HomeCard, HomeCardSkeleton } from "@/components/home-card";
 import { rememberSearch } from "@/lib/recent";
@@ -247,11 +248,8 @@ function SearchPage() {
           registration strip. */}
       <div className="min-h-[calc(100svh-2rem)] bg-page text-foreground lg:flex lg:h-[calc(100dvh-2rem)] lg:overflow-hidden">
         <aside className="hidden w-[232px] shrink-0 flex-col gap-4 p-3 lg:flex">
-          <Link to="/" className="flex h-9 shrink-0 items-center gap-2 rounded-lg px-1">
-            <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
-              <HomeIcon weight="fill" className="size-4" aria-hidden />
-            </span>
-            <span className="type-heading">Instayhomes</span>
+          <Link to="/" aria-label="Instayhomes home" className="flex h-10 shrink-0 items-center rounded-lg px-1">
+            <Brand />
           </Link>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {hasHomes && <FilterSidebar filters={filters} onChange={changeFilters} />}

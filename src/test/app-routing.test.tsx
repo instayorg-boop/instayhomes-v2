@@ -18,6 +18,16 @@ describe("App routing", () => {
     },
   );
 
+  it.each([
+    [{ mode: "login" }, "login"],
+    [{ mode: "signup" }, "signup"],
+    [{}, "signup"],
+  ] as const)("preserves the selected login mode %o", (search, mode) => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/login", search).at(-1)?.search).toMatchObject({ mode });
+  });
+
   it("opens a team member's drawer from ?member= on the Team page", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 

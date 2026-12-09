@@ -25,13 +25,15 @@ export function EmailSignIn({
   heading,
   intro,
   onSignedIn,
+  initialMode = "signup",
 }: {
   heading: Heading;
   /** Shown above the name and email fields only. */
   intro?: ReactNode;
   onSignedIn?: () => void;
+  initialMode?: "signup" | "login";
 }) {
-  const [mode, setMode] = useState<"signup" | "login">("signup");
+  const [mode, setMode] = useState<"signup" | "login">(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

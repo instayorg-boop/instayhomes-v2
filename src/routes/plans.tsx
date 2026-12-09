@@ -1,22 +1,18 @@
 import { canonical } from "@/lib/seo";
 import { company } from "@/lib/company";
 import { AccessReassurance } from "@/components/access-explainer";
+import { PlanCard, PlanFeatureIcon } from "@/components/plan-card";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
-  CalendarDays,
   Check,
-  CreditCard,
-  Globe,
   Loader2,
   Lock,
   Mail,
-  MessageSquareText,
   Phone,
   Plus,
   ShieldCheck,
   Smartphone,
-  Users,
   WifiOff,
   X,
 } from "@/components/icons";
@@ -691,17 +687,6 @@ function PayScreen({
 
 /* ───────────── "Change" → compare plans ───────────── */
 
-function featureIcon(feature: string) {
-  const f = feature.toLowerCase();
-  if (f.includes("contact") || f.includes("whatsapp"))
-    return <WhatsAppIcon className="size-4 text-[#128C4A]" />;
-  if (f.includes("helper")) return <Users className="size-4 text-muted-foreground" />;
-  if (f.includes("viewing")) return <CalendarDays className="size-4 text-muted-foreground" />;
-  if (f.includes("abroad")) return <Globe className="size-4 text-muted-foreground" />;
-  if (f.includes("dollar")) return <CreditCard className="size-4 text-muted-foreground" />;
-  return <MessageSquareText className="size-4 text-muted-foreground" />;
-}
-
 /** The page behind "Change": the plans stacked on phones, side by side on desktop. */
 function ComparePlans({
   current,
@@ -741,42 +726,23 @@ function ComparePlans({
             intl ? null : promoPercent(applied, option.id as PlanId),
           );
           return (
-            <article
+            <PlanCard
               key={option.id}
-              className={`flex flex-col overflow-hidden rounded-2xl border bg-card text-center ${
-                selected ? "border-primary" : ""
-              }`}
-            >
-              {recommended ? (
-                <p className="border-b bg-tint py-1.5 text-xs font-medium text-primary">
-                  Recommended
-                </p>
-              ) : intl ? (
-                <p className="border-b bg-info/10 py-1.5 text-xs font-medium text-info">
-                  For students moving from abroad
-                </p>
-              ) : (
-                // Same height as the band, so names and prices line up across the row on desktop.
-                <p className="invisible hidden border-b py-1.5 text-xs lg:block" aria-hidden>
-                  Recommended
-                </p>
-              )}
-              <div className="flex flex-1 flex-col px-4 pb-2 pt-4">
-                <h2 className="type-title">{option.name}</h2>
-                <p className="type-stat mt-2">
+              plan={option}
+              badge={recommended ? "recommended" : intl ? "international" : "standard"}
+              selected={selected}
+              price={
+                <>
                   {price}
                   {percent && !intl && (
                     <s className="ml-2 align-middle font-sans text-sm font-normal text-muted-foreground">
                       {option.price}
                     </s>
                   )}
-                  <span className="ml-1 align-middle font-sans text-xs font-medium text-muted-foreground">
-                    {option.currency}
-                  </span>
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {intl ? intlBilling : accessPeriod}
-                </p>
+                </>
+              }
+              billing={intl ? intlBilling : accessPeriod}
+              action={
                 <button
                   type="button"
                   onClick={() => onChoose(option.id, applied)}
@@ -788,10 +754,12 @@ function ComparePlans({
                       ? `Keep ${option.name}`
                       : `Choose ${option.name}`}
                 </button>
+              }
+              features={
                 <ul className="mt-4 flex-1 space-y-3 text-left">
                   {option.features.map((feature) => (
                     <li key={feature} className="flex items-start gap-3 text-sm">
-                      <span className="mt-0.5 shrink-0">{featureIcon(feature)}</span> {feature}
+                      <span className="mt-0.5 shrink-0"><PlanFeatureIcon feature={feature} /></span> {feature}
                     </li>
                   ))}
                   {/* International is invoiced in USD after choosing, so the mobile-money refund in the Terms doesn't apply yet. */}
@@ -802,15 +770,15 @@ function ComparePlans({
                     </li>
                   )}
                 </ul>
-              </div>
-              {intl ? (
-                <div className="mt-4 border-t px-4 py-3 text-[13px] text-muted-foreground">
-                  No payment until you choose
-                </div>
-              ) : (
-                <PromoCode applied={applied} onApply={setApplied} />
-              )}
-            </article>
+              }
+              footer={
+                intl ? (
+                  "No payment until you choose"
+                ) : (
+                  <PromoCode applied={applied} onApply={setApplied} />
+                )
+              }
+            />
           );
         })}
       </div>

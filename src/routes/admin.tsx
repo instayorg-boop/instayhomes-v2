@@ -40,16 +40,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { adminHead, cardCls, EmptyState, focusRing } from "@/components/admin-ui";
+import { adminHead, buttonCls, cardCls, EmptyState, focusRing } from "@/components/admin-ui";
 import { Avatar } from "@/components/account-menu";
 import { Brand } from "@/components/brand";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
+import { Loader2 } from "@/components/icons";
 import {
   can,
   roleLabel,
   useCurrentAdmin,
-  useTeamReady,
+  useTeamLoadState,
   useTrackActivity,
   type Permission,
 } from "@/lib/admin-team";
@@ -68,7 +69,7 @@ export const Route = createFileRoute("/admin")({
     ],
   }),
   // Client navigation guard (the real security is requireAdmin + RLS on the server). On the
-  // server the session is unknown, so SSR renders nothing until the client confirms admin.
+  // server the session is unknown, so SSR shows only the branded loading state until admin is confirmed.
   beforeLoad: async ({ location }) => {
     if (typeof window === "undefined") return;
     const auth = await whenAuthReady();
@@ -79,14 +80,54 @@ export const Route = createFileRoute("/admin")({
 
 function AdminGate() {
   const auth = useAuth();
+  const team = useTeamLoadState();
   const navigate = useNavigate();
   const denied = auth.status === "signedOut" || (auth.status === "signedIn" && !auth.isAdmin);
   useEffect(() => {
     if (denied)
       void navigate({ to: "/login", search: { from: window.location.pathname }, replace: true });
   }, [denied, navigate]);
-  if (auth.status !== "signedIn" || !auth.isAdmin) return null;
+  if (auth.status === "loading") return <AdminLoading />;
+  if (!auth.isAdmin) return null;
+  if (team.status === "loading") return <AdminLoading />;
+  if (team.status === "error") return <AdminLoadError onRetry={team.retry} />;
   return <AdminLayout />;
+}
+
+function AdminLoading() {
+  return (
+    <main
+      className="grid min-h-dvh place-items-center bg-page"
+      role="status"
+      aria-busy="true"
+      aria-label="Loading admin workspace"
+    >
+      <span className="flex flex-col items-center gap-2">
+        <Brand size="large" />
+        <Loader2
+          className="size-4 animate-spin text-primary motion-reduce:animate-none"
+          aria-hidden="true"
+        />
+      </span>
+    </main>
+  );
+}
+
+function AdminLoadError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <main className="grid min-h-dvh place-items-center bg-page p-6">
+      <div role="alert" className="flex flex-col items-center gap-4 text-center">
+        <Brand />
+        <div>
+          <p className="font-semibold">Couldn't load your admin workspace.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Check your connection and try again.</p>
+        </div>
+        <button type="button" onClick={onRetry} className={buttonCls("outline", "sm")}>
+          Try again
+        </button>
+      </div>
+    </main>
+  );
 }
 
 export type NavGroup =
@@ -198,9 +239,8 @@ type Counts = Partial<Record<string, { n: number; label: string }>>;
 function AdminLayout() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const me = useCurrentAdmin();
-  const ready = useTeamReady();
   useTrackActivity();
-  const allowed = !ready || can(me, permissionFor(path));
+  const allowed = can(me, permissionFor(path));
   const [menuOpen, setMenuOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
   // The panel scrolls, not the window, so a new page starts at the top by hand.

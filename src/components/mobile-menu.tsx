@@ -238,7 +238,7 @@ function MenuActions({ onClose }: { onClose: () => void }) {
             type="button"
             onClick={() => {
               onClose();
-              login();
+              login("signup");
             }}
             className={button.primary}
           >

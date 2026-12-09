@@ -1,7 +1,8 @@
 import { canonical } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check } from "@/components/icons";
+import { ShieldCheck } from "@/components/icons";
 import { AccessComparison, AccessReassurance } from "@/components/access-explainer";
+import { PlanCard, PlanFeatureIcon } from "@/components/plan-card";
 import ctaPhoto from "@/assets/hero-house.webp";
 import { button } from "@/components/calm-ui";
 import {
@@ -108,51 +109,42 @@ function PricingPage() {
                 const recommended = plan.id === recommendedPlanId;
                 const intl = plan.id === "international";
                 return (
-                  <article
+                  <PlanCard
                     key={plan.id}
-                    className={`flex flex-col rounded-2xl border p-5 ${
-                      recommended ? "border-primary bg-tint" : "bg-card"
-                    }`}
-                  >
-                    <p
-                      className={`w-fit rounded-md border px-1.5 py-0.5 text-xs font-medium ${
-                        recommended
-                          ? "border-primary/30 bg-card text-primary"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {recommended ? "Recommended" : intl ? "Moving from abroad" : "Do it yourself"}
-                    </p>
-                    <h2 className="type-title mt-3">{plan.name}</h2>
-                    <p className="type-stat mt-1">
-                      {plan.price}
-                      <span className="ml-1.5 font-sans text-xs font-medium tracking-normal text-muted-foreground">
-                        {plan.currency}
-                      </span>
-                    </p>
-                    <p className="text-[13px] text-muted-foreground">
-                      {intl ? intlBilling : accessPeriod}
-                    </p>
-                    <Link
-                      to="/plans"
-                      search={{ plan: plan.id, from: "/pricing" }}
-                      className={`${recommended ? button.primary : button.outline} mt-4`}
-                    >
-                      {intl ? "Talk to our team" : `Choose ${plan.name}`}
-                    </Link>
-                    <div aria-hidden className="my-4 h-px bg-border" />
-                    <ul className="flex flex-col gap-2.5">
-                      {[
-                        ...plan.features,
-                        ...(intl ? [] : ["Covered by our Money-back Promise"]),
-                      ].map((feature) => (
-                        <li key={feature} className="flex gap-2.5">
-                          <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-                  </article>
+                    plan={plan}
+                    badge={recommended ? "recommended" : intl ? "international" : "standard"}
+                    price={plan.price}
+                    billing={intl ? intlBilling : accessPeriod}
+                    action={
+                      <Link
+                        to="/plans"
+                        search={{ plan: plan.id, from: "/pricing" }}
+                        className={`${recommended ? button.primary : button.outline} mt-4 w-full`}
+                      >
+                        {intl ? "Talk to our team" : `Choose ${plan.name}`}
+                      </Link>
+                    }
+                    features={
+                      <ul className="mt-4 flex-1 space-y-3 text-left">
+                        {[
+                          ...plan.features,
+                          ...(intl ? [] : ["Covered by our Money-back Promise"]),
+                        ].map((feature) => (
+                          <li key={feature} className="flex items-start gap-3 text-sm">
+                            <span className="mt-0.5 shrink-0" aria-hidden>
+                              {feature.includes("Money-back") ? (
+                                <ShieldCheck className="size-4 text-muted-foreground" />
+                              ) : (
+                                <PlanFeatureIcon feature={feature} />
+                              )}
+                            </span>
+                            {feature}
+                          </li>
+                        ))}
+                      </ul>
+                    }
+                    footer={intl ? "No payment until you choose" : undefined}
+                  />
                 );
               })}
             </div>

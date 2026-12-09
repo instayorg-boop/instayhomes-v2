@@ -73,13 +73,18 @@ export function useTeam(): TeamState {
   const { data } = useQuery(teamQuery(isAdmin));
   return dbConfigured ? (data ?? NO_TEAM) : local;
 }
-/** False while the team is loading from the database, so screens can wait before saying "no access". */
-export function useTeamReady(): boolean {
+export function useTeamLoadState(): {
+  status: "loading" | "ready" | "error";
+  retry: () => void;
+} {
   const client = useQueryClient();
   activeClient = client;
   const { isAdmin } = useAuth();
-  const { isSuccess } = useQuery(teamQuery(isAdmin));
-  return !dbConfigured || isSuccess;
+  const { isSuccess, isError, refetch } = useQuery(teamQuery(isAdmin));
+  return {
+    status: !dbConfigured ? "ready" : isSuccess ? "ready" : isError ? "error" : "loading",
+    retry: () => void refetch(),
+  };
 }
 const readTeamState = (): TeamState =>
   dbConfigured ? cached() : readJson<TeamState>(KEY, NO_TEAM);

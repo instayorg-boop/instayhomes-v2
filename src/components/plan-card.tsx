@@ -1,0 +1,87 @@
+import type { ReactNode } from "react";
+import type { Plan } from "@/lib/plus";
+import { cn } from "@/lib/utils";
+import {
+  CalendarDays,
+  CreditCard,
+  Globe,
+  MessageSquareText,
+  Users,
+} from "@/components/icons";
+import { WhatsAppIcon } from "@/components/whatsapp-icon";
+
+export function PlanFeatureIcon({ feature }: { feature: string }) {
+  const value = feature.toLowerCase();
+  if (value.includes("contact") || value.includes("whatsapp")) {
+    return <WhatsAppIcon className="size-4 text-[#128C4A]" />;
+  }
+  if (value.includes("helper") || value.includes("dedicated person")) {
+    return <Users className="size-4 text-muted-foreground" />;
+  }
+  if (value.includes("viewing")) {
+    return <CalendarDays className="size-4 text-muted-foreground" />;
+  }
+  if (value.includes("abroad")) {
+    return <Globe className="size-4 text-muted-foreground" />;
+  }
+  if (value.includes("dollar") || value.includes("pay until")) {
+    return <CreditCard className="size-4 text-muted-foreground" />;
+  }
+  return <MessageSquareText className="size-4 text-muted-foreground" />;
+}
+
+export function PlanCard({
+  plan,
+  badge,
+  price,
+  billing,
+  selected = false,
+  action,
+  features,
+  footer,
+}: {
+  plan: Plan;
+  badge: "recommended" | "international" | "standard";
+  price: ReactNode;
+  billing: string;
+  selected?: boolean;
+  action: ReactNode;
+  features: ReactNode;
+  footer?: ReactNode;
+}) {
+  return (
+    <article
+      className={cn(
+        "flex flex-col overflow-hidden rounded-2xl border bg-card text-center",
+        selected && "border-primary",
+      )}
+    >
+      {badge === "recommended" ? (
+        <p className="border-b bg-tint py-1.5 text-xs font-medium text-primary">Recommended</p>
+      ) : badge === "international" ? (
+        <p className="border-b bg-info/10 py-1.5 text-xs font-medium text-info">
+          For students moving from abroad
+        </p>
+      ) : (
+        <p className="invisible border-b py-1.5 text-xs" aria-hidden>
+          Recommended
+        </p>
+      )}
+      <div className="flex flex-1 flex-col px-4 pb-2 pt-4">
+        <h2 className="type-title">{plan.name}</h2>
+        <p className="type-stat mt-2">
+          {price}
+          <span className="ml-1 align-middle font-sans text-xs font-medium text-muted-foreground">
+            {plan.currency}
+          </span>
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">{billing}</p>
+        {action}
+        {features}
+      </div>
+      {footer != null && (
+        <div className="mt-4 border-t px-4 py-3 text-[13px] text-muted-foreground">{footer}</div>
+      )}
+    </article>
+  );
+}

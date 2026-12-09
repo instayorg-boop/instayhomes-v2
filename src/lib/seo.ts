@@ -2,6 +2,7 @@
 // description the site leads with. Pure and browser-safe.
 export const SITE_URL = "https://instayhomes.com";
 export const SITE_NAME = "Instay Homes";
+export const SITE_LOGO_URL = `${SITE_URL}/coral-heart-door-icon.png`;
 
 /** The hero line. Keep the words people search for: hostels, boarding houses, student apartments. */
 export const HERO_DESCRIPTION =
@@ -34,6 +35,7 @@ export const organizationLd = () =>
     "@id": `${SITE_URL}/#org`,
     name: SITE_NAME,
     url: SITE_URL,
+    logo: SITE_LOGO_URL,
     description: HERO_DESCRIPTION,
     sameAs: socialLinks().map(([, url]) => url),
     areaServed: { "@type": "Country", name: "Zambia" },

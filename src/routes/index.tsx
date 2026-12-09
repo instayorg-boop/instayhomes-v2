@@ -1,4 +1,4 @@
-import { canonical, faqLd, HERO_DESCRIPTION } from "@/lib/seo";
+import { canonical, faqLd, HERO_DESCRIPTION, SITE_LOGO_URL } from "@/lib/seo";
 import { registrationLine } from "@/lib/company";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { animate } from "motion/react";
@@ -48,6 +48,8 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:image", content: SITE_LOGO_URL },
+      { name: "twitter:image", content: SITE_LOGO_URL },
     ],
   }),
   component: Index,

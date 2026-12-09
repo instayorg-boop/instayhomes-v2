@@ -44,10 +44,10 @@ export function useSignOut() {
 
 export function useLoginLink() {
   const navigate = useNavigate();
-  return () =>
+  return (mode: "login" | "signup" = "login") =>
     void navigate({
       to: "/login",
-      search: { from: window.location.pathname + window.location.search },
+      search: { from: window.location.pathname + window.location.search, mode },
     });
 }
 
@@ -112,7 +112,7 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
       <>
         <button
           type="button"
-          onClick={login}
+          onClick={() => login()}
           className={`hidden h-9 items-center whitespace-nowrap rounded-lg px-3 ${showFlex} ${hover}`}
         >
           Log in
@@ -120,7 +120,7 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
         {tone === "default" && (
           <button
             type="button"
-            onClick={login}
+            onClick={() => login("signup")}
             className={`hidden h-9 items-center whitespace-nowrap rounded-lg px-3 ${showFlex} ${hover}`}
           >
             Sign up

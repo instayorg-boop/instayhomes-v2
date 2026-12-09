@@ -10,9 +10,13 @@ import { homeById, useCatalog } from "@/lib/homes";
 
 // One page for logging in and signing up (see EmailSignIn). Once signed in, people go straight
 // back to the page they came from.
+const loginHeroImage =
+  "https://images.unsplash.com/photo-1761370981349-f66946720dd1?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D";
+
 type LoginSearch = {
   from?: string | undefined;
   home?: string | undefined;
+  mode?: "signup" | "login";
   room?: string | undefined;
 };
 const str = (value: unknown) => (typeof value === "string" ? value : undefined);
@@ -21,6 +25,7 @@ export const Route = createFileRoute("/login")({
   validateSearch: (search: Record<string, unknown>): LoginSearch => ({
     from: str(search["from"]),
     home: str(search["home"]),
+    mode: search["mode"] === "login" ? "login" : "signup",
     room: str(search["room"]),
   }),
   head: () => ({
@@ -62,11 +67,7 @@ function LoginPage() {
     <div className="grid min-h-[calc(100svh-2rem)] bg-page text-foreground lg:grid-cols-2 lg:gap-2 lg:p-2">
       {/* Desktop: room photo with the promise; phones go straight to the form. */}
       <aside className="relative hidden overflow-hidden rounded-2xl lg:block">
-        <img
-          src="https://images.unsplash.com/photo-1761370981349-f66946720dd1?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
-          alt=""
-          className="absolute inset-0 size-full object-cover"
-        />
+        <img src={loginHeroImage} alt="" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-black/45" aria-hidden />
         <Link to="/" className="absolute left-6 top-6 rounded-lg text-white">
           <Brand />
@@ -96,8 +97,9 @@ function LoginPage() {
           <span className="lg:hidden">Log in or sign up</span>
         </header>
 
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 lg:justify-center lg:pt-0">
+        <div className="mx-auto flex w-full max-w-sm flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 lg:flex-1 lg:justify-center lg:pt-0">
           <EmailSignIn
+            initialMode={search.mode ?? "signup"}
             heading={(title, description) => (
               <>
                 <h1 className="type-page">{title}</h1>
@@ -126,6 +128,38 @@ function LoginPage() {
               )
             }
           />
+        </div>
+        <div className="relative min-h-64 flex-1 overflow-hidden lg:hidden">
+          <img
+            src={loginHeroImage}
+            alt=""
+            className="absolute inset-0 size-full object-cover object-center"
+          />
+          <div
+            className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-background to-transparent"
+            aria-hidden="true"
+          />
+          <div
+            className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/60 to-transparent"
+            aria-hidden="true"
+          />
+          <Link
+            to="/"
+            className="absolute left-4 top-4 origin-top-left scale-75 rounded-lg text-white drop-shadow-sm"
+          >
+            <Brand />
+          </Link>
+          <div className="absolute inset-x-4 bottom-4 text-white">
+            <p className="type-stat text-[22px]! leading-7!">
+              Your next home
+              <br />
+              is one chat away
+            </p>
+            <p className="mt-1 max-w-md text-pretty text-xs opacity-90">
+              Landlords we've checked, and your money back if a home you contacted is fake, taken or
+              not as shown.
+            </p>
+          </div>
         </div>
       </main>
     </div>

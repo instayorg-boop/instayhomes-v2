@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Download,
   Eye,
   EyeOff,
   ImageOff,
@@ -17,6 +18,7 @@ import {
   Rocket,
   Undo2,
 } from "@/components/admin-icons";
+import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { buttonCls, StatusPill, textLink } from "@/components/admin-ui";
@@ -67,6 +69,8 @@ import {
 import { useCan, useCurrentAdmin } from "@/lib/admin-team";
 import { campusLabel, useUniversityDb, type Campus } from "@/lib/admin-universities";
 import { fmtShortDate, telUrl } from "@/lib/admin-users";
+import { fetchListingExportFn } from "@/lib/db/listings";
+import { createListingArchive, safeExportSegment } from "@/lib/listing-export";
 import { cn } from "@/lib/utils";
 
 export function ListingDrawer({
@@ -249,6 +253,10 @@ function ListingDetails({
   const log = useAuditLog();
   const can = useCan();
   const me = useCurrentAdmin();
+  const [exporting, setExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState<{ completed: number; total: number } | null>(
+    null,
+  );
   const cover = coverPhoto(l);
   const others = l.photos.filter((p) => p.id !== cover?.id).slice(0, 4);
   const stale = isStale(l);
@@ -263,6 +271,32 @@ function ListingDetails({
   const wa = landlord?.whatsapp ? landlord.whatsapp : null;
   // The next-step box carries the primary button when it shows, so "Edit listing" steps back.
   const hasNext = l.status !== "live" || stale;
+  const exportListing = async () => {
+    setExporting(true);
+    setExportProgress(null);
+    try {
+      const data = await fetchListingExportFn({ data: { id: l.id } });
+      const archive = await createListingArchive(data, (completed, total) => {
+        setExportProgress({ completed, total });
+      });
+      const archiveBytes = Uint8Array.from(archive);
+      const blob = new Blob([archiveBytes.buffer as ArrayBuffer], { type: "application/zip" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${safeExportSegment(l.title)}-${safeExportSegment(l.id)}.zip`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 0);
+      toast.success("Listing export downloaded");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "The listing export failed.");
+    } finally {
+      setExporting(false);
+      setExportProgress(null);
+    }
+  };
 
   return (
     <DetailDrawer
@@ -312,7 +346,7 @@ function ListingDetails({
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/admin/listings/$id"
               params={{ id: l.id }}
@@ -321,6 +355,24 @@ function ListingDetails({
             >
               <Pencil className="size-4" aria-hidden /> Edit listing
             </Link>
+            {can("listings") && (
+              <button
+                type="button"
+                onClick={() => void exportListing()}
+                disabled={exporting}
+                aria-busy={exporting}
+                className={cn(buttonCls("outline", "sm"), "min-w-0 flex-1 md:flex-none")}
+              >
+                <Download className="size-4" aria-hidden />
+                <span aria-live="polite">
+                  {exporting
+                    ? exportProgress
+                      ? `Exporting ${exportProgress.completed}/${exportProgress.total}`
+                      : "Preparing ZIP"
+                    : "Export listing"}
+                </span>
+              </button>
+            )}
             {wa && landlord && (
               <WhatsAppLink
                 phone={wa}

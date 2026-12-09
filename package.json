@@ -19,6 +19,8 @@
     "shell-quote": ">=1.11.0"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1186.0",
+    "@aws-sdk/s3-request-presigner": "^3.1186.0",
     "@dicebear/collection": "^9.4.2",
     "@dicebear/core": "^9.4.2",
     "@hookform/resolvers": "^5.2.2",
@@ -61,8 +63,10 @@
     "cmdk": "^1.1.1",
     "date-fns": "^4.1.0",
     "embla-carousel-react": "^8.6.0",
+    "fflate": "^0.8.4",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.575.0",
+    "mapbox-gl": "^3.36.1",
     "motion": "^14.14.0",
     "posthog-js": "^1.0.0",
     "posthog-node": "^6.0.0",

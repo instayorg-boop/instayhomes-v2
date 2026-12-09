@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import {
   AlertCircle,
@@ -47,7 +47,8 @@ import {
 } from "@/components/admin-listings-tasks";
 import { iconPill, OptionPills, pillInk, pillSoft, ring } from "@/components/admin-users-kit";
 import { PlaceSearch } from "@/components/place-search";
-import type { Place } from "@/lib/mapbox";
+import { ListingLocationMap } from "@/components/listing-location-map";
+import type { LocalPlaceOption, Place } from "@/lib/mapbox";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { cn } from "@/lib/utils";
 import {
@@ -89,7 +90,6 @@ import {
   campusLabel,
   googleMapsUrl,
   isValidLatLng,
-  osmEmbedUrl,
   useUniversityDb,
   type UniversityDb,
 } from "@/lib/admin-universities";
@@ -181,6 +181,26 @@ function Editor({ stored }: { stored: Listing }) {
     );
     toast.success("Location set. Nearby campuses linked.");
   };
+  const campusPlaces = useMemo(
+    () =>
+      uniDb.campuses.filter(isValidLatLng).map((campus) => {
+        const university = uniDb.universities.find((item) => item.id === campus.universityId);
+        const label = [university?.name, campus.name, campus.city, "Zambia"]
+          .filter((part): part is string => Boolean(part?.trim()))
+          .join(", ");
+        return {
+          place: {
+            label,
+            area: campus.name,
+            city: campus.city,
+            lat: campus.lat,
+            lng: campus.lng,
+          },
+          searchText: university?.short ?? "",
+        };
+      }),
+    [uniDb.campuses, uniDb.universities],
+  );
   const onAutoLink = () => {
     const before = d.campuses.length;
     const next = autoLinkCampuses(d, uniDb.campuses);
@@ -229,12 +249,20 @@ function Editor({ stored }: { stored: Listing }) {
     basics: {
       title: "Basics",
       description: "Where the home is, who it's for, and who lets it.",
-      body: <Basics d={d} set={set} landlordDb={landlordDb} onPlace={onPlace} />,
+      body: (
+        <Basics
+          d={d}
+          set={set}
+          landlordDb={landlordDb}
+          onPlace={onPlace}
+          campusPlaces={campusPlaces}
+        />
+      ),
     },
     location: {
       title: "Map location",
       description: "Distances to campuses are worked out from this.",
-      body: <Location d={d} set={set} onPlace={onPlace} />,
+      body: <Location d={d} set={set} onPlace={onPlace} campusPlaces={campusPlaces} />,
     },
     photos: {
       title: "Photos",
@@ -730,11 +758,13 @@ function Basics({
   set,
   landlordDb,
   onPlace,
+  campusPlaces,
 }: {
   d: Listing;
   set: SetFn;
   landlordDb: LandlordDb;
   onPlace: (p: Place) => void;
+  campusPlaces: LocalPlaceOption[];
 }) {
   const options = landlordDb.landlords.filter((l) => l.active || l.id === d.landlordId);
   const current = landlordById(landlordDb, d.landlordId);
@@ -754,7 +784,12 @@ function Basics({
           onChange={(e) => set("title", e.target.value)}
           autoComplete="off"
         />
-        <PlaceSearch onPick={onPlace} label="Find the address" />
+        <PlaceSearch
+          onPick={onPlace}
+          label="Find the address"
+          value={[d.area, d.city].filter(Boolean).join(", ")}
+          localPlaces={campusPlaces}
+        />
         <div className="grid grid-cols-2 gap-3">
           <TextField
             id="b-area"
@@ -835,13 +870,27 @@ function VideoField({ value, onChange }: { value: string; onChange: (v: string) 
   );
 }
 
-function Location({ d, set, onPlace }: { d: Listing; set: SetFn; onPlace: (p: Place) => void }) {
+function Location({
+  d,
+  set,
+  onPlace,
+  campusPlaces,
+}: {
+  d: Listing;
+  set: SetFn;
+  onPlace: (p: Place) => void;
+  campusPlaces: LocalPlaceOption[];
+}) {
   const point = { lat: d.lat ?? NaN, lng: d.lng ?? NaN };
   const ok = isValidLatLng(point);
   return (
     <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-x-10">
       <div className="space-y-5">
-        <PlaceSearch onPick={onPlace} />
+        <PlaceSearch
+          onPick={onPlace}
+          value={[d.area, d.city].filter(Boolean).join(", ")}
+          localPlaces={campusPlaces}
+        />
         <div>
           <FieldLabel htmlFor="loc-lat">Latitude</FieldLabel>
           <NumberText
@@ -867,12 +916,17 @@ function Location({ d, set, onPlace }: { d: Listing; set: SetFn; onPlace: (p: Pl
       </div>
       {ok ? (
         <div className="space-y-2">
-          <iframe
-            title="Listing on the map"
-            src={osmEmbedUrl(point)}
-            className="h-64 w-full rounded-2xl border"
-            loading="lazy"
+          <ListingLocationMap
+            lat={point.lat}
+            lng={point.lng}
+            onChange={(next) => {
+              set("lat", next.lat);
+              set("lng", next.lng);
+            }}
           />
+          <p className="text-[13px] text-muted-foreground">
+            Click the map or drag the marker to adjust the location.
+          </p>
           <a
             href={googleMapsUrl(point)}
             target="_blank"
@@ -1419,32 +1473,70 @@ function Campuses({
   onAutoLink: () => void;
 }) {
   const [q, setQ] = useState("");
+  const [adding, setAdding] = useState(false);
   const can = useCan();
   const hasMap = isValidLatLng({ lat: d.lat ?? NaN, lng: d.lng ?? NaN });
+  const universityById = new Map(
+    uniDb.universities.map((university) => [university.id, university]),
+  );
+  const campusById = new Map(uniDb.campuses.map((campus) => [campus.id, campus]));
   const linked = new Map(d.campuses.map((c) => [c.campusId, c]));
+  const linkedCount = d.campuses.filter((campus) => campusById.has(campus.campusId)).length;
   const toggle = (campusId: string, on: boolean) => {
-    const c = uniDb.campuses.find((x) => x.id === campusId)!;
-    const dist = computedDistance(d, c);
-    set(
-      "campuses",
-      on
-        ? [...d.campuses, { campusId, distanceKm: dist ?? 0, manual: dist === null }]
-        : d.campuses.filter((x) => x.campusId !== campusId),
-    );
+    if (!on) {
+      set(
+        "campuses",
+        d.campuses.filter((campus) => campus.campusId !== campusId),
+      );
+      return;
+    }
+    if (linked.has(campusId)) return;
+    const campus = campusById.get(campusId);
+    if (!campus) {
+      toast.error("That campus is no longer available. Refresh and try again.");
+      return;
+    }
+    const distance = computedDistance(d, campus);
+    set("campuses", [
+      ...d.campuses,
+      { campusId, distanceKm: distance ?? 0, manual: distance === null },
+    ]);
+    setAdding(false);
+    setQ("");
   };
   const setDist = (campusId: string, v: number | null, manual: boolean) =>
     set(
       "campuses",
       d.campuses.map((x) => (x.campusId === campusId ? { ...x, distanceKm: v ?? 0, manual } : x)),
     );
-  const needle = q.trim().toLowerCase();
+  const needle = q.trim().toLocaleLowerCase();
+  const matchingCandidates =
+    adding && needle.length >= 2
+      ? uniDb.campuses
+          .filter((campus) => {
+            const university = universityById.get(campus.universityId);
+            return (
+              !linked.has(campus.id) &&
+              `${university?.name ?? ""} ${university?.short ?? ""} ${campus.name} ${campus.city}`
+                .toLocaleLowerCase()
+                .includes(needle)
+            );
+          })
+          .sort(
+            (a, b) =>
+              Number(b.city === d.city) - Number(a.city === d.city) || a.name.localeCompare(b.name),
+          )
+          .slice(0, 8)
+      : [];
+  const visibleCampusIds = new Set([
+    ...linked.keys(),
+    ...matchingCandidates.map((campus) => campus.id),
+  ]);
   const groups = uniDb.universities
     .map((u) => ({
       u,
       campuses: uniDb.campuses.filter(
-        (c) =>
-          c.universityId === u.id &&
-          (!needle || `${u.name} ${u.short} ${c.name} ${c.city}`.toLowerCase().includes(needle)),
+        (campus) => campus.universityId === u.id && visibleCampusIds.has(campus.id),
       ),
     }))
     .filter((g) => g.campuses.length)
@@ -1454,7 +1546,7 @@ function Campuses({
         Number(b.campuses.some((c) => c.city === d.city)) -
           Number(a.campuses.some((c) => c.city === d.city)) || a.u.name.localeCompare(b.u.name),
     );
-  const orphans = d.campuses.filter((c) => !uniDb.campuses.some((x) => x.id === c.campusId));
+  const orphans = d.campuses.filter((campus) => !campusById.has(campus.campusId));
 
   return (
     <div className="space-y-4">
@@ -1465,25 +1557,46 @@ function Campuses({
         </p>
       )}
       <p className="text-pretty text-[13px] text-muted-foreground">
-        Distances are straight-line ("as the crow flies"). Type over one to set your own, e.g. the
-        walking distance.
+        Distances are straight-line estimates from the map. Edit a value for your own distance, such
+        as walking distance; manual values stay put when you move the map pin.
       </p>
       {hasMap && (
         <button type="button" onClick={onAutoLink} className={cn(pillSoft, "min-h-11 md:min-h-9")}>
           <MapPin className="size-4" aria-hidden /> Link campuses within {NEARBY_KM} km
         </button>
       )}
-      <input
-        type="search"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Find a university or campus"
-        aria-label="Find a campus"
-        className={cn(
-          softField,
-          "h-11 rounded-full py-2 text-sm md:max-w-96 [&::-webkit-search-cancel-button]:hidden",
-        )}
-      />
+      <button
+        type="button"
+        aria-expanded={adding}
+        aria-controls="campus-search"
+        onClick={() => {
+          setAdding((current) => !current);
+          setQ("");
+        }}
+        className={cn(pillSoft, "min-h-11 md:min-h-9")}
+      >
+        <Plus className="size-4" aria-hidden />
+        {adding ? "Close campus search" : "Add a campus"}
+      </button>
+      {adding && (
+        <div className="space-y-2 rounded-2xl border p-3 sm:p-4">
+          <label htmlFor="campus-search" className="block text-sm font-medium">
+            Search campuses to add
+          </label>
+          <input
+            id="campus-search"
+            type="search"
+            value={q}
+            onChange={(event) => setQ(event.target.value)}
+            placeholder="University, campus or city"
+            autoComplete="off"
+            className={cn(softField, "h-11 rounded-full py-2 text-sm")}
+          />
+          <p className="text-[13px] text-muted-foreground">
+            Type at least 2 letters. Only matching unlinked campuses will appear.
+          </p>
+        </div>
+      )}
       {orphans.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm dark:bg-red-500/10">
           <AlertTriangle className="size-4 shrink-0" aria-hidden />
@@ -1504,6 +1617,9 @@ function Campuses({
           </button>
         </div>
       )}
+      <h3 className="text-sm font-semibold">
+        {adding ? "Linked campuses and search results" : `Linked campuses (${linkedCount})`}
+      </h3>
       <div className="space-y-5">
         {groups.map(({ u, campuses }) => (
           <div key={u.id}>
@@ -1514,6 +1630,7 @@ function Campuses({
               {campuses.map((c) => {
                 const lc = linked.get(c.id);
                 const auto = computedDistance(d, c);
+                const distanceId = `campus-distance-${c.id}`;
                 return (
                   <li
                     key={c.id}
@@ -1550,7 +1667,11 @@ function Campuses({
                     </label>
                     {lc && (
                       <div className="flex flex-wrap items-center gap-2 border-t px-4 py-3 text-sm">
+                        <label htmlFor={distanceId} className="text-muted-foreground">
+                          Distance
+                        </label>
                         <NumberText
+                          id={distanceId}
                           allowNegative={false}
                           value={lc.manual || auto === null ? lc.distanceKm : auto}
                           onChange={(v) => setDist(c.id, v, true)}
@@ -1570,9 +1691,14 @@ function Campuses({
                             Use map ({auto} km)
                           </button>
                         )}
-                        {!lc.manual && (
+                        {!lc.manual && auto !== null && (
                           <span className="ml-auto text-[13px] text-muted-foreground">
-                            from the map
+                            calculated from map
+                          </span>
+                        )}
+                        {lc.manual && (
+                          <span className="ml-auto text-[13px] text-muted-foreground">
+                            manual override
                           </span>
                         )}
                       </div>
@@ -1586,8 +1712,22 @@ function Campuses({
         {groups.length === 0 && (
           <p className="rounded-2xl bg-muted/60 px-4 py-5 text-sm text-muted-foreground">
             {uniDb.campuses.length === 0
-              ? "There are no campuses yet. Add a university and its campus first, then link it here. A listing can't go live without a nearby campus."
-              : "No campuses match."}
+              ? "There are no campuses yet. Add a university and its campus first."
+              : adding && needle.length >= 2
+                ? "No campuses match. Try another university, campus or city."
+                : adding
+                  ? "No campuses linked yet. Search above to add one."
+                  : "No campuses linked yet. Link nearby campuses from the map or add one manually."}
+          </p>
+        )}
+        {adding && needle.length >= 2 && matchingCandidates.length === 0 && groups.length > 0 && (
+          <p className="px-1 text-[13px] text-muted-foreground">
+            No unlinked campuses match this search.
+          </p>
+        )}
+        {adding && matchingCandidates.length === 8 && (
+          <p className="px-1 text-[13px] text-muted-foreground">
+            Showing up to 8 matching campuses. Type more letters to narrow the results.
           </p>
         )}
       </div>

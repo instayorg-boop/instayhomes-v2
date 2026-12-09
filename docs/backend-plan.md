@@ -9,6 +9,9 @@ backend on Supabase, then add authentication, then payments.
   `property-management-system` project is a different product and must not be touched.
 - The repo owns the schema: SQL migrations in `supabase/migrations/`, applied to the V2 project.
 - Lovable Cloud, Lovable's database management and Lovable secrets are not used.
+- Images are stored in Cloudflare R2 (`instayhomes-media-dev` and `instayhomes-media-prod`).
+  Supabase stores their public URLs; uploads are direct from the browser using short-lived URLs
+  issued by the server. R2 credentials stay in the app host's server environment.
 - Order: UI first (already built) -> universities -> listings -> other admin data -> auth -> payments.
 - The pages only call helpers at the bottom of each `src/lib/*.ts` data file, so the swap happens in
   the data layer and the UI stays the same.
@@ -25,13 +28,15 @@ backend on Supabase, then add authentication, then payments.
 
 - Tables: `universities`, `campuses` (lat/lng).
 - Replace `src/lib/admin-universities.ts` and `src/lib/universities.ts`.
-- Logo upload to Storage, delete rules, campus-to-home distance still works.
+- Logo upload to R2, delete rules, campus-to-home distance still works.
 
 ## Phase 2: Listings
 
 - Tables: `homes`, `rooms`, `home_universities` (distance), `photos`, `landlords`, video tours.
 - Replace `src/lib/homes.ts` and `src/lib/admin-listings.ts`.
-- Photo upload to Storage; admin create/edit/remove/relist (`admin.listings.*`).
+- Photo upload to R2; admin create/edit/remove/relist (`admin.listings.*`).
+- Admin can export one listing as a ZIP with `listing.json`, general photos and room-specific photo
+  folders; the JSON includes the listing, room, campus and landlord contact records.
 - `search`, `listing`, `saved` and the home page read from the database; filters in SQL.
 - Landlord side (`claim`, `landlords`) and the contact flow.
 
@@ -65,6 +70,7 @@ Phase 0, auth and payments are done in one thread because they are shared and ri
 
 Server-only modules use the `.server.ts` convention (TanStack Start import protection rejects them
 in the client build): `src/lib/db/service.server.ts` (service-role client, `adminClient`),
+`src/lib/db/r2.server.ts` (R2 S3 client and credentials),
 `auth.server.ts` (`requireAdmin`, `requireUser`, `requirePermission`) and `admin-actor.server.ts`.
 Client-reachable modules (`src/lib/db/*.ts`) keep only `createServerFn` exports and pure helpers.
 A module-level helper that dynamically imports a `.server` module must be wrapped in

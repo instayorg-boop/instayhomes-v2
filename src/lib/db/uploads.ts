@@ -1,9 +1,10 @@
-// Direct-to-Storage image uploads. The server only hands out a signed upload token (admin guarded);
-// the browser downscales the image and sends the bytes straight to the public "media" bucket, so
-// photos never travel inside a save request. Pure helpers are unit tested (src/test/uploads.test.ts).
+// Direct-to-R2 image uploads. The server only hands out a short-lived signed URL (admin guarded);
+// the browser downscales the image and sends bytes straight to R2, so photos never travel inside a
+// save request. Supabase still stores the resulting public URL.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+/** Legacy Supabase bucket, retained only to clean up pre-R2 listing photos. */
 export const MEDIA_BUCKET = "media";
 export const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
 export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
@@ -12,7 +13,7 @@ export const IMAGE_QUALITY = 0.85;
 /** Safety net: a `data:` URL longer than this is refused by the save functions (use direct upload instead). */
 export const MAX_DATA_URL_CHARS = 200_000;
 
-/** Types the "media" bucket accepts (jpeg, png, webp, gif; 8 MB). SVG can carry script, so it is never allowed. */
+/** Supported images are JPEG, PNG, WebP and GIF. SVG can carry script, so it is never allowed. */
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 export const IMAGE_ACCEPT = ALLOWED_IMAGE_TYPES.join(",");
 const EXT: Record<string, string> = {
@@ -45,11 +46,16 @@ export function validateImageFile(
   kind: UploadKind,
 ): string | null {
   const name = file.name ? `${file.name}: ` : "";
-  if (!file.type.startsWith("image/") || !extForType(file.type))
-    return `${name}that is not a supported image. Use a JPG, PNG, WebP or GIF file (SVG is not allowed).`;
+  const problem = validateImageUpload(file.type, file.size, kind);
+  return problem ? `${name}${problem}` : null;
+}
+
+export function validateImageUpload(type: string, size: number, kind: UploadKind): string | null {
+  if (!type.startsWith("image/") || !extForType(type))
+    return "That is not a supported image. Use a JPG, PNG, WebP or GIF file (SVG is not allowed).";
   const max = kind === "logo" ? LOGO_MAX_BYTES : PHOTO_MAX_BYTES;
-  if (file.size > max)
-    return `${name}this image is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is ${max / 1024 / 1024} MB; use a smaller file.`;
+  if (size > max)
+    return `This image is ${(size / 1024 / 1024).toFixed(1)} MB. The limit is ${max / 1024 / 1024} MB; use a smaller file.`;
   return null;
 }
 
@@ -76,7 +82,7 @@ export function assertSavableImageSrc(src: string): void {
     );
 }
 
-/* ── Server: signed upload token (admin only) ── */
+/* ── Server: signed upload URL (admin only) ── */
 export const createSignedUploadFn = createServerFn({ method: "POST" })
   .inputValidator(
     z.object({
@@ -86,29 +92,33 @@ export const createSignedUploadFn = createServerFn({ method: "POST" })
         z.object({ kind: z.literal("landlord") }),
       ]),
       contentType: z.string().max(100),
+      size: z.number().int().positive().max(PHOTO_MAX_BYTES),
+      kind: z.enum(["photo", "logo"]),
     }),
   )
   .handler(async ({ data }) => {
-    if (!extForType(data.contentType)) throw new Error("Use a JPG, PNG, WebP or GIF image.");
-    // Imported lazily so the service-role client never reaches the browser bundle.
+    const problem = validateImageUpload(data.contentType, data.size, data.kind);
+    if (problem) throw new Error(problem);
+    if (data.kind !== (data.target.kind === "university" ? "logo" : "photo"))
+      throw new Error("The image type does not match the upload destination.");
     const { adminClient } = await import("@/lib/db/service.server");
     const permission = {
       listing: "listings",
       university: "universities",
       landlord: "landlords",
     } as const;
-    const sb = await adminClient(permission[data.target.kind]);
+    await adminClient(permission[data.target.kind]);
     const path = buildUploadPath(data.target, data.contentType, crypto.randomUUID());
-    const { data: signed, error } = await sb.storage.from(MEDIA_BUCKET).createSignedUploadUrl(path);
-    if (error || !signed) throw new Error(error?.message ?? "Could not start the upload.");
+    const { createR2UploadUrl, publicR2Url } = await import("@/lib/db/r2.server");
+    const uploadUrl = await createR2UploadUrl(path, data.contentType, data.size);
     return {
       path,
-      token: signed.token,
-      publicUrl: sb.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl,
+      uploadUrl,
+      publicUrl: publicR2Url(path),
     };
   });
 
-/* ── Browser: compress then upload straight to Storage ── */
+/* ── Browser: compress then upload straight to R2 ── */
 async function compress(file: File): Promise<{ blob: Blob; type: string }> {
   const keep = { blob: file as Blob, type: file.type };
   if (
@@ -152,13 +162,17 @@ export async function uploadImage(
   const problem = validateImageFile(file, kind);
   if (problem) throw new Error(problem);
   const { blob, type } = await compress(file);
-  const { path, token, publicUrl } = await createSignedUploadFn({
-    data: { target, contentType: type },
+  const compressedProblem = validateImageUpload(type, blob.size, kind);
+  if (compressedProblem) throw new Error(compressedProblem);
+  const { uploadUrl, publicUrl } = await createSignedUploadFn({
+    data: { target, contentType: type, size: blob.size, kind },
   });
-  const { supabase } = await import("@/lib/db/client");
-  const { error } = await supabase.storage
-    .from(MEDIA_BUCKET)
-    .uploadToSignedUrl(path, token, blob, { contentType: type });
-  if (error) throw new Error(`Upload failed: ${error.message}`);
+  const response = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": type },
+    body: blob,
+  });
+  if (!response.ok)
+    throw new Error(`Upload failed: R2 returned ${response.status} ${response.statusText}.`);
   return publicUrl;
 }

@@ -6,6 +6,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { adminClient } from "@/lib/db/service.server";
 import type { Tables, TablesInsert } from "@/lib/db/types";
+import type { ListingExportData } from "@/lib/listing-export";
 import {
   goLiveProblems,
   type Listing,
@@ -16,7 +17,13 @@ import {
 } from "@/lib/admin-listings";
 import type { HomeType } from "@/lib/homes";
 import { videoLink } from "@/lib/video";
-import { assertSavableImageSrc, MAX_DATA_URL_CHARS, MEDIA_BUCKET } from "@/lib/db/uploads";
+import {
+  assertSavableImageSrc,
+  extForType,
+  MAX_DATA_URL_CHARS,
+  MEDIA_BUCKET,
+} from "@/lib/db/uploads";
+import { deleteR2Prefix, uploadR2Object } from "@/lib/db/r2.server";
 
 /* ── Row <-> Listing mapping (pure) ── */
 type ListingRow = Tables<"listings">;
@@ -150,31 +157,16 @@ export const roomToRow = (
 const MEDIA = MEDIA_BUCKET;
 
 /**
- * Photos are uploaded straight to Storage by the browser (src/lib/db/uploads.ts), so only URLs are
+ * Photos are uploaded straight to R2 by the browser (src/lib/db/uploads.ts), so only URLs are
  * saved. Safety net: a small `data:` URL (e.g. a tiny icon) is still hosted; a large one is refused.
  */
-const EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/gif": "gif",
-};
-async function ensureHosted(
-  db: Awaited<ReturnType<typeof adminClient>>,
-  src: string,
-  folder: string,
-  id: string,
-): Promise<string> {
+async function ensureHosted(src: string, folder: string, id: string): Promise<string> {
   assertSavableImageSrc(src);
   const m = /^data:([^;,]+);base64,(.*)$/s.exec(src);
   if (!m) return src;
   const [, type = "image/jpeg", b64 = ""] = m;
-  const path = `listings/${folder}/${id}.${EXT[type] ?? "jpg"}`;
-  const { error } = await db.storage
-    .from(MEDIA)
-    .upload(path, Buffer.from(b64, "base64"), { contentType: type, upsert: true });
-  if (error) throw new Error(`Photo upload failed: ${error.message}`);
-  return db.storage.from(MEDIA).getPublicUrl(path).data.publicUrl;
+  const path = `listings/${folder}/${id}.${extForType(type) ?? "jpg"}`;
+  return uploadR2Object(path, type, Buffer.from(b64, "base64"));
 }
 
 const must = <T>(r: { data: T | null; error: { message: string } | null }): T => {
@@ -341,6 +333,71 @@ export const fetchAdminListings = createServerFn({ method: "GET" }).handler(
   },
 );
 
+export const fetchListingExportFn = createServerFn({ method: "POST" })
+  .inputValidator(idOnly)
+  .handler(async ({ data }): Promise<ListingExportData> => {
+    const db = await adminClient("listings");
+    const listing = must<ListingRow>(
+      await db.from("listings").select("*").eq("id", data.id).single(),
+    );
+    const [listingPhotos, rooms, campusLinks] = await Promise.all([
+      db.from("listing_photos").select("*").eq("listing_id", data.id).order("position"),
+      db.from("listing_rooms").select("*").eq("listing_id", data.id).order("position"),
+      db.from("listing_campuses").select("*").eq("listing_id", data.id),
+    ]);
+    const photoRows = must(listingPhotos);
+    const roomRows = must(rooms);
+    const campusRows = must(campusLinks);
+    const roomPhotoRows = roomRows.length
+      ? must(
+          await db
+            .from("room_photos")
+            .select("*")
+            .in(
+              "room_id",
+              roomRows.map((room) => room.id),
+            )
+            .order("position"),
+        )
+      : [];
+    const campusDetails = campusRows.length
+      ? must(
+          await db
+            .from("campuses")
+            .select("*")
+            .in(
+              "id",
+              campusRows.map((campus) => campus.campus_id),
+            ),
+        )
+      : [];
+    const universityIds = [...new Set(campusDetails.map((campus) => campus.university_id))];
+    const universities = universityIds.length
+      ? must(await db.from("universities").select("*").in("id", universityIds))
+      : [];
+    const landlord = listing.landlord_id
+      ? must<
+          Pick<Tables<"landlords">, "id" | "first_name" | "phone" | "whatsapp" | "email" | "photo">
+        >(
+          await db
+            .from("landlords")
+            .select("id, first_name, phone, whatsapp, email, photo")
+            .eq("id", listing.landlord_id)
+            .single(),
+        )
+      : null;
+    return {
+      listing,
+      listingPhotos: photoRows,
+      rooms: roomRows,
+      roomPhotos: roomPhotoRows,
+      campusLinks: campusRows,
+      campuses: campusDetails,
+      universities,
+      landlord,
+    };
+  });
+
 export const createListingFn = createServerFn({ method: "POST" })
   .inputValidator(createListingSchema)
   .handler(async ({ data }): Promise<Listing> => {
@@ -368,7 +425,7 @@ export const saveListingFn = createServerFn({ method: "POST" })
         id: p.id,
         alt: p.alt,
         position: i,
-        src: await ensureHosted(db, p.src, l.id, p.id),
+        src: await ensureHosted(p.src, l.id, p.id),
       })),
     );
     const roomPhotos = await Promise.all(
@@ -378,7 +435,7 @@ export const saveListingFn = createServerFn({ method: "POST" })
           id: p.id,
           alt: p.alt,
           position: i,
-          src: await ensureHosted(db, p.src, `${l.id}/rooms`, p.id),
+          src: await ensureHosted(p.src, `${l.id}/rooms`, p.id),
         })),
       ),
     );
@@ -567,6 +624,7 @@ export const deleteListingFn = createServerFn({ method: "POST" })
     const db = await adminClient("listings");
     const target = await targetOf(db, data.id);
     ok(await db.from("listings").delete().eq("id", data.id)); // photos, rooms, links cascade
+    await deleteR2Prefix(`listings/${data.id}/`);
     const { data: files } = await db.storage
       .from(MEDIA)
       .list(`listings/${data.id}`, { limit: 1000 });

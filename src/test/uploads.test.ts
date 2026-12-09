@@ -9,6 +9,7 @@ import {
   shouldCompress,
   targetDimensions,
   uploadFolder,
+  validateImageUpload,
   validateImageFile,
 } from "@/lib/db/uploads";
 
@@ -63,6 +64,17 @@ describe("validateImageFile", () => {
     expect(extForType("image/svg+xml")).toBeUndefined();
     expect(validateImageFile(f("image/jpeg", PHOTO_MAX_BYTES + 1), "photo")).toMatch(/8 MB/);
     expect(validateImageFile(f("image/png", LOGO_MAX_BYTES + 1), "logo")).toMatch(/2 MB/);
+  });
+});
+
+describe("validateImageUpload", () => {
+  it("applies image type and size limits to server upload requests", () => {
+    expect(validateImageUpload("image/webp", PHOTO_MAX_BYTES, "photo")).toBeNull();
+    expect(validateImageUpload("image/png", LOGO_MAX_BYTES, "logo")).toBeNull();
+    expect(validateImageUpload("image/svg+xml", 10, "photo")).toMatch(/not a supported image/);
+    expect(validateImageUpload("image/jpeg", LOGO_MAX_BYTES + 1, "logo")).toMatch(
+      /The limit is 2 MB/,
+    );
   });
 });
 

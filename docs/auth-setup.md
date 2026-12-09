@@ -88,6 +88,14 @@ limiting per IP and a CAPTCHA (e.g. at the CDN/edge, or Turnstile) are still nee
 
 ## 6. Uploads
 
-The `media` bucket accepts JPEG, PNG, WebP and GIF up to 8 MB. SVG is not accepted anywhere (it can
-carry script); the admin upload checks (`src/lib/db/uploads.ts`) match. A logo can still be set by
-pasting an image link, which is not checked for type.
+Listing photos and logos upload directly to Cloudflare R2 using short-lived URLs issued by
+permission-checked server functions. Images are public through the configured R2 custom domains;
+Supabase stores only their URLs. The R2 credentials (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+`R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`) belong in the app host's server
+environment, never in the browser or Supabase tables. Use the dev bucket locally and in previews,
+and the production bucket in the production environment.
+
+The admin upload checks (`src/lib/db/uploads.ts`) accept JPEG, PNG, WebP and GIF; logos are limited
+to 2 MB and photos to 8 MB. SVG is excluded because it can carry script. Each bucket needs a CORS
+policy allowing PUT requests from the app's exact origins. Existing Supabase Storage image URLs
+remain valid during migration.

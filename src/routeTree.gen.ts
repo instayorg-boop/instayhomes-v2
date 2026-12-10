@@ -20,6 +20,7 @@ import { Route as LandlordsRouteImport } from './routes/landlords'
 import { Route as ListingRouteImport } from './routes/listing'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as OpeningSoonRouteImport } from './routes/opening-soon'
 import { Route as PlansRouteImport } from './routes/plans'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -39,6 +40,7 @@ import { Route as AdminFinanceExpensesRouteImport } from './routes/admin.finance
 import { Route as AdminFinancePaymentsRouteImport } from './routes/admin.finance.payments'
 import { Route as AdminLandlordsIndexRouteImport } from './routes/admin.landlords.index'
 import { Route as AdminLandlordsIdRouteImport } from './routes/admin.landlords.$id'
+import { Route as AdminLaunchSignupsIndexRouteImport } from './routes/admin.launch-signups.index'
 import { Route as AdminListingsIndexRouteImport } from './routes/admin.listings.index'
 import { Route as AdminListingsIdRouteImport } from './routes/admin.listings.$id'
 import { Route as AdminListingsNewRouteImport } from './routes/admin.listings.new'
@@ -108,6 +110,11 @@ const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpeningSoonRoute = OpeningSoonRouteImport.update({
+  id: '/opening-soon',
+  path: '/opening-soon',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlansRoute = PlansRouteImport.update({
@@ -205,6 +212,11 @@ const AdminLandlordsIdRoute = AdminLandlordsIdRouteImport.update({
   path: '/landlords/$id',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminLaunchSignupsIndexRoute = AdminLaunchSignupsIndexRouteImport.update({
+  id: '/launch-signups/',
+  path: '/launch-signups/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminListingsIndexRoute = AdminListingsIndexRouteImport.update({
   id: '/listings/',
   path: '/listings/',
@@ -293,6 +305,7 @@ export interface FileRoutesByFullPath {
   '/listing': typeof ListingRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
+  '/opening-soon': typeof OpeningSoonRoute
   '/plans': typeof PlansRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -320,6 +333,7 @@ export interface FileRoutesByFullPath {
   '/admin/blog/': typeof AdminBlogIndexRoute
   '/admin/finance/': typeof AdminFinanceIndexRoute
   '/admin/landlords/': typeof AdminLandlordsIndexRoute
+  '/admin/launch-signups/': typeof AdminLaunchSignupsIndexRoute
   '/admin/listings/': typeof AdminListingsIndexRoute
   '/admin/partners/': typeof AdminPartnersIndexRoute
   '/admin/promos/': typeof AdminPromosIndexRoute
@@ -339,6 +353,7 @@ export interface FileRoutesByTo {
   '/listing': typeof ListingRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
+  '/opening-soon': typeof OpeningSoonRoute
   '/plans': typeof PlansRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -366,6 +381,7 @@ export interface FileRoutesByTo {
   '/admin/blog': typeof AdminBlogIndexRoute
   '/admin/finance': typeof AdminFinanceIndexRoute
   '/admin/landlords': typeof AdminLandlordsIndexRoute
+  '/admin/launch-signups': typeof AdminLaunchSignupsIndexRoute
   '/admin/listings': typeof AdminListingsIndexRoute
   '/admin/partners': typeof AdminPartnersIndexRoute
   '/admin/promos': typeof AdminPromosIndexRoute
@@ -387,6 +403,7 @@ export interface FileRoutesById {
   '/listing': typeof ListingRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
+  '/opening-soon': typeof OpeningSoonRoute
   '/plans': typeof PlansRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -414,6 +431,7 @@ export interface FileRoutesById {
   '/admin/blog/': typeof AdminBlogIndexRoute
   '/admin/finance/': typeof AdminFinanceIndexRoute
   '/admin/landlords/': typeof AdminLandlordsIndexRoute
+  '/admin/launch-signups/': typeof AdminLaunchSignupsIndexRoute
   '/admin/listings/': typeof AdminListingsIndexRoute
   '/admin/partners/': typeof AdminPartnersIndexRoute
   '/admin/promos/': typeof AdminPromosIndexRoute
@@ -436,6 +454,7 @@ export interface FileRouteTypes {
     | '/listing'
     | '/llms.txt'
     | '/login'
+    | '/opening-soon'
     | '/plans'
     | '/pricing'
     | '/privacy'
@@ -463,6 +482,7 @@ export interface FileRouteTypes {
     | '/admin/blog/'
     | '/admin/finance/'
     | '/admin/landlords/'
+    | '/admin/launch-signups/'
     | '/admin/listings/'
     | '/admin/partners/'
     | '/admin/promos/'
@@ -482,6 +502,7 @@ export interface FileRouteTypes {
     | '/listing'
     | '/llms.txt'
     | '/login'
+    | '/opening-soon'
     | '/plans'
     | '/pricing'
     | '/privacy'
@@ -509,6 +530,7 @@ export interface FileRouteTypes {
     | '/admin/blog'
     | '/admin/finance'
     | '/admin/landlords'
+    | '/admin/launch-signups'
     | '/admin/listings'
     | '/admin/partners'
     | '/admin/promos'
@@ -529,6 +551,7 @@ export interface FileRouteTypes {
     | '/listing'
     | '/llms.txt'
     | '/login'
+    | '/opening-soon'
     | '/plans'
     | '/pricing'
     | '/privacy'
@@ -556,6 +579,7 @@ export interface FileRouteTypes {
     | '/admin/blog/'
     | '/admin/finance/'
     | '/admin/landlords/'
+    | '/admin/launch-signups/'
     | '/admin/listings/'
     | '/admin/partners/'
     | '/admin/promos/'
@@ -577,6 +601,7 @@ export interface RootRouteChildren {
   ListingRoute: typeof ListingRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   LoginRoute: typeof LoginRoute
+  OpeningSoonRoute: typeof OpeningSoonRoute
   PlansRoute: typeof PlansRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -665,6 +690,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/opening-soon': {
+      id: '/opening-soon'
+      path: '/opening-soon'
+      fullPath: '/opening-soon'
+      preLoaderRoute: typeof OpeningSoonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plans': {
@@ -800,6 +832,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLandlordsIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/launch-signups/': {
+      id: '/admin/launch-signups/'
+      path: '/launch-signups'
+      fullPath: '/admin/launch-signups/'
+      preLoaderRoute: typeof AdminLaunchSignupsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/listings/': {
       id: '/admin/listings/'
       path: '/listings'
@@ -927,6 +966,7 @@ interface AdminRouteChildren {
   AdminBlogIndexRoute: typeof AdminBlogIndexRoute
   AdminFinanceIndexRoute: typeof AdminFinanceIndexRoute
   AdminLandlordsIndexRoute: typeof AdminLandlordsIndexRoute
+  AdminLaunchSignupsIndexRoute: typeof AdminLaunchSignupsIndexRoute
   AdminListingsIndexRoute: typeof AdminListingsIndexRoute
   AdminPartnersIndexRoute: typeof AdminPartnersIndexRoute
   AdminPromosIndexRoute: typeof AdminPromosIndexRoute
@@ -955,6 +995,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminBlogIndexRoute: AdminBlogIndexRoute,
   AdminFinanceIndexRoute: AdminFinanceIndexRoute,
   AdminLandlordsIndexRoute: AdminLandlordsIndexRoute,
+  AdminLaunchSignupsIndexRoute: AdminLaunchSignupsIndexRoute,
   AdminListingsIndexRoute: AdminListingsIndexRoute,
   AdminPartnersIndexRoute: AdminPartnersIndexRoute,
   AdminPromosIndexRoute: AdminPromosIndexRoute,
@@ -978,6 +1019,7 @@ const rootRouteChildren: RootRouteChildren = {
   ListingRoute: ListingRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   LoginRoute: LoginRoute,
+  OpeningSoonRoute: OpeningSoonRoute,
   PlansRoute: PlansRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,

@@ -651,6 +651,27 @@ export type Database = {
           },
         ];
       };
+      launch_signups: {
+        Row: {
+          created_at: string;
+          id: string;
+          phone: string;
+          user_id: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          phone: string;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          phone?: string;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
       notify_requests: {
         Row: {
           contact: string;

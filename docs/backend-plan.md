@@ -42,7 +42,7 @@ backend on Supabase, then add authentication, then payments.
 
 ## Phase 3: Other admin data
 
-- Landlords, partners, reports, blog, promos, traffic.
+- Landlords, partners, reports, blog, promos, traffic, and launch sign-ups.
 - Audit log (`admin-audit`) as a real table written server-side.
 
 ## Phase 4: Authentication

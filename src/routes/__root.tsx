@@ -7,6 +7,7 @@ import {
   useRouterState,
   HeadContent,
   Scripts,
+  redirect,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { IconContext } from "@phosphor-icons/react";
@@ -23,6 +24,7 @@ import { RegisteredStrip } from "@/components/registered-strip";
 import { OfflineBanner } from "@/components/offline-banner";
 import { NotFoundPage } from "@/components/not-found";
 import { SalesAgentWidget } from "@/components/SalesAgentWidget";
+import { isLaunchGateActive } from "@/lib/launch";
 
 function NotFoundComponent() {
   return <NotFoundPage />;
@@ -66,6 +68,20 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: ({ location }) => {
+    const path = location.pathname;
+    const admin = path === "/admin" || path.startsWith("/admin/");
+    const openingSoon = path === "/opening-soon";
+    const hostname = typeof window === "undefined" ? null : new URL(window.location.href).hostname;
+    const gateActive = isLaunchGateActive(import.meta.env.DEV, hostname);
+    const adminLogin =
+      path === "/login" &&
+      new URLSearchParams(location.searchStr).get("from")?.startsWith("/admin") === true;
+
+    if (openingSoon && !gateActive) throw redirect({ to: "/" });
+    if (gateActive && !admin && !openingSoon && !adminLogin)
+      throw redirect({ to: "/opening-soon" });
+  },
   head: () => ({
     // Each content route, / included, must still set its own head(). Never add og:image or
     // twitter:image here: every page without its own would inherit the root's preview image.
@@ -192,7 +208,9 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   // The admin brings its own theme (see styles.css); everything else uses the calm one.
-  const admin = useRouterState({ select: (state) => state.location.pathname.startsWith("/admin") });
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  const admin = path === "/admin" || path.startsWith("/admin/");
+  const openingSoon = path === "/opening-soon";
 
   const page = <Outlet />;
 
@@ -204,15 +222,15 @@ function RootComponent() {
       ) : (
         <IconContext.Provider value={{ weight: "duotone" }}>
           <div className="calm-shell contents">
-            <RegisteredStrip />
+            {!openingSoon && <RegisteredStrip />}
             {page}
           </div>
         </IconContext.Provider>
       )}
-      {!admin && <WelcomeCard />}
+      {!admin && !openingSoon && <WelcomeCard />}
       {posthogToken ? <PostHogIdentity /> : null}
-      <OfflineBanner />
-      <SalesAgentWidget />
+      {!openingSoon && <OfflineBanner />}
+      {!openingSoon && <SalesAgentWidget />}
     </QueryClientProvider>
   );
 }

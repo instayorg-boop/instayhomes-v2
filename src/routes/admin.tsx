@@ -11,6 +11,7 @@ import { IconContext } from "@phosphor-icons/react";
 import {
   LayoutDashboard,
   Home,
+  Phone,
   Ticket,
   Users,
   PenLine,
@@ -148,6 +149,13 @@ export const adminNav: NavItem[] = [
     permission: "overview",
     group: "Overview",
     exact: true,
+  },
+  {
+    to: "/admin/launch-signups",
+    label: "Launch sign-ups",
+    icon: Phone,
+    permission: "users.view",
+    group: "People",
   },
   { to: "/admin/users", label: "Users", icon: Users, permission: "users.view", group: "People" },
   { to: "/admin/team", label: "Team", icon: ShieldCheck, permission: "team", group: "People" },

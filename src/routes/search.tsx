@@ -1,4 +1,4 @@
-import { canonical } from "@/lib/seo";
+import { breadcrumbLd, canonical, faqLd } from "@/lib/seo";
 import { usePostHog } from "@posthog/react";
 import {
   createFileRoute,
@@ -34,13 +34,29 @@ import {
   useUniversities,
   useUniversitiesStatus,
   matchUniversities,
+  toPublicUniversities,
   universityById,
   type University,
 } from "@/lib/universities";
 import { UniversityMark } from "@/components/university-mark";
 import { UniversityPicker } from "@/components/university-picker";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { homeCard, homesNear, searchHomes, useCatalog, type HomeCard as Card } from "@/lib/homes";
+import {
+  homeCard,
+  homesNear,
+  isCatalogReady,
+  nearestFirst,
+  searchHomes,
+  useCatalog,
+  type Home,
+  type HomeCard as Card,
+} from "@/lib/homes";
+import { dbConfigured } from "@/lib/db/client";
+import { fetchLiveHomes } from "@/lib/db/homes";
+import { fetchUniversityDb, universityDbQuery } from "@/lib/db/universities";
+import { fetchPublishedPosts } from "@/lib/db/blog";
+import { publicGuides } from "@/lib/guides-content";
+import { universityGuide, liveSentence, type UniversityGuide } from "@/lib/university-guides";
 import { FilterBar, FilterSidebar } from "@/components/search-filters";
 import {
   applyFilters,
@@ -56,19 +72,83 @@ import { TenantProtectionLink } from "@/components/tenant-protection";
 type SearchParams = { university?: string | undefined; q?: string | undefined } & FilterParams;
 const str = (value: unknown) => (typeof value === "string" && value.trim() ? value : undefined);
 
+/** Articles linked from a university page: a few, safety and moving-in first. */
+type PostLink = { slug: string; title: string };
+type SearchLoaderData = {
+  /** The public universities, or null when the database is not configured or could not be read. */
+  universities: University[] | null;
+  /** Live homes near the university in the address, read on the server. Null when not read. */
+  homes: Home[] | null;
+  posts: PostLink[];
+};
+
+const POST_ORDER = ["Renting safely", "Moving to uni", "Money", "Housemates", "Using Instayhomes"];
+
 export const Route = createFileRoute("/search")({
   validateSearch: (search: Record<string, unknown>): SearchParams => ({
     university: str(search["university"]),
     q: str(search["q"]),
     ...writeFilters(readFilters(search)),
   }),
-  head: ({ match }) => {
-    const uni = universityById(match.search.university);
-    const place = uni ? `near ${uni.name}` : "in Zambia";
+  // A university page is read on the server (anon reads, public data only) so its first HTML has
+  // its own title, canonical, homes and guide, for search engines and AI crawlers that run no
+  // JavaScript. Filters stay in the browser, so only the university re-runs this.
+  loaderDeps: ({ search }) => ({ university: search.university }),
+  loader: async ({ deps, context }): Promise<SearchLoaderData> => {
+    if (!dbConfigured) return { universities: null, homes: null, posts: [] };
+    const browser = typeof window !== "undefined";
+    const [db, homes, posts] = await Promise.all([
+      // In the browser the shared query cache answers; on the server each request reads afresh.
+      (browser
+        ? context.queryClient.ensureQueryData(universityDbQuery)
+        : fetchUniversityDb()
+      ).catch((error: unknown) => {
+        console.warn("Could not load universities for this page.", error);
+        return null;
+      }),
+      // In the browser the catalog has every home once it has loaded, so only ask before then.
+      deps.university && !(browser && isCatalogReady())
+        ? fetchLiveHomes({ universityId: deps.university }).catch((error: unknown) => {
+            console.warn("Could not load the homes near this university.", error);
+            return null;
+          })
+        : Promise.resolve(null),
+      deps.university ? fetchPublishedPosts() : Promise.resolve(null),
+    ]);
     return {
-      links: [canonical(uni ? `/search?university=${encodeURIComponent(uni.id)}` : "/search")],
+      universities: db ? toPublicUniversities(db) : null,
+      homes,
+      posts: publicGuides(posts)
+        .sort((a, b) => POST_ORDER.indexOf(a.category) - POST_ORDER.indexOf(b.category))
+        .slice(0, 3)
+        .map((g) => ({ slug: g.slug, title: g.title })),
+    };
+  },
+  head: ({ match, loaderData }) => {
+    const list = loaderData?.universities ?? undefined;
+    const uni = universityById(match.search.university, list);
+    // A university the database doesn't have: keep it out of search results.
+    const unknown = Boolean(match.search.university) && Boolean(list) && !uni;
+    const place = uni ? `near ${uni.name}` : "in Zambia";
+    const path = uni ? `/search?university=${encodeURIComponent(uni.id)}` : "/search";
+    const guide = uni
+      ? universityGuide(uni, nearestFirst(loaderData?.homes ?? homesNear(uni.id), uni.id))
+      : null;
+    return {
+      links: [canonical(path)],
+      scripts: guide
+        ? [
+            faqLd(guide.faqs),
+            breadcrumbLd([
+              ["Home", "/"],
+              ["Search", "/search"],
+              [`Student accommodation near ${uni!.short}`, path],
+            ]),
+          ]
+        : [],
       meta: [
         { title: `Student accommodation ${place} | Instayhomes` },
+        ...(unknown ? [{ name: "robots", content: "noindex" }] : []),
         {
           name: "description",
           content: uni
@@ -104,7 +184,12 @@ function SearchPage() {
   const filters = useMemo(() => readFilters(params), [params]);
   const [sort, setSort] = useState<Sort>("recommended");
   const catalog = useCatalog();
-  const { universities: allUniversities, ready: universitiesReady } = useUniversitiesStatus();
+  const loaded = Route.useLoaderData();
+  const live = useUniversitiesStatus();
+  // Until the browser's own read answers, use what the server read (so the first HTML and the
+  // first browser render match).
+  const allUniversities = live.ready ? live.universities : (loaded.universities ?? []);
+  const universitiesReady = live.ready || loaded.universities !== null;
   const university = universityById(params.university, allUniversities);
   // A ?university= link we don't recognise (old link, typo, or a university since removed).
   const unknownUniversity = universitiesReady && Boolean(params.university) && !university;
@@ -125,11 +210,22 @@ function SearchPage() {
     pane.current?.scrollTo({ top: 0 });
   }, [place]);
 
+  // The homes the server read for this university, until the catalog has loaded (or if it fails).
+  const serverHomes = useMemo(
+    () => (university && loaded.homes ? nearestFirst(loaded.homes, university.id) : null),
+    [university, loaded.homes],
+  );
+  const useServerHomes = Boolean(serverHomes) && (catalog.status === "loading" || catalog.failed);
+  const nearHomes: Home[] = useMemo(() => {
+    if (!university) return [];
+    if (useServerHomes) return serverHomes!;
+    return catalog.status === "loading" ? [] : homesNear(university.id);
+  }, [university, useServerHomes, serverHomes, catalog.status]);
   const found: Card[] = useMemo(() => {
+    if (university) return nearHomes.map(homeCard);
     if (catalog.status === "loading") return [];
-    const homes = university ? homesNear(university.id) : searchHomes(params.q ?? "");
-    return homes.map(homeCard);
-  }, [university, params.q, catalog.status]);
+    return searchHomes(params.q ?? "").map(homeCard);
+  }, [university, nearHomes, params.q, catalog.status]);
   const dataset = found;
 
   const matches = useMemo(() => applyFilters(dataset, filters), [dataset, filters]);
@@ -171,8 +267,8 @@ function SearchPage() {
       ? `Homes matching "${params.q}"`
       : "Student accommodation in Zambia";
 
-  const loading = catalog.loading;
-  const failed = catalog.failed;
+  const loading = catalog.loading && !useServerHomes;
+  const failed = catalog.failed && !useServerHomes;
 
   let body;
   if (loading) {
@@ -337,7 +433,16 @@ function SearchPage() {
               <main className="px-4 py-5 sm:px-6">
                 <div className="mx-auto max-w-6xl">
                   {body}
-                  {hasHomes && <SearchStorySection university={university} />}
+                  {university && (
+                    <UniversityGuideSection
+                      guide={universityGuide(university, nearHomes)}
+                      university={university}
+                      posts={loaded.posts}
+                    />
+                  )}
+                  {(hasHomes || university) && (
+                    <SearchStorySection university={university} universities={allUniversities} />
+                  )}
                 </div>
               </main>
 
@@ -883,8 +988,14 @@ function NoHomesYet({ university }: { university: University }) {
 }
 
 /** The text and links under the results, written for the university being searched. */
-function SearchStorySection({ university }: { university: University | null }) {
-  const story = searchStory(university, useUniversities());
+function SearchStorySection({
+  university,
+  universities,
+}: {
+  university: University | null;
+  universities: University[];
+}) {
+  const story = searchStory(university, universities);
   const linkClass =
     "block w-fit rounded-md py-1 text-muted-foreground underline-offset-4 transition-colors duration-150 ease-out hover:text-primary hover:underline";
   return (
@@ -913,6 +1024,119 @@ function SearchStorySection({ university }: { university: University | null }) {
             </div>
           </div>
         ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The written guide on a university page: where students live, getting to campus, staying safe,
+ * questions with answers, links to read before renting, and the outside pages it draws on.
+ * Rendered on the server with the rest of the page, so every answer is in the first HTML.
+ */
+function UniversityGuideSection({
+  guide,
+  university,
+  posts,
+}: {
+  guide: UniversityGuide;
+  university: University;
+  posts: { slug: string; title: string }[];
+}) {
+  const { facts } = guide;
+  return (
+    <section className="mt-8 border-t pt-6" aria-labelledby="university-guide">
+      <h2 id="university-guide" className="type-heading">
+        {guide.heading}
+      </h2>
+      <div className="mt-4 grid max-w-3xl gap-6">
+        <div>
+          <h3 className="type-title">Where students live</h3>
+          <div className="mt-2 space-y-3 text-muted-foreground">
+            <p>{guide.campus}</p>
+            <p>{guide.areas}</p>
+            {facts && (
+              <p>
+                {liveSentence(university, facts)}
+                {facts.nearest && (
+                  <>
+                    {" "}
+                    The closest is{" "}
+                    <Link to="/listing" search={{ home: facts.nearest.id }} className={inlineLink}>
+                      {facts.nearest.title}
+                    </Link>
+                    , about {facts.nearest.km} km from campus.
+                  </>
+                )}
+              </p>
+            )}
+          </div>
+        </div>
+        <div>
+          <h3 className="type-title">Getting to campus</h3>
+          <p className="mt-2 text-muted-foreground">{guide.commute}</p>
+        </div>
+        <div>
+          <h3 className="type-title">Staying safe</h3>
+          <p className="mt-2 text-muted-foreground">{guide.safety}</p>
+          <p className="mt-3 text-muted-foreground">
+            Every home here is covered by our{" "}
+            <TenantProtectionLink className={inlineLink}>Money-back Promise</TenantProtectionLink>.
+            See{" "}
+            <Link to="/help" className={inlineLink}>
+              Help
+            </Link>{" "}
+            for how to report a listing, and{" "}
+            <Link to="/pricing" className={inlineLink}>
+              Pricing
+            </Link>{" "}
+            for what it costs to contact landlords.
+          </p>
+        </div>
+        <div>
+          <h3 className="type-title">Questions students ask about {university.short}</h3>
+          <dl className="mt-2 divide-y overflow-hidden rounded-2xl border bg-card">
+            {guide.faqs.map(([q, a]) => (
+              <div key={q} className="px-4 py-3">
+                <dt className="font-medium text-balance">{q}</dt>
+                <dd className="mt-1 text-muted-foreground">{a}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        {posts.length > 0 && (
+          <div>
+            <h3 className="type-title">Read before you rent</h3>
+            <ul className="mt-2 space-y-1">
+              {posts.map((post) => (
+                <li key={post.slug}>
+                  <Link to="/blog/$slug" params={{ slug: post.slug }} className={inlineLink}>
+                    {post.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {guide.sources.length > 0 && (
+          <div>
+            <h3 className="type-subtitle text-muted-foreground">Sources</h3>
+            <ul className="mt-1 space-y-1 text-[13px] text-muted-foreground">
+              {guide.sources.map((source) => (
+                <li key={source.url}>
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline-offset-4 hover:text-foreground hover:underline"
+                  >
+                    {source.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </section>
   );

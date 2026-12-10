@@ -64,7 +64,7 @@ import {
   type Room,
 } from "@/lib/homes";
 import { universityById, useUniversities } from "@/lib/universities";
-import { dbConfigured } from "@/lib/db/client";
+import { dbConfigured, supabase } from "@/lib/db/client";
 import { fetchLiveHome } from "@/lib/db/homes";
 import { UniversityMark } from "@/components/university-mark";
 import { cn } from "@/lib/utils";
@@ -85,13 +85,24 @@ export const Route = createFileRoute("/listing")({
   // The home is read on the server (anon read of a live listing) so the first HTML has its meta
   // and content. The landlord's contact is never part of this: it loads in the browser.
   loaderDeps: ({ search }) => ({ home: search.home }),
-  loader: async ({ deps }): Promise<{ home: Home | null }> => {
-    if (!deps.home || !dbConfigured) return { home: null };
+  // The nearest university's short name is read too, so the title's "near UNZA" is in the first
+  // HTML (the browser's university list is empty on the server).
+  loader: async ({ deps }): Promise<{ home: Home | null; nearShort: string | null }> => {
+    if (!deps.home || !dbConfigured) return { home: null, nearShort: null };
     try {
-      return { home: await fetchLiveHome(deps.home) };
+      const home = await fetchLiveHome(deps.home);
+      const nearId = home?.universities[0]?.id;
+      if (!nearId) return { home, nearShort: null };
+      const uni = await supabase
+        .from("universities")
+        .select("short")
+        .eq("id", nearId)
+        .maybeSingle();
+      if (uni.error) console.warn("Could not load this home's university.", uni.error);
+      return { home, nearShort: uni.data?.short ?? null };
     } catch (error) {
       console.warn("Could not load this home on the server.", error);
-      return { home: null };
+      return { home: null, nearShort: null };
     }
   },
   head: ({ match, loaderData }) => {
@@ -108,8 +119,10 @@ export const Route = createFileRoute("/listing")({
         ],
       };
     }
-    const uni = universityById(home.universities[0]?.id);
-    const near = uni ? ` near ${uni.short}` : "";
+    const short =
+      (loaderData?.home?.id === home.id ? loaderData.nearShort : null) ??
+      universityById(home.universities[0]?.id)?.short;
+    const near = short ? ` near ${short}` : "";
     const cover = home.photos[0]?.src ?? "";
     return {
       links: [canonical(`/listing?home=${encodeURIComponent(home.id)}`)],

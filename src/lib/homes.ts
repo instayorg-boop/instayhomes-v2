@@ -290,14 +290,18 @@ export function homeCard(home: Home): HomeCard {
   };
 }
 
-/** Listed homes near a university, nearest first. */
-export function homesNear(universityId: string) {
-  const km = (home: Home) =>
-    parseFloat(home.universities.find((u) => u.id === universityId)?.distance ?? "99");
-  return catalog
+/** Kilometres from a home to a university's nearest campus (99 when unknown). */
+export const kmTo = (home: Home, universityId: string) =>
+  parseFloat(home.universities.find((u) => u.id === universityId)?.distance ?? "99");
+
+/** Of these homes, the listed ones near a university, nearest first. Pure. */
+export const nearestFirst = (homes: readonly Home[], universityId: string) =>
+  homes
     .filter((home) => isListed(home) && home.universities.some((u) => u.id === universityId))
-    .sort((a, b) => km(a) - km(b));
-}
+    .sort((a, b) => kmTo(a, universityId) - kmTo(b, universityId));
+
+/** Listed homes near a university, nearest first. */
+export const homesNear = (universityId: string) => nearestFirst(catalog, universityId);
 
 /** Free-text search over title, area, city and nearby universities. Empty query: every listed home. */
 export function searchHomes(query: string) {

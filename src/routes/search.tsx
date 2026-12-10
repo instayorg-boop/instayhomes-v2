@@ -99,12 +99,13 @@ export const Route = createFileRoute("/search")({
     const browser = typeof window !== "undefined";
     const [db, homes, posts] = await Promise.all([
       // In the browser the shared query cache answers; on the server each request reads afresh.
-      (browser ? context.queryClient.ensureQueryData(universityDbQuery) : fetchUniversityDb()).catch(
-        (error: unknown) => {
-          console.warn("Could not load universities for this page.", error);
-          return null;
-        },
-      ),
+      (browser
+        ? context.queryClient.ensureQueryData(universityDbQuery)
+        : fetchUniversityDb()
+      ).catch((error: unknown) => {
+        console.warn("Could not load universities for this page.", error);
+        return null;
+      }),
       // In the browser the catalog has every home once it has loaded, so only ask before then.
       deps.university && !(browser && isCatalogReady())
         ? fetchLiveHomes({ universityId: deps.university }).catch((error: unknown) => {
@@ -1061,11 +1062,7 @@ function UniversityGuideSection({
                   <>
                     {" "}
                     The closest is{" "}
-                    <Link
-                      to="/listing"
-                      search={{ home: facts.nearest.id }}
-                      className={inlineLink}
-                    >
+                    <Link to="/listing" search={{ home: facts.nearest.id }} className={inlineLink}>
                       {facts.nearest.title}
                     </Link>
                     , about {facts.nearest.km} km from campus.

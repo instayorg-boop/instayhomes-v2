@@ -73,7 +73,7 @@ const GUIDES: Record<string, GuideText> = {
     campus:
       "The University of Lusaka has more than one campus. Its Mass Media campus is on Alick Nkata Road, there is a campus at Leopards Hill, and a third at Silverest near Chongwe, outside the city.",
     areas:
-      "UNILUS runs its own student hostels, and students apply for a room online each intake. Many students also rent nearby, in areas such as Longacres and Rhodes Park close to the Mass Media campus. If you study at Silverest, look for a home near that campus, since it is a long trip from town.",
+      "UNILUS runs its own student hostels, and students apply for a room online before each intake. Spaces are limited, so many students rent a room near the campus they attend. If you study at Silverest, look for a home near that campus, since it is a long trip from town.",
     commute:
       "The Mass Media and Leopards Hill campuses are both reached by minibus and taxi from central Lusaka. Silverest is on the Great East Road towards Chongwe, so living in town means a long daily trip.",
     safety: lusakaSafety,
@@ -90,6 +90,12 @@ const GUIDES: Record<string, GuideText> = {
         "Can international students rent near UNILUS?",
         "Yes. International students can rent any home listed near UNILUS and arrange a viewing with the landlord on WhatsApp before they arrive.",
       ],
+    ],
+    sources: [
+      {
+        label: "UNILUS: Applying for accommodation",
+        url: "https://www.unilus.ac.zm/site/accommodation",
+      },
     ],
   },
   cavendish: {
@@ -111,31 +117,42 @@ const GUIDES: Record<string, GuideText> = {
       ],
       [
         "Can international students rent near Cavendish?",
-        "Yes. Cavendish has many international students, and they can rent any home listed near either campus. You can arrange a viewing with the landlord on WhatsApp before you travel.",
+        "Yes. International students can rent any home listed near either campus, and arrange a viewing with the landlord on WhatsApp before they travel.",
       ],
+    ],
+    sources: [
+      {
+        label: "Wikipedia: Cavendish University Zambia",
+        url: "https://en.wikipedia.org/wiki/Cavendish_University_Zambia",
+      },
     ],
   },
   zcas: {
-    campus:
-      "ZCAS University's campus is on Dedan Kimathi Road in Lusaka, close to the city centre.",
+    campus: "ZCAS University's campus is on Dedan Kimathi Road in Lusaka.",
     areas:
-      "ZCAS has its own hostels, but they are often full for the whole semester, and new students are asked not to pay for a hostel room until one is offered. Most students therefore rent off campus, in areas within easy reach of the city centre.",
+      "ZCAS has its own hostels, but they have been full for whole semesters, and new students have been told not to pay for a hostel room until one is offered. Many students therefore rent off campus, on a direct route to Dedan Kimathi Road.",
     commute:
-      "Being close to town is a plus: many minibus routes end near the city centre, so you can live in a wider choice of areas and still get to class. Check the route at rush hour, when the centre is slow.",
+      "Before you sign, take the trip from the home to campus once at the time of your first class, so you know how long it takes in traffic and how many minibuses you need. When you compare homes, add the monthly fares to the rent, and check whether water, electricity and wifi are included.",
     safety: lusakaSafety,
     faqs: [
       [
         "Does ZCAS University have hostels?",
-        "Yes, but ZCAS hostels are often full for the whole semester, and returning students keep their rooms. New students should wait for a confirmed offer before paying, and many rent a room off campus.",
+        "Yes, but ZCAS hostels have been full for whole semesters, and returning students keep their rooms. New students should wait for a confirmed offer before paying, and many rent a room off campus.",
       ],
       [
         "Where is ZCAS University?",
-        "The ZCAS University campus is on Dedan Kimathi Road in Lusaka, close to the city centre.",
+        "The ZCAS University campus is on Dedan Kimathi Road in Lusaka.",
       ],
       [
         "Can international students rent near ZCAS?",
         "Yes. International students can rent any home listed near ZCAS and arrange a viewing with the landlord on WhatsApp before they arrive.",
       ],
+    ],
+    sources: [
+      {
+        label: "ZCAS University: Accommodation booking notice (May 2024)",
+        url: "https://zcasu.edu.zm/wp-content/uploads/2024/05/Accommodation-booking-May-2024.pdf",
+      },
     ],
   },
   cbu: {
@@ -144,7 +161,7 @@ const GUIDES: Record<string, GuideText> = {
     areas:
       "CBU has halls of residence on its main campus, but all rooms are shared and places are given out first come, first served. Many students live off campus in boarding houses close to the university, so they can walk to class.",
     commute:
-      "Living within walking distance of Riverside saves on bus fares, which students say is one of the biggest costs of living off campus. If you live further out, check the minibus route to Jambo Drive before you sign.",
+      "Living within walking distance of Riverside saves on bus fares. A study of CBU students living off campus found that commuting costs add to the strain on their budgets. If you live further out, check the minibus route to Jambo Drive before you sign.",
     safety:
       "View a room in person before you pay anything, and never send money to someone you have not met. Ask how the house handles power cuts and load shedding, check that doors and windows lock, and agree in writing who fixes things when they break.",
     faqs: [
@@ -161,6 +178,16 @@ const GUIDES: Record<string, GuideText> = {
         "Yes. International students can rent any home listed near CBU and arrange a viewing with the landlord on WhatsApp before they arrive in Kitwe.",
       ],
     ],
+    sources: [
+      {
+        label: "CBU Dean of Students: Accommodation section",
+        url: "https://www.cbu.ac.zm/schoolsAndUnits/deanofstudents/accommodation-section/",
+      },
+      {
+        label: "Study: challenges of off-campus accommodation at CBU (IJRISS)",
+        url: "https://repository.gyaanarth.com/ijriss/9/10/challenges-faced-by-university-students-in-off-campus-accommodation-a-case-of-copperbelt-university-kitwe-zambia-2520",
+      },
+    ],
   },
   texila: {
     campus: "Texila American University Zambia is in Lilayi, in the south of Lusaka.",
@@ -176,7 +203,7 @@ const GUIDES: Record<string, GuideText> = {
       ],
       [
         "Can international students rent near Texila?",
-        "Yes. Many Texila students come from abroad, and they can rent any home listed near the campus. You can arrange a viewing with the landlord on WhatsApp before you travel.",
+        "Yes. International students can rent any home listed near the campus, and arrange a viewing with the landlord on WhatsApp before they travel.",
       ],
       [
         "Should I live in town or near the Texila campus?",
@@ -192,7 +219,10 @@ const GUIDES: Record<string, GuideText> = {
       "A home near Lilayi saves time and fares. If you choose a home in town, check the route and the travel time at rush hour first.",
     safety: lusakaSafety,
     faqs: [
-      ["Where is Gideon Robert University?", "Gideon Robert University is in Lilayi, in the south of Lusaka."],
+      [
+        "Where is Gideon Robert University?",
+        "Gideon Robert University is in Lilayi, in the south of Lusaka.",
+      ],
       [
         "Should I live in town or near the Gideon Robert campus?",
         "Most students are better off living near the campus in Lilayi, since the trip from central Lusaka is long.",

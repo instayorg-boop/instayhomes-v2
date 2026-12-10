@@ -93,7 +93,11 @@ export const Route = createFileRoute("/listing")({
       const home = await fetchLiveHome(deps.home);
       const nearId = home?.universities[0]?.id;
       if (!nearId) return { home, nearShort: null };
-      const uni = await supabase.from("universities").select("short").eq("id", nearId).maybeSingle();
+      const uni = await supabase
+        .from("universities")
+        .select("short")
+        .eq("id", nearId)
+        .maybeSingle();
       if (uni.error) console.warn("Could not load this home's university.", uni.error);
       return { home, nearShort: uni.data?.short ?? null };
     } catch (error) {

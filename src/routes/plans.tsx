@@ -1785,7 +1785,7 @@ function IntlRequestReceived({
 }) {
   const firstName = user?.name.trim().split(/\s+/)[0] ?? "";
   const message = [
-    `Hi Instayhomes! I'd like help finding a home. Ref ${request.reference}.`,
+    `Hi Instay Homes! I'd like help finding a home. Ref ${request.reference}.`,
     request.roomName ? `I'm interested in ${request.roomName}.` : null,
     `University: ${request.university}. Arriving: ${request.arriving}. Budget: ${request.budget}.`,
   ]

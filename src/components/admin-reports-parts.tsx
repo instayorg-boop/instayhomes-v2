@@ -39,7 +39,7 @@ export const statusTone: Record<ReportStatus, Tone> = {
 
 /** A ready-to-send WhatsApp message to whoever sent the report. */
 export function reporterMessage(r: AdminReport, name: string, from: string) {
-  const hi = `Hi ${name.split(" ")[0]}, it's ${from.split(" ")[0]} from Instayhomes.`;
+  const hi = `Hi ${name.split(" ")[0]}, it's ${from.split(" ")[0]} from Instay Homes.`;
   if (r.kind === "claim") {
     return `${hi} We've got your Money-back claim${r.reference ? ` (${r.reference})` : ""} about ${r.homeName}. We're looking into it and will get back to you soon.`;
   }

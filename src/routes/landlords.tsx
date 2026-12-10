@@ -22,19 +22,19 @@ export const Route = createFileRoute("/landlords")({
   head: () => ({
     links: [canonical("/landlords")],
     meta: [
-      { title: "List your property | Instayhomes" },
-      { property: "og:title", content: "List your property | Instayhomes" },
+      { title: "List your property | Instay Homes" },
+      { property: "og:title", content: "List your property | Instay Homes" },
       {
         property: "og:description",
         content:
-          "List your hostel, boarding house or student apartment on Instayhomes and students near the university message you directly on WhatsApp.",
+          "List your hostel, boarding house or student apartment on Instay Homes and students near the university message you directly on WhatsApp.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       {
         name: "description",
         content:
-          "List your hostel, boarding house or student apartment on Instayhomes and students near the university message you directly on WhatsApp.",
+          "List your hostel, boarding house or student apartment on Instay Homes and students near the university message you directly on WhatsApp.",
       },
     ],
   }),
@@ -43,7 +43,7 @@ export const Route = createFileRoute("/landlords")({
 
 const photo =
   "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1600&q=80";
-const chatLink = teamChatLink("Hi Instayhomes, I'd like to list my property.");
+const chatLink = teamChatLink("Hi Instay Homes, I'd like to list my property.");
 
 const steps = [
   { title: "Message our team", text: "Tell us about your property on WhatsApp." },

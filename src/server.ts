@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { legacyUniversityRedirect } from "./lib/university-pages";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -49,6 +50,12 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    // Old university addresses (/search?university=unza) moved for good to
+    // /student-accommodation/unza, so search engines carry their ranking over.
+    if (request.method === "GET" || request.method === "HEAD") {
+      const moved = legacyUniversityRedirect(request.url);
+      if (moved) return new Response(null, { status: 301, headers: { Location: moved } });
+    }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

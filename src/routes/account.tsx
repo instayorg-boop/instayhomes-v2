@@ -39,15 +39,15 @@ import {
 export const Route = createFileRoute("/account")({
   head: () => ({
     meta: [
-      { title: "Your account | Instayhomes" },
+      { title: "Your account | Instay Homes" },
       {
         name: "description",
-        content: "Manage your Instayhomes account, access plan and saved homes.",
+        content: "Manage your Instay Homes account, access plan and saved homes.",
       },
-      { property: "og:title", content: "Your account | Instayhomes" },
+      { property: "og:title", content: "Your account | Instay Homes" },
       {
         property: "og:description",
-        content: "Manage your Instayhomes account, access plan and saved homes.",
+        content: "Manage your Instay Homes account, access plan and saved homes.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

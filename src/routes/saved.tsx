@@ -13,13 +13,13 @@ import { usePlusUser } from "@/lib/plus";
 export const Route = createFileRoute("/saved")({
   head: () => ({
     meta: [
-      { title: "Saved homes | Instayhomes" },
+      { title: "Saved homes | Instay Homes" },
       {
         name: "description",
         content:
           "Keep your favourite student homes together and compare room prices and availability before arranging a viewing.",
       },
-      { property: "og:title", content: "Saved homes | Instayhomes" },
+      { property: "og:title", content: "Saved homes | Instay Homes" },
       {
         property: "og:description",
         content: "Your shortlist of student homes, with room prices and availability in one place.",

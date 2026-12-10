@@ -42,7 +42,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/admin/landlords/")({
   validateSearch: landlordsSearch,
   head: () =>
-    adminHead("Landlords", "Everyone who lets homes on Instayhomes, and what we've checked."),
+    adminHead("Landlords", "Everyone who lets homes on Instay Homes, and what we've checked."),
   component: Landlords,
 });
 

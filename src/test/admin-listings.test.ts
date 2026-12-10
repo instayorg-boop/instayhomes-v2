@@ -298,7 +298,7 @@ describe("list pages: search params, sorting and quick edits", () => {
   });
   it("writes a friendly check-in message with first names", () => {
     expect(checkInText("Grace Banda", "Rhodes Park flat", "Bupe Sakala")).toMatch(
-      /^Hi Grace, it's Bupe from Instayhomes\. Quick check on Rhodes Park flat/,
+      /^Hi Grace, it's Bupe from Instay Homes\. Quick check on Rhodes Park flat/,
     );
   });
 });

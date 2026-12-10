@@ -14,7 +14,7 @@ import { paymentsFunctionUrl } from "@/lib/payment-provider";
 // Prices are real. One payment unlocks contact with every landlord. The rest of `features`
 // is PLACEHOLDER copy until each plan's contents are confirmed.
 export const plusPromise =
-  "One payment gives you 30 days to contact every landlord on Instayhomes, as often as you like.";
+  "One payment gives you 30 days to contact every landlord on Instay Homes, as often as you like.";
 export const accessPeriod = "30 days of chats";
 export const plans = [
   {
@@ -24,7 +24,7 @@ export const plans = [
     amount: 199,
     currency: "ZMW",
     features: [
-      "Contact every landlord on Instayhomes",
+      "Contact every landlord on Instay Homes",
       "Message as many as you like, whenever you like",
       "Chat directly on WhatsApp, with your first message written for you",
     ],
@@ -36,8 +36,8 @@ export const plans = [
     amount: 399,
     currency: "ZMW",
     features: [
-      "Contact every landlord on Instayhomes, as often as you like",
-      "An Instayhomes helper shortlists rooms for you",
+      "Contact every landlord on Instay Homes, as often as you like",
+      "An Instay Homes helper shortlists rooms for you",
       "Help arranging viewings with landlords",
     ],
   },

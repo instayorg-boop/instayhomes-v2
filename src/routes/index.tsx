@@ -24,24 +24,41 @@ import {
   cityAndCount,
   listingCount,
   matchUniversities,
+  toPublicUniversities,
   useUniversities,
   useUniversitiesStatus,
   universitiesWithListings,
   type University,
 } from "@/lib/universities";
 import { cn } from "@/lib/utils";
+import { dbConfigured } from "@/lib/db/client";
+import { fetchUniversityDb } from "@/lib/db/universities";
 
 export const Route = createFileRoute("/")({
+  // The university tiles and footer links are read on the server (anon reads, public data only),
+  // so the first HTML links to every university page for crawlers that run no JavaScript. In the
+  // browser the shared query fills them in, so a visit back to the home page never waits on this.
+  loader: async (): Promise<{ universities: University[] | null }> => {
+    if (!dbConfigured || typeof window !== "undefined") return { universities: null };
+    const db = await fetchUniversityDb().catch((error: unknown) => {
+      console.warn("Could not load universities for the home page.", error);
+      return null;
+    });
+    return { universities: db ? toPublicUniversities(db) : null };
+  },
   head: () => ({
     links: [canonical("/")],
     scripts: [faqLd(faqs)],
     meta: [
-      { title: "Student accommodation near universities in Zambia | Instayhomes" },
+      { title: "Student accommodation near universities in Zambia | Instay Homes" },
       {
         name: "description",
         content: HERO_DESCRIPTION,
       },
-      { property: "og:title", content: "Student accommodation near your university | Instayhomes" },
+      {
+        property: "og:title",
+        content: "Student accommodation near your university | Instay Homes",
+      },
       {
         property: "og:description",
         content:
@@ -58,7 +75,7 @@ export const Route = createFileRoute("/")({
 
 const faqs = [
   [
-    "Is Instayhomes registered?",
+    "Is Instay Homes registered?",
     "Yes. We're Instay Homes Limited, registered in Zambia with PACRA (no. 120261049684), and you can see our certificate. You pay us through a prompt on your own phone, never to a person's number.",
   ],
   [
@@ -74,7 +91,7 @@ const faqs = [
     "Tell us within 30 days of starting your plan. If we confirm it was taken when you contacted the landlord, you choose: your money back or 30 free days. You can also keep messaging other landlords in the meantime.",
   ],
   [
-    "Do I pay rent or a deposit through Instayhomes?",
+    "Do I pay rent or a deposit through Instay Homes?",
     "No. You agree rent and deposit with the landlord. See the room first and get a receipt. If a landlord asks for rent or a deposit before a viewing, don't pay, and report them to us.",
   ],
   [
@@ -83,7 +100,7 @@ const faqs = [
   ],
   [
     "I'm not in Lusaka yet. Can you help?",
-    "Yes. With Assisted (K399), an Instayhomes helper shortlists rooms and arranges viewings for you. Moving from abroad? Talk to our team about the International plan first.",
+    "Yes. With Assisted (K399), an Instay Homes helper shortlists rooms and arranges viewings for you. Moving from abroad? Talk to our team about the International plan first.",
   ],
   [
     "What if a listing is fake, not as shown or the price changes?",
@@ -130,7 +147,12 @@ const sectionTitle =
   "type-heading text-balance text-xl sm:text-2xl lg:text-[28px] lg:leading-[34px]";
 
 function Index() {
-  const { universities, ready } = useUniversitiesStatus();
+  const loaded = Route.useLoaderData();
+  const live = useUniversitiesStatus();
+  // Until the browser's own read answers, use what the server read (so the first HTML and the
+  // first browser render match).
+  const universities = live.ready ? live.universities : (loaded.universities ?? []);
+  const ready = live.ready || loaded.universities !== null;
   const listedUniversities = universitiesWithListings(universities);
   const featuredUniversities = listedUniversities.slice(0, UNIVERSITY_TILES);
   return (
@@ -322,7 +344,7 @@ function Index() {
         </main>
       </PagePanel>
 
-      <SiteFooter />
+      <SiteFooter universities={universities} />
     </div>
   );
 }

@@ -13,7 +13,7 @@ export function describeSignInError(message: string | null | undefined): SignInE
   if (/failed to fetch|network|offline|timeout|load failed/.test(m)) {
     return {
       kind: "network",
-      text: "We couldn't reach Instayhomes. Check your connection and try again.",
+      text: "We couldn't reach Instay Homes. Check your connection and try again.",
     };
   }
   if (/invalid login credentials/.test(m)) {

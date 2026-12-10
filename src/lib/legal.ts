@@ -1,5 +1,5 @@
 // Terms of use and privacy policy wording.
-// DRAFT: written to describe how Instayhomes works today. A lawyer must review it before launch;
+// DRAFT: written to describe how Instay Homes works today. A lawyer must review it before launch;
 // set `legalIsDraft` to false once they have, and update `legalUpdated`.
 import { company } from "@/lib/company";
 import { plans } from "@/lib/plus";
@@ -7,7 +7,7 @@ import { plans } from "@/lib/plus";
 export const legalIsDraft = true;
 export const legalUpdated = "24 November 2026";
 // PLACEHOLDER: the support email.
-export const companyName = "Instayhomes";
+export const companyName = "Instay Homes";
 export const legalEmail = "hello@instayhomes.com";
 
 export type LegalSection = { id: string; title: string; paragraphs?: string[]; list?: string[] };
@@ -25,10 +25,10 @@ export const terms: LegalDoc = {
   sections: [
     {
       id: "using-instayhomes",
-      title: "Using Instayhomes",
+      title: "Using Instay Homes",
       paragraphs: [
         `${companyName} is run by ${company.legalName}, a private company registered in Zambia with ${company.registeredWith} (company no. ${company.registrationNumber}), registered address ${company.registeredAddress}. We list rooms and homes for rent near universities in Zambia and connect students with the landlords who rent them. Landlords list for free.`,
-        "You must be at least 16 to use Instayhomes, and the information you give us when you sign up must be true. Don't use Instayhomes to send spam, harass anyone, or advertise homes you don't have the right to rent.",
+        "You must be at least 16 to use Instay Homes, and the information you give us when you sign up must be true. Don't use Instay Homes to send spam, harass anyone, or advertise homes you don't have the right to rent.",
       ],
     },
     {
@@ -55,7 +55,7 @@ export const terms: LegalDoc = {
       paragraphs: [
         "Before a listing goes live, we check the landlord's NRC and proof they own or manage the home, and review the photos. Checked landlords have a blue tick.",
         "Landlords must honour the rent, deposit and move-in date shown on their listing. We flag unfair lease terms, and we remove and ban landlords who are dishonest.",
-        "Your rental agreement, rent and deposit are between you and the landlord. Instayhomes isn't a party to that agreement and doesn't collect rent. Always view a home before you pay any rent or deposit.",
+        "Your rental agreement, rent and deposit are between you and the landlord. Instay Homes isn't a party to that agreement and doesn't collect rent. Always view a home before you pay any rent or deposit.",
       ],
     },
     {
@@ -104,7 +104,7 @@ export const privacy: LegalDoc = {
       list: [
         "Account: your name, email and, if you choose, your university.",
         "Payments: the mobile money number you pay from and your receipts. We never see or store your PIN.",
-        "Usage: the pages you visit and homes you look at, so we can improve Instayhomes.",
+        "Usage: the pages you visit and homes you look at, so we can improve Instay Homes.",
         "Messages to our team: what you send us when you ask for help.",
       ],
     },
@@ -115,14 +115,14 @@ export const privacy: LegalDoc = {
         "To run your account and your plan.",
         "To send your receipts and important updates about your account.",
         "To help you when you contact us.",
-        "To keep Instayhomes safe, for example by spotting fake listings.",
+        "To keep Instay Homes safe, for example by spotting fake listings.",
       ],
     },
     {
       id: "who-we-share-it-with",
       title: "Who we share it with",
       paragraphs: [
-        "Mobile money providers, to take your payment. Service providers who help us run Instayhomes, such as hosting and email, under contracts that protect your data.",
+        "Mobile money providers, to take your payment. Service providers who help us run Instay Homes, such as hosting and email, under contracts that protect your data.",
         "We never sell your data. We only share it with anyone else if the law requires it. When you message a landlord, you choose what to send them on WhatsApp.",
       ],
     },

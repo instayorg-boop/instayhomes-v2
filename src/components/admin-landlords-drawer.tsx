@@ -236,7 +236,7 @@ function LandlordDetails({
             {l.whatsapp && (
               <WhatsAppLink
                 phone={l.whatsapp}
-                text={`Hi ${l.name.split(" ")[0]}, it's the Instayhomes team.`}
+                text={`Hi ${l.name.split(" ")[0]}, it's the Instay Homes team.`}
                 className="flex-1 md:flex-none"
               />
             )}

@@ -96,7 +96,9 @@ export function MobileMenu({
                     return (
                       <li key={item}>
                         <a
-                          href="#"
+                          href={
+                            item === "How it works" ? "/#how-it-works" : (pagePaths[item] ?? "/")
+                          }
                           aria-current={here ? "page" : undefined}
                           onClick={(event) => onNavigate(event, item)}
                           className={`flex h-9 items-center rounded-lg px-3.5 font-medium transition-[scale,background-color] duration-150 active:scale-[0.98] ${

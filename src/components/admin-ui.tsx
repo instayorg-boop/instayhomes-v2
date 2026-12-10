@@ -29,9 +29,9 @@ import { cn } from "@/lib/utils";
 
 export const adminHead = (title: string, description: string) => ({
   meta: [
-    { title: `${title} · Instayhomes admin` },
+    { title: `${title} · Instay Homes admin` },
     { name: "description", content: description },
-    { property: "og:title", content: `${title} · Instayhomes admin` },
+    { property: "og:title", content: `${title} · Instay Homes admin` },
     { property: "og:description", content: description },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

@@ -38,7 +38,7 @@ export type Campus = {
   city: string;
   lat: number;
   lng: number;
-  /** Instayhomes serves this campus. Only active campuses are promoted on the public site. */
+  /** Instay Homes serves this campus. Only active campuses are promoted on the public site. */
   active: boolean;
   createdAt: string;
   updatedAt: string;
@@ -103,7 +103,7 @@ export const campusesOf = (db: UniversityDb, universityId: string) =>
   db.campuses
     .filter((c) => c.universityId === universityId)
     .sort((a, b) => a.name.localeCompare(b.name));
-/** Only the campuses Instayhomes serves (what the public site may use). */
+/** Only the campuses Instay Homes serves (what the public site may use). */
 export const activeCampuses = <C extends { active: boolean }>(campuses: readonly C[]) =>
   campuses.filter((c) => c.active);
 /** A university is active (public, with its logo) when at least one of its campuses is. */

@@ -47,9 +47,9 @@ export const Route = createFileRoute("/blog/$slug")({
         : [],
       meta: guide
         ? [
-            { title: `${guide.title} | Instayhomes` },
+            { title: `${guide.title} | Instay Homes` },
             { name: "description", content: guide.dek },
-            { property: "og:title", content: `${guide.title} | Instayhomes` },
+            { property: "og:title", content: `${guide.title} | Instay Homes` },
             { property: "og:description", content: guide.dek },
             { property: "og:type", content: "article" },
             { name: "twitter:card", content: "summary_large_image" },
@@ -64,14 +64,14 @@ export const Route = createFileRoute("/blog/$slug")({
               : []),
           ]
         : [
-            { title: "Guide not found | Instayhomes" },
+            { title: "Guide not found | Instay Homes" },
             {
               name: "description",
-              content: "This guide is not available. Browse the other Instayhomes guides.",
+              content: "This guide is not available. Browse the other Instay Homes guides.",
             },
             {
               property: "og:title",
-              content: "Guide not found | Instayhomes",
+              content: "Guide not found | Instay Homes",
             },
             {
               property: "og:description",
@@ -146,7 +146,7 @@ function Article({ guide, pool }: { guide: Guide; pool: Guide[] }) {
             IH
           </span>
           <div>
-            <p className="font-medium">Instayhomes team</p>
+            <p className="font-medium">Instay Homes team</p>
             <p className="text-xs tabular-nums text-muted-foreground">
               {formatGuideDate(guide.published)} · {guide.minutes} min read
             </p>

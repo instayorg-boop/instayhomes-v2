@@ -10,11 +10,11 @@ import { countdownToLaunch, isLaunchOpen } from "@/lib/launch";
 export const Route = createFileRoute("/opening-soon")({
   head: () => ({
     meta: [
-      { title: "We're opening soon | Instayhomes" },
+      { title: "We're opening soon | Instay Homes" },
       {
         name: "description",
         content:
-          "Instayhomes opens for browsing tomorrow. Leave your phone number for a launch notification.",
+          "Instay Homes opens for browsing tomorrow. Leave your phone number for a launch notification.",
       },
       { name: "robots", content: "noindex, nofollow" },
     ],
@@ -106,7 +106,7 @@ function OpeningSoon() {
           <span className="block">tomorrow</span>
         </h1>
         <p className="mx-auto mt-2 max-w-[520px] text-sm text-muted-foreground">
-          Instayhomes helps students in Zambia find a place to stay near campus and connect with
+          Instay Homes helps students in Zambia find a place to stay near campus and connect with
           landlords. We’re getting everything ready for you.
         </p>
 
@@ -178,7 +178,7 @@ function OpeningSoon() {
                           className="mt-1 size-4 shrink-0 accent-primary"
                         />
                         <span>
-                          It’s okay to send me one message when Instayhomes opens for browsing.
+                          It’s okay to send me one message when Instay Homes opens for browsing.
                         </span>
                       </label>
                       {error && (

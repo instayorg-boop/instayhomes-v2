@@ -34,19 +34,19 @@ export const Route = createFileRoute("/about")({
   head: () => ({
     links: [canonical("/about")],
     meta: [
-      { title: "About us | Instayhomes" },
-      { property: "og:title", content: "About us | Instayhomes" },
+      { title: "About us | Instay Homes" },
+      { property: "og:title", content: "About us | Instay Homes" },
       {
         property: "og:description",
         content:
-          "Instayhomes helps students in Zambia find student accommodation near campus, with real people on WhatsApp.",
+          "Instay Homes helps students in Zambia find student accommodation near campus, with real people on WhatsApp.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       {
         name: "description",
         content:
-          "Instayhomes helps students in Zambia find student accommodation near campus, with real people on WhatsApp.",
+          "Instay Homes helps students in Zambia find student accommodation near campus, with real people on WhatsApp.",
       },
     ],
   }),
@@ -80,7 +80,7 @@ const founders = [
   {
     name: "Marcus Chongwani",
     role: "Chief Executive Officer · Software engineer",
-    text: "Builds Instayhomes and leads the team.",
+    text: "Builds Instay Homes and leads the team.",
     photo: marcusPhoto,
   },
   {
@@ -106,7 +106,7 @@ function AboutPage() {
           <PageHero
             title="Real homes near campus."
             accent="Real people on WhatsApp."
-            sub="Instayhomes helps students in Zambia find hostels, boarding houses and student apartments with landlords you chat with directly. Made in Lusaka."
+            sub="Instay Homes helps students in Zambia find hostels, boarding houses and student apartments with landlords you chat with directly. Made in Lusaka."
           />
 
           {/* The story, one chapter at a time: words on one side, photos on the other. */}
@@ -124,7 +124,7 @@ function AboutPage() {
               prices that change when you call, and deposits paid to people who don't own the room.
             </p>
             <p>
-              We started Instayhomes so the search begins with homes that are real. Our team checks
+              We started Instay Homes so the search begins with homes that are real. Our team checks
               every landlord, and every listing shows its price and move-in date.
             </p>
           </Chapter>

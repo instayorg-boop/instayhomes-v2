@@ -39,20 +39,20 @@ export const Route = createFileRoute("/claim")({
   }),
   head: () => ({
     meta: [
-      { title: "Ask for a refund or credit | Money-back Promise | Instayhomes" },
+      { title: "Ask for a refund or credit | Money-back Promise | Instay Homes" },
       {
         name: "description",
         content:
-          "Ask Instayhomes to review a listing and request a refund or credit under the Money-back Promise.",
+          "Ask Instay Homes to review a listing and request a refund or credit under the Money-back Promise.",
       },
       {
         property: "og:title",
-        content: "Ask for a refund or credit | Money-back Promise | Instayhomes",
+        content: "Ask for a refund or credit | Money-back Promise | Instay Homes",
       },
       {
         property: "og:description",
         content:
-          "Ask Instayhomes to review a listing and request a refund or credit under the Money-back Promise.",
+          "Ask Instay Homes to review a listing and request a refund or credit under the Money-back Promise.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -62,7 +62,7 @@ export const Route = createFileRoute("/claim")({
   component: ClaimPage,
 });
 
-const teamChat = teamChatLink("Hi Instayhomes, I need help with the Money-back Promise.");
+const teamChat = teamChatLink("Hi Instay Homes, I need help with the Money-back Promise.");
 const OTHER = "__other";
 
 function ClaimPage() {

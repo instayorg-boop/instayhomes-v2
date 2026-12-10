@@ -59,6 +59,10 @@ export function toPublicUniversities(db: {
     }));
 }
 
+/** Universities with at least one live listing, for the homepage's listings section. */
+export const universitiesWithListings = (universities: readonly University[]) =>
+  universities.filter((uni) => (uni.listings ?? 0) > 0);
+
 export const universityById = (
   id: string | null | undefined,
   list: readonly University[] = known,

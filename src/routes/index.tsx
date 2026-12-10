@@ -26,6 +26,7 @@ import {
   matchUniversities,
   useUniversities,
   useUniversitiesStatus,
+  universitiesWithListings,
   type University,
 } from "@/lib/universities";
 import { cn } from "@/lib/utils";
@@ -125,11 +126,13 @@ function AllUniversitiesButton() {
   );
 }
 
-const sectionTitle = "type-heading text-balance";
+const sectionTitle =
+  "type-heading text-balance text-xl sm:text-2xl lg:text-[28px] lg:leading-[34px]";
 
 function Index() {
   const { universities, ready } = useUniversitiesStatus();
-  const featuredUniversities = universities.slice(0, UNIVERSITY_TILES);
+  const listedUniversities = universitiesWithListings(universities);
+  const featuredUniversities = listedUniversities.slice(0, UNIVERSITY_TILES);
   return (
     <div className="min-h-svh bg-page text-foreground">
       <SiteHeader overlay />
@@ -157,10 +160,19 @@ function Index() {
             <div className="relative flex flex-col gap-3 px-4 pb-5 sm:px-6 md:py-6">
               <h1 className="type-page max-w-2xl">Find student accommodation with confidence.</h1>
               <p className="max-w-xl text-pretty">
-                Hostels, boarding houses and student apartments near universities across Zambia. Explore listings, compare prices and connect directly with verified landlords on WhatsApp.
+                Hostels, boarding houses and student apartments near universities across Zambia.
+                Explore listings, compare prices and connect directly with verified landlords on
+                WhatsApp.
               </p>
               {ready && universities.length === 0 ? <BrowseAllHomes /> : <UniversitySearch />}
               <ContinueSearch />
+              <Link
+                to="/plans"
+                search={{ plan: "international", from: "/" }}
+                className="-my-2 inline-flex min-h-10 items-center gap-1.5 self-start rounded-md text-[13px] font-medium underline underline-offset-4"
+              >
+                Coming to Zambia from abroad? Get tailored help <ArrowRight className="size-4" />
+              </Link>
               <a
                 href="#tenant-protection"
                 onClick={scrollToProtection}
@@ -175,14 +187,14 @@ function Index() {
         <WelcomeBack />
         <RecentlyViewed />
 
-        <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-5 sm:px-6 sm:py-6">
-          {universities.length > 0 && (
+        <main className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-6 sm:gap-16 sm:px-6 sm:py-8">
+          {listedUniversities.length > 0 && (
             <section aria-labelledby="uni-h">
               <h2 id="uni-h" className={sectionTitle}>
                 Search by university
               </h2>
               <p className="mt-1 text-pretty text-muted-foreground">
-                Homes close to {universities.length} universities across Zambia.
+                Homes close to {listedUniversities.length} universities across Zambia.
               </p>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 {featuredUniversities.map((uni, index) => (
@@ -221,7 +233,6 @@ function Index() {
             </section>
           )}
 
-
           <section
             id="tenant-protection"
             aria-labelledby="tp-h"
@@ -257,7 +268,10 @@ function Index() {
                 >
                   How to claim <ArrowRight aria-hidden="true" className="size-4" />
                 </Link>
-                <Link to="/claim" className="font-medium text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-300">
+                <Link
+                  to="/claim"
+                  className="font-medium text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-300"
+                >
                   Full details
                 </Link>
               </div>
@@ -266,12 +280,11 @@ function Index() {
 
           <HowItWorks titleClassName={sectionTitle} />
 
-
           <section
             aria-labelledby="faq-h"
             className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8"
           >
-            <div>
+            <div className="self-start md:sticky md:top-24">
               <h2 id="faq-h" className={sectionTitle}>
                 Your questions, answered
               </h2>

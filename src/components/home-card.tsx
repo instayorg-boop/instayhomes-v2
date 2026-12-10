@@ -5,8 +5,9 @@ import { useState, type ReactNode } from "react";
 import { Availability } from "@/components/availability";
 import { HomeIcon, SaveIcon } from "@/components/icons";
 import { VerifiedIcon } from "@/components/verified-badge";
+import { RentPrice } from "@/components/rent-currency";
 import { toggleSaved, useSavedIds } from "@/lib/activity";
-import { formatKwacha, type HomeCard as Card } from "@/lib/homes";
+import { type HomeCard as Card } from "@/lib/homes";
 import { cardPriceBasis } from "@/lib/rental-clarity";
 
 export function SaveHeart({
@@ -118,7 +119,7 @@ export function HomeCard({ card, footer }: { card: Card; footer?: ReactNode }) {
           <>
             <p className="mt-2 text-base tabular-nums">
               <span className="font-display text-lg font-medium">
-                From {formatKwacha(card.price)}
+                From <RentPrice amount={card.price} />
               </span>
             </p>
             <p className="text-xs text-muted-foreground">

@@ -1,6 +1,7 @@
 // Real money-in for the admin Finance and Users pages: payments and subscriptions written by the
 // payments edge function (after Lenco confirms), read here with the admin's finance permission.
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import type { AdminUser, Payment, PaymentMethod, Subscription } from "@/lib/admin-users";
 import type { PlanId } from "@/lib/plus";
 
@@ -82,7 +83,7 @@ export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
       plan: s.plan as PlanId,
       startsAt: s.starts_at.slice(0, 10),
       endsAt: s.ends_at.slice(0, 10),
-      endedAt: null,
+      endedAt: s.ended_at,
     }));
     const users: AdminUser[] = profiles.data
       .filter((u) => !staff.has(u.id) && !staffEmail.has((emailOf.get(u.id) ?? "").toLowerCase()))
@@ -100,3 +101,54 @@ export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
     return { users, payments, subscriptions };
   },
 );
+
+export const revokePaidAccessFn = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({
+      userId: z.string().uuid(),
+      reason: z.string().trim().min(1).max(1000),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { adminClient } = await import("@/lib/db/service.server");
+    const { insertAudit } = await import("@/lib/db/audit");
+    const sb = await adminClient("users.manage");
+    const now = new Date().toISOString();
+    const { data: profile, error: profileError } = await sb
+      .from("profiles")
+      .select("name")
+      .eq("id", data.userId)
+      .maybeSingle();
+    if (profileError) throw new Error(profileError.message);
+    if (!profile) return { ok: false as const, error: "We couldn't find this person." };
+
+    const { data: ended, error } = await sb
+      .from("subscriptions")
+      .update({ ended_at: now })
+      .eq("user_id", data.userId)
+      .is("ended_at", null)
+      .gt("ends_at", now)
+      .select("id");
+    if (error) throw new Error(error.message);
+    if (!ended?.length)
+      return { ok: false as const, error: "This person has no active access to revoke." };
+
+    try {
+      await insertAudit(sb, {
+        area: "users",
+        entityId: data.userId,
+        entityLabel: profile.name.trim() || data.userId,
+        action: "end-access",
+        summary: "Revoked access",
+        reason: data.reason,
+      });
+    } catch (e) {
+      console.error("audit_log insert failed", e instanceof Error ? e.message : e);
+    }
+
+    return {
+      ok: true as const,
+      endedAt: now,
+      subscriptionIds: ended.map((subscription) => subscription.id),
+    };
+  });

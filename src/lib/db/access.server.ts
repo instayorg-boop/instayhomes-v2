@@ -11,6 +11,7 @@ export async function hasActivePlus(request: Request): Promise<boolean> {
       .from("subscriptions")
       .select("id")
       .eq("user_id", user.id)
+      .is("ended_at", null)
       .gt("ends_at", new Date().toISOString())
       .limit(1);
     return Boolean(data?.length);

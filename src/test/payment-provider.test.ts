@@ -1,0 +1,14 @@
+import { describe, expect, it } from "vitest";
+import { paymentFunctionName } from "@/lib/payment-provider";
+
+describe("payment gateway selection", () => {
+  it("keeps Lenco as the default and for all non-Lipila values", () => {
+    expect(paymentFunctionName(undefined)).toBe("payments");
+    expect(paymentFunctionName("lenco")).toBe("payments");
+    expect(paymentFunctionName("unexpected")).toBe("payments");
+  });
+
+  it("selects the isolated Lipila Edge Function when requested", () => {
+    expect(paymentFunctionName("lipila")).toBe("lipila-payments");
+  });
+});

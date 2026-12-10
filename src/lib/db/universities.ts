@@ -41,10 +41,13 @@ export const toCampus = (r: CampusRow): Campus => ({
 export function countListingsByUniversity(
   links: { campus_id: string; listing_id: string }[],
   campuses: Pick<Campus, "id" | "universityId">[],
+  liveListingIds: readonly string[],
 ) {
   const uniOf = new Map(campuses.map((c) => [c.id, c.universityId]));
+  const liveIds = new Set(liveListingIds);
   const seen = new Map<string, Set<string>>();
   for (const l of links) {
+    if (!liveIds.has(l.listing_id)) continue;
     const uid = uniOf.get(l.campus_id);
     if (!uid) continue;
     if (!seen.has(uid)) seen.set(uid, new Set());
@@ -55,19 +58,29 @@ export function countListingsByUniversity(
 
 /* ── Reads (anon client) ── */
 export async function fetchUniversityDb(): Promise<UniversityDb> {
-  const [u, c, l] = await Promise.all([
+  const [u, c, liveListings] = await Promise.all([
     supabase.from("universities").select("*").order("name"),
     supabase.from("campuses").select("*").order("name"),
-    supabase.from("listing_campuses").select("campus_id, listing_id"), // RLS only returns live listings
+    supabase.from("listings").select("id").eq("status", "live"),
   ]);
   if (u.error) throw u.error;
   if (c.error) throw c.error;
-  if (l.error) throw l.error;
+  if (liveListings.error) throw liveListings.error;
   const campuses = c.data.map(toCampus);
+  const liveIds = liveListings.data.map((listing) => listing.id);
+  let links: { campus_id: string; listing_id: string }[] = [];
+  if (liveIds.length > 0) {
+    const result = await supabase
+      .from("listing_campuses")
+      .select("campus_id, listing_id")
+      .in("listing_id", liveIds);
+    if (result.error) throw result.error;
+    links = result.data;
+  }
   return {
     universities: u.data.map(toAdminUniversity),
     campuses,
-    listingCounts: countListingsByUniversity(l.data, campuses),
+    listingCounts: countListingsByUniversity(links, campuses, liveIds),
   };
 }
 

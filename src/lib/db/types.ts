@@ -998,6 +998,7 @@ export type Database = {
       };
       subscriptions: {
         Row: {
+          ended_at: string | null;
           ends_at: string;
           id: string;
           payment_id: string;
@@ -1007,6 +1008,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          ended_at?: string | null;
           ends_at: string;
           id?: string;
           payment_id: string;
@@ -1015,6 +1017,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          ended_at?: string | null;
           ends_at?: string;
           id?: string;
           payment_id?: string;

@@ -1,14 +1,9 @@
 import type { ReactNode } from "react";
 import type { Plan } from "@/lib/plus";
 import { cn } from "@/lib/utils";
-import {
-  CalendarDays,
-  CreditCard,
-  Globe,
-  MessageSquareText,
-  Users,
-} from "@/components/icons";
+import { CalendarDays, CreditCard, Globe, MessageSquareText, Users } from "@/components/icons";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
+import { useRentCurrency, useZmwUsdRate } from "@/lib/rent-currency";
 
 export function PlanFeatureIcon({ feature }: { feature: string }) {
   const value = feature.toLowerCase();
@@ -34,6 +29,7 @@ export function PlanCard({
   plan,
   badge,
   price,
+  priceAmount = plan.amount,
   billing,
   selected = false,
   action,
@@ -43,12 +39,24 @@ export function PlanCard({
   plan: Plan;
   badge: "recommended" | "international" | "standard";
   price: ReactNode;
+  priceAmount?: number;
   billing: string;
   selected?: boolean;
   action: ReactNode;
   features: ReactNode;
   footer?: ReactNode;
 }) {
+  const { currency } = useRentCurrency();
+  const rate = useZmwUsdRate(currency === "USD" && plan.currency === "ZMW");
+  const estimatedPrice =
+    plan.currency === "ZMW" && currency === "USD" && rate.data && !rate.isError
+      ? new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+          maximumFractionDigits: 0,
+        }).format(priceAmount * rate.data.usdPerZmw)
+      : null;
+
   return (
     <article
       className={cn(
@@ -70,10 +78,19 @@ export function PlanCard({
       <div className="flex flex-1 flex-col px-4 pb-2 pt-4">
         <h2 className="type-title">{plan.name}</h2>
         <p className="type-stat mt-2">
-          {price}
-          <span className="ml-1 align-middle font-sans text-xs font-medium text-muted-foreground">
-            {plan.currency}
-          </span>
+          {estimatedPrice ? (
+            <span className="inline-flex flex-col leading-tight">
+              <span>≈{estimatedPrice}</span>
+              <span className="text-sm font-normal text-muted-foreground">{price} ZMW · est.</span>
+            </span>
+          ) : (
+            <>
+              {price}
+              <span className="ml-1 align-middle font-sans text-xs font-medium text-muted-foreground">
+                {plan.currency}
+              </span>
+            </>
+          )}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">{billing}</p>
         {action}

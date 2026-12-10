@@ -150,9 +150,14 @@ export function UserTasks({ task, onClose }: { task: UserTask | null; onClose: (
       confirm="Revoke access"
       destructive
       placeholder="e.g. Shared their account with friends"
-      onConfirm={(reason) => {
-        endAccess(u.id, reason);
+      onConfirm={async (reason) => {
+        const result = await endAccess(u.id, reason);
+        if (!result.ok) {
+          toast.error(result.error);
+          return false;
+        }
         toast.success(`Revoked access for ${u.name}`);
+        return true;
       }}
     />
   );
@@ -489,17 +494,24 @@ function ReasonModal({
   destructive?: boolean;
   withDays?: string | null;
   placeholder: string;
-  onConfirm: (reason: string, days: number) => void;
+  onConfirm: (reason: string, days: number) => void | boolean | Promise<void | boolean>;
 }) {
   const [reason, setReason] = useState("");
   const [days, setDays] = useState<(typeof dayChoices)[number]>("7");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const formId = "reason-form";
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!reason.trim()) return setError("Add a reason. It goes in the log so the team knows why.");
-    onConfirm(reason.trim(), Number(days));
-    onOpenChange(false);
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await onConfirm(reason.trim(), Number(days));
+      if (result !== false) onOpenChange(false);
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <ResponsiveModal
@@ -518,8 +530,9 @@ function ReasonModal({
             type="submit"
             form={formId}
             className={destructive ? dangerButton : primaryButton}
+            disabled={busy}
           >
-            {confirm}
+            {busy ? "Saving..." : confirm}
           </button>
         </>
       }

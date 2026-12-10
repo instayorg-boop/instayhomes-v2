@@ -10,7 +10,12 @@ import {
 } from "@/lib/admin-universities";
 import { setCampusActiveFn, universityDbKey } from "@/lib/db/universities";
 import { universitiesFixture } from "./fixtures/universities";
-import { toPublicUniversities, universityById, matchUniversities } from "@/lib/universities";
+import {
+  toPublicUniversities,
+  universityById,
+  matchUniversities,
+  universitiesWithListings,
+} from "@/lib/universities";
 import { countListingsByUniversity, toCampus, uniqueId } from "@/lib/db/universities";
 
 vi.mock("@/lib/db/universities", async (orig) => ({
@@ -43,7 +48,11 @@ describe("universities from the database", () => {
       { campus_id: "unza-b", listing_id: "l2" },
       { campus_id: "cbu-a", listing_id: "l1" },
     ];
-    expect(countListingsByUniversity(links, campuses)).toEqual({ unza: 2, cbu: 1 });
+    expect(countListingsByUniversity(links, campuses, ["l1", "l2"])).toEqual({
+      unza: 2,
+      cbu: 1,
+    });
+    expect(countListingsByUniversity(links, campuses, ["l1"])).toEqual({ unza: 1, cbu: 1 });
   });
 
   it("builds public universities with a campus city fallback", () => {
@@ -75,6 +84,15 @@ describe("universities from the database", () => {
     });
     expect(list.map((u) => u.id)).toEqual(["on"]);
     expect(list[0]!.city).toBe("Lusaka");
+  });
+
+  it("only keeps homepage universities with live listings", () => {
+    const list = [
+      { id: "live", name: "Live", short: "L", city: "Lusaka", logo: "", listings: 2 },
+      { id: "empty", name: "Empty", short: "E", city: "Ndola", logo: "", listings: 0 },
+    ];
+    expect(universitiesWithListings(list).map((uni) => uni.id)).toEqual(["live"]);
+    expect(universitiesWithListings([])).toEqual([]);
   });
 
   it("derives university status from its campuses", () => {

@@ -27,6 +27,7 @@ import { AccountMenu } from "@/components/account-menu";
 import { Brand } from "@/components/brand";
 import { SiteFooter } from "@/components/site-footer";
 import { HomeCard, HomeCardSkeleton } from "@/components/home-card";
+import { RentCurrencyControl } from "@/components/rent-currency";
 import { rememberSearch } from "@/lib/recent";
 import {
   cityAndCount,
@@ -248,7 +249,11 @@ function SearchPage() {
           registration strip. */}
       <div className="min-h-[calc(100svh-2rem)] bg-page text-foreground lg:flex lg:h-[calc(100dvh-2rem)] lg:overflow-hidden">
         <aside className="hidden w-[232px] shrink-0 flex-col gap-4 p-3 lg:flex">
-          <Link to="/" aria-label="Instayhomes home" className="flex h-10 shrink-0 items-center rounded-lg px-1">
+          <Link
+            to="/"
+            aria-label="Instayhomes home"
+            className="flex h-10 shrink-0 items-center rounded-lg px-1"
+          >
             <Brand />
           </Link>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -318,8 +323,13 @@ function SearchPage() {
                       </p>
                     )}
                   </div>
-                  {showCount && visible.length > 1 && (
-                    <SortMenu sort={sort} onChange={setSort} nearest={Boolean(university)} />
+                  {showCount && (
+                    <div className="flex items-center gap-2">
+                      <RentCurrencyControl />
+                      {visible.length > 1 && (
+                        <SortMenu sort={sort} onChange={setSort} nearest={Boolean(university)} />
+                      )}
+                    </div>
                   )}
                 </div>
               </div>

@@ -1,12 +1,11 @@
-// Admin data for Users: rows shaped like the real tables (users, payments, subscriptions,
-// admin_notes, audit_log, user_activity). Starts empty; changes are kept in this browser only
-// until payments are connected. Swap `useAdminDb` and the actions below for real queries then;
-// the pages only use what this file exports.
+// Admin data for Users: payments and subscriptions are read from the database, while other data
+// and manual access grants remain in this browser until their database workflows are connected.
 import { useEffect, useMemo } from "react";
 import { readJson, useJson, writeJson } from "@/lib/store";
 import { plans, PLUS_DAYS, type PlanId } from "@/lib/plus";
 import { logChange } from "@/lib/admin-audit";
 import { getCurrentAdmin } from "@/lib/admin-team";
+import { dbConfigured } from "@/lib/db/client";
 
 /* ── Table shapes ── */
 export type Source =
@@ -332,7 +331,39 @@ export function extendAccess(userId: string, days: number, reason: string) {
   save(db);
 }
 
-export function endAccess(userId: string, reason: string) {
+export async function endAccess(userId: string, reason: string) {
+  if (dbConfigured) {
+    try {
+      const { revokePaidAccessFn } = await import("@/lib/db/admin-payments");
+      const result = await revokePaidAccessFn({ data: { userId, reason } });
+      if (!result.ok) return result;
+      const local = read();
+      local.subscriptions
+        .filter((sub) => sub.userId === userId && isLive(sub))
+        .forEach((sub) => (sub.endedAt = result.endedAt));
+      save(local);
+      const real = readJson<Pick<AdminDb, "users" | "payments" | "subscriptions"> | null>(
+        REAL_KEY,
+        null,
+      );
+      if (real) {
+        const endedIds = new Set(result.subscriptionIds);
+        writeJson(REAL_KEY, {
+          ...real,
+          subscriptions: real.subscriptions.map((sub) =>
+            endedIds.has(sub.id) ? { ...sub, endedAt: result.endedAt } : sub,
+          ),
+        });
+      }
+      return { ok: true as const };
+    } catch (e) {
+      return {
+        ok: false as const,
+        error: e instanceof Error && e.message ? e.message : "Something went wrong.",
+      };
+    }
+  }
+
   const db = read();
   const now = new Date().toISOString();
   db.subscriptions
@@ -340,6 +371,7 @@ export function endAccess(userId: string, reason: string) {
     .forEach((s) => (s.endedAt = now));
   log(db, userId, "end-access", "Ended access", reason);
   save(db);
+  return { ok: true as const };
 }
 
 /** Marks the payment refunded and ends the access it paid for. The money itself goes back outside the site. */

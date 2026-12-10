@@ -40,6 +40,7 @@ import { PlusHint, useContactLandlord, whatsappButton } from "@/components/conta
 import { AccessReassurance, ViewingSteps } from "@/components/access-explainer";
 import { VideoPlayer, VideoTile, VideoTourButton } from "@/components/video-tour";
 import { HomeCard } from "@/components/home-card";
+import { RentCurrencyControl, RentPrice } from "@/components/rent-currency";
 import { LoadError } from "@/components/load-error";
 import { button, link as inlineLink } from "@/components/calm-ui";
 import { PagePanel } from "@/components/page-bits";
@@ -633,6 +634,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                 <h1 className="type-page max-w-3xl text-balance text-center lg:text-left">
                   {home.title}
                 </h1>
+                <RentCurrencyControl className="mt-2 items-center lg:items-start" />
                 {/* Phones and tablets: centred, location and gender side by side, availability below.
                 Desktop: location, availability and gender on one left-aligned line. */}
                 <div className="mt-2 flex flex-col items-center gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:gap-y-2">
@@ -832,7 +834,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
               <div className="rounded-2xl border bg-card p-4">
                 <p className="text-[13px] font-medium text-muted-foreground">From</p>
                 <p className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
-                  <span className="type-stat">K{fromPrice.toLocaleString("en")}</span>
+                  <RentPrice amount={fromPrice} className="type-stat" />
                   <span className="text-muted-foreground">/ month</span>
                 </p>
 
@@ -941,8 +943,8 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
               className={`block max-w-full rounded-sm text-left ${focusRing}`}
             >
               <span className="block truncate font-display text-lg font-medium tabular-nums">
-                <span className="text-xs font-normal text-muted-foreground">From </span>K
-                {fromPrice.toLocaleString("en")}
+                <span className="text-xs font-normal text-muted-foreground">From </span>
+                <RentPrice amount={fromPrice} />
                 <span className="text-xs font-normal text-muted-foreground"> / month</span>
               </span>
               <span className="block truncate text-xs font-medium text-primary">
@@ -1020,7 +1022,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                   {plan ? `Ask about ${roomGallery.shortName}` : "Choose access"}
                 </span>
                 <span className="shrink-0 tabular-nums">
-                  · {formatKwacha(roomGallery.price)} / month
+                  · <RentPrice amount={roomGallery.price} /> / month
                 </span>
               </button>
             ) : null

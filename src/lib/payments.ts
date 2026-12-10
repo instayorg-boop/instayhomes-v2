@@ -1,6 +1,7 @@
 // Browser side of checkout. The payment itself runs in the `payments` Supabase edge function
 // (amount fixed server-side) and is confirmed by Lenco's webhook; this only starts it and watches.
 import { getAccessToken } from "@/lib/auth";
+import { paymentsFunctionUrl } from "@/lib/payment-provider";
 
 export type PaymentView = {
   reference: string;
@@ -9,7 +10,7 @@ export type PaymentView = {
   reason: string | null;
 };
 
-const base = () => `${import.meta.env["VITE_SUPABASE_URL"] as string}/functions/v1/payments`;
+const base = paymentsFunctionUrl;
 
 async function call(url: string, init?: RequestInit): Promise<PaymentView> {
   const token = await getAccessToken();

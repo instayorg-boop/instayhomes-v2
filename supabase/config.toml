@@ -1,0 +1,5 @@
+[functions.lipila-webhook]
+verify_jwt = false
+
+[functions.lipila-reconcile]
+verify_jwt = false

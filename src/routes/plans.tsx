@@ -1,7 +1,9 @@
 import { canonical } from "@/lib/seo";
 import { company } from "@/lib/company";
+import coralHeartDoorIcon from "@/assets/coral-heart-door-icon.png";
 import { AccessReassurance } from "@/components/access-explainer";
 import { PlanCard, PlanFeatureIcon } from "@/components/plan-card";
+import { RentCurrencyControl } from "@/components/rent-currency";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -12,7 +14,6 @@ import {
   Phone,
   Plus,
   ShieldCheck,
-  Smartphone,
   WifiOff,
   X,
 } from "@/components/icons";
@@ -49,7 +50,6 @@ import {
   plusPromise,
   rememberMomoNumber,
   rememberedMomoNumber,
-  setPlus,
   syncPlus,
   safeReturnPath,
   shortDate,
@@ -64,7 +64,7 @@ import {
 } from "@/lib/plus";
 import { recordContact } from "@/lib/activity";
 import { checkPayment, startPayment, wasDeclined, type PaymentView } from "@/lib/payments";
-import { getAuthState, signOut } from "@/lib/auth";
+import { getAuthState } from "@/lib/auth";
 import {
   contactMessage,
   formatKwacha,
@@ -75,7 +75,6 @@ import {
   type Room,
 } from "@/lib/homes";
 import { useOnline } from "@/components/offline-banner";
-import { PaymentGuidance } from "@/components/payment-guidance";
 import { contactPlan } from "@/lib/rental-clarity";
 import { button, input } from "@/components/calm-ui";
 import { cn } from "@/lib/utils";
@@ -89,6 +88,7 @@ type PlansSearch = {
   room?: string | undefined;
   plan?: string | undefined;
   view?: "plans" | undefined;
+  preview?: "checkout" | undefined;
   promo?: string | undefined;
 };
 
@@ -101,6 +101,7 @@ export const Route = createFileRoute("/plans")({
     room: str(search["room"]),
     plan: str(search["plan"]),
     view: search["view"] === "plans" ? "plans" : undefined,
+    preview: search["preview"] === "checkout" ? "checkout" : undefined,
     promo: str(search["promo"]),
   }),
   head: () => ({
@@ -139,7 +140,9 @@ type Contact = { phone: string; message: string };
 type Receipt = { reference: string; plan: Plan; email: string; phone: string };
 type NotPaid = "failed" | "declined" | "cancelled";
 // The payment's answer decides the page: success, or a page saying why it didn't happen.
-type Result = { kind: "paid"; receipt: Receipt } | { kind: NotPaid; plan: Plan; phone: string };
+type Result =
+  | { kind: "paid"; receipt: Receipt }
+  | { kind: NotPaid; plan: Plan; phone: string; reference?: string };
 type IntlRequest = {
   reference: string;
   whatsapp: string;
@@ -151,6 +154,10 @@ type IntlRequest = {
 
 /** Waits for the homes (and the landlord's number) before the page reads a contact from them. */
 function PlansPage() {
+  return <PlansPageData />;
+}
+
+function PlansPageData() {
   usePlanPrices();
   const { home } = Route.useSearch();
   const catalog = useCatalog(home ? [home] : []);
@@ -189,14 +196,21 @@ function PlansContent() {
   const [intlRequest, setIntlRequest] = useState<IntlRequest | null>(null);
   const posthog = usePostHog();
 
-  // The payment's answer: record how it ended, then show the matching screen.
+  // The payment's answer: record its outcome, then show the matching screen.
   const handleResult = (next: Result) => {
-    posthog?.capture(next.kind === "paid" ? "payment_succeeded" : "payment_failed", {
-      plan_id: next.kind === "paid" ? next.receipt.plan.id : next.plan.id,
-      promo_applied: Boolean(promo),
-      home_id: home?.id,
-      ...(next.kind === "paid" ? {} : { failure_reason: next.kind }),
-    });
+    posthog?.capture(
+      next.kind === "paid"
+        ? "payment_succeeded"
+        : next.kind === "cancelled"
+          ? "payment_status_unconfirmed"
+          : "payment_failed",
+      {
+        plan_id: next.kind === "paid" ? next.receipt.plan.id : next.plan.id,
+        promo_applied: Boolean(promo),
+        home_id: home?.id,
+        ...(next.kind === "paid" || next.kind === "cancelled" ? {} : { failure_reason: next.kind }),
+      },
+    );
     setResult(next);
   };
 
@@ -234,6 +248,32 @@ function PlansContent() {
     return (
       <Shell returnTo={returnTo}>
         <NotCompleted result={result} returnTo={returnTo} onTryAgain={() => setResult(null)} />
+      </Shell>
+    );
+  }
+
+  if (search.preview === "checkout") {
+    return (
+      <Shell returnTo={returnTo}>
+        {search.view === "plans" ? (
+          <ComparePlans
+            current={basePlan}
+            promo={search.promo}
+            onChoose={(id, code) =>
+              void navigate({
+                search: (prev) => ({
+                  ...prev,
+                  preview: "checkout",
+                  plan: id,
+                  view: undefined,
+                  promo: code,
+                }),
+              })
+            }
+          />
+        ) : (
+          <CheckoutPreview plan={plan} home={home} room={room} />
+        )}
       </Shell>
     );
   }
@@ -279,7 +319,170 @@ function PlansContent() {
   );
 }
 
-/* ───────────── the one screen ───────────── */
+function PaymentLogoSpinner() {
+  return (
+    <img
+      src={coralHeartDoorIcon}
+      alt=""
+      aria-hidden="true"
+      className="payment-logo-pulse mx-auto mb-4 size-11 object-contain"
+    />
+  );
+}
+
+function CheckoutPreview({
+  plan,
+  home,
+  room,
+}: {
+  plan: Plan;
+  home: Home | null;
+  room: Room | null;
+}) {
+  const isIntl = plan.id === "international";
+
+  return (
+    <div className="mx-auto max-w-md animate-in fade-in duration-200 ease-out">
+      <div className="mb-4 flex items-center justify-between rounded-full border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
+        <span className="font-medium text-primary">Checkout redesign preview</span>
+        <span className="text-muted-foreground">No payment will be made</span>
+      </div>
+
+      {home && (
+        <div className="flex items-center gap-3 rounded-2xl border bg-card p-4">
+          <img
+            src={room?.images[0]?.src ?? home.photos[0]?.src}
+            alt=""
+            className="size-14 shrink-0 rounded-lg object-cover"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-muted-foreground">You’re getting in touch about</p>
+            <p className="flex min-w-0 items-center gap-1 font-medium">
+              <span className="truncate">
+                {room ? `${room.shortName} · ${formatKwacha(room.price)}` : home.title}
+              </span>
+              {home.landlordVerified && <VerifiedIcon className="size-4 shrink-0" />}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {room ? `Per month · ${placeName(home)}` : placeName(home)}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <h1 className="type-page mt-5">
+        {isIntl ? "Talk to our team" : "Unlock direct landlord chats"}
+      </h1>
+      <p className="mt-1 text-pretty text-muted-foreground">
+        {isIntl
+          ? intlPromise
+          : "Chat with every landlord on WhatsApp for 30 days, then stop. Nothing renews automatically."}
+      </p>
+
+      <div className="mt-5 overflow-hidden rounded-2xl border bg-card">
+        <div className="flex items-start justify-between gap-4 p-4">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
+              Your plan
+            </p>
+            <h2 className="mt-1 text-lg font-semibold">{plan.name}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {isIntl ? intlBilling : accessPeriod}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-col items-end">
+            <p className="type-stat">{plan.price}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{plan.currency}</p>
+            <button
+              type="button"
+              onClick={() => {
+                window.location.href = `/plans?preview=checkout&view=plans&plan=${encodeURIComponent(plan.id)}`;
+              }}
+              className={cn(button.ghost, "mt-2 h-8 px-2 text-xs text-primary")}
+            >
+              Change plan
+            </button>
+          </div>
+        </div>
+        <div className="border-t px-4 py-3">
+          <ul className="space-y-2 text-sm">
+            {plan.features.slice(0, isIntl ? 2 : 3).map((feature) => (
+              <li key={feature} className="flex items-start gap-2">
+                <Check className="mt-0.5 size-4 shrink-0 text-success" />
+                <span>{feature}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      {isIntl ? (
+        <div className="mt-5 rounded-2xl border bg-card p-4">
+          <p className="font-medium">A dedicated person will help you</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Choose a home first. You will only receive an invoice after our team confirms the next
+            step with you.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="mt-5">
+            <label className="block text-sm font-medium">
+              Mobile money number
+              <span className="mt-1.5 flex h-11 items-center overflow-hidden rounded-xl border bg-card">
+                <span className="flex h-full items-center border-r px-3 text-sm text-muted-foreground">
+                  +260
+                </span>
+                <span className="px-3 text-sm text-muted-foreground">97 123 4567</span>
+              </span>
+            </label>
+          </div>
+
+          <div className="mt-4 flex items-start gap-2 rounded-xl bg-muted/60 px-3 py-3 text-sm">
+            <Mail className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <p className="min-w-0 text-muted-foreground">
+              Receipt by email
+              <span className="ml-1 font-medium text-foreground">student@example.com</span>
+            </p>
+          </div>
+
+          <div className="mt-5 rounded-xl border border-success/20 bg-success/5 px-3 py-3">
+            <p className="flex items-start gap-2 text-sm font-medium">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />
+              No hidden viewing or agent fees
+            </p>
+            <p className="mt-1 pl-6 text-xs leading-5 text-muted-foreground">
+              No automatic renewal. Direct WhatsApp chats and in-person viewings cost nothing extra
+              after access is paid.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className={cn(mainButton, "mt-5")}
+            aria-label="Preview payment button"
+          >
+            <Lock className="size-4" />
+            Preview · Pay {plan.price}
+          </button>
+          <p className="mt-2 text-center text-xs text-muted-foreground">
+            By paying you agree to the Instay Plus terms.
+          </p>
+        </>
+      )}
+
+      <div className="mt-5 border-t pt-4 text-center text-xs leading-5 text-muted-foreground">
+        <p className="flex items-center justify-center gap-1.5 font-medium text-foreground">
+          <ShieldCheck className="size-4 text-success" /> Money-back Promise
+        </p>
+        <p className="mt-1">
+          Rent and deposits are paid separately to the landlord. Never send a PIN outside the mobile
+          money prompt.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 function PayScreen({
   plan,
@@ -316,12 +519,15 @@ function PayScreen({
   const [email, setEmail] = useState(user?.email ?? "");
   const [emailOpen, setEmailOpen] = useState(false);
   const [pending, setPending] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   // What the payment is doing right now, so the button can show real progress.
   const [phase, setPhase] = useState<"sending" | "approve" | "confirmed">("sending");
   const [waited, setWaited] = useState(0);
+  const [paymentReference, setPaymentReference] = useState("");
+  const [verificationIssue, setVerificationIssue] = useState(false);
+  const [checkingStatus, setCheckingStatus] = useState(false);
   const resultRef = useRef(onResult);
   resultRef.current = onResult;
+  const checkPaymentRef = useRef<(() => Promise<void>) | null>(null);
   const online = useOnline();
   const posthog = usePostHog();
 
@@ -341,13 +547,14 @@ function PayScreen({
     if (user) setEmail((current) => current || user.email);
   }, [user]);
 
-  // Real payment: start it on the server (Lenco sends the prompt to the phone), then watch it.
-  // The webhook confirms it and grants access; we also poll, so the page updates within ~2s.
+  // Start the request server-side, then poll for the webhook-confirmed database status.
   useEffect(() => {
     if (!pending || !user) return;
     let stop = false;
     setPhase("sending");
     setWaited(0);
+    setPaymentReference("");
+    setVerificationIssue(false);
     const clock = window.setInterval(() => setWaited((n) => n + 1), 1000);
     const receiptEmail = email || user.email;
     const finish = (result: Result) => {
@@ -374,6 +581,25 @@ function PayScreen({
     };
     void (async () => {
       let reference: string | null = null;
+      let consecutiveErrors = 0;
+      let checking = false;
+      const checkStatus = async (manual = false) => {
+        if (stop || !reference || checking) return;
+        checking = true;
+        if (manual) setCheckingStatus(true);
+        try {
+          const current = await checkPayment(reference);
+          consecutiveErrors = 0;
+          setVerificationIssue(false);
+          await handle(current);
+        } catch {
+          consecutiveErrors++;
+          if (consecutiveErrors >= 3) setVerificationIssue(true);
+        } finally {
+          checking = false;
+          if (manual) setCheckingStatus(false);
+        }
+      };
       try {
         const started = await startPayment({
           plan: plan.id,
@@ -382,26 +608,26 @@ function PayScreen({
           promo,
         });
         reference = started.reference;
+        setPaymentReference(reference);
+        checkPaymentRef.current = () => checkStatus(true);
         if (started.status === "pending") setPhase("approve");
         await handle(started);
       } catch {
         return finish({ kind: "failed", plan, phone });
       }
       while (!stop) {
-        await new Promise((r) => window.setTimeout(r, 2000));
-        if (stop || !navigator.onLine) continue; // offline: keep waiting, Lenco still has the request
-        try {
-          await handle(await checkPayment(reference));
-        } catch {
-          // A blip: try again on the next tick.
-        }
+        const delay = Math.min(2000 * 2 ** Math.max(0, consecutiveErrors - 1), 15000);
+        await new Promise((r) => window.setTimeout(r, delay));
+        if (stop || !navigator.onLine) continue; // The provider may still be processing the request.
+        await checkStatus();
       }
     })();
     return () => {
       stop = true;
       window.clearInterval(clock);
+      checkPaymentRef.current = null;
     };
-  }, [pending, attempt, plan, user, email, phone, promo]);
+  }, [pending, plan, user, email, phone, promo]);
 
   const isIntl = plan.id === "international";
   const badNumber = networkFor(phone) === "unknown";
@@ -421,6 +647,114 @@ function PayScreen({
     });
     setPending(true);
   };
+
+  if (pending) {
+    const waitingTooLong = waited > 90;
+    const promptMayTakeLonger = waited > 40;
+    const heading =
+      phase === "sending"
+        ? "Sending payment request"
+        : phase === "confirmed"
+          ? "Payment confirmed"
+          : waitingTooLong
+            ? "Still waiting for approval..."
+            : promptMayTakeLonger
+              ? "Check your phone"
+              : "Approve on your phone";
+    const message =
+      phase === "confirmed"
+        ? "Activating your access…"
+        : phase === "sending"
+          ? "First few seconds, while we reach your provider."
+          : waitingTooLong
+            ? "Keep this page open and don't pay again. We're still checking."
+            : promptMayTakeLonger
+              ? "The prompt is on your phone. Approve it to continue."
+              : "Approve the mobile-money prompt on your phone to continue.";
+
+    return (
+      <section
+        role="status"
+        aria-live="polite"
+        className="mx-auto max-w-md py-8 text-center animate-in fade-in duration-200 ease-out"
+      >
+        {phase !== "confirmed" && <PaymentLogoSpinner />}
+        {phase === "confirmed" && (
+          <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Check className="size-6 text-success" />
+          </span>
+        )}
+        <h1
+          className={cn(
+            "type-page",
+            phase !== "confirmed" && "payment-status-text",
+            phase === "confirmed" && "mt-4",
+          )}
+        >
+          {heading}
+        </h1>
+        <p className="mt-1 text-muted-foreground">{message}</p>
+
+        <dl className="mt-6 divide-y rounded-2xl border bg-card px-4 text-left tabular-nums">
+          <div className="flex justify-between gap-4 py-3">
+            <dt className="text-muted-foreground">Amount</dt>
+            <dd className="font-medium">{plan.price}</dd>
+          </div>
+          <div className="flex justify-between gap-4 py-3">
+            <dt className="text-muted-foreground">Mobile number</dt>
+            <dd className="font-medium">+260 {phone}</dd>
+          </div>
+          {paymentReference && (
+            <div className="flex justify-between gap-4 py-3">
+              <dt className="text-muted-foreground">Reference</dt>
+              <dd className="break-all text-right font-medium">{paymentReference}</dd>
+            </div>
+          )}
+        </dl>
+
+        {verificationIssue && (
+          <p className="mt-4 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-left text-[13px]">
+            We can’t verify the payment yet. Don’t pay again; we’ll keep checking this request.
+          </p>
+        )}
+        {!online && (
+          <p className="mt-4 rounded-lg bg-warning/10 px-3 py-2 text-left text-[13px]">
+            You’re offline. Your phone approval may still complete. Reconnect to check the status;
+            don’t pay again.
+          </p>
+        )}
+
+        <div className="mt-5 flex flex-col gap-2">
+          <button
+            type="button"
+            disabled={!online || !paymentReference || checkingStatus || phase === "confirmed"}
+            onClick={() => void checkPaymentRef.current?.()}
+            className={mainButton}
+          >
+            {checkingStatus ? (
+              <>
+                <Loader2 className="size-4 animate-spin" /> Checking status…
+              </>
+            ) : (
+              "Check payment status"
+            )}
+          </button>
+          {phase !== "confirmed" && (
+            <button
+              type="button"
+              onClick={() => {
+                setPending(false);
+                onResult({ kind: "cancelled", plan, phone, reference: paymentReference });
+              }}
+              className={cn(button.ghost, "h-11")}
+            >
+              Stop waiting
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <form onSubmit={pay} className="mx-auto max-w-md animate-in fade-in duration-200 ease-out">
@@ -462,11 +796,13 @@ function PayScreen({
             ? "Get Instay Plus"
             : "Renew Instay Plus"}
       </h1>
-      <p className="mt-1 text-muted-foreground">{isIntl ? intlPromise : plusPromise}</p>
+      <p className="mt-1 text-muted-foreground">
+        {isIntl ? intlPromise : "Message every landlord on WhatsApp, as often as you like."}
+      </p>
 
       <fieldset disabled={pending} className="contents">
         {/* One row: what it is and what it costs. The features are behind "Change". */}
-        <div className="mt-5 flex items-center justify-between gap-4 rounded-2xl border bg-card p-4">
+        <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border bg-card p-4">
           <div className="min-w-0">
             <p className="type-stat">
               {plan.price}
@@ -488,7 +824,7 @@ function PayScreen({
             onClick={onChangePlan}
             className={cn(button.outline, "h-8 px-2.5 text-[13px]")}
           >
-            Change
+            Change plan
           </button>
         </div>
 
@@ -497,7 +833,7 @@ function PayScreen({
         {authLoading ? (
           <div className="mt-6 h-[116px]" aria-busy="true" aria-label="Checking your login" />
         ) : !user ? (
-          <div className="mt-6">
+          <div className="mt-5">
             <button type="button" onClick={() => setEmailOpen(true)} className={mainButton}>
               <Mail className="size-4" /> Sign up or log in
             </button>
@@ -513,7 +849,7 @@ function PayScreen({
             onSent={onIntlRequest}
           />
         ) : (
-          <div className="mt-6 animate-in fade-in slide-in-from-bottom-1 duration-250 ease-out">
+          <div className="mt-5 animate-in fade-in slide-in-from-bottom-1 duration-250 ease-out">
             <label className="block font-medium">
               Mobile money number
               <span
@@ -544,7 +880,7 @@ function PayScreen({
               <NetworkHint phone={phone} remembered={remembered} />
             </p>
 
-            <div className="mt-4 text-[13px] text-muted-foreground">
+            <div className="mt-3 text-[13px] text-muted-foreground">
               {editingEmail ? (
                 <label className="block text-sm font-medium text-foreground">
                   Email for your receipt
@@ -578,98 +914,25 @@ function PayScreen({
 
       {user && !isIntl && (
         <>
-          <div className="mt-5">
-            {/* The button is the waiting state: no separate "check your phone" page. */}
-            <button
-              type="submit"
-              aria-busy={pending}
-              disabled={!online && !pending}
-              className={cn(
-                mainButton,
-                "relative overflow-hidden disabled:pointer-events-auto disabled:cursor-not-allowed",
-                pending && "cursor-progress bg-primary-strong",
-              )}
-            >
-              {pending && online && (
-                <span
-                  className="absolute inset-y-0 left-0 w-1/3 animate-[pay-sweep_1.4s_ease-in-out_infinite] bg-white/15"
-                  aria-hidden
-                />
-              )}
+          <div className="mt-4">
+            <button type="submit" disabled={!online} className={mainButton}>
               <span
-                key={!online ? "offline" : pending ? "pending" : "idle"}
+                key={!online ? "offline" : "idle"}
                 className={`relative inline-flex items-center gap-2 tabular-nums ${morph}`}
               >
-                {!online ? (
-                  <WifiOff className="size-4" />
-                ) : pending && phase === "confirmed" ? (
-                  <Check className="size-4" />
-                ) : pending ? (
-                  <Smartphone className="size-4 animate-pulse" />
-                ) : (
-                  <Lock className="size-4" />
-                )}
-                {!online
-                  ? pending
-                    ? "Connection lost"
-                    : "You're offline"
-                  : pending
-                    ? phase === "sending"
-                      ? "Sending the request…"
-                      : phase === "confirmed"
-                        ? "Payment confirmed"
-                        : `Check your phone to approve ${plan.price}`
-                    : `Pay ${plan.price}`}
+                {!online ? <WifiOff className="size-4" /> : <Lock className="size-4" />}
+                {!online ? "You're offline" : `Pay ${plan.price} with mobile money`}
               </span>
             </button>
-            {pending && online && <PayProgress phase={phase} waited={waited} />}
-            {pending && !online && (
-              <div
-                role="status"
-                className="mt-3 rounded-lg bg-warning/10 px-3 py-2 text-left text-[13px] animate-in fade-in duration-200"
-              >
-                <p className="font-medium text-foreground">Your connection dropped</p>
-                <p className="mt-0.5 text-muted-foreground">
-                  If you approve on your phone, the payment still goes through. Keep this page open:
-                  we'll confirm as soon as you're back online. You won't be charged twice.
-                </p>
-              </div>
-            )}
             <p aria-live="polite" className="mt-2 text-center text-xs text-muted-foreground">
-              {!online && !pending ? (
-                "Connect to the internet to pay. Nothing has been charged."
-              ) : pending ? (
-                <>
-                  Stay on this page until you've approved.{" "}
-                  <button
-                    type="button"
-                    onClick={() => setAttempt((count) => count + 1)}
-                    className={`font-medium text-primary underline-offset-4 hover:underline ${textButton}`}
-                  >
-                    Send prompt again
-                  </button>
-                  {" · "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPending(false);
-                      onResult({ kind: "cancelled", plan, phone });
-                    }}
-                    className={`font-medium text-primary underline-offset-4 hover:underline ${textButton}`}
-                  >
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                // PLACEHOLDER legal wording: confirm with a lawyer that this can replace a checkbox.
-                "By paying you agree to the Instay Plus terms."
-              )}
+              {!online
+                ? "Connect to the internet to pay. Nothing has been charged."
+                : // PLACEHOLDER legal wording: confirm with a lawyer that this can replace a checkbox.
+                  "By paying you agree to the Instay Plus terms."}
             </p>
           </div>
 
-          {pending && <PaymentGuidance price={plan.price} phone={phone} />}
-
-          <div className="mt-5 border-t pt-4 text-center text-xs text-muted-foreground">
+          <div className="mt-4 border-t pt-3 text-center text-xs text-muted-foreground">
             <TenantProtectionLink className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-[13px] font-medium text-foreground underline decoration-dotted underline-offset-4 hover:text-primary hover:decoration-solid">
               <ShieldCheck className="size-4 text-success" /> Money-back Promise
             </TenantProtectionLink>
@@ -716,21 +979,27 @@ function ComparePlans({
         </p>
       )}
 
+      <div className="mx-auto mt-4 flex max-w-md justify-end lg:max-w-none">
+        <RentCurrencyControl helperText="Only ZMW plans are converted; International is priced in USD." />
+      </div>
+
       <div className="mx-auto mt-5 grid max-w-md gap-3 lg:max-w-none lg:grid-cols-3 lg:items-stretch">
         {plans.map((option) => {
           const recommended = option.id === recommendedPlanId;
           const intl = option.id === "international";
           const selected = option.id === current.id;
-          const price = discountedPrice(
-            option,
-            intl ? null : promoPercent(applied, option.id as PlanId),
-          );
+          const pricePercent = intl ? null : promoPercent(applied, option.id as PlanId);
+          const price = discountedPrice(option, pricePercent);
+          const priceAmount = pricePercent
+            ? Math.round(option.amount * (1 - pricePercent / 100))
+            : option.amount;
           return (
             <PlanCard
               key={option.id}
               plan={option}
               badge={recommended ? "recommended" : intl ? "international" : "standard"}
               selected={selected}
+              priceAmount={priceAmount}
               price={
                 <>
                   {price}
@@ -759,7 +1028,10 @@ function ComparePlans({
                 <ul className="mt-4 flex-1 space-y-3 text-left">
                   {option.features.map((feature) => (
                     <li key={feature} className="flex items-start gap-3 text-sm">
-                      <span className="mt-0.5 shrink-0"><PlanFeatureIcon feature={feature} /></span> {feature}
+                      <span className="mt-0.5 shrink-0">
+                        <PlanFeatureIcon feature={feature} />
+                      </span>{" "}
+                      {feature}
                     </li>
                   ))}
                   {/* International is invoiced in USD after choosing, so the mobile-money refund in the Terms doesn't apply yet. */}
@@ -867,7 +1139,7 @@ function PromoCode({
   );
 }
 
-/* ───────────── paid → straight into WhatsApp ───────────── */
+/* ───────────── paid → confirmation and optional WhatsApp ───────────── */
 
 function Paid({
   receipt,
@@ -887,18 +1159,6 @@ function Paid({
     if (home) recordContact(home.id);
   }, [home]);
 
-  // Open the chat in this tab (not a pop-up, so the browser allows it). The listing replaces
-  // this page in history, so "back" from WhatsApp returns to the room, not to the payment.
-  // A landlord without WhatsApp gets their number shown instead.
-  useEffect(() => {
-    if (!onWhatsApp) return;
-    const timer = window.setTimeout(() => {
-      window.history.replaceState(null, "", returnTo);
-      window.location.assign(link);
-    }, 1400);
-    return () => window.clearTimeout(timer);
-  }, [link, returnTo, onWhatsApp]);
-
   return (
     <div
       className="mx-auto max-w-md py-5 text-center animate-in fade-in zoom-in-95 duration-250 ease-out"
@@ -909,23 +1169,49 @@ function Paid({
       </span>
       <h1 className="type-page mt-4">Payment received</h1>
       {onWhatsApp ? (
-        <p className="mt-1 flex items-center justify-center gap-2 text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> Opening WhatsApp…
+        <p className="mt-1 text-muted-foreground">
+          Your access is active. Open WhatsApp when you’re ready to contact the landlord.
         </p>
       ) : home ? (
         <p className="mt-1 text-muted-foreground">
-          {home.landlord.firstName} takes calls, not WhatsApp. Call to arrange a viewing.
+          Your access is active. {home.landlord.firstName} takes calls, not WhatsApp. Call to
+          arrange a viewing.
         </p>
       ) : (
         <p className="mt-1 text-muted-foreground">
-          You can now contact landlords. Open a home to get in touch.
+          Your access is active. Open a home to contact a landlord.
         </p>
       )}
-      <p className="mt-5 text-[13px] tabular-nums text-muted-foreground">
-        {receipt.plan.price} from +260 {receipt.phone} · Ref {receipt.reference}
-        <br />
-        Receipt sent to {receipt.email}
-      </p>
+      <div className="mt-5 rounded-2xl border bg-card p-4 text-left">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-medium">Payment receipt</p>
+          <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-1 text-xs font-medium text-success">
+            <Check className="size-3.5" /> Verified
+          </span>
+        </div>
+        <dl className="mt-3 divide-y text-[13px] tabular-nums">
+          <div className="flex justify-between gap-4 py-2">
+            <dt className="text-muted-foreground">Plan</dt>
+            <dd className="text-right font-medium">{receipt.plan.name}</dd>
+          </div>
+          <div className="flex justify-between gap-4 py-2">
+            <dt className="text-muted-foreground">Paid</dt>
+            <dd className="font-medium">{receipt.plan.price}</dd>
+          </div>
+          <div className="flex justify-between gap-4 py-2">
+            <dt className="text-muted-foreground">Mobile money</dt>
+            <dd className="font-medium">+260 {receipt.phone}</dd>
+          </div>
+          <div className="flex justify-between gap-4 py-2">
+            <dt className="text-muted-foreground">Reference</dt>
+            <dd className="break-all text-right font-medium">{receipt.reference}</dd>
+          </div>
+          <div className="flex justify-between gap-4 py-2">
+            <dt className="text-muted-foreground">Receipt sent to</dt>
+            <dd className="break-all text-right font-medium">{receipt.email}</dd>
+          </div>
+        </dl>
+      </div>
       {onWhatsApp ? (
         <a href={link} className={cn(whatsappButton, "mt-6", submit)}>
           <WhatsAppIcon className="size-4" /> Open WhatsApp
@@ -978,8 +1264,8 @@ const notPaidCopy: Record<NotPaid, { title: string; body: string }> = {
     body: "The request was declined on your phone, so nothing was paid.",
   },
   cancelled: {
-    title: "Payment cancelled",
-    body: "You cancelled before approving, so nothing was paid.",
+    title: "Payment status not confirmed",
+    body: "You stopped waiting. If you already approved, the payment may still complete. Don't pay again until you confirm its status.",
   },
 };
 
@@ -1015,13 +1301,23 @@ function NotCompleted({
         </div>
         <div className="flex justify-between gap-4 py-3">
           <dt className="text-muted-foreground">Charged</dt>
-          <dd className="font-medium text-success">Nothing</dd>
+          <dd className="font-medium">
+            {result.kind === "cancelled" ? "Not confirmed" : "Nothing"}
+          </dd>
         </div>
+        {result.reference && (
+          <div className="flex justify-between gap-4 py-3">
+            <dt className="text-muted-foreground">Reference</dt>
+            <dd className="break-all text-right font-medium">{result.reference}</dd>
+          </div>
+        )}
       </dl>
 
-      <button type="button" onClick={onTryAgain} className={cn(mainButton, "mt-5")}>
-        Try again
-      </button>
+      {result.kind !== "cancelled" && (
+        <button type="button" onClick={onTryAgain} className={cn(mainButton, "mt-5")}>
+          Try again
+        </button>
+      )}
       <Link to={returnTo} className={cn(outlineButton, "mt-2")}>
         Back to the listing
       </Link>
@@ -1056,18 +1352,6 @@ function AlreadySubscribed({
       <Link to={returnTo} className={cn(outlineButton, "mt-2")}>
         Back to the listing
       </Link>
-      {import.meta.env.DEV && (
-        <button
-          type="button"
-          onClick={() => {
-            setPlus(null);
-            void signOut();
-          }}
-          className="mt-8 text-xs text-muted-foreground underline"
-        >
-          Reset demo (sign out and remove plan, dev only)
-        </button>
-      )}
     </div>
   );
 }
@@ -1178,57 +1462,6 @@ function NetworkHint({ phone, remembered }: { phone: string; remembered: boolean
     );
   }
   return <>Airtel, MTN or Zamtel.</>;
-}
-
-/** Four honest steps, so the wait reads as progress: sent, approve, confirmed, unlocked. */
-function PayProgress({
-  phase,
-  waited,
-}: {
-  phase: "sending" | "approve" | "confirmed";
-  waited: number;
-}) {
-  const at = phase === "sending" ? 0 : phase === "approve" ? 1 : 3;
-  const steps = ["Request sent", "Approve on your phone", "Payment confirmed", "Access unlocked"];
-  const note =
-    phase === "confirmed"
-      ? "Unlocking your access…"
-      : phase === "sending"
-        ? "Contacting your mobile money provider…"
-        : waited > 90
-          ? "Taking longer than usual. If you've approved, your access appears on its own: you won't be charged twice."
-          : waited > 40
-            ? "Still waiting for your approval. The prompt can take a moment to arrive."
-            : "Enter your PIN when the prompt appears.";
-  return (
-    <div role="status" aria-live="polite" className="mt-3 animate-in fade-in duration-200">
-      <ol className="flex items-start gap-1.5">
-        {steps.map((label, i) => {
-          const done = i < at || (phase === "confirmed" && i <= at);
-          const active = i === at && !done;
-          return (
-            <li key={label} className="min-w-0 flex-1">
-              <span
-                className={cn(
-                  "block h-1 rounded-full transition-colors duration-300",
-                  done ? "bg-success" : active ? "animate-pulse bg-primary" : "bg-border",
-                )}
-              />
-              <span
-                className={cn(
-                  "mt-1.5 block text-[11px] leading-tight transition-colors duration-300",
-                  done || active ? "font-medium text-foreground" : "text-muted-foreground",
-                )}
-              >
-                {label}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="mt-2 text-[13px] text-muted-foreground">{note}</p>
-    </div>
-  );
 }
 
 /** "Have a promo code?" right on the payment screen. */

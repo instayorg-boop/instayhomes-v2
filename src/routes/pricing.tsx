@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShieldCheck } from "@/components/icons";
 import { AccessComparison, AccessReassurance } from "@/components/access-explainer";
 import { PlanCard, PlanFeatureIcon } from "@/components/plan-card";
+import { RentCurrencyControl } from "@/components/rent-currency";
 import ctaPhoto from "@/assets/hero-house.webp";
 import { button } from "@/components/calm-ui";
 import {
@@ -104,6 +105,9 @@ function PricingPage() {
           />
 
           <section aria-label="Plans" className="mx-auto max-w-6xl px-4 sm:px-6 pt-5">
+            <div className="mb-3 flex justify-end">
+              <RentCurrencyControl helperText="Only ZMW plans are converted; International is priced in USD." />
+            </div>
             <div className="grid gap-3 md:grid-cols-3">
               {plans.map((plan) => {
                 const recommended = plan.id === recommendedPlanId;
@@ -154,7 +158,8 @@ function PricingPage() {
               <AirtelLogo className="h-6 w-9" />
             </div>
             <p className="mt-1 text-center text-xs text-muted-foreground">
-              Prices in Zambian kwacha. International in US dollars.
+              USD estimates are for comparison only. Self-service and Assisted are paid in ZMW;
+              International is priced in USD.
             </p>
           </section>
 

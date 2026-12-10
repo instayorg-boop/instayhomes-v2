@@ -223,13 +223,69 @@
   box-shadow: 0 12px 40px -12px oklch(0.4 0.1 262 / 0.25);
 }
 
-/* Light sweep across the Pay button while the phone prompt is open. */
-@keyframes pay-sweep {
-  from {
-    transform: translateX(-100%);
+.payment-logo-pulse {
+  animation: payment-logo-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes payment-logo-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.84;
   }
+  14% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  28% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  42% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1);
+    opacity: 0.84;
+  }
+}
+
+.payment-status-text {
+  color: transparent;
+  background-image: linear-gradient(
+    90deg,
+    var(--muted-foreground) 0%,
+    var(--muted-foreground) 40%,
+    var(--primary) 50%,
+    var(--muted-foreground) 60%,
+    var(--muted-foreground) 100%
+  );
+  background-position: 100% 0;
+  background-size: 220% 100%;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-background-clip: text;
+  animation: payment-status-text 2.4s linear infinite;
+}
+
+@keyframes payment-status-text {
   to {
-    transform: translateX(400%);
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .payment-logo-pulse {
+    animation: none;
+    opacity: 1;
+  }
+
+  .payment-status-text {
+    color: var(--muted-foreground);
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    animation: none;
   }
 }
 

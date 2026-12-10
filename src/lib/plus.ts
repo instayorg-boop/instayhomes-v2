@@ -9,6 +9,7 @@ import { readJson, readRaw, useJson, useRaw, writeJson, writeRaw } from "@/lib/s
 import { useUniversities } from "@/lib/universities";
 import { useQuery } from "@tanstack/react-query";
 import { planPricesQuery, type PlanPrices } from "@/lib/db/plan-prices";
+import { paymentsFunctionUrl } from "@/lib/payment-provider";
 
 // Prices are real. One payment unlocks contact with every landlord. The rest of `features`
 // is PLACEHOLDER copy until each plan's contents are confirmed.
@@ -168,6 +169,7 @@ export async function syncPlus(userId: string): Promise<void> {
       "plan, starts_at, ends_at, payments(reference, amount, currency, phone, email, completed_at)",
     )
     .eq("user_id", userId)
+    .is("ended_at", null)
     .order("ends_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -298,7 +300,7 @@ export async function checkPromo(code: string): Promise<boolean> {
   const clean = code.trim().toUpperCase();
   if (!clean) return false;
   try {
-    const url = `${import.meta.env["VITE_SUPABASE_URL"] as string}/functions/v1/payments?promo=${encodeURIComponent(clean)}`;
+    const url = `${paymentsFunctionUrl()}?promo=${encodeURIComponent(clean)}`;
     const res = await fetch(url, {
       headers: { apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string },
     });

@@ -51,7 +51,7 @@ const pricePresets: { label: string; min?: number; max?: number }[] = [
 
 const sectionTitle: Record<Section, string> = {
   gender: "Who it's for",
-  price: "Price per month",
+  price: "Price per month · ZMW",
   room: "Room type",
   type: "Home type",
 };

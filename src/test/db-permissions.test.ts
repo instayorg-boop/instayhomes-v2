@@ -75,6 +75,7 @@ beforeEach(() => {
 
 // What each role may do per area (from rolePermissions in team-core.ts).
 const matrix: Record<string, Record<Role, boolean>> = {
+  "users.manage": { owner: true, manager: true, editor: false, support: false },
   listings: { owner: true, manager: true, editor: true, support: false },
   promos: { owner: true, manager: true, editor: false, support: false },
   reports: { owner: true, manager: true, editor: false, support: true },

@@ -8,6 +8,7 @@ import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-
 import {
   ArrowLeft,
   Check,
+  Clock,
   Loader2,
   Lock,
   Mail,
@@ -34,6 +35,7 @@ import { TenantProtectionLink } from "@/components/tenant-protection";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { usePaymentsCountdown } from "@/components/launch-countdown";
 import { teamChatLink, whatsappButton, whatsappLink } from "@/components/contact-landlord";
 import {
   discountedPrice,
@@ -554,6 +556,8 @@ function PayScreen({
   const switchPlanRef = useRef(onSwitchPlan);
   switchPlanRef.current = onSwitchPlan;
   const online = useOnline();
+  // Paying for access stays paused until 17:00 on opening day; the database refuses it too.
+  const payments = usePaymentsCountdown();
   const posthog = usePostHog();
   const authUserId = getAuthState().user?.id;
 
@@ -715,7 +719,7 @@ function PayScreen({
     event.preventDefault();
     // International never pays here (and Enter in its fields must not start a payment).
     if (isIntl) return;
-    if (!user || pending || !online) return;
+    if (!user || pending || !online || payments.paused) return;
     rememberMomoNumber(phone);
     paymentStartedAt.current = Date.now();
     posthog?.capture("payment_started", {
@@ -1005,20 +1009,32 @@ function PayScreen({
       {user && !isIntl && (
         <>
           <div className="mt-4">
-            <button type="submit" disabled={!online} className={mainButton}>
+            <button type="submit" disabled={!online || payments.paused} className={mainButton}>
               <span
-                key={!online ? "offline" : "idle"}
+                key={!online ? "offline" : payments.paused ? "paused" : "idle"}
                 className={`relative inline-flex items-center gap-2 tabular-nums ${morph}`}
               >
-                {!online ? <WifiOff className="size-4" /> : <Lock className="size-4" />}
-                {!online ? "You're offline" : `Pay ${plan.price} with mobile money`}
+                {!online ? (
+                  <WifiOff className="size-4" />
+                ) : payments.paused ? (
+                  <Clock className="size-4" />
+                ) : (
+                  <Lock className="size-4" />
+                )}
+                {!online
+                  ? "You're offline"
+                  : payments.paused
+                    ? `Opens at 17:00 · ${payments.label}`
+                    : `Pay ${plan.price} with mobile money`}
               </span>
             </button>
             <p aria-live="polite" className="mt-2 text-center text-xs text-muted-foreground">
               {!online
                 ? "Connect to the internet to pay. Nothing has been charged."
-                : // PLACEHOLDER legal wording: confirm with a lawyer that this can replace a checkbox.
-                  "By paying you agree to the Instay Plus terms."}
+                : payments.paused
+                  ? "Paying for access opens today at 17:00. You can keep browsing homes until then."
+                  : // PLACEHOLDER legal wording: confirm with a lawyer that this can replace a checkbox.
+                    "By paying you agree to the Instay Plus terms."}
             </p>
           </div>
 

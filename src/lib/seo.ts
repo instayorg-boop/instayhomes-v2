@@ -1,5 +1,7 @@
 // Search and AI-answer-engine helpers: canonical links, JSON-LD structured data, and the one
 // description the site leads with. Pure and browser-safe.
+import { company } from "@/lib/company";
+
 export const SITE_URL = "https://instayhomes.com";
 export const SITE_NAME = "Instay Homes";
 export const SITE_LOGO_URL = `${SITE_URL}/coral-heart-door-icon.png`;
@@ -29,17 +31,52 @@ export const jsonLd = (data: Record<string, unknown>) => ({
   children: JSON.stringify({ "@context": "https://schema.org", ...data }).replace(/</g, "\\u003c"),
 });
 
+/** The company's WhatsApp number as digits only, the way wa.me links take it. */
+const whatsappDigits = (phone: string) => phone.replace(/\D/g, "");
+
 export const organizationLd = () =>
   jsonLd({
     "@type": "Organization",
     "@id": `${SITE_URL}/#org`,
     name: SITE_NAME,
+    legalName: company.legalName,
     url: SITE_URL,
     logo: SITE_LOGO_URL,
     description: HERO_DESCRIPTION,
+    foundingDate: company.foundingDate,
+    identifier: {
+      "@type": "PropertyValue",
+      propertyID: "PACRA company registration number",
+      value: company.registrationNumber,
+    },
+    email: company.email,
+    telephone: company.phone,
+    contactPoint: [
+      {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        telephone: company.phone,
+        email: company.email,
+        url: `https://wa.me/${whatsappDigits(company.phone)}`,
+        availableLanguage: ["en"],
+        areaServed: "ZM",
+        // Mirrors company.openingHours.
+        hoursAvailable: {
+          "@type": "OpeningHoursSpecification",
+          dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+          opens: "08:00",
+          closes: "20:00",
+        },
+      },
+    ],
     sameAs: socialLinks().map(([, url]) => url),
     areaServed: { "@type": "Country", name: "Zambia" },
-    address: { "@type": "PostalAddress", addressLocality: "Lusaka", addressCountry: "ZM" },
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Lusaka",
+      addressRegion: "Lusaka Province",
+      addressCountry: "ZM",
+    },
   });
 
 export const websiteLd = () =>
@@ -96,6 +133,28 @@ export const articleLd = (g: {
     publisher: { "@id": `${SITE_URL}/#org` },
   });
 
+/** 2 decimal places is about 1 km: enough to place a home in its neighbourhood, not its door. */
+export const roundCoord = (n: number) => Math.round(n * 100) / 100;
+
+/** The province of each town with a university we list. Unknown towns leave the region out. */
+const PROVINCES: Record<string, string> = {
+  lusaka: "Lusaka Province",
+  chongwe: "Lusaka Province",
+  kafue: "Lusaka Province",
+  kitwe: "Copperbelt Province",
+  ndola: "Copperbelt Province",
+  kabwe: "Central Province",
+  livingstone: "Southern Province",
+  choma: "Southern Province",
+  chipata: "Eastern Province",
+  kasama: "Northern Province",
+  mansa: "Luapula Province",
+  solwezi: "North-Western Province",
+  mongu: "Western Province",
+  chinsali: "Muchinga Province",
+};
+export const provinceOf = (city: string) => PROVINCES[city.trim().toLowerCase()];
+
 export const homeLd = (h: {
   id: string;
   title: string;
@@ -105,10 +164,22 @@ export const homeLd = (h: {
   about: string;
   photos: { src: string }[];
   fromPrice: number;
-  lat?: number | null;
-  lng?: number | null;
-}) =>
-  jsonLd({
+  /** Already rounded upstream; rounded again here so an exact position can never be printed. */
+  approxGeo?: { lat: number; lng: number } | undefined;
+  /** The nearest university by name, and how far its nearest campus is ("1.2 km"). */
+  nearestUniversity?: { name: string; distance: string } | null | undefined;
+}) => {
+  const region = provinceOf(h.city);
+  const geo =
+    h.approxGeo && Number.isFinite(h.approxGeo.lat) && Number.isFinite(h.approxGeo.lng)
+      ? {
+          "@type": "GeoCoordinates",
+          latitude: roundCoord(h.approxGeo.lat),
+          longitude: roundCoord(h.approxGeo.lng),
+        }
+      : undefined;
+  const km = h.nearestUniversity ? parseFloat(h.nearestUniversity.distance) : NaN;
+  return jsonLd({
     "@type": "LodgingBusiness",
     name: h.title,
     description: h.about || `${h.type} in ${h.area}, ${h.city}, Zambia.`,
@@ -116,10 +187,34 @@ export const homeLd = (h: {
     image: h.photos.slice(0, 5).map((p) => p.src),
     address: {
       "@type": "PostalAddress",
-      addressLocality: h.city,
-      addressRegion: h.area,
+      addressLocality: h.area || h.city,
+      ...(region ? { addressRegion: region } : {}),
       addressCountry: "ZM",
     },
+    ...(h.city ? { containedInPlace: { "@type": "City", name: h.city } } : {}),
+    ...(geo ? { geo } : {}),
+    ...(h.nearestUniversity
+      ? {
+          additionalProperty: [
+            {
+              "@type": "PropertyValue",
+              name: "Nearest university",
+              value: h.nearestUniversity.name,
+            },
+            ...(Number.isFinite(km)
+              ? [
+                  {
+                    "@type": "PropertyValue",
+                    name: "Distance to nearest university campus",
+                    value: km,
+                    unitCode: "KMT",
+                    unitText: "km",
+                  },
+                ]
+              : []),
+          ],
+        }
+      : {}),
     priceRange: `From K${h.fromPrice} a month`,
     makesOffer: {
       "@type": "Offer",
@@ -128,3 +223,4 @@ export const homeLd = (h: {
       priceSpecification: { "@type": "UnitPriceSpecification", unitText: "MON" },
     },
   });
+};

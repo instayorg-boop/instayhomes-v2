@@ -5,6 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabase } from "@/lib/db/client";
 import type { Gender, Home, HomeType, Photo, Room } from "@/lib/homes";
+import { roundCoord } from "@/lib/seo";
 
 export type HomeQuery = {
   universityId?: string | undefined;
@@ -114,6 +115,9 @@ export function mapListing(row: Row): Home {
     minStay: row.min_stay,
     bills: row.bills,
     ...(row.landlord_verified ? { landlordVerified: true } : {}),
+    ...(row.lat !== null && row.lng !== null
+      ? { approxGeo: { lat: roundCoord(row.lat), lng: roundCoord(row.lng) } }
+      : {}),
     landlord: emptyLandlord,
     fromDb: true,
   };

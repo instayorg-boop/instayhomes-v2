@@ -6,22 +6,70 @@ Disallow: /saved
 Disallow: /login
 Disallow: /claim
 
-# AI search and answer engines are welcome.
+# AI search and answer engines are welcome, but not on private pages. A crawler with its own
+# group ignores the * group above, so each group repeats the Disallow lines.
 User-agent: GPTBot
 Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /saved
+Disallow: /login
+Disallow: /claim
+
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /saved
+Disallow: /login
+Disallow: /claim
+
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /saved
+Disallow: /login
+Disallow: /claim
+
 User-agent: ClaudeBot
 Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /saved
+Disallow: /login
+Disallow: /claim
+
 User-agent: Claude-SearchBot
 Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /saved
+Disallow: /login
+Disallow: /claim
+
 User-agent: PerplexityBot
 Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /saved
+Disallow: /login
+Disallow: /claim
+
 User-agent: Google-Extended
 Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /saved
+Disallow: /login
+Disallow: /claim
+
 User-agent: Applebot-Extended
 Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /saved
+Disallow: /login
+Disallow: /claim
 
 Sitemap: https://instayhomes.com/sitemap.xml

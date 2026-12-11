@@ -18,7 +18,7 @@ export function Brand({
   return (
     <span
       role="img"
-      aria-label="Instayhomes"
+      aria-label="Instay Homes"
       className={`flex shrink-0 items-center ${large ? "h-12 gap-1" : "h-10 gap-2"}`}
     >
       <motion.img
@@ -35,7 +35,7 @@ export function Brand({
       <span
         className={`type-heading ${large ? "text-2xl! leading-8! tracking-tight!" : ""} ${wordmarkClassName}`}
       >
-        Instayhomes
+        Instay Homes
       </span>
     </span>
   );

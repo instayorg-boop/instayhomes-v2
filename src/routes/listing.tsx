@@ -109,12 +109,12 @@ export const Route = createFileRoute("/listing")({
     const home = loaderData?.home ?? (match.search.home ? homeById(match.search.home) : null);
     // Not in the database and not in the catalog yet: nothing to describe.
     if (!home && match.search.home && !isCatalogReady()) {
-      return { meta: [{ title: "Student home | Instayhomes" }] };
+      return { meta: [{ title: "Student home | Instay Homes" }] };
     }
     if (!home || home.status === "removed") {
       return {
         meta: [
-          { title: "Home not available | Instayhomes" },
+          { title: "Home not available | Instay Homes" },
           { name: "robots", content: "noindex" },
         ],
       };
@@ -135,12 +135,12 @@ export const Route = createFileRoute("/listing")({
         ]),
       ],
       meta: [
-        { title: `${home.title}${near} | Instayhomes` },
+        { title: `${home.title}${near} | Instay Homes` },
         {
           name: "description",
           content: `${home.type} in ${placeName(home)}${near}, from ${formatKwacha(homeFromPrice(home))} a month. ${home.landlordVerified ? "Verified landlord, c" : "C"}overed by our Money-back Promise.`,
         },
-        { property: "og:title", content: `${home.title} | Instayhomes` },
+        { property: "og:title", content: `${home.title} | Instay Homes` },
         {
           property: "og:description",
           content: `Rooms from ${formatKwacha(homeFromPrice(home))} a month in ${placeName(home)}.`,
@@ -1436,8 +1436,8 @@ function LandlordRow({
                 </>
               )}
               {years > 0
-                ? `${years} ${years === 1 ? "year" : "years"} on Instayhomes`
-                : "New on Instayhomes"}
+                ? `${years} ${years === 1 ? "year" : "years"} on Instay Homes`
+                : "New on Instay Homes"}
             </p>
             {/* One number for WhatsApp and calls. With Plus it's tappable to call. */}
             {number && (

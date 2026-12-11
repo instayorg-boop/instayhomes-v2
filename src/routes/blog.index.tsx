@@ -19,8 +19,8 @@ export const Route = createFileRoute("/blog/")({
   head: () => ({
     links: [canonical("/blog")],
     meta: [
-      { title: "Blog: student renting guides | Instayhomes" },
-      { property: "og:title", content: "Blog: student renting guides | Instayhomes" },
+      { title: "Blog: student renting guides | Instay Homes" },
+      { property: "og:title", content: "Blog: student renting guides | Instay Homes" },
       {
         property: "og:description",
         content: "Practical guides to finding, renting and living near campus in Zambia.",
@@ -294,7 +294,7 @@ function Byline({ guide, className = "" }: { guide: Guide; className?: string })
       >
         IH
       </span>
-      Instayhomes
+      Instay Homes
       <span aria-hidden>·</span>
       {formatGuideDate(guide.published)}
       <span aria-hidden>·</span>

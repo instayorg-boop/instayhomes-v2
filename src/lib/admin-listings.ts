@@ -555,7 +555,7 @@ export const availabilityChanges = (l: Pick<Listing, "rooms">, counts: Record<st
 
 /** A friendly WhatsApp message to check a listing is still right. */
 export function checkInText(landlordName: string, listingTitle: string, from: string) {
-  return `Hi ${landlordName.split(" ")[0]}, it's ${from.split(" ")[0]} from Instayhomes. Quick check on ${listingTitle}: are the prices and free rooms on the site still right? Reply here with any changes and we'll update it.`;
+  return `Hi ${landlordName.split(" ")[0]}, it's ${from.split(" ")[0]} from Instay Homes. Quick check on ${listingTitle}: are the prices and free rooms on the site still right? Reply here with any changes and we'll update it.`;
 }
 
 /** Reads a file as a data URL. Only used when no database is configured (in-memory); never sent to a server. */

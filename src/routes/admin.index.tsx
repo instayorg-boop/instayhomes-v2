@@ -33,7 +33,7 @@ import { useCan, useCurrentAdmin } from "@/lib/admin-team";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/")({
-  head: () => adminHead("Overview", "How Instayhomes is doing this month."),
+  head: () => adminHead("Overview", "How Instay Homes is doing this month."),
   component: Overview,
 });
 

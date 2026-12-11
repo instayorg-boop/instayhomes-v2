@@ -76,7 +76,7 @@ const questions = [
   ],
   [
     "What's the difference between Self-service and Assisted?",
-    "Both let you chat with every landlord. With Assisted, an Instayhomes helper also shortlists rooms and arranges viewings for you.",
+    "Both let you chat with every landlord. With Assisted, an Instay Homes helper also shortlists rooms and arranges viewings for you.",
   ],
   [
     "Why do students pay and not landlords?",
@@ -87,7 +87,7 @@ const questions = [
     "Tell us within your 30 days. We usually check within 24 hours. If we confirm it, you choose: your money back or 30 free days.",
   ],
   [
-    "Do I pay rent through Instayhomes?",
+    "Do I pay rent through Instay Homes?",
     "No. Rent and deposit are agreed between you and the landlord. Always view the room before you pay anything.",
   ],
 ] as const;

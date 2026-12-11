@@ -52,7 +52,7 @@ export function ClaimCard({ claim }: { claim: Claim }) {
     },
   ];
   const teamLink = teamChatLink(
-    `Hi Instayhomes, about my Money-back Promise request ${claim.reference}.`,
+    `Hi Instay Homes, about my Money-back Promise request ${claim.reference}.`,
   );
 
   return (

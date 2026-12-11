@@ -309,7 +309,7 @@ function BrandLink({ onClick }: { onClick?: (() => void) | undefined }) {
     <Link
       to="/admin"
       onClick={onClick}
-      aria-label="Instayhomes admin home"
+      aria-label="Instay Homes admin home"
       className={cn("flex h-10 w-fit shrink-0 items-center rounded-lg px-1", focusRing)}
     >
       <Brand />

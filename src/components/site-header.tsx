@@ -8,6 +8,13 @@ import { MobileMenu } from "@/components/mobile-menu";
 import { goToHowItWorks } from "@/lib/how-it-works";
 
 const navItems = ["How it works", "Pricing", "Blog", "Help"];
+/** Each menu item's real address, so crawlers (and a middle-click) follow it; taps navigate in-app. */
+const navHref: Record<string, string> = {
+  "How it works": "/#how-it-works",
+  Pricing: "/pricing",
+  Blog: "/blog",
+  Help: "/help",
+};
 
 /**
  * The site header stays fixed at the top on every page, directly on the page colour with no fill of
@@ -80,14 +87,14 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
         className={`fixed inset-x-0 top-0 z-40 bg-page transition-[background-color,color] duration-300 ${clear ? "max-md:bg-transparent max-md:text-white" : ""}`}
       >
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link to="/" aria-label="Instayhomes home" className="rounded-lg">
+          <Link to="/" aria-label="Instay Homes home" className="rounded-lg">
             <Brand />
           </Link>
           <nav aria-label="Main navigation" className="flex items-center gap-1 font-medium">
             {navItems.map((item) => (
               <a
                 key={item}
-                href="#"
+                href={navHref[item] ?? "/"}
                 onClick={(event) => navClick(event, item)}
                 className="hidden h-9 items-center rounded-lg px-3 text-soft transition-colors duration-150 hover:bg-muted hover:text-foreground md:flex"
               >

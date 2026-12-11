@@ -74,7 +74,7 @@ export function EmailSignIn({
     login: { title: "Welcome back", description: "Log in to carry on.", action: "Log in" },
   }[mode];
   // Passwords can't be reset by email yet, so the team helps on WhatsApp.
-  const helpLink = teamChatLink("Hi Instayhomes, I forgot my password.");
+  const helpLink = teamChatLink("Hi Instay Homes, I forgot my password.");
 
   return (
     <>

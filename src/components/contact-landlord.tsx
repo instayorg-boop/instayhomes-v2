@@ -45,7 +45,7 @@ export function whatsappLink({ message, phone }: ContactTarget) {
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
-/** A WhatsApp link to the Instayhomes team, or null when no team number is configured. */
+/** A WhatsApp link to the Instay Homes team, or null when no team number is configured. */
 export function teamChatLink(message: string): string | null {
   return teamWhatsApp ? whatsappLink({ phone: teamWhatsApp, message }) : null;
 }
@@ -350,7 +350,7 @@ function ContactSheet({
   const { firstName, phone, whatsapp } = home.landlord;
   const tel = `tel:${phone.replace(/\s/g, "")}`;
   const teamLink = teamChatLink(
-    `Hi Instayhomes, please connect me with the landlord of ${home.title}.`,
+    `Hi Instay Homes, please connect me with the landlord of ${home.title}.`,
   );
 
   const title =

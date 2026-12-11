@@ -91,7 +91,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#ffffff" },
       { title: "Student accommodation in Zambia: hostels, boarding houses | Instay Homes" },
       { name: "description", content: HERO_DESCRIPTION },
-      { name: "author", content: "Instayhomes" },
+      { name: "author", content: "Instay Homes" },
       { property: "og:title", content: "Instay Homes: student accommodation in Zambia" },
       { property: "og:description", content: HERO_DESCRIPTION },
       { property: "og:site_name", content: "Instay Homes" },

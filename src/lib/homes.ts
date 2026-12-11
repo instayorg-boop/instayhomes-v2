@@ -331,6 +331,6 @@ export function similarHomes(home: Home, count = 3) {
 /** The message is written for them: they only have to press send in WhatsApp. */
 export function contactMessage(home: Home, room: Room | null) {
   return room
-    ? `Hi! I found ${room.shortName} (${formatKwacha(room.price)}/month) at your ${home.shortTitle} on Instayhomes. Is it still available?`
-    : `Hi! I found your ${home.shortTitle} on Instayhomes. Which rooms are still available?`;
+    ? `Hi! I found ${room.shortName} (${formatKwacha(room.price)}/month) at your ${home.shortTitle} on Instay Homes. Is it still available?`
+    : `Hi! I found your ${home.shortTitle} on Instay Homes. Which rooms are still available?`;
 }

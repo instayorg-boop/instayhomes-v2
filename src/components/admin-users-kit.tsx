@@ -333,7 +333,7 @@ export function reminderText(
   },
   from: string,
 ) {
-  const hi = `Hi ${user.name.split(" ")[0]}, it's ${from.split(" ")[0]} from Instayhomes.`;
+  const hi = `Hi ${user.name.split(" ")[0]}, it's ${from.split(" ")[0]} from Instay Homes.`;
   if (status.kind === "payment-failed" && status.lastFailed) {
     const f = status.lastFailed;
     return `${hi} We saw your payment of ${formatMoney(f.amount, f.currency)} for ${planName(f.plan)} didn't go through${f.failureReason ? ` (${f.failureReason.toLowerCase()})` : ""}. Would you like to try again? You can also send it by mobile money to our team number and we'll switch your access on.`;

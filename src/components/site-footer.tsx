@@ -6,8 +6,9 @@ import type { ReactNode } from "react";
 import { registrationLine } from "@/lib/company";
 import { TenantProtectionLink } from "@/components/tenant-protection";
 import { goToHowItWorks } from "@/lib/how-it-works";
+import { useUniversities, type University } from "@/lib/universities";
 
-/** Footer labels that have a page. Everything else is still a placeholder link. */
+/** Footer labels that have a page. A label without one shows as plain text, never a dead link. */
 const pages: Record<
   string,
   "/about" | "/help" | "/contact" | "/blog" | "/terms" | "/privacy" | "/landlords"
@@ -29,7 +30,7 @@ const pages: Record<
   "I'm a landlord": "/landlords",
 };
 
-/** A footer link by its label: a real page when there is one, otherwise "#". */
+/** A footer link by its label: a real page when there is one, otherwise plain text. */
 export function FooterLink({
   label,
   className,
@@ -61,11 +62,7 @@ export function FooterLink({
       </Link>
     );
   }
-  return (
-    <a href="#" className={className}>
-      {text}
-    </a>
-  );
+  return <span className={className}>{text}</span>;
 }
 
 function HowItWorksLink({
@@ -140,12 +137,23 @@ export function SocialLinks() {
   );
 }
 
-/** The site footer, the same on every page. It sits on the page colour, under the content panel. */
-export function SiteFooter() {
+const footerLink =
+  "block w-fit rounded-md py-1 text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-primary hover:underline";
+
+/**
+ * The site footer, the same on every page. It sits on the page colour, under the content panel.
+ * Pages that read the universities on the server pass them in, so the university links are in the
+ * first HTML for crawlers; elsewhere the column fills in once the browser has the list.
+ */
+export function SiteFooter({ universities }: { universities?: readonly University[] | null }) {
+  const live = useUniversities();
+  const unis = live.length > 0 ? live : (universities ?? []);
   return (
     <footer>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <div className="grid grid-cols-2 gap-5 md:grid-cols-5">
+        <div
+          className={`grid grid-cols-2 gap-5 ${unis.length > 0 ? "md:grid-cols-6" : "md:grid-cols-5"}`}
+        >
           <div className="col-span-2">
             <Brand />
             <p className="mt-2 max-w-xs text-[13px] text-muted-foreground">
@@ -155,7 +163,7 @@ export function SiteFooter() {
             <SocialLinks />
           </div>
           {[
-            ["Instayhomes", ["About", "Blog", "Terms", "Privacy"]],
+            ["Instay Homes", ["About", "Blog", "Terms", "Privacy"]],
             ["Students", ["How it works", "Pricing", "Help", "Contact us"]],
             ["Landlords", ["List your property", "Rental guides"]],
           ].map(([h, l]) => (
@@ -163,15 +171,31 @@ export function SiteFooter() {
               <p className="type-subtitle">{h}</p>
               <div className="mt-2">
                 {(l as string[]).map((x) => (
-                  <FooterLink
-                    key={x}
-                    label={x}
-                    className="block w-fit rounded-md py-1 text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-primary hover:underline"
-                  />
+                  <FooterLink key={x} label={x} className={footerLink} />
                 ))}
               </div>
             </div>
           ))}
+          {unis.length > 0 && (
+            <nav aria-labelledby="footer-universities">
+              <p id="footer-universities" className="type-subtitle">
+                Student accommodation near
+              </p>
+              <div className="mt-2">
+                {unis.map((uni) => (
+                  <Link
+                    key={uni.id}
+                    to="/search"
+                    search={{ university: uni.id }}
+                    title={`Student accommodation near ${uni.name}`}
+                    className={footerLink}
+                  >
+                    {uni.short}
+                  </Link>
+                ))}
+              </div>
+            </nav>
+          )}
         </div>
         <div className="mt-6 flex flex-wrap justify-between gap-3 border-t pt-4 text-xs text-muted-foreground">
           <span className="tabular-nums">

@@ -1,4 +1,5 @@
 import { breadcrumbLd, canonical, faqLd } from "@/lib/seo";
+import { universityPagePath } from "@/lib/university-pages";
 import { usePostHog } from "@posthog/react";
 import {
   createFileRoute,
@@ -130,7 +131,7 @@ export const Route = createFileRoute("/search")({
     // A university the database doesn't have: keep it out of search results.
     const unknown = Boolean(match.search.university) && Boolean(list) && !uni;
     const place = uni ? `near ${uni.name}` : "in Zambia";
-    const path = uni ? `/search?university=${encodeURIComponent(uni.id)}` : "/search";
+    const path = uni ? universityPagePath(uni.id) : "/search";
     const guide = uni
       ? universityGuide(uni, nearestFirst(loaderData?.homes ?? homesNear(uni.id), uni.id))
       : null;
@@ -147,7 +148,7 @@ export const Route = createFileRoute("/search")({
           ]
         : [],
       meta: [
-        { title: `Student accommodation ${place} | Instayhomes` },
+        { title: `Student accommodation ${place} | Instay Homes` },
         ...(unknown ? [{ name: "robots", content: "noindex" }] : []),
         {
           name: "description",
@@ -162,7 +163,7 @@ export const Route = createFileRoute("/search")({
               { property: "og:image:alt", content: `${uni.name} logo` },
             ]
           : []),
-        { property: "og:title", content: `Student accommodation ${place} | Instayhomes` },
+        { property: "og:title", content: `Student accommodation ${place} | Instay Homes` },
         {
           property: "og:description",
           content: `Rooms ${place}, covered by our Money-back Promise.`,
@@ -347,7 +348,7 @@ function SearchPage() {
         <aside className="hidden w-[232px] shrink-0 flex-col gap-4 p-3 lg:flex">
           <Link
             to="/"
-            aria-label="Instayhomes home"
+            aria-label="Instay Homes home"
             className="flex h-10 shrink-0 items-center rounded-lg px-1"
           >
             <Brand />
@@ -446,7 +447,7 @@ function SearchPage() {
                 </div>
               </main>
 
-              <SiteFooter />
+              <SiteFooter universities={allUniversities} />
             </div>
           </div>
         </div>

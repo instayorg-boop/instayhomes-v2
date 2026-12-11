@@ -10,15 +10,15 @@ import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { company, registrationLine } from "@/lib/company";
 import { teamReplyTime } from "@/lib/plus";
 
-const description = "Call, WhatsApp or email the Instayhomes team in Lusaka.";
+const description = "Call, WhatsApp or email the Instay Homes team in Lusaka.";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
     links: [canonical("/contact")],
     meta: [
-      { title: "Contact us | Instayhomes" },
+      { title: "Contact us | Instay Homes" },
       { name: "description", content: description },
-      { property: "og:title", content: "Contact us | Instayhomes" },
+      { property: "og:title", content: "Contact us | Instay Homes" },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -53,7 +53,7 @@ function Details({
 }
 
 function ContactPage() {
-  const chat = teamChatLink("Hi Instayhomes, I have a question.");
+  const chat = teamChatLink("Hi Instay Homes, I have a question.");
   const chevron = (
     <ChevronRight
       aria-hidden

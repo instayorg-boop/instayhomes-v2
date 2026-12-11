@@ -34,19 +34,19 @@ export const Route = createFileRoute("/help")({
   head: () => ({
     links: [canonical("/help")],
     meta: [
-      { title: "Help & contact | Instayhomes" },
-      { property: "og:title", content: "Help & contact | Instayhomes" },
+      { title: "Help & contact | Instay Homes" },
+      { property: "og:title", content: "Help & contact | Instay Homes" },
       {
         property: "og:description",
         content:
-          "Answers about contacting landlords, plans, payments and the Money-back Promise, or chat with the Instayhomes team on WhatsApp.",
+          "Answers about contacting landlords, plans, payments and the Money-back Promise, or chat with the Instay Homes team on WhatsApp.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       {
         name: "description",
         content:
-          "Answers about contacting landlords, plans, payments and the Money-back Promise, or chat with the Instayhomes team on WhatsApp.",
+          "Answers about contacting landlords, plans, payments and the Money-back Promise, or chat with the Instay Homes team on WhatsApp.",
       },
     ],
   }),
@@ -117,7 +117,7 @@ const faqs: Faq[] = [
     id: "viewing",
     topic: "landlords",
     q: "Can I see a home before I pay rent?",
-    a: "Yes, and you always should. Visit in person or ask for a live video walk-through before you pay any rent or deposit. On the Assisted plan, an Instayhomes helper arranges viewings for you.",
+    a: "Yes, and you always should. Visit in person or ask for a live video walk-through before you pay any rent or deposit. On the Assisted plan, an Instay Homes helper arranges viewings for you.",
   },
   {
     id: "refund",
@@ -145,7 +145,7 @@ const faqs: Faq[] = [
     id: "plans",
     topic: "payments",
     q: "What's the difference between the plans?",
-    a: "Self-service (K199) lets you message every landlord for 30 days. Assisted (K399) adds an Instayhomes helper who shortlists rooms and arranges viewings for you. International ($50) is for students moving from abroad: talk to our team first, and you're invoiced once you've chosen a home.",
+    a: "Self-service (K199) lets you message every landlord for 30 days. Assisted (K399) adds an Instay Homes helper who shortlists rooms and arranges viewings for you. International ($50) is for students moving from abroad: talk to our team first, and you're invoiced once you've chosen a home.",
     popular: true,
   },
   {
@@ -607,11 +607,11 @@ function HelpPage() {
                           {faq.a}
                         </p>
                         {faq.offerChat &&
-                          teamChatLink(`Hi Instayhomes, I have a question: ${faq.q}`) && (
+                          teamChatLink(`Hi Instay Homes, I have a question: ${faq.q}`) && (
                             <div className="mt-3 flex flex-wrap items-center gap-3">
                               <a
                                 href={
-                                  teamChatLink(`Hi Instayhomes, I have a question: ${faq.q}`) ??
+                                  teamChatLink(`Hi Instay Homes, I have a question: ${faq.q}`) ??
                                   undefined
                                 }
                                 target="_blank"
@@ -680,9 +680,9 @@ function ContactCard({ className = "" }: { className?: string }) {
     <div className={className}>
       <p className="type-title">Still need help?</p>
       <div className="mt-2 divide-y overflow-hidden rounded-2xl border bg-card">
-        {teamChatLink("Hi Instayhomes, I need some help.") && (
+        {teamChatLink("Hi Instay Homes, I need some help.") && (
           <a
-            href={teamChatLink("Hi Instayhomes, I need some help.") ?? undefined}
+            href={teamChatLink("Hi Instay Homes, I need some help.") ?? undefined}
             target="_blank"
             rel="noreferrer"
             className={row}

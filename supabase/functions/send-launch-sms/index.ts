@@ -16,9 +16,25 @@
 // Deploy:  supabase functions deploy send-launch-sms --project-ref zkvrgedjueguagoxruye
 // Secrets: see ../_shared/sms.ts
 
-import { cors, db, json } from "../_shared/core.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { isTextable, toE164Zambia } from "../_shared/phone.ts";
 import { sendSms, smsConfig } from "../_shared/sms.ts";
+
+// Same helpers as ../_shared/core.ts, kept here so this function doesn't bundle the payments code.
+const db = () =>
+  createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+const cors = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, content-type, apikey, x-client-info",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "content-type": "application/json" },
+  });
 
 const MAX_MESSAGE = 306; // two SMS segments
 const BATCH = 200; // per call, to stay well inside the Edge Function time limit

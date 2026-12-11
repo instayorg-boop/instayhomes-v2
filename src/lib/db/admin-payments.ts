@@ -47,8 +47,9 @@ export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
       .order("created_at", { ascending: false })
       .limit(5000);
     if (profiles.error) throw profiles.error;
-    // Team members (anyone holding a role) are staff, not customers: keep them off the list.
-    const roles = await sb.from("user_roles").select("user_id");
+    // Team members are staff, not customers: keep them off the list. Every new account gets the
+    // 'student' role at sign-up (handle_new_user), so only the other roles mark someone as staff.
+    const roles = await sb.from("user_roles").select("user_id").neq("role", "student");
     if (roles.error) throw roles.error;
     const staff = new Set(roles.data.map((r) => r.user_id));
     const team = await sb.from("team_members").select("user_id, email");

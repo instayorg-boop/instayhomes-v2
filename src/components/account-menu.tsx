@@ -1,10 +1,8 @@
 // The signed-in corner of every header: avatar, Plus status and the account links.
 // Signed out, it's "Log in" and "Sign up".
 import { Link, useNavigate } from "@tanstack/react-router";
-import { createAvatar } from "@dicebear/core";
-import { notionists } from "@dicebear/collection";
 import { Heart, LayoutDashboard, LogOut, ShieldCheck, UserRound } from "@/components/icons";
-import { useMemo } from "react";
+import { Avatar } from "@/components/person-avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -51,46 +49,7 @@ export function useLoginLink() {
     });
 }
 
-/**
- * Each person's own illustrated avatar (DiceBear "Notionists"), drawn in the browser from their
- * email: the same email always gives the same picture, and nothing is sent to another service.
- * Without a seed it falls back to the first letter of the name.
- */
-export function Avatar({
-  name,
-  seed,
-  className = "",
-}: {
-  name: string;
-  seed?: string;
-  className?: string;
-}) {
-  const src = useMemo(
-    () =>
-      seed
-        ? createAvatar(notionists, {
-            seed: seed.trim().toLowerCase(),
-            backgroundColor: ["ffd5dc", "ffdfbf", "c0aede", "d1d4f9", "b6e3f4", "c1f0dc"],
-            backgroundType: ["solid"],
-          }).toDataUri()
-        : null,
-    [seed],
-  );
-  if (src) {
-    return (
-      <span className={`flex shrink-0 overflow-hidden rounded-full bg-muted ${className}`}>
-        <img src={src} alt="" className="size-full" draggable={false} />
-      </span>
-    );
-  }
-  return (
-    <span
-      className={`flex shrink-0 items-center justify-center rounded-full bg-foreground font-semibold text-background ${className}`}
-    >
-      {name.trim().charAt(0).toUpperCase() || "?"}
-    </span>
-  );
-}
+export { Avatar };
 
 /** Desktop header corner. `light` is for the photo header on the home page. */
 export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }) {

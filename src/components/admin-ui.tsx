@@ -9,6 +9,7 @@ import {
   type TdHTMLAttributes,
 } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
+import { Avatar as PersonAvatar } from "@/components/person-avatar";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -770,37 +771,32 @@ export function Notice({
  * People
  * --------------------------------------------------------------------------------------------- */
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("") || "?";
-
-/** Initials in a circle. Decorative: put the name in text next to it. */
+/**
+ * A person's DiceBear picture, the same one the account menu shows them (seeded by email).
+ * Decorative: put the name in text next to it.
+ */
 export function Avatar({
   name,
+  email,
   size = "md",
   className,
 }: {
   name: string;
+  email?: string | null;
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
   return (
-    <span
-      aria-hidden
+    <PersonAvatar
+      name={name}
+      seed={email?.trim() || undefined}
       className={cn(
-        "inline-flex shrink-0 select-none items-center justify-center rounded-full bg-subtle font-medium text-soft",
         size === "sm" && "size-7 text-[11px]",
         size === "md" && "size-8 text-xs",
         size === "lg" && "size-14 text-lg",
         className,
       )}
-    >
-      {initials(name)}
-    </span>
+    />
   );
 }
 

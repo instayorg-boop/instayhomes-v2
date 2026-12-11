@@ -138,6 +138,7 @@ export type Database = {
           name: string;
           slug: string;
           source: string;
+          visits: number;
         };
         ComputedFields: never;
         Insert: {
@@ -147,6 +148,7 @@ export type Database = {
           name: string;
           slug: string;
           source: string;
+          visits?: number;
         };
         Update: {
           created_at?: string;
@@ -155,6 +157,7 @@ export type Database = {
           name?: string;
           slug?: string;
           source?: string;
+          visits?: number;
         };
         Relationships: [];
       };
@@ -844,27 +847,36 @@ export type Database = {
       };
       profiles: {
         Row: {
+          campaign_slug: string | null;
           created_at: string;
           id: string;
           name: string;
           phone: string;
+          source: string | null;
+          source_detail: string | null;
           university_id: string | null;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
+          campaign_slug?: string | null;
           created_at?: string;
           id: string;
           name?: string;
           phone?: string;
+          source?: string | null;
+          source_detail?: string | null;
           university_id?: string | null;
           updated_at?: string;
         };
         Update: {
+          campaign_slug?: string | null;
           created_at?: string;
           id?: string;
           name?: string;
           phone?: string;
+          source?: string | null;
+          source_detail?: string | null;
           university_id?: string | null;
           updated_at?: string;
         };

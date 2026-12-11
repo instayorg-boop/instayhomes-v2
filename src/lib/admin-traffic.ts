@@ -139,6 +139,8 @@ export type Campaign = {
   slug: string;
   createdAt: string;
   createdBy: string;
+  /** Browsers that opened the link (once each). Missing on older cached rows. */
+  visits?: number;
 };
 export const SITE = "https://instayhomes.com";
 export const trackingLink = (slug: string) => `${SITE}/?src=${encodeURIComponent(slug)}`;
@@ -187,6 +189,7 @@ export function addCampaign(input: { source: Source; name: string; slug: string 
     id: `camp-${Date.now()}-${++counter}`,
     createdAt: new Date().toISOString(),
     createdBy: getCurrentAdmin().name,
+    visits: 0,
   };
   cache.publish([...readCampaigns(), c]);
   cache.persist(() => createCampaignFn({ data: { campaign: c } }), cache.publish);

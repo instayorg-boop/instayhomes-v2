@@ -223,6 +223,9 @@ export function SourceDrawer({
                     <span className="block break-all font-mono text-xs text-muted-foreground">
                       {trackingLink(c.slug)}
                     </span>
+                    <span className="block text-[13px] text-muted-foreground">
+                      {visitsLabel(c.visits ?? 0)}
+                    </span>
                   </span>
                   <CopyButton
                     text={trackingLink(c.slug)}
@@ -239,8 +242,8 @@ export function SourceDrawer({
             </ul>
           )}
           <p className="mt-2 text-[13px] text-muted-foreground">
-            Not wired up yet: the sign-up page doesn't read <span className="font-mono">?src=</span>
-            , so these count once that's built.
+            Visits count each phone or browser once. People who open a link and create an account
+            within 30 days show under its campaign above.
           </p>
         </Section>
 
@@ -415,6 +418,8 @@ export function TrackedLinkModal({
     </ResponsiveModal>
   );
 }
+
+const visitsLabel = (n: number) => (n === 1 ? "1 visit" : `${n} visits`);
 
 /* ── Remove a link ── */
 

@@ -276,7 +276,7 @@ export function RoleModal({
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      icon={<Avatar name={member.name} seed={member.email} className="size-12" />}
+      icon={<Avatar name={member.name} email={member.email} className="size-12 text-base" />}
       title={`Change ${member.name}'s role`}
       description={
         changed

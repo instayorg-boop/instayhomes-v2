@@ -36,7 +36,7 @@ const GUIDES: Record<string, GuideText> = {
     areas:
       "UNZA has hostels for men and women on campus, but places are given out first come, first served, and studies of the Great East Road campus have found far more students than beds. Most students therefore rent in boarding houses near campus, in areas such as Kalingalinga, so they can walk to class. Medical students may prefer to live closer to Ridgeway.",
     commute:
-      "From the areas next to campus most students walk. From further out, minibuses run along Great East Road, but the road is slow at rush hour, so leave time for traffic before a morning lecture.",
+      "From the areas next to campus most students walk. If you look at a home further out, take the trip to campus once at the time of your first lecture, so you know how long it takes in rush-hour traffic.",
     safety:
       "View a room in person, in daylight, before you pay anything, and never send a deposit to someone you have not met. Ask the landlord what happens during load shedding, since students in boarding houses near UNZA have said power cuts make it hard to study at night. Check that the door locks, and walk the route to campus once before your first evening class.",
     faqs: [
@@ -71,11 +71,11 @@ const GUIDES: Record<string, GuideText> = {
   },
   unilus: {
     campus:
-      "The University of Lusaka has more than one campus. Its Mass Media campus is on Alick Nkata Road, there is a campus at Leopards Hill, and a third at Silverest near Chongwe, outside the city.",
+      "The University of Lusaka has three campuses. The Pioneer campus is off Alick Nkhata Road in Mass Media, the Law campus is off Leopards Hill Road, and the Silverest campus is on the Great East Road in Chongwe, outside the city.",
     areas:
       "UNILUS runs its own student hostels, and students apply for a room online before each intake. Spaces are limited, so many students rent a room near the campus they attend. If you study at Silverest, look for a home near that campus, since it is a long trip from town.",
     commute:
-      "The Mass Media and Leopards Hill campuses are both reached by minibus and taxi from central Lusaka. Silverest is on the Great East Road towards Chongwe, so living in town means a long daily trip.",
+      "The Pioneer and Law campuses are both in Lusaka. Silverest is out on the Great East Road in Chongwe, so living in town means a long daily trip.",
     safety: lusakaSafety,
     faqs: [
       [
@@ -84,7 +84,7 @@ const GUIDES: Record<string, GuideText> = {
       ],
       [
         "Which UNILUS campus should I live near?",
-        "Check where most of your classes are. Mass Media on Alick Nkata Road and Leopards Hill are in Lusaka, while Silverest is out towards Chongwe, so students there usually live close to that campus.",
+        "Check where most of your classes are. The Pioneer campus in Mass Media and the Law campus off Leopards Hill Road are in Lusaka, while Silverest is out in Chongwe, so students there usually live close to that campus.",
       ],
       [
         "Can international students rent near UNILUS?",
@@ -96,11 +96,15 @@ const GUIDES: Record<string, GuideText> = {
         label: "UNILUS: Applying for accommodation",
         url: "https://www.unilus.ac.zm/site/accommodation",
       },
+      {
+        label: "UNILUS: Prospectus 2026 (campuses)",
+        url: "https://web.unilus.ac.zm/wp-content/uploads/2026/04/UNILUS-PROSPECTUS-2026-11.pdf",
+      },
     ],
   },
   cavendish: {
     campus:
-      "Cavendish University Zambia has two campuses in Lusaka. The main campus is in Villa Elizabetha, at the corner of Great North Road and Washama Road. The Longacres campus is on Alick Nkata Road, opposite the UN offices.",
+      "Cavendish University Zambia has two campuses in Lusaka. The main campus is in Villa Elizabetha, at the corner of Great North Road and Washama Road. The Longacres campus is on Alick Nkhata Road, opposite the UN offices.",
     areas:
       "Students at the main campus often look for rooms in and around Villa Elizabetha so they can walk to class. Students at Longacres look in Longacres and the areas close to it. The two campuses are on opposite sides of the city centre, so choose the one you will use most.",
     commute:
@@ -109,7 +113,7 @@ const GUIDES: Record<string, GuideText> = {
     faqs: [
       [
         "Where are the Cavendish University campuses?",
-        "The main campus is in Villa Elizabetha, at the corner of Great North Road and Washama Road. The second campus is in Longacres on Alick Nkata Road, opposite the UN offices.",
+        "The main campus is in Villa Elizabetha, at the corner of Great North Road and Washama Road. The second campus is in Longacres on Alick Nkhata Road, opposite the UN offices.",
       ],
       [
         "Should I live near the Villa Elizabetha or the Longacres campus?",
@@ -130,14 +134,14 @@ const GUIDES: Record<string, GuideText> = {
   zcas: {
     campus: "ZCAS University's campus is on Dedan Kimathi Road in Lusaka.",
     areas:
-      "ZCAS has its own hostels, but they have been full for whole semesters, and new students have been told not to pay for a hostel room until one is offered. Many students therefore rent off campus, on a direct route to Dedan Kimathi Road.",
+      "ZCAS has its own hostels. Rooms are reserved and paid for online through the student portal, first come, first served, and students already in a hostel have to reserve again to keep their room. Demand for rooms is rising, so many students rent off campus, on a direct route to Dedan Kimathi Road.",
     commute:
       "Before you sign, take the trip from the home to campus once at the time of your first class, so you know how long it takes in traffic and how many minibuses you need. When you compare homes, add the monthly fares to the rent, and check whether water, electricity and wifi are included.",
     safety: lusakaSafety,
     faqs: [
       [
         "Does ZCAS University have hostels?",
-        "Yes, but ZCAS hostels have been full for whole semesters, and returning students keep their rooms. New students should wait for a confirmed offer before paying, and many rent a room off campus.",
+        "Yes. ZCAS has hostels, and rooms are reserved online through the student portal, first come, first served. You pay when you reserve, so watch the portal for the reservation dates before each semester. Many students rent a room off campus instead.",
       ],
       [
         "Where is ZCAS University?",
@@ -150,8 +154,8 @@ const GUIDES: Record<string, GuideText> = {
     ],
     sources: [
       {
-        label: "ZCAS University: Accommodation booking notice (May 2024)",
-        url: "https://zcasu.edu.zm/wp-content/uploads/2024/05/Accommodation-booking-May-2024.pdf",
+        label: "ZCAS: Reservation of hostel accommodation for Semester I of 2026 (October 2025)",
+        url: "https://zcas.ac.zm/zcas-professional/wp-content/uploads/2025/10/RESERVATION-OF-HOSTEL-ACOMMODATION-FOR-SEMESTER-I-OF-2026.pdf",
       },
     ],
   },
@@ -190,7 +194,8 @@ const GUIDES: Record<string, GuideText> = {
     ],
   },
   texila: {
-    campus: "Texila American University Zambia is in Lilayi, in the south of Lusaka.",
+    campus:
+      "Texila American University Zambia is on Given Lubinda Road in Lilayi, in the south of Lusaka.",
     areas:
       "Lilayi is further from the city centre than most universities, so students usually look for homes in and around Lilayi itself to keep their trip to class short.",
     commute:
@@ -199,7 +204,7 @@ const GUIDES: Record<string, GuideText> = {
     faqs: [
       [
         "Where is Texila American University Zambia?",
-        "Texila American University Zambia is in Lilayi, in the south of Lusaka.",
+        "Texila American University Zambia is on Given Lubinda Road in Lilayi, in the south of Lusaka.",
       ],
       [
         "Can international students rent near Texila?",
@@ -210,9 +215,12 @@ const GUIDES: Record<string, GuideText> = {
         "Most students are better off living near the campus in Lilayi, since the trip from central Lusaka is long.",
       ],
     ],
+    sources: [
+      { label: "Texila American University Zambia: About us", url: "https://tau.edu.zm/about-us/" },
+    ],
   },
   "gideon-robert": {
-    campus: "Gideon Robert University is in Lilayi, in the south of Lusaka.",
+    campus: "Gideon Robert University is based off Kafue Road in Lilayi, in the south of Lusaka.",
     areas:
       "Because Lilayi is some way from the city centre, students tend to look for homes close to the campus to keep the daily trip short.",
     commute:
@@ -221,7 +229,7 @@ const GUIDES: Record<string, GuideText> = {
     faqs: [
       [
         "Where is Gideon Robert University?",
-        "Gideon Robert University is in Lilayi, in the south of Lusaka.",
+        "Gideon Robert University is based off Kafue Road in Lilayi, in the south of Lusaka.",
       ],
       [
         "Should I live in town or near the Gideon Robert campus?",
@@ -232,19 +240,25 @@ const GUIDES: Record<string, GuideText> = {
         "Yes. International students can rent any home listed near the campus and arrange a viewing with the landlord on WhatsApp before they arrive.",
       ],
     ],
+    sources: [
+      {
+        label: "Gideon Robert University: Contact details",
+        url: "https://gideonrobertuniversity.com",
+      },
+    ],
   },
   "dmi-seu": {
     campus:
-      "DMI St. Eugene University's Lusaka campus is in Woodlands, on Nyatwa Road. It also has campuses in Chibombo and Chipata.",
+      "DMI St. Eugene University's Lusaka campus is in Woodlands. It also has campuses in Chibombo and Chipata, and its main office is at 9 Miles on the Great North Road in Chibombo.",
     areas:
       "Students at the Woodlands campus look for homes in Woodlands and the areas close to it. If your classes are at Chibombo or Chipata, look near that campus instead.",
     commute:
-      "Woodlands is well served by minibuses and taxis. Check the route to Nyatwa Road before you choose a home further away.",
+      "Homes in and around Woodlands keep the trip to class short. Check the route to campus before you choose a home further away.",
     safety: lusakaSafety,
     faqs: [
       [
         "Where is DMI St. Eugene University in Lusaka?",
-        "The Lusaka campus is in Woodlands, on Nyatwa Road. The university also has campuses in Chibombo and Chipata.",
+        "The Lusaka campus is in Woodlands. The university also has campuses in Chibombo and Chipata, and its main office is at 9 Miles on the Great North Road in Chibombo.",
       ],
       [
         "Can international students rent near DMI St. Eugene University?",
@@ -254,6 +268,12 @@ const GUIDES: Record<string, GuideText> = {
         "Which campus should I live near?",
         "Live near the campus where your classes are. Woodlands is in Lusaka, while Chibombo and Chipata are in other towns.",
       ],
+    ],
+    sources: [
+      {
+        label: "DMI St. Eugene University: About the university",
+        url: "https://www.dmiseu.edu.zm/about_sjuit.php",
+      },
     ],
   },
 };

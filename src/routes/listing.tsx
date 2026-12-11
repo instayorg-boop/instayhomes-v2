@@ -38,6 +38,7 @@ import { HomeCard } from "@/components/home-card";
 import { WatermarkedPhoto } from "@/components/watermarked-photo";
 import { RentCurrencyControl, RentPrice } from "@/components/rent-currency";
 import { LoadError } from "@/components/load-error";
+import { useSalesAgentLift } from "@/components/SalesAgentWidget";
 import { button, link as inlineLink } from "@/components/calm-ui";
 import { PagePanel } from "@/components/page-bits";
 import { ReportHomeButton } from "@/components/report-home";
@@ -408,6 +409,9 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
   );
 
   const { contact, plan, sheet } = useContactLandlord(baseHome);
+  // Keeps the sales agent chat button above the phone price bar.
+  const phoneBarRef = useRef<HTMLDivElement>(null);
+  useSalesAgentLift(phoneBarRef);
   const generalPhotos = home.photos;
   // The mobile swiper combines general and room photos; the desktop collage shows up to five items.
   const allPhotos = [...home.photos, ...home.rooms.flatMap((r) => r.images)].filter(
@@ -1043,7 +1047,10 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
       </PagePanel>
 
       {/* Phone bar: starting price and the one action. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden">
+      <div
+        ref={phoneBarRef}
+        className="fixed inset-x-0 bottom-0 z-40 border-t bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden"
+      >
         <p className="mx-auto mb-2 max-w-lg text-pretty text-center text-xs leading-4 text-muted-foreground">
           Pay once for access. Free viewings and landlord chats for every property. No agent or
           viewing fees.

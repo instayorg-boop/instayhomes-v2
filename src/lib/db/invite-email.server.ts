@@ -1,25 +1,37 @@
-// SERVER ONLY. Emails a team invite through Resend. Best effort: returns false (and the invite
-// still stands) when the key is not set on the host or Resend refuses.
-// The email itself lives in supabase/functions/_shared/invite-email.ts so this and the
-// `send-team-invite` edge function send the same design.
-import {
-  INVITE_SUBJECT,
-  inviteHtml,
-  inviteText,
-} from "../../../supabase/functions/_shared/invite-email.ts";
+// SERVER ONLY. Calls the authenticated Supabase Edge Function that sends team invitation email.
+import { supabaseUrl } from "@/lib/db/env.server";
+
+type InviteEmailResult = { ok: true } | { ok: false; error: string };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 export async function sendInviteEmail(to: {
   memberId: string;
   origin: string;
   mode: "signup" | "login";
-}): Promise<boolean> {
-  const key = process.env["RESEND_API_KEY"];
-  if (!key) return false;
-  const from = process.env["RECEIPT_FROM"] ?? "Instay Homes <hello@instayhomes.com>";
-  const link = new URL("/login", to.origin);
-  link.searchParams.set("from", "/admin");
-  link.searchParams.set("mode", to.mode);
-  const email = { ...to, link: link.toString() };
+  authorization: string;
+}): Promise<InviteEmailResult> {
+  const url = supabaseUrl();
+  const key =
+    process.env["SUPABASE_PUBLISHABLE_KEY"] ??
+    process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ??
+    (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined);
+  if (!url || !key) {
+    return {
+      ok: false,
+      error: "Supabase URL and publishable key must be configured on the server.",
+    };
+  }
+  if (!/^Bearer\s+\S+$/i.test(to.authorization)) {
+    return {
+      ok: false,
+      error: "The signed-in admin session could not be forwarded to the invite service.",
+    };
+  }
+
+  let response: Response;
   try {
     response = await fetch(`${url.replace(/\/+$/, "")}/functions/v1/send-team-invite`, {
       method: "POST",
@@ -29,12 +41,9 @@ export async function sendInviteEmail(to: {
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        from,
-        to: [to.email],
-        reply_to: "hello@instayhomes.com",
-        subject: INVITE_SUBJECT,
-        html: inviteHtml(email),
-        text: inviteText(email),
+        memberId: to.memberId,
+        origin: to.origin,
+        mode: to.mode,
       }),
     });
   } catch (error) {

@@ -1,10 +1,8 @@
 // The signed-in corner of every header: avatar, Plus status and the account links.
 // Signed out, it's "Log in" and "Sign up".
 import { Link, useNavigate } from "@tanstack/react-router";
-import { createAvatar } from "@dicebear/core";
-import { notionists } from "@dicebear/collection";
 import { Heart, LayoutDashboard, LogOut, ShieldCheck, UserRound } from "@/components/icons";
-import { useMemo } from "react";
+import { InitialsAvatar } from "@/components/initials-avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -51,45 +49,17 @@ export function useLoginLink() {
     });
 }
 
-/**
- * Each person's own illustrated avatar (DiceBear "Notionists"), drawn in the browser from their
- * email: the same email always gives the same picture, and nothing is sent to another service.
- * Without a seed it falls back to the first letter of the name.
- */
+/** A person's picture: their initials in a round light grey circle (see InitialsAvatar). */
 export function Avatar({
   name,
-  seed,
+  email,
   className = "",
 }: {
   name: string;
-  seed?: string;
+  email?: string | null;
   className?: string;
 }) {
-  const src = useMemo(
-    () =>
-      seed
-        ? createAvatar(notionists, {
-            seed: seed.trim().toLowerCase(),
-            backgroundColor: ["ffd5dc", "ffdfbf", "c0aede", "d1d4f9", "b6e3f4", "c1f0dc"],
-            backgroundType: ["solid"],
-          }).toDataUri()
-        : null,
-    [seed],
-  );
-  if (src) {
-    return (
-      <span className={`flex shrink-0 overflow-hidden rounded-full bg-muted ${className}`}>
-        <img src={src} alt="" className="size-full" draggable={false} />
-      </span>
-    );
-  }
-  return (
-    <span
-      className={`flex shrink-0 items-center justify-center rounded-full bg-foreground font-semibold text-background ${className}`}
-    >
-      {name.trim().charAt(0).toUpperCase() || "?"}
-    </span>
-  );
+  return <InitialsAvatar name={name} email={email} className={className} />;
 }
 
 /** Desktop header corner. `light` is for the photo header on the home page. */
@@ -147,7 +117,7 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
         <span className="relative">
           <Avatar
             name={user.name}
-            seed={user.email}
+            email={user.email}
             className={`size-8 text-sm ${tone === "light" ? "ring-2 ring-white/70" : ""}`}
           />
           {status.state !== "none" && (
@@ -165,7 +135,7 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
         className="w-72 rounded-xl p-1 shadow-lg duration-150 ease-out data-[state=closed]:duration-100"
       >
         <DropdownMenuLabel className="flex items-center gap-3 px-2.5 pb-3 pt-2.5 font-normal">
-          <Avatar name={user.name} seed={user.email} className="size-10 text-base" />
+          <Avatar name={user.name} email={user.email} className="size-10 text-base" />
           <span className="min-w-0 flex-1">
             <span
               className="block truncate text-[15px] font-semibold leading-tight"

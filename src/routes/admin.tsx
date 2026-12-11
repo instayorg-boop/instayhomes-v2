@@ -126,7 +126,13 @@ function AdminLoadError({ onRetry }: { onRetry: () => void }) {
 }
 
 export type NavGroup =
-  "Overview" | "People" | "Money" | "Inventory" | "Trust" | "Content" | "System";
+  | "Overview"
+  | "People"
+  | "Money"
+  | "Inventory"
+  | "Trust"
+  | "Content"
+  | "System";
 type NavItem = {
   to: string;
   label: string;
@@ -567,7 +573,7 @@ function AccountMenu() {
           "text-muted-foreground",
         )}
       >
-        <Avatar name={me.name} seed={me.email} className="size-7 text-xs" />
+        <Avatar name={me.name} email={me.email} className="size-7 text-xs" />
         <span className="min-w-0 flex-1 truncate text-[13px] font-normal">{me.email}</span>
         <ChevronsUpDown className="size-4 shrink-0" aria-hidden />
       </DropdownMenuTrigger>

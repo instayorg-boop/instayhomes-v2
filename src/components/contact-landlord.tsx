@@ -15,13 +15,13 @@ import {
   Phone,
   RotateCcw,
   ShieldCheck,
-  UserRound,
   X,
 } from "@/components/icons";
 import { useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { button, link as inlineLink } from "@/components/calm-ui";
+import { InitialsAvatar } from "@/components/initials-avatar";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -204,23 +204,13 @@ function SafetyNote({ className = "" }: { className?: string }) {
 
 /** Landlord photo with a small WhatsApp badge. */
 function LandlordAvatar({ home, className = "size-11" }: { home: Home; className?: string }) {
-  const [failed, setFailed] = useState(false);
   return (
     <span className="relative shrink-0">
-      {failed || !home.landlord.photo ? (
-        <span
-          className={`flex items-center justify-center rounded-full bg-muted text-muted-foreground ${className}`}
-        >
-          <UserRound className="size-1/2" aria-hidden />
-        </span>
-      ) : (
-        <img
-          src={home.landlord.photo}
-          alt=""
-          onError={() => setFailed(true)}
-          className={`rounded-full object-cover ${className}`}
-        />
-      )}
+      <InitialsAvatar
+        name={home.landlord.firstName}
+        photo={home.landlord.photo}
+        className={`text-sm ${className}`}
+      />
       <span className="absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-[#25D366] ring-2 ring-background">
         <WhatsAppIcon className="size-3 text-white" />
       </span>

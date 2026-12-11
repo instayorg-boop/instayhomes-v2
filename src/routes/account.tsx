@@ -132,7 +132,7 @@ function AccountPage() {
         <header className="border-b px-4 py-4 sm:px-6">
           <div className="mx-auto flex max-w-[1104px] flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
-              <Avatar name={user.name} seed={user.email} className="size-14 text-lg" />
+              <Avatar name={user.name} email={user.email} className="size-14 text-lg" />
               <div className="min-w-0">
                 <h1 className="type-page line-clamp-2 wrap-anywhere" title={user.name}>
                   {user.name.trim() || "Your account"}

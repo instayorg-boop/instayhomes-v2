@@ -9,6 +9,7 @@ import {
   type TdHTMLAttributes,
 } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
+import { InitialsAvatar } from "@/components/initials-avatar";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -770,37 +771,32 @@ export function Notice({
  * People
  * --------------------------------------------------------------------------------------------- */
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("") || "?";
-
-/** Initials in a circle. Decorative: put the name in text next to it. */
+/** Initials in a round light grey circle, or a photo when given. Decorative: put the name in text next to it. */
 export function Avatar({
   name,
+  email,
+  photo,
   size = "md",
   className,
 }: {
   name: string;
+  email?: string | null;
+  photo?: string | null;
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
   return (
-    <span
-      aria-hidden
+    <InitialsAvatar
+      name={name}
+      email={email}
+      photo={photo}
       className={cn(
-        "inline-flex shrink-0 select-none items-center justify-center rounded-full bg-subtle font-medium text-soft",
         size === "sm" && "size-7 text-[11px]",
         size === "md" && "size-8 text-xs",
         size === "lg" && "size-14 text-lg",
         className,
       )}
-    >
-      {initials(name)}
-    </span>
+    />
   );
 }
 

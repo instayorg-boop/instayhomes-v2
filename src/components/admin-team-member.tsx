@@ -166,7 +166,7 @@ export function MemberDrawer({
     <DetailDrawer
       open={open}
       onOpenChange={onOpenChange}
-      icon={<Avatar name={member.name} seed={member.email} className="size-14" />}
+      icon={<Avatar name={member.name} email={member.email} className="size-14 text-lg" />}
       title={
         <>
           {member.name}

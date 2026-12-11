@@ -263,7 +263,7 @@ function PersonPicker({ db, onPick }: { db: AdminDb; onPick: (id: string) => voi
                 onClick={() => onPick(u.id)}
                 className={cn(rowLinkCls, "w-full text-left")}
               >
-                <Avatar name={u.name} />
+                <Avatar name={u.name} email={u.email} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{u.name}</span>
                   <span className="block truncate text-[13px] tabular-nums text-muted-foreground">

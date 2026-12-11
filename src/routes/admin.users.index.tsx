@@ -502,7 +502,7 @@ function UserRow({ row, search, from, ...rest }: RowProps & { search: Search }) 
     <tr onClick={() => rest.onOpen(u.id)} className={cn(trCls, "cursor-pointer")}>
       <Td>
         <div className="flex min-w-0 items-center gap-3">
-          <Avatar name={u.name} />
+          <Avatar name={u.name} email={u.email} />
           <CellStack
             primary={
               <Link

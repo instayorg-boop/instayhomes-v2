@@ -22,6 +22,7 @@ const SOURCES: readonly Source[] = [
   "tiktok",
   "facebook",
   "whatsapp",
+  "sms",
   "google",
   "friend",
   "promo",

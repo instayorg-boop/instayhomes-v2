@@ -15,7 +15,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { previewLaunchSmsFn, sendLaunchSmsFn, testLaunchSmsFn } from "@/lib/db/launch-sms";
-import { LAUNCH_SMS_MAX, smsSegments, SUGGESTED_LAUNCH_SMS, zambianMobile } from "@/lib/launch-sms";
+import {
+  LAUNCH_SMS_MAX,
+  smsSegments,
+  SUGGESTED_LAUNCH_SMS,
+  textableNumber,
+} from "@/lib/launch-sms";
 
 const previewKey = ["admin", "launch-sms", "preview"] as const;
 
@@ -39,7 +44,7 @@ export function LaunchSmsComposer() {
   const trimmed = message.trim();
   const { segments, unicode } = smsSegments(trimmed);
   const messageOk = trimmed.length >= 1 && trimmed.length <= LAUNCH_SMS_MAX;
-  const testNumber = zambianMobile(testPhone);
+  const testNumber = textableNumber(testPhone);
   const config = preview.data?.config;
   const ready = Boolean(config && (config.configured || config.devMode));
   const pending = preview.data?.pending ?? 0;
@@ -118,16 +123,16 @@ export function LaunchSmsComposer() {
         ) : (
           <div className={noteCls}>
             <p>
-              <strong className="text-foreground">{pending}</strong> Zambian numbers will get this
-              message.
+              <strong className="text-foreground">{pending}</strong> numbers will get this message
+              {preview.data.otherCountry
+                ? `, including ${preview.data.otherCountry} outside Zambia (these can cost more per SMS)`
+                : ""}
+              .
               {preview.data.alreadySent
                 ? ` ${preview.data.alreadySent} already got the launch SMS.`
                 : ""}
-              {preview.data.otherCountry
-                ? ` ${preview.data.otherCountry} numbers outside Zambia are left out.`
-                : ""}
               {preview.data.invalid
-                ? ` ${preview.data.invalid} don’t look like mobile numbers.`
+                ? ` ${preview.data.invalid} can’t receive an SMS and are left out.`
                 : ""}
             </p>
             {!ready && (
@@ -153,7 +158,7 @@ export function LaunchSmsComposer() {
               id="launch-sms-test"
               className={inputCls}
               inputMode="tel"
-              placeholder="0977 123 456"
+              placeholder="0977 123 456 or +27…"
               value={testPhone}
               onChange={(e) => setTestPhone(e.target.value)}
             />

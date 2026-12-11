@@ -9,7 +9,15 @@ import { dbConfigured } from "@/lib/db/client";
 
 /* ── Table shapes ── */
 export type Source =
-  "instagram" | "tiktok" | "facebook" | "whatsapp" | "google" | "friend" | "promo" | "other";
+  | "instagram"
+  | "tiktok"
+  | "facebook"
+  | "whatsapp"
+  | "sms"
+  | "google"
+  | "friend"
+  | "promo"
+  | "other";
 export type Currency = "ZMW" | "USD";
 export type PaymentMethod =
   "mtn-momo" | "airtel-money" | "zamtel-kwacha" | "card" | "cash" | "bank-transfer";
@@ -80,6 +88,7 @@ export const sourceLabel: Record<Source, string> = {
   tiktok: "TikTok",
   facebook: "Facebook",
   whatsapp: "WhatsApp",
+  sms: "SMS",
   google: "Google search",
   friend: "A friend",
   promo: "Promo code",

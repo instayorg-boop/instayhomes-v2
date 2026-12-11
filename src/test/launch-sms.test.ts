@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { LAUNCH_SMS_MAX, smsSegments, SUGGESTED_LAUNCH_SMS, zambianMobile } from "@/lib/launch-sms";
+import {
+  LAUNCH_SMS_MAX,
+  smsSegments,
+  SUGGESTED_LAUNCH_SMS,
+  textableNumber,
+} from "@/lib/launch-sms";
 
 describe("smsSegments", () => {
   it("fits a plain message of 160 characters in one SMS", () => {
@@ -24,16 +29,22 @@ describe("smsSegments", () => {
   });
 });
 
-describe("zambianMobile", () => {
+describe("textableNumber", () => {
   it("accepts local and international Zambian mobiles", () => {
-    expect(zambianMobile("0977 123 456")).toBe("+260977123456");
-    expect(zambianMobile("+260 761 234 567")).toBe("+260761234567");
-    expect(zambianMobile("260951234567")).toBe("+260951234567");
+    expect(textableNumber("0977 123 456")).toBe("+260977123456");
+    expect(textableNumber("+260 761 234 567")).toBe("+260761234567");
+    expect(textableNumber("260951234567")).toBe("+260951234567");
   });
 
-  it("rejects landlines, short numbers and other countries", () => {
-    expect(zambianMobile("0211 123 456")).toBeNull();
-    expect(zambianMobile("0977 123")).toBeNull();
-    expect(zambianMobile("+44 7700 900123")).toBeNull();
+  it("keeps numbers from other countries that have a country code", () => {
+    expect(textableNumber("+44 7700 900123")).toBe("+447700900123");
+    expect(textableNumber("+27 71 234 5678")).toBe("+27712345678");
+  });
+
+  it("rejects Zambian landlines and short numbers", () => {
+    expect(textableNumber("0211 123 456")).toBeNull();
+    expect(textableNumber("0977 123")).toBeNull();
+    expect(textableNumber("+260 97 123 456")).toBeNull();
+    expect(textableNumber("+12")).toBeNull();
   });
 });

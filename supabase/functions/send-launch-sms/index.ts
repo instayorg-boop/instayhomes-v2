@@ -3,7 +3,7 @@
 // Called only by the app server (src/lib/db/launch-sms.ts), which forwards the signed-in admin's
 // session. Every check that decides whether a message goes out is made here, against the database:
 //   - the caller is an admin AND an active team owner or manager
-//   - only Zambian mobile numbers (+260 7… / +260 9…) are texted
+//   - every number with a country code is texted; a +260 number must be a full Zambian mobile
 //   - a number that already has a 'launch' row in 'sending' or 'sent' is never texted again
 //     (sign-ups agreed to one message), enforced by a unique index, not just this code
 //   - "send" needs the recipient count the admin last saw, so a list that changed in between
@@ -17,7 +17,7 @@
 // Secrets: see ../_shared/sms.ts
 
 import { cors, db, json } from "../_shared/core.ts";
-import { isZambianMobile, toE164Zambia } from "../_shared/phone.ts";
+import { isTextable, toE164Zambia } from "../_shared/phone.ts";
 import { sendSms, smsConfig } from "../_shared/sms.ts";
 
 const MAX_MESSAGE = 306; // two SMS segments
@@ -70,18 +70,15 @@ async function recipients(sb: Sb) {
     .in("status", ["sending", "sent"]);
   if (logError) throw new Error(logError.message);
   const already = new Set(done.map((r) => r.recipient_phone));
-  // Sign-ups are stored in E.164 (the sign-up form requires it), so the country comes from the
-  // stored value. Numbers outside Zambia are counted and left out.
-  const otherCountry = signups.filter((s) => !s.phone.startsWith("+260")).length;
-  const zambianStored = [
-    ...new Set(signups.filter((s) => s.phone.startsWith("+260")).map((s) => s.phone)),
-  ];
-  const valid = zambianStored.filter(isZambianMobile);
+  // Sign-ups are stored in E.164 (the sign-up form requires it), country code included. Numbers
+  // from every country are texted; ones that can't receive an SMS are counted and left out.
+  const stored = [...new Set(signups.map((s) => s.phone.trim()))];
+  const valid = stored.filter(isTextable);
   const pending = valid.filter((p) => !already.has(p));
   return {
     total: signups.length,
-    otherCountry,
-    invalid: zambianStored.length - valid.length,
+    otherCountry: valid.filter((p) => !p.startsWith("+260")).length,
+    invalid: stored.length - valid.length,
     alreadySent: valid.length - pending.length,
     pending,
   };
@@ -133,8 +130,12 @@ async function handle(request: Request): Promise<Response> {
   if (mode === "test") {
     const raw = body["phone"];
     const phone = typeof raw === "string" ? toE164Zambia(raw) : "";
-    if (!isZambianMobile(phone))
-      return json({ error: "Enter a Zambian mobile number for the test." }, 400);
+    if (!isTextable(phone)) {
+      return json(
+        { error: "Enter a mobile number with its country code, or a Zambian number." },
+        400,
+      );
+    }
     const result = await sendSms(phone, message);
     await sb.from("sms_send_log").insert({
       kind: "test",

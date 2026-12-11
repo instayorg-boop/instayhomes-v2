@@ -29,9 +29,15 @@ export function smsSegments(message: string): {
   return { segments: units <= 160 ? 1 : Math.ceil(units / 153), unicode, units };
 }
 
-/** Local or E.164 Zambian mobile -> E.164, or null. Mirrors supabase/functions/_shared/phone.ts. */
-export function zambianMobile(raw: string): string | null {
+/** A number to text -> E.164, or null. Local Zambian numbers ("0977…") get +260; a number with
+ *  "+" keeps its own country code. Mirrors supabase/functions/_shared/phone.ts. */
+export function textableNumber(raw: string): string | null {
   const digits = raw.replace(/\D/g, "");
+  if (raw.trim().startsWith("+")) {
+    const e164 = `+${digits}`;
+    if (!/^\+[1-9]\d{6,14}$/.test(e164)) return null;
+    return e164.startsWith("+260") && !/^\+260[79]\d{8}$/.test(e164) ? null : e164;
+  }
   const e164 = digits.startsWith("260")
     ? `+${digits}`
     : digits.startsWith("0")
@@ -40,5 +46,7 @@ export function zambianMobile(raw: string): string | null {
   return /^\+260[79]\d{8}$/.test(e164) ? e164 : null;
 }
 
-export const SUGGESTED_LAUNCH_SMS =
-  "Instay Homes: student homes for the new season are open. Browse and book your room now at instayhomes.com before the best ones go.";
+/** The tracked link for this SMS: the "sms" campaign (source SMS) on the admin Traffic page. */
+export const LAUNCH_SMS_LINK = "instayhomes.com/?src=sms";
+
+export const SUGGESTED_LAUNCH_SMS = `Instay Homes: student homes for the new season are open. Browse and book your room now at ${LAUNCH_SMS_LINK} before the best ones go.`;

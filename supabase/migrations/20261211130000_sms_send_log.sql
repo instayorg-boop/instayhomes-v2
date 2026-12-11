@@ -29,3 +29,9 @@ create trigger sms_send_log_updated before update on public.sms_send_log
 
 -- No policies: only the service role (the Edge Function) reads or writes this table.
 alter table public.sms_send_log enable row level security;
+
+-- The tracking link the launch SMS uses (https://instayhomes.com/?src=sms), so visits and sign-ups
+-- from it show on the admin Traffic page under the SMS source.
+insert into public.campaigns (source, name, slug, created_by)
+values ('sms', 'Launch SMS', 'sms', 'migration')
+on conflict (slug) do nothing;

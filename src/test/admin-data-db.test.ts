@@ -142,6 +142,7 @@ describe("partners, promo codes and campaigns", () => {
         slug: "n-1",
         created_by: "Me",
         created_at: "t",
+        visits: 7,
       }),
     ).toEqual({
       id: "c",
@@ -150,7 +151,18 @@ describe("partners, promo codes and campaigns", () => {
       slug: "n-1",
       createdBy: "Me",
       createdAt: "t",
+      visits: 7,
     });
+    // Rows read before the visits column existed count as no visits.
+    const older = campaignFromRow({
+      id: "c",
+      source: "tiktok",
+      name: "N",
+      slug: "n-1",
+      created_by: "Me",
+      created_at: "t",
+    });
+    expect(older.visits).toBe(0);
   });
   it("a new code linked to a partner joins that partner's codes; pausing a code is kept", () => {
     resetPartners();

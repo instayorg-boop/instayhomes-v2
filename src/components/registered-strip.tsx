@@ -1,8 +1,7 @@
 // A thin strip at the very top of every student page: we're a registered company, and here's
 // how to check. It sticks to the top, even while scrolling. "Check us" opens the
 // registration details in place (a sheet on phones, a window on desktop) instead of a new page.
-// On opening day, until paying for access opens at 17:00, the same strip shows that countdown
-// instead (same height and id, so the header and sticky page parts stay where they are).
+// On opening day, until paying for access opens at 17:00, a slim countdown bar sits above it.
 import { useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -14,7 +13,7 @@ import {
   FileText,
   X,
 } from "@/components/icons";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { button } from "@/components/calm-ui";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
@@ -31,46 +30,53 @@ export function RegisteredStrip() {
   const path = useRouterState({ select: (state) => state.location.pathname });
   const [open, setOpen] = useState(false);
   const payments = usePaymentsCountdown();
-  if (path.startsWith("/admin")) return null;
-  if (payments.paused)
-    return (
-      <div
-        id="registered-strip"
-        className="sticky top-0 z-50 flex h-8 w-full items-center justify-center gap-1.5 bg-primary px-4 text-xs font-medium text-primary-foreground md:text-[13px]"
-      >
-        <Clock className="size-3.5 shrink-0" />
-        <span className="truncate">
-          <span className="hidden sm:inline">Browse freely now. </span>Paying for access opens at
-          17:00
-        </span>
-        <span
-          aria-hidden
-          className="shrink-0 rounded-full bg-primary-foreground/20 px-2 py-0.5 font-semibold tabular-nums"
-        >
-          {payments.label}
-        </span>
-      </div>
-    );
+  const hidden = path.startsWith("/admin");
+
+  // The strips' total height, for page parts that sit just below them (see the search header).
+  useEffect(() => {
+    const root = document.documentElement;
+    if (hidden) root.style.removeProperty("--top-strip-h");
+    else root.style.setProperty("--top-strip-h", payments.paused ? "3.5rem" : "2rem");
+  }, [hidden, payments.paused]);
+
+  if (hidden) return null;
   return (
     <>
       {/* Sticky, not fixed: it sits in the page's own flow, so at the top nothing can start
           underneath it, even while an iPhone bounces the page. Once you scroll it stays pinned
           to the top; the site header sits just below it. */}
-      <button
-        type="button"
-        id="registered-strip"
-        onClick={() => setOpen(true)}
-        className="group sticky top-0 z-50 flex h-8 w-full items-center justify-center gap-1.5 bg-foreground px-4 text-xs font-medium text-background/85 hover:text-background md:text-[13px]"
-      >
-        <VerifiedIcon className="size-3.5 shrink-0" />
-        <span className="truncate">
-          <span className="hidden sm:inline">{company.legalName} · </span>Registered with PACRA ·
-          No. {company.registrationNumber}
-        </span>
-        <span className="flex shrink-0 items-center text-background underline-offset-4 group-hover:underline">
-          Check us <ChevronRight className="size-3.5" />
-        </span>
-      </button>
+      <div id="registered-strip" className="sticky top-0 z-50">
+        {/* Opening day only: a slim countdown above the registration strip until 17:00. */}
+        {payments.paused && (
+          <div className="flex h-6 w-full items-center justify-center gap-1.5 bg-primary px-4 text-[11px] font-medium text-primary-foreground md:text-xs">
+            <Clock className="size-3 shrink-0" />
+            <span className="truncate">
+              <span className="hidden sm:inline">Browse freely now. </span>Paying for access opens
+              at 17:00
+            </span>
+            <span
+              aria-hidden
+              className="shrink-0 rounded-full bg-primary-foreground/20 px-1.5 font-semibold tabular-nums"
+            >
+              {payments.label}
+            </span>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="group flex h-8 w-full items-center justify-center gap-1.5 bg-foreground px-4 text-xs font-medium text-background/85 hover:text-background md:text-[13px]"
+        >
+          <VerifiedIcon className="size-3.5 shrink-0" />
+          <span className="truncate">
+            <span className="hidden sm:inline">{company.legalName} · </span>Registered with PACRA ·
+            No. {company.registrationNumber}
+          </span>
+          <span className="flex shrink-0 items-center text-background underline-offset-4 group-hover:underline">
+            Check us <ChevronRight className="size-3.5" />
+          </span>
+        </button>
+      </div>
       <RegistrationSheet open={open} onOpenChange={setOpen} />
     </>
   );

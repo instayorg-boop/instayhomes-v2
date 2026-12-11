@@ -1,6 +1,7 @@
 // Blog articles (/blog and /blog/<slug>): types and helpers only. The articles themselves are
 // published posts in the database; nothing is written into the code.
 import { slugify } from "@/lib/guides";
+import { plainText } from "@/lib/inline-text";
 
 export type GuideCategory =
   "Renting safely" | "Moving to uni" | "Money" | "Housemates" | "Using Instayhomes";
@@ -24,12 +25,23 @@ export type Guide = {
   minutes: number;
   /** ISO date. */
   published: string;
+  /** ISO date of the last edit; the same as `published` when it was never changed. */
+  updated: string;
   image: string;
   imageAlt: string;
   /** Three-bullet "In short" summary at the top of the article. */
   inShort: string[];
   body: GuideBlock[];
 };
+
+/** Who writes the blog. Every post is by the founder, so this is one constant, not a field. */
+export const BLOG_AUTHOR = {
+  name: "Marcus Chongwani",
+  role: "Founder and CEO, Instay Homes",
+  bio: "Marcus Chongwani is the founder and CEO of Instay Homes. He builds the platform and leads the team that checks every landlord before their home goes live.",
+  /** Page about the author on this site. */
+  path: "/about",
+} as const;
 
 export const guideCategories: GuideCategory[] = [
   "Renting safely",
@@ -112,7 +124,11 @@ export function textToBlocks(text: string): GuideBlock[] {
   return blocks;
 }
 
-export const wordCount = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0);
+/** Words a reader sees: link addresses and ** marks are not counted. */
+export const wordCount = (text: string) => {
+  const words = plainText(text).trim();
+  return words ? words.split(/\s+/).length : 0;
+};
 /** About 200 words a minute, at least one. */
 export const readingMinutes = (text: string) => Math.max(1, Math.round(wordCount(text) / 200));
 
@@ -126,7 +142,13 @@ export type PublishedPost = {
   imageAlt: string;
   body: string;
   published: string | null; // YYYY-MM-DD
+  /** When the post was last edited (YYYY-MM-DD), if known. */
+  updated?: string | null;
 };
+
+/** The later of a publish date and an edit date (edits before publishing don't count). */
+const laterDate = (published: string, updated: string | null) =>
+  updated && updated > published ? updated : published;
 
 /** A published post as an article. Posts have no "In short" points: that box is left out. */
 export const guideFromPost = (p: PublishedPost): Guide => ({
@@ -136,6 +158,7 @@ export const guideFromPost = (p: PublishedPost): Guide => ({
   category: p.category,
   minutes: readingMinutes(p.body),
   published: p.published ?? new Date().toISOString().slice(0, 10),
+  updated: laterDate(p.published ?? new Date().toISOString().slice(0, 10), p.updated ?? null),
   image: p.image ?? "",
   imageAlt: p.image ? p.imageAlt : "",
   inShort: [],

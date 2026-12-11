@@ -1,6 +1,13 @@
 import { useRef, useState } from "react";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, ExternalLink, EyeOff, ImagePlus, MoreHorizontal, Trash2 } from "@/components/admin-icons";
+import {
+  ArrowLeft,
+  ExternalLink,
+  EyeOff,
+  ImagePlus,
+  MoreHorizontal,
+  Trash2,
+} from "@/components/admin-icons";
 import { toast } from "sonner";
 import { adminHead, StatusPill } from "@/components/admin-ui";
 import { primaryButton, secondaryButton, softField } from "@/components/admin-overlay";
@@ -270,7 +277,7 @@ function Editor({
               value={form.body}
               onChange={(e) => set("body", e.target.value)}
               placeholder={
-                "Write here.\n\nStart a line with ## for a heading, - for a list item and > for a quote. Leave an empty line between paragraphs."
+                "Write here.\n\nStart a line with ## for a heading, - for a list item and > for a quote. Leave an empty line between paragraphs. Write **words** for bold and [words](/search) for a link."
               }
               aria-describedby="post-body-hint"
               className={cn(softField, "min-h-[28rem] text-[15px] leading-relaxed")}
@@ -278,7 +285,10 @@ function Editor({
             <p id="post-body-hint" className="mt-2 text-[13px] text-muted-foreground">
               <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">##</code> heading ·{" "}
               <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">-</code> list item ·{" "}
-              <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">&gt;</code> quote
+              <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">&gt;</code> quote ·{" "}
+              <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">**bold**</code> ·{" "}
+              <code className="rounded-md bg-muted px-1.5 py-0.5 text-xs">[words](/search)</code>{" "}
+              link
             </p>
           </div>
         </div>

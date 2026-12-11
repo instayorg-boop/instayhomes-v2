@@ -13,10 +13,13 @@ import { useState } from "react";
 import { button, link as inlineLink } from "@/components/calm-ui";
 import { GuideRow } from "@/components/guide-row";
 import { PagePanel, TickList } from "@/components/page-bits";
+import { RichText } from "@/components/rich-text";
+import marcusPhoto from "@/assets/about/marcus.jpg";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { fetchPublishedPosts } from "@/lib/db/blog";
 import {
+  BLOG_AUTHOR,
   formatGuideDate,
   guideBySlug,
   publicGuides,
@@ -37,7 +40,7 @@ export const Route = createFileRoute("/blog/$slug")({
       links: guide ? [canonical(`/blog/${guide.slug}`)] : [],
       scripts: guide
         ? [
-            articleLd(guide),
+            articleLd({ ...guide, author: BLOG_AUTHOR }),
             breadcrumbLd([
               ["Home", "/"],
               ["Blog", "/blog"],
@@ -142,13 +145,25 @@ function Article({ guide, pool }: { guide: Guide; pool: Guide[] }) {
         <h1 className="type-stat mt-1 text-balance">{guide.title}</h1>
         <p className="mt-2 text-[15px] leading-6 text-pretty text-muted-foreground">{guide.dek}</p>
         <div className="mt-4 flex items-center gap-2.5">
-          <span className="grid size-7 place-items-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
-            IH
-          </span>
+          <img
+            src={marcusPhoto}
+            alt=""
+            className="size-7 shrink-0 rounded-full object-cover"
+            width={28}
+            height={28}
+          />
           <div>
-            <p className="font-medium">Instay Homes team</p>
+            <p className="font-medium">
+              <Link to="/about" className="hover:underline">
+                {BLOG_AUTHOR.name}
+              </Link>
+              <span className="font-normal text-muted-foreground"> · Founder</span>
+            </p>
             <p className="text-xs tabular-nums text-muted-foreground">
-              {formatGuideDate(guide.published)} · {guide.minutes} min read
+              {guide.updated > guide.published
+                ? `Updated ${formatGuideDate(guide.updated)}`
+                : formatGuideDate(guide.published)}{" "}
+              · {guide.minutes} min read
             </p>
           </div>
         </div>
@@ -177,6 +192,8 @@ function Article({ guide, pool }: { guide: Guide; pool: Guide[] }) {
             <Block key={i} block={block} />
           ))}
         </div>
+
+        <AuthorNote />
 
         <WasThisHelpful slug={guide.slug} />
 
@@ -210,15 +227,23 @@ function Article({ guide, pool }: { guide: Guide; pool: Guide[] }) {
 function Block({ block }: { block: GuideBlock }) {
   switch (block.type) {
     case "p":
-      return <p className="mt-4">{block.text}</p>;
+      return (
+        <p className="mt-4">
+          <RichText text={block.text} />
+        </p>
+      );
     case "h2":
-      return <h2 className="type-heading mt-8">{block.text}</h2>;
+      return (
+        <h2 className="type-heading mt-8">
+          <RichText text={block.text} />
+        </h2>
+      );
     case "steps":
       return (
         <ol className="mt-4 list-decimal space-y-3 pl-6 marker:font-medium marker:text-primary">
           {block.items.map((item) => (
             <li key={item.lead}>
-              <strong className="font-semibold">{item.lead}</strong> {item.text}
+              <strong className="font-semibold">{item.lead}</strong> <RichText text={item.text} />
             </li>
           ))}
         </ol>
@@ -231,14 +256,43 @@ function Block({ block }: { block: GuideBlock }) {
               <span className="mt-1 grid size-5 shrink-0 place-items-center rounded-full bg-tint text-primary">
                 <Check className="size-3" />
               </span>
-              {item}
+              <span>
+                <RichText text={item} />
+              </span>
             </li>
           ))}
         </ul>
       );
     case "quote":
-      return <p className="type-page mt-6 text-balance text-primary">{block.text}</p>;
+      return (
+        <p className="type-page mt-6 text-balance text-primary">
+          <RichText text={block.text} />
+        </p>
+      );
   }
+}
+
+/** Who wrote the article, under the text: readers and search engines both look for this. */
+function AuthorNote() {
+  return (
+    <div className="mt-8 flex gap-3 rounded-2xl border bg-card p-4">
+      <img
+        src={marcusPhoto}
+        alt={BLOG_AUTHOR.name}
+        className="size-12 shrink-0 rounded-full object-cover"
+        width={48}
+        height={48}
+      />
+      <div className="min-w-0">
+        <p className="type-title">{BLOG_AUTHOR.name}</p>
+        <p className="text-[13px] text-muted-foreground">{BLOG_AUTHOR.role}</p>
+        <p className="mt-1.5 text-[14px] leading-6 text-pretty">{BLOG_AUTHOR.bio}</p>
+        <Link to="/about" className={`${inlineLink} mt-1.5 inline-block text-[14px]`}>
+          About Instay Homes
+        </Link>
+      </div>
+    </div>
+  );
 }
 
 const FEEDBACK_KEY = "instayhomes-guide-feedback";

@@ -121,6 +121,8 @@ export const articleLd = (g: {
   dek: string;
   image: string;
   published: string;
+  updated?: string;
+  author?: { name: string; role: string; path: string };
 }) =>
   jsonLd({
     "@type": "Article",
@@ -128,8 +130,11 @@ export const articleLd = (g: {
     description: g.dek,
     image: g.image.startsWith("https://") ? [g.image] : undefined,
     datePublished: g.published,
+    dateModified: g.updated ?? g.published,
     mainEntityOfPage: abs(`/blog/${g.slug}`),
-    author: { "@type": "Organization", name: SITE_NAME },
+    author: g.author
+      ? { "@type": "Person", name: g.author.name, jobTitle: g.author.role, url: abs(g.author.path) }
+      : { "@type": "Organization", name: SITE_NAME },
     publisher: { "@id": `${SITE_URL}/#org` },
   });
 

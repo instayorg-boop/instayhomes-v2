@@ -62,12 +62,6 @@ import { isStale, useListingDb } from "@/lib/admin-listings";
 export const Route = createFileRoute("/admin")({
   head: () => ({
     ...adminHead("Admin", "Manage users, finances, listings, universities, promos and the team."),
-    links: [
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@400;500&display=swap",
-      },
-    ],
   }),
   // Client navigation guard (the real security is requireAdmin + RLS on the server). On the
   // server the session is unknown, so SSR shows only the branded loading state until admin is confirmed.

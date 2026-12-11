@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { abs, canonical, faqLd, HERO_DESCRIPTION, jsonLd, homeLd } from "@/lib/seo";
+import {
+  abs,
+  canonical,
+  faqLd,
+  HERO_DESCRIPTION,
+  jsonLd,
+  homeLd,
+  organizationLd,
+  roundCoord,
+} from "@/lib/seo";
+import { company } from "@/lib/company";
 
 describe("seo helpers", () => {
   it("builds absolute canonical links", () => {
@@ -38,5 +48,70 @@ describe("social links", () => {
     expect(socialLinks({ facebook: "", tiktok: "https://tiktok.com/@x", x: "http://a" })).toEqual([
       ["tiktok", "https://tiktok.com/@x"],
     ]);
+  });
+});
+
+describe("listing structured data", () => {
+  const base = {
+    id: "h1",
+    title: "Kalingalinga Hostel",
+    type: "Hostel",
+    area: "Kalingalinga",
+    city: "Lusaka",
+    about: "",
+    photos: [],
+    fromPrice: 900,
+  };
+  it("rounds the map position to about 1 km so the exact spot never reaches the page", () => {
+    expect(roundCoord(-15.392871)).toBe(-15.39);
+    expect(roundCoord(28.326549)).toBe(28.33);
+    const ld = homeLd({ ...base, approxGeo: { lat: -15.392871, lng: 28.326549 } });
+    const h = JSON.parse(ld.children);
+    expect(h.geo).toEqual({ "@type": "GeoCoordinates", latitude: -15.39, longitude: 28.33 });
+    expect(ld.children).not.toContain("392871");
+    expect(ld.children).not.toContain("326549");
+  });
+  it("leaves geo out when there is no position", () => {
+    expect(JSON.parse(homeLd(base).children).geo).toBeUndefined();
+  });
+  it("puts the area in the locality and the province in the region", () => {
+    const h = JSON.parse(homeLd(base).children);
+    expect(h.address).toEqual({
+      "@type": "PostalAddress",
+      addressLocality: "Kalingalinga",
+      addressRegion: "Lusaka Province",
+      addressCountry: "ZM",
+    });
+    expect(h.containedInPlace).toEqual({ "@type": "City", name: "Lusaka" });
+    const kitwe = JSON.parse(homeLd({ ...base, city: "Kitwe" }).children);
+    expect(kitwe.address.addressRegion).toBe("Copperbelt Province");
+    const unknown = JSON.parse(homeLd({ ...base, city: "Somewhere" }).children);
+    expect(unknown.address.addressRegion).toBeUndefined();
+  });
+  it("names the nearest university and its distance", () => {
+    const h = JSON.parse(
+      homeLd({
+        ...base,
+        nearestUniversity: { name: "University of Zambia", distance: "1.2 km" },
+      }).children,
+    );
+    expect(h.additionalProperty[0]).toMatchObject({
+      name: "Nearest university",
+      value: "University of Zambia",
+    });
+    expect(h.additionalProperty[1]).toMatchObject({ value: 1.2, unitCode: "KMT" });
+  });
+});
+
+describe("organisation structured data", () => {
+  it("carries the legal name, PACRA number, founding date and WhatsApp contact", () => {
+    const o = JSON.parse(organizationLd().children);
+    expect(o.legalName).toBe("Instay Homes Limited");
+    expect(o.identifier.value).toBe(company.registrationNumber);
+    expect(o.foundingDate).toBe("2026-07-06");
+    expect(o.contactPoint[0].url).toBe("https://wa.me/260779722215");
+  });
+  it("has a full Zambian mobile number (260 + 9 digits)", () => {
+    expect(company.phone.replace(/\D/g, "")).toMatch(/^260\d{9}$/);
   });
 });

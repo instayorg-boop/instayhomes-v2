@@ -62,6 +62,11 @@ export type Home = {
   bills: string;
   /** The landlord is verified AND active (from listings.landlord_verified). Missing means not verified. */
   landlordVerified?: boolean;
+  /**
+   * The home's map position rounded to 2 decimal places (about 1 km, neighbourhood level), for
+   * search engines. The exact position never goes into a Home, so it can't reach page HTML.
+   */
+  approxGeo?: { lat: number; lng: number };
   landlord: {
     firstName: string;
     photo: string;

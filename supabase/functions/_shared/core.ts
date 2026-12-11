@@ -111,7 +111,7 @@ const BIZ = {
   name: "Instay Homes Limited",
   reg: "PACRA company no. 120261049684",
   address: "Kabanana 20/81, Kabanana, Lusaka, Zambia",
-  phone: "+260 77972215",
+  phone: "+260 77 972 2215",
   email: "hello@instayhomes.com",
   hours: "Monday to Saturday, 8am to 8pm",
 };

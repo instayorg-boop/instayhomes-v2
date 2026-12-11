@@ -250,7 +250,7 @@ function RootComponent() {
       {posthogToken ? <PostHogIdentity /> : null}
       {!admin && <ArrivalCapture />}
       {!openingSoon && <OfflineBanner />}
-      {!openingSoon && <SalesAgentWidget />}
+      {!admin && !openingSoon && <SalesAgentWidget />}
     </QueryClientProvider>
   );
 }

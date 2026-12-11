@@ -51,6 +51,7 @@ export const publishedFromRow = (r: PostRow): PublishedPost => ({
   imageAlt: r.image_alt,
   body: r.body,
   published: r.published_on,
+  updated: r.updated_at ? r.updated_at.slice(0, 10) : null,
 });
 
 export const POST_LIMITS = { title: 200, dek: 500, body: 100_000, imageAlt: 300, image: 2000 };

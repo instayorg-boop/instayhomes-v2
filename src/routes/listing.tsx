@@ -65,7 +65,7 @@ import {
 } from "@/lib/homes";
 import { universityById, useUniversities } from "@/lib/universities";
 import { dbConfigured, supabase } from "@/lib/db/client";
-import { fetchLiveHome } from "@/lib/db/homes";
+import { fetchLiveHome, getApproxGeo } from "@/lib/db/homes";
 import { UniversityMark } from "@/components/university-mark";
 import { cn } from "@/lib/utils";
 import { rememberListing } from "@/lib/recent";
@@ -93,7 +93,13 @@ export const Route = createFileRoute("/listing")({
   }): Promise<{ home: Home | null; nearShort: string | null; nearName: string | null }> => {
     if (!deps.home || !dbConfigured) return { home: null, nearShort: null, nearName: null };
     try {
-      const home = await fetchLiveHome(deps.home);
+      const found = await fetchLiveHome(deps.home);
+      // The rounded position only (the exact one stays on the server). A failure costs only the
+      // structured data's geo, so it doesn't hide the home.
+      const approxGeo = found
+        ? await getApproxGeo({ data: { listingId: found.id } }).catch(() => null)
+        : null;
+      const home = found && approxGeo ? { ...found, approxGeo } : found;
       const nearId = home?.universities[0]?.id;
       if (!nearId) return { home, nearShort: null, nearName: null };
       const uni = await supabase

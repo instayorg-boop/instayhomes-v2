@@ -5,7 +5,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabase } from "@/lib/db/client";
 import type { Gender, Home, HomeType, Photo, Room } from "@/lib/homes";
-import { roundCoord } from "@/lib/seo";
 
 export type HomeQuery = {
   universityId?: string | undefined;
@@ -19,8 +18,12 @@ export type HomeQuery = {
   q?: string | undefined;
 };
 
-const SELECT = `
-  *,
+// Every listing column the pages use, and deliberately not lat/lng: this query runs in the
+// browser too, so the exact position would reach anyone who opens the developer tools. The
+// rounded position comes from getApproxGeo, on the server.
+export const SELECT = `
+  id, title, short_title, area, city, gender, home_type, description, cover_photo_id, amenities,
+  rules, deposit, min_stay, bills, video_url, status, published_at, landlord_verified,
   listing_photos(id, src, alt, position),
   listing_rooms(*, room_photos(id, src, alt, position)),
   listing_campuses(distance_km, campuses(university_id, active))
@@ -115,9 +118,6 @@ export function mapListing(row: Row): Home {
     minStay: row.min_stay,
     bills: row.bills,
     ...(row.landlord_verified ? { landlordVerified: true } : {}),
-    ...(row.lat !== null && row.lng !== null
-      ? { approxGeo: { lat: roundCoord(row.lat), lng: roundCoord(row.lng) } }
-      : {}),
     landlord: emptyLandlord,
     fromDb: true,
   };
@@ -225,4 +225,31 @@ export const getLandlordContact = createServerFn({ method: "GET" })
       whatsapp: open ? l.whatsapp : mask(l.whatsapp),
       phone: open ? l.phone : mask(l.phone),
     };
+  });
+
+/**
+ * One live home's map position rounded to 2 decimal places (about 1 km), for search engines.
+ * Read on the server so the exact position never reaches the browser: the service-role client
+ * where it is configured (needed once the public read of lat/lng is revoked), else the public one.
+ */
+export const getApproxGeo = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ listingId: z.string().trim().min(1).max(100) }))
+  .handler(async ({ data }): Promise<{ lat: number; lng: number } | null> => {
+    const { roundCoord } = await import("@/lib/seo");
+    let db: typeof supabase = supabase;
+    try {
+      const { serviceClient } = await import("@/lib/db/service.server");
+      db = serviceClient();
+    } catch {
+      // No service-role key on this server (local dev, previews): the public read still works
+      // until the lat/lng grant is revoked.
+    }
+    const { data: row, error } = await db
+      .from("listings")
+      .select("lat, lng")
+      .eq("id", data.listingId)
+      .eq("status", "live")
+      .maybeSingle();
+    if (error || !row || row.lat === null || row.lng === null) return null;
+    return { lat: roundCoord(row.lat), lng: roundCoord(row.lng) };
   });

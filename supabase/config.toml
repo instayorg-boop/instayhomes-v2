@@ -13,6 +13,9 @@ verify_jwt = true
 [functions.send-team-invite]
 verify_jwt = true
 
+[functions.send-launch-sms]
+verify_jwt = true
+
 [functions.lipila-webhook]
 verify_jwt = false
 

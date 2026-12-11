@@ -13,6 +13,8 @@ import {
   THead,
   trCls,
 } from "@/components/admin-ui";
+import { LaunchSmsComposer } from "@/components/admin-launch-sms";
+import { useCan } from "@/lib/admin-team";
 import { fetchLaunchSignupsFn } from "@/lib/db/launch-signups";
 
 export const Route = createFileRoute("/admin/launch-signups/")({
@@ -23,6 +25,7 @@ export const Route = createFileRoute("/admin/launch-signups/")({
 const queryKey = ["admin", "launch-signups"] as const;
 
 function LaunchSignups() {
+  const can = useCan();
   const query = useQuery({
     queryKey,
     queryFn: () => fetchLaunchSignupsFn(),
@@ -42,6 +45,7 @@ function LaunchSignups() {
           ) : undefined
         }
       />
+      {can("users.manage") && query.data && query.data.length > 0 && <LaunchSmsComposer />}
       {query.isPending ? (
         <div className={`${cardCls} p-5 text-sm text-muted-foreground`} role="status">
           Loading sign-ups…

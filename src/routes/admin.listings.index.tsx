@@ -355,7 +355,14 @@ function Listings() {
         }}
         onTask={setTask}
       />
-      <ListingTasks task={task} onClose={closeTask} />
+      <ListingTasks
+        task={task}
+        onClose={closeTask}
+        onDeleted={() => {
+          closeTask();
+          closeListing();
+        }}
+      />
     </>
   );
 }

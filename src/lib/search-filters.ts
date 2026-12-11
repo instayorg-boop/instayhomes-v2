@@ -66,6 +66,15 @@ export function writeFilters(filters: Filters): FilterParams {
 
 const kindOf = (sharing: number): RoomKind => (sharing >= 4 ? "4" : (String(sharing) as RoomKind));
 
+function sharingFromTitle(title: string): number | undefined {
+  const count =
+    title.match(
+      /\b([1-6])\s*\+?\s*(?:sharing|share|shared|people|persons?|pax|beds?|in\s+(?:(?:a|the)\s+)?room)\b/i,
+    ) ?? title.match(/\b(?:for|shared by|accommodates?)\s*([1-6])\b/i);
+  if (count) return Number(count[1]);
+  return /\b(?:private|single)\b/i.test(title) ? 1 : undefined;
+}
+
 /**
  * Homes with at least one room that fits the room type AND the price together. The card's
  * "From" price becomes the cheapest room that fits, so it matches what the student asked for.
@@ -76,12 +85,14 @@ export function applyFilters(cards: HomeCard[], f: Filters): HomeCard[] {
     if (f.gender && card.gender && card.gender !== f.gender) return [];
     if (f.types?.length && !f.types.includes(card.type)) return [];
     const rooms = card.rooms ?? [{ sharing: 0, price: card.price }];
-    const fits = rooms.filter(
-      (room) =>
-        (!f.rooms?.length || (room.sharing > 0 && f.rooms.includes(kindOf(room.sharing)))) &&
+    const fits = rooms.filter((room) => {
+      const sharing = sharingFromTitle(room.title ?? "") ?? room.sharing;
+      return (
+        (!f.rooms?.length || (sharing > 0 && f.rooms.includes(kindOf(sharing)))) &&
         (f.min === undefined || room.price >= f.min) &&
-        (f.max === undefined || room.price <= f.max),
-    );
+        (f.max === undefined || room.price <= f.max)
+      );
+    });
     if (fits.length === 0) return [];
     return [{ ...card, price: Math.min(...fits.map((room) => room.price)) }];
   });

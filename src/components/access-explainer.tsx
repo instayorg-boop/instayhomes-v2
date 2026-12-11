@@ -50,7 +50,7 @@ export function AccessComparison({ className }: { className?: string }) {
       </h2>
       <p className="mt-1 text-muted-foreground">
         Your access fee covers the search, not the rent. Inspect the room before paying rent or a
-        deposit.
+        security deposit.
       </p>
       <div className="mt-4 overflow-hidden rounded-2xl border bg-card">
         <table className="w-full table-fixed border-collapse text-left text-xs leading-5 sm:text-sm">
@@ -88,7 +88,7 @@ export function AccessComparison({ className }: { className?: string }) {
       </div>
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
         Agent charges vary. Local access lasts 30 days. International support is invoiced after you
-        choose a home. Rent and deposits are paid separately to the landlord.
+        choose a home. Rent and security deposits are paid separately to the landlord.
       </p>
     </section>
   );

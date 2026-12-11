@@ -17,11 +17,19 @@ describe("describeSignInError", () => {
   it("explains password and existing-account problems", () => {
     expect(describeSignInError("Invalid login credentials")?.kind).toBe("password");
     expect(describeSignInError("Password should be at least 8 characters.")?.kind).toBe("password");
-    expect(describeSignInError("User already registered")?.text).toMatch(/Log in/);
+    expect(describeSignInError("User already registered")).toEqual({
+      kind: "account",
+      text: "An account with that email already exists. Log in instead, or use a different email.",
+    });
   });
   it("detects network failures and falls back", () => {
     expect(describeSignInError("Failed to fetch")?.kind).toBe("network");
     expect(describeSignInError("boom")?.kind).toBe("other");
+  });
+  it("explains invalid or expired verification codes", () => {
+    expect(describeSignInError("Token has expired or is invalid")?.text).toMatch(
+      /incorrect or expired/,
+    );
   });
 });
 

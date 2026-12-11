@@ -23,7 +23,7 @@ import {
   MAX_DATA_URL_CHARS,
   MEDIA_BUCKET,
 } from "@/lib/db/uploads";
-import { deleteR2Prefix, uploadR2Object } from "@/lib/db/r2.server";
+import { uploadR2Object } from "@/lib/db/r2.server";
 
 /* ── Row <-> Listing mapping (pure) ── */
 type ListingRow = Tables<"listings">;
@@ -90,6 +90,7 @@ export function listingFromRows({
           id: r.id,
           name: r.name,
           price: r.price,
+          description: r.description,
           available: r.available_rooms,
           availableFrom: r.available_from ?? "",
           photos: roomPhotos
@@ -145,6 +146,7 @@ export const roomToRow = (
   listing_id: listingId,
   name: r.name,
   price: Math.max(0, Math.round(r.price)),
+  description: r.description?.trim() ?? "",
   available_rooms: Math.max(0, Math.floor(r.available)),
   available_from: r.availableFrom || null,
   position,
@@ -265,6 +267,7 @@ const roomSchema = z.object({
   id: idField,
   name: z.string().trim().min(1).max(120),
   price: z.number().finite().min(0).max(10_000_000),
+  description: str(10_000).optional(),
   deposit: z.union([z.literal("month"), z.number().finite().min(0).max(10_000_000)]).optional(),
   available: z.number().finite().min(0).max(10_000),
   availableFrom: str(10),
@@ -321,7 +324,6 @@ const availabilitySchema = z.object({
 const idOnly = z.object({ id: idField });
 const unlinkSchema = z.object({ campusId: str(200).min(1), reason: reasonField });
 const hideSchema = z.object({ landlordId: idField, reason: z.string().trim().max(1000) });
-const deleteSchema = z.object({ id: idField, reason: reasonField });
 
 /* ── Server functions ── */
 /** Who may READ every listing: the areas whose screens show listings. */
@@ -616,25 +618,4 @@ export const hideLandlordListingsFn = createServerFn({ method: "POST" })
       ),
     );
     return hit.length;
-  });
-
-export const deleteListingFn = createServerFn({ method: "POST" })
-  .inputValidator(deleteSchema)
-  .handler(async ({ data }) => {
-    const db = await adminClient("listings");
-    const target = await targetOf(db, data.id);
-    ok(await db.from("listings").delete().eq("id", data.id)); // photos, rooms, links cascade
-    await deleteR2Prefix(`listings/${data.id}/`);
-    const { data: files } = await db.storage
-      .from(MEDIA)
-      .list(`listings/${data.id}`, { limit: 1000 });
-    const { data: roomFiles } = await db.storage
-      .from(MEDIA)
-      .list(`listings/${data.id}/rooms`, { limit: 1000 });
-    const paths = [
-      ...(files ?? []).filter((f) => f.id).map((f) => `listings/${data.id}/${f.name}`),
-      ...(roomFiles ?? []).map((f) => `listings/${data.id}/rooms/${f.name}`),
-    ];
-    if (paths.length) await db.storage.from(MEDIA).remove(paths);
-    await audit(db, target, "delete", `Deleted ${labelOf(target.title)}`, data.reason);
   });

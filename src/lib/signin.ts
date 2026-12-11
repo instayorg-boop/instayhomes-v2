@@ -1,6 +1,6 @@
 // Pure helpers for the sign-in screens (no I/O), unit tested in src/test/signin.test.ts.
 
-export type SignInErrorKind = "rate" | "password" | "network" | "other";
+export type SignInErrorKind = "rate" | "password" | "network" | "account" | "other";
 export type SignInError = { kind: SignInErrorKind; text: string };
 
 /** Turns an auth error message into friendly copy and what kind of problem it was. */
@@ -22,6 +22,18 @@ export function describeSignInError(message: string | null | undefined): SignInE
       text: "Wrong email or password. Check both and try again.",
     };
   }
+  if (/email not confirmed/.test(m)) {
+    return {
+      kind: "other",
+      text: "Verify your email with the code we sent before logging in.",
+    };
+  }
+  if (/token.*(expired|invalid)|(expired|invalid).*token/.test(m)) {
+    return {
+      kind: "other",
+      text: "That code is incorrect or expired. Request a new one and try again.",
+    };
+  }
   if (/password should|weak/.test(m)) {
     return {
       kind: "password",
@@ -29,7 +41,10 @@ export function describeSignInError(message: string | null | undefined): SignInE
     };
   }
   if (/already registered/.test(m)) {
-    return { kind: "other", text: "You already have an account with that email. Log in instead." };
+    return {
+      kind: "account",
+      text: "An account with that email already exists. Log in instead, or use a different email.",
+    };
   }
   if (/invalid.*email|valid email|email address/.test(m)) {
     return {

@@ -18,6 +18,7 @@ import {
   setVerificationFn,
   updateLandlordFn,
 } from "@/lib/db/landlords";
+import { deleteAdminResource } from "@/lib/db/admin-deletion";
 import { makePersist } from "@/lib/admin-persist";
 import { logChange } from "@/lib/admin-audit";
 import { getCurrentAdmin } from "@/lib/admin-team";
@@ -157,6 +158,26 @@ export const seedLandlordDbForTests = (db: LandlordDb) => publish(db);
 
 export const landlordById = (db: LandlordDb, id: string | null | undefined) =>
   db.landlords.find((l) => l.id === id) ?? null;
+
+/** Permanently deletes a landlord after the emailed code and typed confirmation are validated. */
+export async function deleteLandlord(
+  id: string,
+  challengeId: string,
+  code: string,
+  confirmation: string,
+) {
+  await deleteAdminResource({
+    targetType: "landlord",
+    targetId: id,
+    challengeId,
+    code,
+    confirmation,
+  });
+  publish({
+    landlords: state.landlords.filter((landlord) => landlord.id !== id),
+    notes: state.notes.filter((note) => note.landlordId !== id),
+  });
+}
 
 const log = (
   l: Pick<Landlord, "id" | "name">,

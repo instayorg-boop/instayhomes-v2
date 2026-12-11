@@ -3,7 +3,7 @@
 export function Availability({
   available,
   left,
-  leftLabel = (count) => `${count} rooms`,
+  leftLabel = (count) => `${count} ${count === 1 ? "bed" : "beds"} left`,
   className = "",
 }: {
   available: string;
@@ -23,7 +23,7 @@ export function Availability({
     >
       <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden />
       {available}
-      {left > 1 && <span className="font-normal text-muted-foreground">· {leftLabel(left)}</span>}
+      {left > 0 && <span className="font-normal text-muted-foreground">· {leftLabel(left)}</span>}
     </p>
   );
 }

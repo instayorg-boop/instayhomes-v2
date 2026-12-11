@@ -8,23 +8,38 @@ export function contactPlan(id?: string) {
   return plan;
 }
 
-/** Approximation only: 4 km/h, not a verified route or transport timetable. */
+/** Approximation only: 5 km/h, not a verified route or transport timetable. */
 export function walkingMinutes(distance: string): number | null {
   const match = /^\s*(\d+(?:\.\d+)?)\s*km\s*$/i.exec(distance);
   if (!match?.[1]) return null;
   const km = Number(match[1]);
-  return km > 0 ? Math.max(1, Math.round(km * 15)) : null;
+  return km > 0 ? Math.max(1, Math.round(km * 12)) : null;
 }
 
 export function roomPriceBasis(room: Pick<Room, "sharing">) {
-  return (room.sharing ?? 1) > 1 ? "per person / month" : "per month";
+  return "per bed / month";
 }
 
-/** The deposit to show for a room; "" when neither the room nor the home says. */
+/** The security deposit to show for a room; "" when neither the room nor the home says. */
 export function roomDeposit(room: Pick<Room, "deposit">, homeDeposit: string) {
   if (room.deposit === undefined) return homeDeposit.trim();
   if (room.deposit === "month") return "1 month's rent";
-  return room.deposit > 0 ? `K${room.deposit.toLocaleString("en")}` : "No deposit";
+  return room.deposit > 0 ? `K${room.deposit.toLocaleString("en")}` : "None";
+}
+
+/** Reads a plain kwacha amount such as "K500" from legacy home-level deposit text. */
+export function parseKwachaAmount(value: string): number | null {
+  const match = /^\s*K\s*([\d,]+(?:\.\d{1,2})?)\s*$/i.exec(value);
+  if (!match?.[1]) return null;
+  const amount = Number(match[1].replace(/,/g, ""));
+  return Number.isFinite(amount) ? amount : null;
+}
+
+/** Numeric deposit for currency conversion, or null when the deposit is descriptive or zero. */
+export function roomDepositAmount(room: Pick<Room, "deposit">, homeDeposit: string) {
+  if (typeof room.deposit === "number") return room.deposit > 0 ? room.deposit : null;
+  if (room.deposit === "month") return null;
+  return parseKwachaAmount(homeDeposit);
 }
 
 /** One line for the whole home, so it never contradicts the room cards. */
@@ -34,17 +49,6 @@ export function homeDepositSummary(rooms: Pick<Room, "deposit">[], homeDeposit: 
   return [...all][0] ?? homeDeposit.trim();
 }
 
-export function cardPriceBasis(
-  rooms: { price: number; sharing: number }[] | undefined,
-  price: number,
-) {
-  const cheapest = rooms?.filter((room) => room.price === price);
-  if (!cheapest?.length) return "Room prices / month";
-  const shared = cheapest.some((room) => room.sharing > 1);
-  const privateRoom = cheapest.some((room) => room.sharing <= 1);
-  return shared && privateRoom
-    ? "See room options for price details"
-    : shared
-      ? "Per person in a shared room / month"
-      : "Per private room / month";
+export function cardPriceBasis() {
+  return "Per bed / month";
 }

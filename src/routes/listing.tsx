@@ -2,29 +2,21 @@ import { abs, breadcrumbLd, canonical, homeLd, shareImage } from "@/lib/seo";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeft,
+  ArrowRight,
   BedDouble,
+  CaretRight,
   Check,
   ChevronLeft,
   ChevronRight,
-  CigaretteOff,
-  CookingPot,
   Expand,
   Heart,
   Home as HomeIcon,
-  KeyRound,
   Phone,
   Lock,
-  LogIn,
-  LogOut,
   MapPin,
-  PawPrint,
   Share2,
-  Sofa,
-  Sparkles,
+  UserRound,
   Users,
-  Volume2,
-  WashingMachine,
-  Wifi,
   SearchX,
   X,
 } from "@/components/icons";
@@ -33,6 +25,8 @@ import { usePostHog } from "@posthog/react";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { TenantProtectionLink } from "@/components/tenant-protection";
 import { SiteHeader } from "@/components/site-header";
 import { Availability } from "@/components/availability";
@@ -40,6 +34,7 @@ import { PlusHint, useContactLandlord, whatsappButton } from "@/components/conta
 import { AccessReassurance, ViewingSteps } from "@/components/access-explainer";
 import { VideoPlayer, VideoTile, VideoTourButton } from "@/components/video-tour";
 import { HomeCard } from "@/components/home-card";
+import { WatermarkedPhoto } from "@/components/watermarked-photo";
 import { RentCurrencyControl, RentPrice } from "@/components/rent-currency";
 import { LoadError } from "@/components/load-error";
 import { button, link as inlineLink } from "@/components/calm-ui";
@@ -68,13 +63,36 @@ import { dbConfigured, supabase } from "@/lib/db/client";
 import { fetchLiveHome, getApproxGeo } from "@/lib/db/homes";
 import { UniversityMark } from "@/components/university-mark";
 import { cn } from "@/lib/utils";
+import { listingFeatureIcon } from "@/lib/listing-feature-icons";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { rememberListing } from "@/lib/recent";
 import {
   homeDepositSummary,
   roomDeposit,
+  roomDepositAmount,
+  parseKwachaAmount,
   roomPriceBasis,
   walkingMinutes,
 } from "@/lib/rental-clarity";
+
+const DEFAULT_OFFERS = [
+  "Wi-Fi",
+  "Shared kitchen",
+  "Laundry area",
+  "Furnished rooms",
+  "Common room",
+  "Secure gate and guard",
+  "Weekly cleaning of shared areas",
+  "Borehole water",
+];
+const DEFAULT_RULES = [
+  "Move in from 08:00",
+  "Gate closes at 22:00",
+  "No smoking inside",
+  "Quiet hours: 22:00–06:00",
+  "No pets",
+  "Visitors until 20:00",
+];
 
 type ListingSearch = { home?: string | undefined };
 
@@ -204,29 +222,6 @@ const genderLabel: Record<Gender, string> = {
   female: "Female spaces only",
 };
 
-type IconType = typeof Wifi;
-
-// The standard set, shown until a home has its own list. Any other label gets a tick.
-const offerIcons: Record<string, IconType> = {
-  "Wi-Fi": Wifi,
-  "Shared kitchen": CookingPot,
-  "Laundry area": WashingMachine,
-  "Furnished rooms": BedDouble,
-  "Common room": Sofa,
-  "Secure gate and guard": KeyRound,
-  "Weekly cleaning of shared areas": Sparkles,
-  "Borehole water": HomeIcon,
-};
-
-const ruleIcons: Record<string, IconType> = {
-  "Move in from 08:00": LogIn,
-  "Gate closes at 22:00": LogOut,
-  "No smoking inside": CigaretteOff,
-  "Quiet hours: 22:00–06:00": Volume2,
-  "No pets": PawPrint,
-  "Visitors until 20:00": Users,
-};
-
 /** Lists that can grow past a screenful show this many, then "Show all". */
 const LIST_LIMIT = { offers: 8, rules: 6, universities: 4, rooms: 6 } as const;
 /** About text longer than this is cut to a few lines with "Read more". */
@@ -349,10 +344,12 @@ function HomeUnavailable({ home }: { home: Home | null }) {
     <div>
       <div className="flex flex-col items-center px-6 py-10 text-center">
         {home?.photos[0] ? (
-          <img
+          <WatermarkedPhoto
             src={home.photos[0].src}
             alt=""
-            className="size-24 rounded-2xl object-cover grayscale"
+            frameClassName="relative size-24 overflow-hidden rounded-2xl"
+            className="size-full object-cover grayscale"
+            watermarkClassName="size-7"
           />
         ) : (
           <span className="grid size-12 place-items-center rounded-full bg-tint text-primary">
@@ -400,6 +397,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
   const nearbyUniversities = home.universities.filter((u) => universityById(u.id, allUniversities));
   const listingRooms = home.rooms;
   const depositSummary = homeDepositSummary(listingRooms, home.deposit);
+  const depositSummaryAmount = parseKwachaAmount(depositSummary);
   const openRooms = listingRooms.filter((room) => room.availableRooms > 0);
   const roomsLeft = openRooms.reduce((total, room) => total + room.availableRooms, 0);
   const soonest =
@@ -410,10 +408,19 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
 
   const { contact, plan, sheet } = useContactLandlord(baseHome);
   const generalPhotos = home.photos;
-  // The photo strip uses the home's photos first, then room photos, so it's never half empty.
-  const stripPhotos = [...home.photos, ...home.rooms.flatMap((r) => r.images)]
-    .filter((p, i, all) => all.findIndex((q) => q.src === p.src) === i)
-    .slice(0, 5);
+  // The mobile swiper combines general and room photos; the desktop collage shows up to five items.
+  const allPhotos = [...home.photos, ...home.rooms.flatMap((r) => r.images)].filter(
+    (p, i, all) => all.findIndex((q) => q.src === p.src) === i,
+  );
+  const desktopPhotos = allPhotos.slice(0, home.video ? 4 : 5);
+  const desktopMediaCount = desktopPhotos.length + (home.video ? 1 : 0);
+  const totalMediaCount = allPhotos.length + (home.video ? 1 : 0);
+  const desktopThumbnailCount =
+    desktopMediaCount >= 5 ? 4 : desktopMediaCount >= 3 ? 2 : desktopMediaCount === 2 ? 1 : 0;
+  const desktopThumbnails = desktopPhotos.slice(
+    home.video ? 0 : 1,
+    (home.video ? 0 : 1) + desktopThumbnailCount,
+  );
   const saved = useSavedIds().includes(home.id);
   const posthog = usePostHog();
   const toggleSave = () => {
@@ -458,11 +465,11 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
       .filter((room) => room.images.length > 0)
       .map((room) => ({ id: room.id, title: room.name, photos: room.images })),
   ];
-  const photoTotal = gallerySections.reduce((total, section) => total + section.photos.length, 0);
+  const photoTotal = allPhotos.length;
   const tidy = (list: string[]) => [...new Set(list.map((item) => item.trim()).filter(Boolean))];
   // The standard sets never stand in for a real home's list: a real home that lists nothing shows no section.
-  const offers = tidy(home.offers ?? (home.fromDb ? [] : Object.keys(offerIcons)));
-  const rules = tidy(home.rules ?? (home.fromDb ? [] : Object.keys(ruleIcons)));
+  const offers = tidy(home.offers ?? (home.fromDb ? [] : DEFAULT_OFFERS));
+  const rules = tidy(home.rules ?? (home.fromDb ? [] : DEFAULT_RULES));
 
   const contactLabel = plan
     ? home.landlord.whatsapp
@@ -559,26 +566,50 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
 
           <div className="flex flex-col">
             <section aria-label="Property photos" className="relative -mx-4 sm:mx-0 sm:mt-3">
-              {stripPhotos.length === 0 && (
+              {desktopMediaCount === 0 && (
                 // No photos yet: one calm block instead of an empty strip and grid.
                 <div className="flex h-56 flex-col items-center justify-center gap-2 bg-muted text-muted-foreground sm:h-[260px] sm:rounded-2xl">
                   <HomeIcon className="size-8 opacity-60" aria-hidden />
                   <p className="font-medium">Photos coming soon</p>
                 </div>
               )}
-              <div className="flex h-72 snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:hidden">
-                {stripPhotos.map((photo, index) => (
+              <div className="flex h-72 snap-x snap-mandatory gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:hidden">
+                {home.video && (
+                  <VideoTile
+                    key="video"
+                    video={home.video}
+                    poster={videoPoster}
+                    onClick={() => setVideoOpen(true)}
+                    className="h-full w-[88%] shrink-0 snap-center rounded-none"
+                  />
+                )}
+                {allPhotos.map((photo, index) => (
                   <button
                     key={photo.src}
                     type="button"
-                    aria-label={`Open photo ${index + 1} of ${stripPhotos.length}`}
-                    onClick={() => setLightbox({ title: "Photos", photos: stripPhotos, index })}
+                    aria-label={`Open photo ${index + 1} of ${allPhotos.length}`}
+                    onClick={() => setLightbox({ title: "Photos", photos: allPhotos, index })}
                     className={`h-full w-[88%] shrink-0 snap-center overflow-hidden ${photoFocus}`}
                   >
-                    <img src={photo.src} alt={photo.alt} className="h-full w-full object-cover" />
+                    <WatermarkedPhoto
+                      src={photo.src}
+                      alt={photo.alt}
+                      className="size-full object-cover"
+                    />
                   </button>
                 ))}
               </div>
+
+              {totalMediaCount > 1 && (
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute left-1/2 top-4 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-medium shadow-sm sm:hidden"
+                >
+                  <ArrowLeft className="size-3" />
+                  Swipe for more
+                  <ArrowRight className="size-3" />
+                </div>
+              )}
 
               <div className="absolute left-4 top-4 z-10 sm:hidden">
                 <Link
@@ -617,48 +648,55 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
               </div>
 
               <div
-                className={`hidden h-[320px] grid-rows-2 gap-2 overflow-hidden rounded-2xl lg:h-[380px] ${stripPhotos.length ? "sm:grid" : ""} ${
-                  stripPhotos.length >= 5
+                className={`hidden h-[320px] grid-rows-2 gap-2 overflow-hidden rounded-2xl lg:h-[380px] ${desktopMediaCount ? "sm:grid" : ""} ${
+                  desktopMediaCount >= 5
                     ? "grid-cols-4"
-                    : stripPhotos.length >= 3
+                    : desktopMediaCount >= 3
                       ? "grid-cols-3"
-                      : stripPhotos.length === 2
+                      : desktopMediaCount === 2
                         ? "grid-cols-2"
                         : "grid-cols-1"
                 }`}
               >
-                <button
-                  type="button"
-                  onClick={() => setGalleryOpen(true)}
-                  className={`row-span-2 h-full w-full overflow-hidden bg-muted ${photoFocus} ${stripPhotos.length >= 3 ? "col-span-2" : ""}`}
-                >
-                  {stripPhotos[0] && (
-                    <img
-                      src={stripPhotos[0].src}
-                      alt={stripPhotos[0].alt}
-                      className={`h-full w-full object-cover ${photoZoom}`}
-                    />
-                  )}
-                </button>
-                {stripPhotos
-                  .slice(1, stripPhotos.length >= 5 ? 5 : stripPhotos.length === 2 ? 2 : 3)
-                  .map((photo, i, list) => (
-                    <button
-                      key={photo.src}
-                      type="button"
-                      onClick={() => setGalleryOpen(true)}
-                      className={`h-full w-full overflow-hidden bg-muted ${photoFocus} ${list.length === 1 ? "row-span-2" : ""}`}
-                    >
-                      <img
-                        src={photo.src}
-                        alt={photo.alt}
-                        className={`h-full w-full object-cover ${photoZoom}`}
+                {home.video ? (
+                  <VideoTile
+                    video={home.video}
+                    poster={videoPoster}
+                    onClick={() => setVideoOpen(true)}
+                    className={`row-span-2 h-full w-full rounded-none ${desktopMediaCount >= 3 ? "col-span-2" : ""}`}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setGalleryOpen(true)}
+                    className={`row-span-2 h-full w-full overflow-hidden bg-muted ${photoFocus} ${desktopMediaCount >= 3 ? "col-span-2" : ""}`}
+                  >
+                    {desktopPhotos[0] && (
+                      <WatermarkedPhoto
+                        src={desktopPhotos[0].src}
+                        alt={desktopPhotos[0].alt}
+                        className={`size-full object-cover ${photoZoom}`}
                       />
-                    </button>
-                  ))}
+                    )}
+                  </button>
+                )}
+                {desktopThumbnails.map((photo) => (
+                  <button
+                    key={photo.src}
+                    type="button"
+                    onClick={() => setGalleryOpen(true)}
+                    className={`h-full w-full overflow-hidden bg-muted ${photoFocus} ${desktopThumbnails.length === 1 ? "row-span-2" : ""}`}
+                  >
+                    <WatermarkedPhoto
+                      src={photo.src}
+                      alt={photo.alt}
+                      className={`size-full object-cover ${photoZoom}`}
+                    />
+                  </button>
+                ))}
               </div>
 
-              {/* Bottom corner of the photos: the video tour (when there is one), then all photos. */}
+              {/* Bottom corner of the gallery: open all photos. */}
               <div className="absolute bottom-4 right-4 flex items-center gap-2">
                 {home.video && (
                   <VideoTourButton video={home.video} onClick={() => setVideoOpen(true)} />
@@ -684,7 +722,6 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                 <h1 className="type-page max-w-3xl text-balance text-center lg:text-left">
                   {home.title}
                 </h1>
-                <RentCurrencyControl className="mt-2 items-center lg:items-start" />
                 {/* Phones and tablets: centred, location and gender side by side, availability below.
                 Desktop: location, availability and gender on one left-aligned line. */}
                 <div className="mt-2 flex flex-col items-center gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:gap-y-2">
@@ -702,7 +739,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                       <Availability
                         available={soonest.available}
                         left={roomsLeft}
-                        leftLabel={(count) => `${count} rooms left`}
+                        leftLabel={(count) => `${count} ${count === 1 ? "bed" : "beds"} left`}
                         className="justify-center"
                       />
                     ) : (
@@ -760,13 +797,16 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
               />
 
               <section aria-labelledby="room-heading" className="scroll-mt-24 border-b py-5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 id="room-heading" className="type-heading">
-                    Choose your room
-                  </h2>
-                  <p className="shrink-0 text-[13px] tabular-nums text-muted-foreground">
-                    {listingRooms.length} {listingRooms.length === 1 ? "room type" : "room types"}
-                  </p>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-baseline justify-between gap-3 sm:justify-start">
+                    <h2 id="room-heading" className="type-heading">
+                      Choose your room
+                    </h2>
+                    <p className="shrink-0 text-[13px] tabular-nums text-muted-foreground">
+                      {listingRooms.length} {listingRooms.length === 1 ? "room type" : "room types"}
+                    </p>
+                  </div>
+                  <RentCurrencyControl compact className="items-start sm:items-end" />
                 </div>
 
                 {listingRooms.length === 0 ? (
@@ -778,12 +818,13 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                     items={listingRooms}
                     limit={LIST_LIMIT.rooms}
                     noun={["room type", "room types"]}
-                    className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+                    className="mt-4 grid gap-3 sm:grid-cols-2"
                     render={(room) => (
                       <RoomCard
                         key={room.id}
                         room={room}
                         deposit={roomDeposit(room, home.deposit)}
+                        depositAmount={roomDepositAmount(room, home.deposit)}
                         onAsk={() => contactAbout(room)}
                         hasPlus={Boolean(plan)}
                         onOpenPhotos={() => setRoomGalleryId(room.id)}
@@ -806,9 +847,12 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                     limit={LIST_LIMIT.universities}
                     noun={["university", "universities"]}
                     className="mt-4 grid gap-2 sm:grid-cols-2"
-                    render={({ id, distance }) => {
+                    render={({ id, distance, campusName }) => {
                       const uni = universityById(id, allUniversities);
                       const walk = walkingMinutes(distance);
+                      const universityLabel = [uni?.name ?? id, campusName]
+                        .filter(Boolean)
+                        .join(" · ");
                       return (
                         <li key={id} className="min-w-0">
                           <Link
@@ -817,18 +861,20 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                             className={`group flex min-h-14 items-center gap-3 rounded-xl border px-3 py-2 transition-[border-color,scale] duration-150 ease-out hover:border-foreground/25 active:scale-[0.98] ${focusRing}`}
                           >
                             {uni ? <UniversityMark university={uni} size="chip" /> : null}
-                            <span
-                              className="min-w-0 flex-1 truncate font-medium"
-                              title={uni?.name ?? id}
-                            >
-                              {uni?.name ?? id}
-                            </span>
-                            {distance && (
-                              <span className="max-w-[45%] shrink-0 truncate rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium tabular-nums">
-                                {distance}
-                                {walk ? ` · ~${walk} min walk` : ""}
+                            <span className="min-w-0 flex-1">
+                              <span
+                                className="line-clamp-2 font-medium leading-5 wrap-anywhere"
+                                title={universityLabel}
+                              >
+                                {universityLabel}
                               </span>
-                            )}
+                              {distance && (
+                                <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground wrap-anywhere">
+                                  {distance}
+                                  {walk ? ` · ~${walk} min walk` : ""}
+                                </span>
+                              )}
+                            </span>
                           </Link>
                         </li>
                       );
@@ -849,7 +895,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                   <h2 className="type-heading">What this place offers</h2>
                   <IconList
                     labels={offers}
-                    icons={offerIcons}
+                    kind="offer"
                     limit={LIST_LIMIT.offers}
                     noun={["item", "items"]}
                   />
@@ -861,7 +907,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                   <h2 className="type-heading">House rules</h2>
                   <IconList
                     labels={rules}
-                    icons={ruleIcons}
+                    kind="rule"
                     limit={LIST_LIMIT.rules}
                     noun={["rule", "rules"]}
                   />
@@ -896,9 +942,13 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                     >
                       {depositSummary && (
                         <div className="min-w-0 px-3 py-2">
-                          <dt className="text-xs text-muted-foreground">Deposit</dt>
+                          <dt className="text-xs text-muted-foreground">Security deposit</dt>
                           <dd className="mt-0.5 line-clamp-3 font-medium tabular-nums wrap-anywhere">
-                            {depositSummary}
+                            {depositSummaryAmount !== null ? (
+                              <RentPrice amount={depositSummaryAmount} />
+                            ) : (
+                              depositSummary
+                            )}
                           </dd>
                         </div>
                       )}
@@ -919,7 +969,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                         <Availability
                           available={soonest.available}
                           left={roomsLeft}
-                          leftLabel={(count) => `${count} rooms left`}
+                          leftLabel={(count) => `${count} ${count === 1 ? "bed" : "beds"} left`}
                         />
                       ) : (
                         <span className="font-medium text-muted-foreground">
@@ -1056,6 +1106,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
               photos: roomGallery.images,
             },
           ]}
+          description={roomGallery.description}
           onClose={() => setRoomGalleryId(null)}
           onOpenPhoto={(section, index) =>
             setLightbox({ title: section.title, photos: section.photos, index })
@@ -1108,11 +1159,13 @@ function RoomPhoto({ room, className = "" }: { room: Room; className?: string })
     );
   }
   return (
-    <img
+    <WatermarkedPhoto
       src={first.src}
       alt={first.alt}
       onError={() => setFailed(true)}
-      className={`object-cover ${className}`}
+      frameClassName={`relative ${className}`}
+      className="size-full object-cover"
+      watermarkClassName="size-7"
     />
   );
 }
@@ -1120,12 +1173,14 @@ function RoomPhoto({ room, className = "" }: { room: Room; className?: string })
 function RoomCard({
   room,
   deposit,
+  depositAmount,
   onAsk,
   onOpenPhotos,
   hasPlus,
 }: {
   room: Room;
   deposit: string;
+  depositAmount: number | null;
   onAsk: () => void;
   onOpenPhotos: () => void;
   hasPlus: boolean;
@@ -1133,7 +1188,7 @@ function RoomCard({
   const bookedOut = room.availableRooms === 0;
   const photoCount = room.images.length;
   return (
-    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card">
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card">
       <button
         type="button"
         disabled={photoCount === 0}
@@ -1147,37 +1202,78 @@ function RoomCard({
       >
         <RoomPhoto
           room={room}
-          className={`aspect-[16/10] w-full transition-transform duration-250 ease-out group-hover:scale-[1.02] sm:aspect-[4/3] lg:aspect-[16/10] ${bookedOut ? "opacity-60" : ""}`}
+          className={`aspect-video w-full transition-transform duration-250 ease-out group-hover:scale-[1.02] ${bookedOut ? "opacity-60" : ""}`}
         />
-        <span className="absolute bottom-3 right-3 flex items-center gap-1 rounded-md border bg-background px-1.5 py-0.5 text-xs font-medium tabular-nums">
+        {room.sharing && room.sharing > 1 && (
+          <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full border bg-background/95 px-2 py-0.5 text-[11px] font-medium">
+            <BedDouble className="size-3.5" aria-hidden />
+            {room.sharing} sharing
+          </span>
+        )}
+        <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-md border bg-background px-1.5 py-0.5 text-[11px] font-medium tabular-nums">
           {photoCount > 0 && <Expand className="size-3" aria-hidden />}
-          {photoCount === 0 ? "Photos soon" : photoCount === 1 ? "1 photo" : `${photoCount} photos`}
+          {photoCount === 0
+            ? "Photos soon"
+            : photoCount === 1
+              ? "View 1 photo"
+              : `View ${photoCount} photos`}
         </span>
       </button>
-      <div className="flex flex-1 flex-col px-4 py-3">
+      <div className="flex flex-1 flex-col px-3 py-3">
         <h3
-          className="line-clamp-2 font-sans font-medium tracking-normal wrap-anywhere"
+          className="line-clamp-2 font-sans text-base font-medium tracking-normal wrap-anywhere"
           title={room.name}
         >
           {room.shortName || room.name || "Room"}
         </h3>
-        <p className="mt-1 font-display text-lg font-medium tabular-nums">
-          K{room.price.toLocaleString("en")}
-          <span className="font-sans text-xs font-normal text-muted-foreground">
-            {" "}
-            {roomPriceBasis(room)}
-          </span>
+        {(room.size || room.bed) && (
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {room.size && (
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                {room.size}
+              </span>
+            )}
+            {room.bed && (
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                {room.bed}
+              </span>
+            )}
+          </div>
+        )}
+        {room.description.trim() && (
+          <p className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-muted-foreground wrap-anywhere">
+            {room.description}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={onOpenPhotos}
+          className="mt-1 inline-flex w-fit min-h-7 items-center gap-1 rounded-md text-xs font-medium text-primary underline-offset-4 hover:underline"
+        >
+          Full room details & photos <CaretRight className="size-3.5" aria-hidden />
+        </button>
+        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1">
+          <RentPrice
+            amount={room.price}
+            className="font-display text-base font-medium tabular-nums"
+          />
+          <span className="text-xs text-muted-foreground">{roomPriceBasis(room)}</span>
         </p>
         {deposit && (
-          <p className="text-[13px] text-muted-foreground wrap-anywhere">
-            Deposit: <span className="font-medium text-foreground">{deposit}</span>
+          <p className="text-xs text-muted-foreground wrap-anywhere">
+            Security deposit:{" "}
+            {depositAmount !== null ? (
+              <RentPrice amount={depositAmount} className="font-medium text-foreground" />
+            ) : (
+              <span className="font-medium text-foreground">{deposit}</span>
+            )}
           </p>
         )}
         <Availability
           available={room.available}
           left={room.availableRooms}
-          leftLabel={(count) => `${count} left`}
-          className="mb-3 mt-1.5"
+          leftLabel={(count) => `${count} ${count === 1 ? "bed" : "beds"} left`}
+          className="mb-2 mt-1"
         />
         <button
           type="button"
@@ -1185,7 +1281,7 @@ function RoomCard({
           onClick={onAsk}
           className={cn(
             button.outline,
-            "mt-auto w-full text-[#128C4A] hover:border-[#128C4A] hover:text-[#128C4A]",
+            "mt-auto h-8 w-full px-3 text-xs text-[#128C4A] hover:border-[#128C4A] hover:text-[#128C4A]",
           )}
         >
           {bookedOut ? (
@@ -1201,7 +1297,7 @@ function RoomCard({
   );
 }
 
-// Full-screen viewer built on native scroll-snap: swipe on touch, arrows and keys on desktop.
+// Full-screen viewer built on native scroll-snap: swipe on touch, arrows on every size, and keys.
 // The browser's own scroll physics beat a hand-rolled gesture (mobile-native §9).
 function Lightbox({ state, onClose }: { state: LightboxState; onClose: () => void }) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -1267,11 +1363,12 @@ function Lightbox({ state, onClose }: { state: LightboxState; onClose: () => voi
               key={photo.src}
               className="flex h-full w-full shrink-0 snap-center items-center justify-center px-2 pb-6 sm:px-20"
             >
-              <img
+              <WatermarkedPhoto
                 src={photo.src}
                 alt={photo.alt}
-                draggable={false}
+                frameClassName="relative max-h-full max-w-full"
                 className="max-h-full max-w-full select-none object-contain"
+                watermarkClassName="size-12"
               />
             </div>
           ))}
@@ -1281,18 +1378,20 @@ function Lightbox({ state, onClose }: { state: LightboxState; onClose: () => voi
             <button
               type="button"
               aria-label="Previous photo"
+              title="Previous photo"
               onClick={() => go(-1)}
-              className={`absolute left-6 top-1/2 hidden -translate-y-1/2 rounded-full border border-white/30 bg-black/30 p-2.5 hover:bg-white/10 sm:block ${press} focus-visible:outline-white`}
+              className={`absolute left-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/40 bg-black/55 text-white shadow-sm hover:bg-black/75 sm:left-6 ${press} focus-visible:outline-white`}
             >
-              <ChevronLeft className="size-5" />
+              <ChevronLeft className="size-5" aria-hidden />
             </button>
             <button
               type="button"
               aria-label="Next photo"
+              title="Next photo"
               onClick={() => go(1)}
-              className={`absolute right-6 top-1/2 hidden -translate-y-1/2 rounded-full border border-white/30 bg-black/30 p-2.5 hover:bg-white/10 sm:block ${press} focus-visible:outline-white`}
+              className={`absolute right-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/40 bg-black/55 text-white shadow-sm hover:bg-black/75 sm:right-6 ${press} focus-visible:outline-white`}
             >
-              <ChevronRight className="size-5" />
+              <ChevronRight className="size-5" aria-hidden />
             </button>
           </>
         )}
@@ -1307,6 +1406,7 @@ function Lightbox({ state, onClose }: { state: LightboxState; onClose: () => voi
 function PhotoGalleryDialog({
   title,
   sections,
+  description,
   onClose,
   onOpenPhoto,
   footer,
@@ -1314,6 +1414,7 @@ function PhotoGalleryDialog({
 }: {
   title: string;
   sections: PhotoSection[];
+  description?: string;
   onClose: () => void;
   onOpenPhoto: (section: PhotoSection, index: number) => void;
   footer?: ReactNode;
@@ -1348,6 +1449,14 @@ function PhotoGalleryDialog({
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6">
+          {description?.trim() && (
+            <section className="mb-6 rounded-xl border bg-card p-4">
+              <h2 className="text-sm font-semibold">About this room</h2>
+              <p className="mt-1.5 whitespace-pre-line text-sm leading-6 text-muted-foreground">
+                {description.trim()}
+              </p>
+            </section>
+          )}
           {video && (
             <section aria-labelledby="gallery-video" className="mb-5">
               <h2 id="gallery-video" className="type-title mb-3">
@@ -1379,11 +1488,13 @@ function PhotoGalleryDialog({
                     onClick={() => onOpenPhoto(section, index)}
                     className={`overflow-hidden rounded-lg bg-muted ${photoFocus} ${index === 0 ? "col-span-2" : "col-span-1"}`}
                   >
-                    <img
+                    <WatermarkedPhoto
                       src={photo.src}
                       alt={photo.alt}
                       loading="lazy"
-                      className={`w-full object-cover ${photoZoom} ${index === 0 ? "aspect-[16/8]" : "aspect-[4/3]"}`}
+                      frameClassName={`relative w-full ${index === 0 ? "aspect-[16/8]" : "aspect-[4/3]"}`}
+                      className={`size-full object-cover ${photoZoom}`}
+                      watermarkClassName="size-8"
                     />
                   </button>
                 ))}
@@ -1423,8 +1534,8 @@ function LandlordRow({
         <div className="flex min-w-0 items-center gap-4">
           <span className="size-14 shrink-0">
             {photoFailed || !landlord.photo ? (
-              <span className="flex size-14 items-center justify-center rounded-full bg-muted text-lg font-medium">
-                {landlord.firstName.trim().charAt(0).toUpperCase() || "?"}
+              <span className="flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <UserRound className="size-7" aria-hidden />
               </span>
             ) : (
               <img
@@ -1465,7 +1576,7 @@ function LandlordRow({
                         NRC and proof they own or manage it, and reviewed the photos.
                       </p>
                       <p className="mt-2 text-muted-foreground">
-                        Still, see the room before you pay any rent or deposit.
+                        Still, see the room before you pay any rent or security deposit.
                       </p>
                     </PopoverContent>
                   </Popover>{" "}
@@ -1564,26 +1675,56 @@ function ShowAll<T>({
   );
 }
 
-/** Long text cut to a few lines with "Read more". Keeps the landlord's line breaks. */
+/** Long text gets a short preview; "Show more" opens the complete description in a modal. */
 function ReadMore({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
+  const isMobile = useIsMobile();
   const long = text.length > ABOUT_LIMIT || text.split("\n").length > 4;
   return (
     <div className="mt-3 max-w-prose">
-      <p
-        className={`whitespace-pre-line text-pretty leading-6 text-muted-foreground wrap-anywhere ${long && !open ? "line-clamp-5" : ""}`}
-      >
+      <p className="line-clamp-5 whitespace-pre-line text-pretty text-base leading-7 text-foreground wrap-anywhere">
         {text}
       </p>
       {long && (
         <button
           type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
-          className={`${inlineLink} mt-2 inline-flex min-h-9 items-center gap-1 rounded-md ${focusRing}`}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+          className={`${button.outline} mt-3`}
         >
-          {open ? "Show less" : "Read more"}
+          Show more
         </button>
+      )}
+      {isMobile ? (
+        <Drawer open={open} onOpenChange={setOpen} shouldScaleBackground={false}>
+          <DrawerContent className="max-h-[88dvh] overflow-hidden rounded-t-2xl">
+            <div className="shrink-0 border-b px-5 py-4">
+              <DrawerTitle className="text-left font-sans text-base font-semibold leading-6">
+                About this home
+              </DrawerTitle>
+            </div>
+            <div className="overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
+              <p className="whitespace-pre-line text-pretty text-base leading-7 text-foreground wrap-anywhere">
+                {text}
+              </p>
+            </div>
+          </DrawerContent>
+        </Drawer>
+      ) : (
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent className="flex max-h-[min(85dvh,780px)] max-w-[568px] flex-col gap-0 overflow-hidden p-0 shadow-xl sm:rounded-2xl">
+            <div className="shrink-0 border-b px-6 py-5">
+              <DialogTitle className="font-sans text-base font-semibold leading-6">
+                About this home
+              </DialogTitle>
+            </div>
+            <div className="overflow-y-auto px-6 py-5">
+              <p className="whitespace-pre-line text-pretty text-base leading-7 text-foreground wrap-anywhere">
+                {text}
+              </p>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );
@@ -1592,12 +1733,12 @@ function ReadMore({ text }: { text: string }) {
 /** "What this place offers" and "House rules": icon + label, capped with "Show all". */
 function IconList({
   labels,
-  icons,
+  kind,
   limit,
   noun,
 }: {
   labels: string[];
-  icons: Record<string, IconType>;
+  kind: "offer" | "rule";
   limit: number;
   noun: [string, string];
 }) {
@@ -1609,7 +1750,7 @@ function IconList({
       noun={noun}
       className="mt-4 grid gap-x-5 gap-y-3 sm:grid-cols-2"
       render={(label) => {
-        const Icon = icons[label] ?? Check;
+        const Icon = listingFeatureIcon(label, kind);
         return (
           <li key={label} className="flex min-w-0 items-center gap-3">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">

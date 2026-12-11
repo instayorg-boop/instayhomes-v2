@@ -3,9 +3,10 @@ import { Link } from "@tanstack/react-router";
 import { usePostHog } from "@posthog/react";
 import { useState, type ReactNode } from "react";
 import { Availability } from "@/components/availability";
-import { HomeIcon, SaveIcon } from "@/components/icons";
+import { Building2, ChevronRight, HomeIcon, MapPin, SaveIcon } from "@/components/icons";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { RentPrice } from "@/components/rent-currency";
+import { WatermarkedPhoto } from "@/components/watermarked-photo";
 import { toggleSaved, useSavedIds } from "@/lib/activity";
 import { type HomeCard as Card } from "@/lib/homes";
 import { cardPriceBasis } from "@/lib/rental-clarity";
@@ -67,7 +68,7 @@ export function HomeCard({ card, footer }: { card: Card; footer?: ReactNode }) {
               <HomeIcon className="size-8 text-muted-foreground/60" />
             </span>
           ) : (
-            <img
+            <WatermarkedPhoto
               src={card.image}
               alt={card.title}
               loading="lazy"
@@ -108,8 +109,17 @@ export function HomeCard({ card, footer }: { card: Card; footer?: ReactNode }) {
             <span className="shrink-0 text-sm tabular-nums">★ {card.rating}</span>
           )}
         </div>
-        <p className="mt-0.5 truncate text-sm text-muted-foreground" title={card.area}>
-          {card.area} · {card.type}
+        <p className="mt-1 flex min-w-0 items-start gap-1.5 text-sm text-muted-foreground">
+          <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 wrap-anywhere" title={card.area}>
+            {card.area}
+          </span>
+        </p>
+        <p className="mt-1 flex min-w-0 items-start gap-1.5 text-sm text-muted-foreground">
+          <Building2 className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 wrap-anywhere" title={card.type}>
+            {card.type}
+          </span>
         </p>
         {removed ? (
           <p className="mt-2 text-sm text-muted-foreground">
@@ -122,14 +132,15 @@ export function HomeCard({ card, footer }: { card: Card; footer?: ReactNode }) {
                 From <RentPrice amount={card.price} />
               </span>
             </p>
-            <p className="text-xs text-muted-foreground">
-              {cardPriceBasis(card.rooms, card.price)}
-            </p>
+            <p className="text-xs text-muted-foreground">{cardPriceBasis()}</p>
             <Availability
               available={card.available}
               left={card.availableRooms}
               className="mt-1.5"
             />
+            <span className="mt-3 flex items-center justify-between rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition-colors group-hover:bg-primary/90">
+              View details <ChevronRight className="size-4" aria-hidden />
+            </span>
           </>
         )}
       </Link>

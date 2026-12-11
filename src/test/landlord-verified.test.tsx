@@ -1,4 +1,6 @@
 import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -9,6 +11,16 @@ import { homeCard } from "@/lib/homes";
 import { cityAndCount, listingCount, matchUniversities, universityById } from "@/lib/universities";
 import { fixtureHome as defaultHome } from "./fixtures/homes";
 
+function renderHomeCard(card: ReturnType<typeof homeCard>) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  return render(<HomeCard card={card} />, { wrapper });
+}
+
 describe("Verified landlord badge", () => {
   it("maps landlordVerified onto the card, missing meaning not verified", () => {
     expect(homeCard(defaultHome).landlordVerified).toBe(true);
@@ -18,13 +30,24 @@ describe("Verified landlord badge", () => {
 
   it("shows the badge only when the landlord is verified", () => {
     const base = homeCard(defaultHome);
-    const { rerender } = render(<HomeCard card={{ ...base, landlordVerified: true }} />);
+    const { rerender } = renderHomeCard({ ...base, landlordVerified: true });
     expect(screen.queryByText(/Verified landlord/)).not.toBeNull();
     rerender(<HomeCard card={{ ...base, landlordVerified: false }} />);
     expect(screen.queryByText(/Verified landlord/)).toBeNull();
     const { landlordVerified: _omit, ...noFlag } = base;
     rerender(<HomeCard card={noFlag} />);
     expect(screen.queryByText(/Verified landlord/)).toBeNull();
+  });
+});
+
+describe("Home listing card details", () => {
+  it("shows location, property type and an explicit details action", () => {
+    const card = homeCard(defaultHome);
+    renderHomeCard(card);
+
+    expect(screen.getByText(card.area)).toHaveClass("wrap-anywhere");
+    expect(screen.getByText(card.type)).toHaveClass("wrap-anywhere");
+    expect(screen.getByRole("link", { name: /view details/i })).toBeInTheDocument();
   });
 });
 

@@ -29,6 +29,13 @@ import { Brand } from "@/components/brand";
 import { SiteFooter } from "@/components/site-footer";
 import { HomeCard, HomeCardSkeleton } from "@/components/home-card";
 import { RentCurrencyControl } from "@/components/rent-currency";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { rememberSearch } from "@/lib/recent";
 import {
   cityAndCount,
@@ -43,6 +50,7 @@ import { UniversityMark } from "@/components/university-mark";
 import { UniversityPicker } from "@/components/university-picker";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
+  campusesNear,
   homeCard,
   homesNear,
   isCatalogReady,
@@ -70,7 +78,11 @@ import { addNotifyRequest, useNotifyRequests, useSavedIds } from "@/lib/activity
 import { searchStory } from "@/lib/guides";
 import { TenantProtectionLink } from "@/components/tenant-protection";
 
-type SearchParams = { university?: string | undefined; q?: string | undefined } & FilterParams;
+type SearchParams = {
+  university?: string | undefined;
+  q?: string | undefined;
+  campus?: string | undefined;
+} & FilterParams;
 const str = (value: unknown) => (typeof value === "string" && value.trim() ? value : undefined);
 
 /** Articles linked from a university page: a few, safety and moving-in first. */
@@ -89,6 +101,7 @@ export const Route = createFileRoute("/search")({
   validateSearch: (search: Record<string, unknown>): SearchParams => ({
     university: str(search["university"]),
     q: str(search["q"]),
+    campus: str(search["campus"]),
     ...writeFilters(readFilters(search)),
   }),
   // A university page is read on the server (anon reads, public data only) so its first HTML has
@@ -192,6 +205,11 @@ function SearchPage() {
   const allUniversities = live.ready ? live.universities : (loaded.universities ?? []);
   const universitiesReady = live.ready || loaded.universities !== null;
   const university = universityById(params.university, allUniversities);
+  const campusOptions = university ? campusesNear(university.id) : [];
+  const campusId = campusOptions.some((campus) => campus.id === params.campus)
+    ? params.campus
+    : undefined;
+  const selectedCampus = campusOptions.find((campus) => campus.id === campusId);
   // A ?university= link we don't recognise (old link, typo, or a university since removed).
   const unknownUniversity = universitiesReady && Boolean(params.university) && !university;
 
@@ -213,15 +231,15 @@ function SearchPage() {
 
   // The homes the server read for this university, until the catalog has loaded (or if it fails).
   const serverHomes = useMemo(
-    () => (university && loaded.homes ? nearestFirst(loaded.homes, university.id) : null),
-    [university, loaded.homes],
+    () => (university && loaded.homes ? nearestFirst(loaded.homes, university.id, campusId) : null),
+    [university, loaded.homes, campusId],
   );
   const useServerHomes = Boolean(serverHomes) && (catalog.status === "loading" || catalog.failed);
   const nearHomes: Home[] = useMemo(() => {
     if (!university) return [];
     if (useServerHomes) return serverHomes!;
-    return catalog.status === "loading" ? [] : homesNear(university.id);
-  }, [university, useServerHomes, serverHomes, catalog.status]);
+    return catalog.status === "loading" ? [] : homesNear(university.id, campusId);
+  }, [university, useServerHomes, serverHomes, catalog.status, campusId]);
   const found: Card[] = useMemo(() => {
     if (university) return nearHomes.map(homeCard);
     if (catalog.status === "loading") return [];
@@ -244,12 +262,20 @@ function SearchPage() {
       resetScroll: false,
     });
   const clearFilters = () =>
-    changeFilters({
-      gender: undefined,
-      min: undefined,
-      max: undefined,
-      rooms: undefined,
-      types: undefined,
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        campus: undefined,
+        ...writeFilters({
+          gender: undefined,
+          min: undefined,
+          max: undefined,
+          rooms: undefined,
+          types: undefined,
+        }),
+      }),
+      replace: true,
+      resetScroll: false,
     });
 
   // A new place to search; the filters carry over.
@@ -259,11 +285,14 @@ function SearchPage() {
         ...prev,
         university: "university" in place ? place.university : undefined,
         q: "q" in place ? place.q : undefined,
+        campus: undefined,
       }),
     });
 
   const heading = university
-    ? `Homes near ${university.name}`
+    ? selectedCampus
+      ? `Homes near ${university.name} · ${selectedCampus.name}`
+      : `Homes near ${university.name}`
     : params.q
       ? `Homes matching "${params.q}"`
       : "Student accommodation in Zambia";
@@ -421,11 +450,49 @@ function SearchPage() {
                     )}
                   </div>
                   {showCount && (
-                    <div className="flex items-center gap-2">
-                      <RentCurrencyControl />
-                      {visible.length > 1 && (
-                        <SortMenu sort={sort} onChange={setSort} nearest={Boolean(university)} />
+                    <div
+                      className={`ml-auto grid w-full items-center justify-end gap-1.5 sm:flex sm:w-auto sm:gap-2 ${
+                        university && campusOptions.length > 0
+                          ? "grid-cols-[minmax(0,1fr)_auto_auto]"
+                          : "grid-cols-[auto_auto]"
+                      }`}
+                    >
+                      {university && campusOptions.length > 0 && (
+                        <Select
+                          value={campusId ?? "all-campuses"}
+                          onValueChange={(value) =>
+                            void navigate({
+                              search: (prev) => ({
+                                ...prev,
+                                campus: value === "all-campuses" ? undefined : value,
+                              }),
+                              replace: true,
+                              resetScroll: false,
+                            })
+                          }
+                        >
+                          <SelectTrigger
+                            aria-label="Filter by campus"
+                            className="h-8 w-full max-w-48 min-w-0 rounded-lg bg-card px-2 text-xs font-medium shadow-none sm:px-2.5 sm:text-sm"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent align="end" className="shadow-none">
+                            <SelectItem value="all-campuses">All campuses</SelectItem>
+                            {campusOptions.map((campus) => (
+                              <SelectItem key={campus.id} value={campus.id}>
+                                {campus.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       )}
+                      <div className="flex items-center gap-2">
+                        <RentCurrencyControl compact />
+                        {visible.length > 1 && (
+                          <SortMenu sort={sort} onChange={setSort} nearest={Boolean(university)} />
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -479,8 +546,9 @@ function SortMenu({
     <DropdownMenuPrimitive.Root>
       <DropdownMenuPrimitive.Trigger
         aria-label={`Sort homes: ${current.label}`}
-        className="group inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border bg-card px-3 outline-none transition-[border-color] duration-150 ease-out hover:border-foreground/25 data-[state=open]:border-primary"
+        className="group inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border bg-card px-2 text-xs outline-none transition-[border-color] duration-150 ease-out hover:border-foreground/25 data-[state=open]:border-primary sm:gap-1.5 sm:px-2.5 sm:text-sm"
       >
+        <span className="text-muted-foreground">Sort:</span>
         {current.label}
         <CaretDown aria-hidden className="size-4 text-muted-foreground" />
       </DropdownMenuPrimitive.Trigger>

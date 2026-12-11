@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+    <title>Verify your email</title>
+  </head>
+  <body
+    style="
+      margin: 0;
+      padding: 0;
+      background: #f7f6f5;
+      font-family:
+        Inter,
+        -apple-system,
+        BlinkMacSystemFont,
+        &quot;Segoe UI&quot;,
+        Roboto,
+        Helvetica,
+        Arial,
+        sans-serif;
+      font-size: 14px;
+      line-height: 20px;
+      color: #232323;
+      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+    "
+  >
+    <div style="display: none; max-height: 0; overflow: hidden; opacity: 0; color: #f7f6f5">
+      Your Instay Homes verification code is {{ .Token }}.
+    </div>
+    <table
+      role="presentation"
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      style="background: #f7f6f5"
+    >
+      <tr>
+        <td align="center" style="padding: 24px 12px 32px">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            style="max-width: 520px"
+          >
+            <tr>
+              <td align="center" style="padding: 0 0 20px; text-align: center">
+                <img
+                  src="https://instayhomes.com/email/logo.png"
+                  width="155"
+                  height="36"
+                  alt="Instay Homes"
+                  style="
+                    display: block;
+                    border: 0;
+                    outline: none;
+                    text-decoration: none;
+                    width: 155px;
+                    height: 36px;
+                    margin: 0 auto;
+                  "
+                />
+              </td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  background: #ffffff;
+                  border: 1px solid #e7e6e4;
+                  border-radius: 16px;
+                  padding: 32px 24px 24px;
+                "
+              >
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td align="center" style="text-align: center">
+                      <img
+                        src="https://instayhomes.com/email/icon-verified.png"
+                        width="48"
+                        height="48"
+                        alt=""
+                        style="
+                          display: block;
+                          border: 0;
+                          outline: none;
+                          text-decoration: none;
+                          width: 48px;
+                          height: 48px;
+                          margin: 0 auto;
+                        "
+                      />
+                      <table
+                        role="presentation"
+                        cellpadding="0"
+                        cellspacing="0"
+                        style="margin: 16px auto 0"
+                      >
+                        <tr>
+                          <td
+                            style="
+                              background: #eef7f1;
+                              border: 1px solid #cfe6d8;
+                              border-radius: 6px;
+                              padding: 2px 6px;
+                              font-size: 12px;
+                              line-height: 16px;
+                              font-weight: 500;
+                              color: #1f6b44;
+                            "
+                          >
+                            Email verification
+                          </td>
+                        </tr>
+                      </table>
+                      <h1
+                        style="
+                          margin: 12px 0 0;
+                          font-family:
+                            Poppins,
+                            Inter,
+                            -apple-system,
+                            BlinkMacSystemFont,
+                            &quot;Segoe UI&quot;,
+                            Roboto,
+                            Helvetica,
+                            Arial,
+                            sans-serif;
+                          font-size: 22px;
+                          line-height: 28px;
+                          font-weight: 500;
+                          letter-spacing: -0.03em;
+                          color: #232323;
+                        "
+                      >
+                        Verify your email
+                      </h1>
+                      <p
+                        style="
+                          margin: 8px auto 0;
+                          max-width: 380px;
+                          font-size: 14px;
+                          line-height: 22px;
+                          color: #4a4a4a;
+                        "
+                      >
+                        Enter this code in Instay Homes to finish creating your account.
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellpadding="0"
+                  cellspacing="0"
+                  style="
+                    margin: 24px 0 0;
+                    background: #f7f6f5;
+                    border: 1px solid #e7e6e4;
+                    border-radius: 12px;
+                  "
+                >
+                  <tr>
+                    <td align="center" style="padding: 20px 12px 18px">
+                      <div
+                        style="
+                          font-size: 12px;
+                          line-height: 16px;
+                          font-weight: 500;
+                          letter-spacing: 0.08em;
+                          text-transform: uppercase;
+                          color: #757575;
+                        "
+                      >
+                        Your 6-digit code
+                      </div>
+                      <div
+                        style="
+                          margin-top: 8px;
+                          font-family:
+                            SFMono-Regular, Consolas, &quot;Liberation Mono&quot;, monospace;
+                          font-size: 32px;
+                          line-height: 40px;
+                          font-weight: 700;
+                          letter-spacing: 8px;
+                          color: #c41e45;
+                          font-variant-numeric: tabular-nums;
+                        "
+                      >
+                        {{ .Token }}
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+
+                <p
+                  style="
+                    margin: 16px 0 0;
+                    text-align: center;
+                    font-size: 13px;
+                    line-height: 20px;
+                    color: #757575;
+                  "
+                >
+                  This code expires in 10 minutes and can only be used once.
+                </p>
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellpadding="0"
+                  cellspacing="0"
+                  style="
+                    margin: 20px 0 0;
+                    background: #f4f3f1;
+                    border: 1px solid #e7e6e4;
+                    border-radius: 12px;
+                  "
+                >
+                  <tr>
+                    <td
+                      style="padding: 12px 14px; font-size: 13px; line-height: 20px; color: #4a4a4a"
+                    >
+                      If you didn&apos;t create an Instay Homes account, you can ignore this email.
+                      Never share this code with anyone.
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td
+                align="center"
+                style="
+                  padding: 20px 12px 0;
+                  text-align: center;
+                  font-size: 12px;
+                  line-height: 18px;
+                  color: #757575;
+                "
+              >
+                Need help? Reply to this email or call/WhatsApp
+                <a href="tel:+26077972215" style="color: #757575">+260 77972215</a>, Monday to
+                Saturday, 8am to 8pm.<br /><br />
+                <strong style="font-weight: 500; color: #4a4a4a">Instay Homes Limited</strong>
+                &middot; PACRA company no. 120261049684<br />
+                Kabanana 20/81, Kabanana, Lusaka, Zambia<br />
+                <a href="mailto:hello@instayhomes.com" style="color: #757575"
+                  >hello@instayhomes.com</a
+                >
+                &middot;
+                <a href="https://instayhomes.com" style="color: #757575">instayhomes.com</a
+                ><br /><br />
+                You are receiving this because you requested an Instay Homes account.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

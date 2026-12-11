@@ -3,6 +3,7 @@
 // with its content side by side, a bottom drawer on phones. The list page renders one
 // <ListingTasks> and every button opens a task in it.
 import { PlaceSearch } from "@/components/place-search";
+import { AdminDeleteConfirmation } from "@/components/admin-delete-confirmation";
 import {
   AlertCircle,
   BedDouble,
@@ -50,11 +51,20 @@ import { cn } from "@/lib/utils";
 export type ListingTask =
   | { kind: "add" }
   | { kind: "availability"; listingId: string }
+  | { kind: "delete"; listingId: string; title: string }
   | { kind: "hidden" | "draft"; listingId: string }
   | { kind: "not-ready"; listingId: string; problems: string[] };
 
 /** Renders whichever task is open. Keeps the last one while the window animates closed. */
-export function ListingTasks({ task, onClose }: { task: ListingTask | null; onClose: () => void }) {
+export function ListingTasks({
+  task,
+  onClose,
+  onDeleted,
+}: {
+  task: ListingTask | null;
+  onClose: () => void;
+  onDeleted?: () => void;
+}) {
   const [last, setLast] = useState<ListingTask | null>(task);
   if (task && task !== last) setLast(task);
   const t = task ?? last;
@@ -83,6 +93,17 @@ export function ListingTasks({ task, onClose }: { task: ListingTask | null; onCl
         problems={t.problems}
         open={open}
         onOpenChange={onOpenChange}
+      />
+    );
+  if (t.kind === "delete")
+    return (
+      <AdminDeleteConfirmation
+        targetType="listing"
+        targetId={t.listingId}
+        targetLabel={t.title}
+        open={open}
+        onOpenChange={onOpenChange}
+        onDeleted={onDeleted ?? onClose}
       />
     );
   return (
@@ -139,8 +160,9 @@ function AddListingModal({
   const formId = "add-listing-form";
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!b.title.trim() || !b.area.trim() || !b.city.trim())
-      return setError("Add a name, the area and the city.");
+    if (!b.title.trim()) return setError("Add a listing name.");
+    if (!at || !b.area.trim() || !b.city.trim())
+      return setError("Choose the property's location from the address search.");
     const id = createListing(b, at, campusList);
     toast.success("Saved as a draft");
     onOpenChange(false);
@@ -153,7 +175,7 @@ function AddListingModal({
       size="lg"
       icon={<RoundIcon icon={FilePlus2} size="lg" />}
       title="Add a listing"
-      description={`Step 1 of ${listingSteps.length}: the basics. It's saved as a draft, so students don't see it until it goes live.`}
+      description="Start with the basics. You can finish the rest later."
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={secondaryButton}>
@@ -165,14 +187,21 @@ function AddListingModal({
         </>
       }
     >
-      <form
-        id={formId}
-        onSubmit={submit}
-        noValidate
-        className="grid gap-4 md:grid-cols-2 md:gap-x-6"
-      >
+      <form id={formId} onSubmit={submit} noValidate className="space-y-5">
+        <div>
+          <div className="mb-2 flex items-center justify-between gap-3 text-[13px]">
+            <span className="font-medium text-foreground">Basics</span>
+            <span className="tabular-nums text-muted-foreground">1 of {listingSteps.length}</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-subtle">
+            <div
+              className="h-full w-[14.285%] rounded-full bg-primary transition-[width] duration-300"
+              aria-hidden
+            />
+          </div>
+        </div>
         {noCampuses && (
-          <p role="note" className={cn(noteCls, "text-pretty md:col-span-2")}>
+          <p role="note" className={cn(noteCls, "text-pretty")}>
             There are no universities or campuses yet. You can save this draft now, but it can't go
             live until it is linked to a nearby campus.{" "}
             {can("universities") ? (
@@ -192,31 +221,20 @@ function AddListingModal({
             onChange={(e) => set("title", e.target.value)}
             placeholder="e.g. Kabulonga shared house"
             autoComplete="off"
+            note="Use the real name of the property or a clear, memorable label."
           />
-          <PlaceSearch
-            label="Find the address"
-            onPick={(pl) => {
-              setB((p) => ({ ...p, area: pl.area || p.area, city: pl.city || p.city }));
-              setAt({ lat: pl.lat, lng: pl.lng });
-              setError("");
-            }}
-          />
-          <div className="grid grid-cols-2 gap-3">
-            <TextField
-              id="n-area"
-              label="Area"
-              value={b.area}
-              onChange={(e) => set("area", e.target.value)}
-              placeholder="e.g. Kabulonga"
-              autoComplete="off"
+          <div className="space-y-2">
+            <PlaceSearch
+              label="Find the address"
+              onPick={(pl) => {
+                setB((p) => ({ ...p, area: pl.area || p.area, city: pl.city || p.city }));
+                setAt({ lat: pl.lat, lng: pl.lng });
+                setError("");
+              }}
             />
-            <TextField
-              id="n-city"
-              label="City"
-              value={b.city}
-              onChange={(e) => set("city", e.target.value)}
-              autoComplete="off"
-            />
+            <p className="text-xs text-muted-foreground">
+              Choose the address to fill in the area and city. You can adjust the map pin next.
+            </p>
           </div>
           <OptionPills<ListingGender>
             label="Who can live here"
@@ -240,6 +258,7 @@ function AddListingModal({
             value={b.landlordId}
             onChange={(id) => set("landlordId", id)}
             noneLabel="Choose later"
+            label="Landlord"
             hint={
               can("landlords") ? (
                 <Link to="/admin/landlords" search={{ add: true }} className={textLink}>
@@ -250,7 +269,7 @@ function AddListingModal({
           />
         </div>
         {error && (
-          <p role="alert" className="text-[13px] text-destructive md:col-span-2">
+          <p role="alert" className="text-[13px] text-destructive">
             {error}
           </p>
         )}

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { Phone, Plus } from "@/components/admin-icons";
-import { adminHead, Avatar, cardCls } from "@/components/admin-ui";
+import { Phone, Plus, UserRound } from "@/components/admin-icons";
+import { adminHead, cardCls } from "@/components/admin-ui";
 import { primaryButton, ResponsiveModal, secondaryButton } from "@/components/admin-overlay";
 import {
   cardNameCls,
@@ -288,7 +288,12 @@ function Landlords() {
         }}
         onTask={setTask}
       />
-      <LandlordTasks task={task} onClose={closeTask} onCreated={openCreated} />
+      <LandlordTasks
+        task={task}
+        onClose={closeTask}
+        onCreated={openCreated}
+        onDeleted={closeLandlord}
+      />
     </>
   );
 }
@@ -325,6 +330,31 @@ function listingSummary(listingDb: ListingDb, l: Landlord) {
   return { n: ls.length, live };
 }
 
+function LandlordAvatar({ l, className }: { l: Landlord; className?: string }) {
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  const photo = l.photo.trim();
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-subtle text-muted-foreground",
+        className,
+      )}
+    >
+      {photo && failedPhoto !== photo ? (
+        <img
+          src={photo}
+          alt=""
+          className="size-full object-cover"
+          onError={() => setFailedPhoto(photo)}
+        />
+      ) : (
+        <UserRound className="size-4" aria-hidden />
+      )}
+    </span>
+  );
+}
+
 function LandlordRow({
   l,
   listingDb,
@@ -340,7 +370,7 @@ function LandlordRow({
     >
       <td>
         <div className="flex items-center gap-3">
-          <Avatar name={l.name} />
+          <LandlordAvatar l={l} />
           <div className="min-w-0">
             <Link
               to="/admin/landlords"
@@ -401,16 +431,21 @@ function LandlordCard({ l, listingDb, onOpen, onTask }: RowProps) {
   const { n, live } = listingSummary(listingDb, l);
   return (
     <li className={cn(cardCls, "relative p-4")}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <button type="button" onClick={() => onOpen(l.id)} className={cardNameCls}>
-          {l.name}
-        </button>
-        <LandlordPill l={l} className="shrink-0" />
+      <div className="flex items-center gap-3">
+        <LandlordAvatar l={l} className="size-11" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <button type="button" onClick={() => onOpen(l.id)} className={cardNameCls}>
+              {l.name}
+            </button>
+            <LandlordPill l={l} className="shrink-0" />
+          </div>
+          <p className="mt-0.5 truncate text-[13px] tabular-nums text-muted-foreground">
+            {l.phone}
+            {l.whatsapp ? "" : " · calls only"}
+          </p>
+        </div>
       </div>
-      <p className="mt-0.5 truncate text-[13px] tabular-nums text-muted-foreground">
-        {l.phone}
-        {l.whatsapp ? "" : " · calls only"}
-      </p>
       <p className="mt-1.5 text-sm">
         {n === 0 ? "No listings yet" : `${n} listing${n === 1 ? "" : "s"} · ${live} live`}
       </p>

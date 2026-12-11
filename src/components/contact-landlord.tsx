@@ -15,6 +15,7 @@ import {
   Phone,
   RotateCcw,
   ShieldCheck,
+  UserRound,
   X,
 } from "@/components/icons";
 import { useState, type ReactNode } from "react";
@@ -195,7 +196,7 @@ function SafetyNote({ className = "" }: { className?: string }) {
       <ShieldCheck className="mt-0.5 size-4 shrink-0 text-foreground" />
       <span>
         <span className="font-medium text-foreground">Stay safe:</span> see the room in person
-        before you pay a deposit or any rent.
+        before you pay a security deposit or any rent.
       </span>
     </p>
   );
@@ -208,9 +209,9 @@ function LandlordAvatar({ home, className = "size-11" }: { home: Home; className
     <span className="relative shrink-0">
       {failed || !home.landlord.photo ? (
         <span
-          className={`flex items-center justify-center rounded-full bg-muted font-medium ${className}`}
+          className={`flex items-center justify-center rounded-full bg-muted text-muted-foreground ${className}`}
         >
-          {home.landlord.firstName.trim().charAt(0).toUpperCase() || "?"}
+          <UserRound className="size-1/2" aria-hidden />
         </span>
       ) : (
         <img

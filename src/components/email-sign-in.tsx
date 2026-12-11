@@ -1,12 +1,12 @@
-// The one sign-in and sign-up form, with no redirects or emails: email and password, plus a name
-// when the account is new. Used by the login page and the payment screen.
+// The one sign-in and sign-up form, with email-code verification for new accounts. Used by the
+// login page and the payment screen.
 import { Link } from "@tanstack/react-router";
 import { AlertCircle, Clock, Eye, EyeOff, Loader2 } from "@/components/icons";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { usePostHog } from "@posthog/react";
 import { button, input, link } from "@/components/calm-ui";
 import { teamChatLink } from "@/components/contact-landlord";
-import { logIn, signUp } from "@/lib/auth";
+import { logIn, resendSignupCode, signUp, verifySignupCode } from "@/lib/auth";
 import { describeSignInError, type SignInError } from "@/lib/signin";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +18,7 @@ const errorTitle = {
   rate: "Slow down a little",
   password: "Check your password",
   network: "You seem to be offline",
+  account: "Email already in use",
   other: "Something went wrong",
 } as const;
 
@@ -39,11 +40,18 @@ export function EmailSignIn({
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [verificationPending, setVerificationPending] = useState(false);
+  const [signupEmail, setSignupEmail] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState<SignInError | null>(null);
   const posthog = usePostHog();
 
   const change = (next: typeof mode) => {
     setMode(next);
+    setVerificationPending(false);
+    setVerificationCode("");
+    setNotice("");
     setError(null);
   };
 
@@ -51,18 +59,60 @@ export function EmailSignIn({
     event.preventDefault();
     // The payment screen is itself a form; keep this submit from reaching it.
     event.stopPropagation();
+    const submittedMode = mode;
     setBusy(true);
     setError(null);
-    const { error: failure } =
-      mode === "signup" ? await signUp(name, email, password) : await logIn(email, password);
+    setNotice("");
+    const result =
+      submittedMode === "signup"
+        ? await signUp(name, email, password)
+        : await logIn(email, password);
     setBusy(false);
-    if (failure) setError(describeSignInError(failure));
-    else {
-      posthog?.capture(mode === "signup" ? "user_signed_up" : "user_logged_in", {
-        method: "email_password",
-      });
-      onSignedIn?.();
+    if (result.error) {
+      setError(describeSignInError(result.error));
+      return;
     }
+    if ("needsEmailVerification" in result && result.needsEmailVerification) {
+      setSignupEmail(email.trim());
+      setVerificationPending(true);
+      setVerificationCode("");
+      setPassword("");
+      return;
+    }
+    posthog?.capture(submittedMode === "signup" ? "user_signed_up" : "user_logged_in", {
+      method: "email_password",
+    });
+    onSignedIn?.();
+  };
+
+  const verifyCode = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setBusy(true);
+    setError(null);
+    setNotice("");
+    const result = await verifySignupCode(signupEmail, verificationCode);
+    setBusy(false);
+    if (result.error) {
+      setError(describeSignInError(result.error));
+      return;
+    }
+    posthog?.capture("user_signed_up", { method: "email_password" });
+    onSignedIn?.();
+  };
+
+  const resendCode = async () => {
+    setBusy(true);
+    setError(null);
+    setNotice("");
+    const result = await resendSignupCode(signupEmail);
+    setBusy(false);
+    if (result.error) {
+      setError(describeSignInError(result.error));
+      return;
+    }
+    setVerificationCode("");
+    setNotice("A new verification code has been sent.");
   };
 
   const copy = {
@@ -78,102 +128,168 @@ export function EmailSignIn({
 
   return (
     <>
-      {heading(copy.title, copy.description)}
-      {intro}
-      {error && <ErrorNote error={error} />}
+      {verificationPending ? (
+        <>
+          {heading(
+            "Check your email",
+            <>
+              Enter the 6-digit code we sent to <strong>{signupEmail}</strong>.
+            </>,
+          )}
+          {notice && (
+            <p role="status" className="mt-3 text-sm text-success">
+              {notice}
+            </p>
+          )}
+          {error && <ErrorNote error={error} />}
+          <form onSubmit={(event) => void verifyCode(event)} className="mt-4 space-y-3">
+            <Field label="6-digit verification code">
+              <input
+                required
+                autoFocus
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                value={verificationCode}
+                onChange={(event) =>
+                  setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+                }
+                className={cn(field, "text-center text-xl font-semibold tracking-[0.35em]")}
+              />
+            </Field>
+            <button
+              type="submit"
+              disabled={busy || !/^\d{6}$/.test(verificationCode)}
+              className={cn(button.primary, "h-11 w-full text-[15px]")}
+            >
+              {busy && <Loader2 className="size-4 animate-spin" />}
+              Verify email
+            </button>
+          </form>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13px]">
+            <button
+              type="button"
+              onClick={() => void resendCode()}
+              disabled={busy}
+              className={`min-h-8 ${textLink}`}
+            >
+              Resend code
+            </button>
+            <button
+              type="button"
+              onClick={() => change("signup")}
+              disabled={busy}
+              className={`min-h-8 ${textLink}`}
+            >
+              Use a different email
+            </button>
+          </div>
+          <p className="mt-2 text-center text-xs text-muted-foreground">
+            If it isn&apos;t in your inbox, check your spam folder.
+          </p>
+        </>
+      ) : (
+        <>
+          {heading(copy.title, copy.description)}
+          {intro}
+          {error && <ErrorNote error={error} />}
 
-      <form onSubmit={(event) => void submit(event)} className="mt-4 space-y-3">
-        {mode === "signup" && (
-          <Field label="Your name">
-            <input
-              required
-              autoComplete="name"
-              // Blank spaces are not a name.
-              pattern=".*\S.*"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              className={field}
-            />
-          </Field>
-        )}
-        <Field label="Email">
-          <input
-            required
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@example.com"
-            className={field}
-          />
-        </Field>
-        <div className="relative">
-          <Field label="Password">
-            <input
-              // A new key per mode lets the browser offer the right autofill.
-              key={mode}
-              required
-              type={show ? "text" : "password"}
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
-              minLength={mode === "login" ? undefined : 8}
-              placeholder={mode === "login" ? undefined : "At least 8 characters"}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className={cn(field, "pr-10")}
-            />
-          </Field>
-          <button
-            type="button"
-            onClick={() => setShow((value) => !value)}
-            aria-label={show ? "Hide password" : "Show password"}
-            className="absolute bottom-0 right-0 flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:text-foreground"
-          >
-            {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-          </button>
-        </div>
-        {mode === "login" && helpLink && (
-          <a
-            href={helpLink}
-            target="_blank"
-            rel="noreferrer"
-            className={`inline-flex min-h-8 items-center text-[13px] ${textLink}`}
-          >
-            Forgot password?
-          </a>
-        )}
-        <button
-          type="submit"
-          disabled={busy}
-          className={cn(button.primary, "h-11 w-full text-[15px]")}
-        >
-          {busy && <Loader2 className="size-4 animate-spin" />}
-          {copy.action}
-        </button>
-      </form>
+          <form onSubmit={(event) => void submit(event)} className="mt-4 space-y-3">
+            {mode === "signup" && (
+              <Field label="Your name">
+                <input
+                  required
+                  autoComplete="name"
+                  // Blank spaces are not a name.
+                  pattern=".*\S.*"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  className={field}
+                />
+              </Field>
+            )}
+            <Field label="Email">
+              <input
+                required
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="you@example.com"
+                className={field}
+              />
+            </Field>
+            <div className="relative">
+              <Field label="Password">
+                <input
+                  // A new key per mode lets the browser offer the right autofill.
+                  key={mode}
+                  required
+                  type={show ? "text" : "password"}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
+                  minLength={mode === "login" ? undefined : 8}
+                  placeholder={mode === "login" ? undefined : "At least 8 characters"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className={cn(field, "pr-10")}
+                />
+              </Field>
+              <button
+                type="button"
+                onClick={() => setShow((value) => !value)}
+                aria-label={show ? "Hide password" : "Show password"}
+                className="absolute bottom-0 right-0 flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:text-foreground"
+              >
+                {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </div>
+            {mode === "login" && helpLink && (
+              <a
+                href={helpLink}
+                target="_blank"
+                rel="noreferrer"
+                className={`inline-flex min-h-8 items-center text-[13px] ${textLink}`}
+              >
+                Forgot password?
+              </a>
+            )}
+            <button
+              type="submit"
+              disabled={busy}
+              className={cn(button.primary, "h-11 w-full text-[15px]")}
+            >
+              {busy && <Loader2 className="size-4 animate-spin" />}
+              {copy.action}
+            </button>
+          </form>
 
-      <p className="mt-3 text-center text-[13px] text-muted-foreground">
-        {mode === "signup" ? "Already have an account?" : "New here?"}{" "}
-        <button
-          type="button"
-          onClick={() => change(mode === "login" ? "signup" : "login")}
-          className={`min-h-8 ${textLink}`}
-        >
-          {mode === "signup" ? "Log in" : "Sign up"}
-        </button>
-      </p>
-      {mode === "signup" && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          Your name is shared with landlords you message. By signing up you agree to our{" "}
-          <Link to="/terms" className={textLink}>
-            Terms
-          </Link>{" "}
-          and{" "}
-          <Link to="/privacy" className={textLink}>
-            Privacy Policy
-          </Link>
-          .
-        </p>
+          <p className="mt-3 text-center text-[13px] text-muted-foreground">
+            {mode === "signup" ? "Already have an account?" : "New here?"}{" "}
+            <button
+              type="button"
+              onClick={() => change(mode === "login" ? "signup" : "login")}
+              className={`min-h-8 ${textLink}`}
+            >
+              {mode === "signup" ? "Log in" : "Sign up"}
+            </button>
+          </p>
+          {mode === "signup" && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Your name is shared with landlords you message. By signing up you agree to our{" "}
+              <Link to="/terms" className={textLink}>
+                Terms
+              </Link>{" "}
+              and{" "}
+              <Link to="/privacy" className={textLink}>
+                Privacy Policy
+              </Link>
+              .
+            </p>
+          )}
+        </>
       )}
     </>
   );

@@ -11,7 +11,15 @@ backend on Supabase, then add authentication, then payments.
 - Lovable Cloud, Lovable's database management and Lovable secrets are not used.
 - Images are stored in Cloudflare R2 (`instayhomes-media-dev` and `instayhomes-media-prod`).
   Supabase stores their public URLs; uploads are direct from the browser using short-lived URLs
-  issued by the server. R2 credentials stay in the app host's server environment.
+  issued by the server. R2 credentials stay server-side in app-host secrets for uploads.
+- Permanent admin deletion of a listing or an unlinked landlord requires an emailed one-time code
+  to the configured admin security mailbox and typing `DELETE`. Listing records and related data
+  are removed after legacy Supabase Storage media is cleaned up. R2 cleanup is temporarily
+  disabled, so those objects may remain publicly accessible after deletion. Landlords with listings
+  cannot be deleted. The `admin-deletion` Edge Function checks the caller's JWT, admin role, active
+  team status and permission. Set `RESEND_API_KEY`, `RECEIPT_FROM`, and
+  `DESTRUCTIVE_ACTIONS_EMAIL` in Supabase Edge Function secrets; the default mailbox is
+  `instayorg@gmail.com`.
 - Order: UI first (already built) -> universities -> listings -> other admin data -> auth -> payments.
 - The pages only call helpers at the bottom of each `src/lib/*.ts` data file, so the swap happens in
   the data layer and the UI stays the same.

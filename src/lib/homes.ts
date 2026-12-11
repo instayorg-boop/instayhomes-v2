@@ -18,8 +18,8 @@ export type Room = {
   price: number;
   /** How many students share the room. Missing or 1 means the student has it to themselves. */
   sharing?: number;
-  /** This room's deposit: "month" for one month's rent, a kwacha amount, or 0 for none.
-   *  Missing: the home's deposit applies. */
+  /** This room's security deposit: "month" for one month's rent, a kwacha amount, or 0 for none.
+   *  Missing: the home's security deposit applies. */
   deposit?: RoomDeposit;
   size: string;
   bed: string;
@@ -30,6 +30,8 @@ export type Room = {
   features: string[];
   images: Photo[];
 };
+
+export type HomeCampus = { id: string; universityId: string; name: string; distance: string };
 
 export type HomeType = "Hostel" | "Boarding house" | "Apartment";
 export type Gender = "mixed" | "male" | "female";
@@ -46,7 +48,9 @@ export type Home = {
   rating: string;
   /** "listed", or "removed" once the landlord takes it down (links to it still work). */
   status: "listed" | "removed";
-  universities: { id: string; distance: string }[];
+  universities: { id: string; distance: string; campusName?: string }[];
+  /** Active campus links for campus-specific search and nearest-campus sorting. */
+  campuses?: HomeCampus[];
   photos: Photo[];
   /** One video tour of the home (a YouTube link). Optional: most homes start with photos only. */
   video?: VideoTour;
@@ -269,7 +273,7 @@ export type HomeCard = {
   /** Who the home is for. Missing on dev stress-test cards. */
   gender?: Gender;
   /** Rooms with space (or all rooms when it's full), for the room-type and price filters. */
-  rooms?: { sharing: number; price: number }[];
+  rooms?: { sharing: number; price: number; title?: string }[];
 };
 
 export function homeCard(home: Home): HomeCard {
@@ -291,22 +295,52 @@ export function homeCard(home: Home): HomeCard {
     rooms: (openRooms(home).length ? openRooms(home) : home.rooms).map((r) => ({
       sharing: r.sharing ?? 1,
       price: r.price,
+      title: [r.name, r.shortName].filter(Boolean).join(" "),
     })),
   };
 }
 
-/** Kilometres from a home to a university's nearest campus (99 when unknown). */
-export const kmTo = (home: Home, universityId: string) =>
-  parseFloat(home.universities.find((u) => u.id === universityId)?.distance ?? "99");
+/** Kilometres from a home to a university or selected campus (99 when unknown). */
+export const kmTo = (home: Home, universityId: string, campusId?: string) =>
+  parseFloat(
+    campusId
+      ? (home.campuses?.find(
+          (campus) => campus.id === campusId && campus.universityId === universityId,
+        )?.distance ?? "99")
+      : (home.universities.find((u) => u.id === universityId)?.distance ?? "99"),
+  );
 
-/** Of these homes, the listed ones near a university, nearest first. Pure. */
-export const nearestFirst = (homes: readonly Home[], universityId: string) =>
+/** Of these homes, the listed ones near a university or campus, nearest first. Pure. */
+export const nearestFirst = (homes: readonly Home[], universityId: string, campusId?: string) =>
   homes
-    .filter((home) => isListed(home) && home.universities.some((u) => u.id === universityId))
-    .sort((a, b) => kmTo(a, universityId) - kmTo(b, universityId));
+    .filter(
+      (home) =>
+        isListed(home) &&
+        home.universities.some((u) => u.id === universityId) &&
+        (!campusId ||
+          home.campuses?.some(
+            (campus) => campus.id === campusId && campus.universityId === universityId,
+          )),
+    )
+    .sort((a, b) => kmTo(a, universityId, campusId) - kmTo(b, universityId, campusId));
 
-/** Listed homes near a university, nearest first. */
-export const homesNear = (universityId: string) => nearestFirst(catalog, universityId);
+/** Listed homes near a university or campus, nearest first. */
+export const homesNear = (universityId: string, campusId?: string) =>
+  nearestFirst(catalog, universityId, campusId);
+
+/** Campuses with at least one listed home near the selected university. */
+export function campusesNear(universityId: string) {
+  const campuses = new Map<string, { id: string; name: string }>();
+  for (const home of catalog) {
+    if (!isListed(home)) continue;
+    for (const campus of home.campuses ?? []) {
+      if (campus.universityId === universityId) {
+        campuses.set(campus.id, { id: campus.id, name: campus.name });
+      }
+    }
+  }
+  return [...campuses.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
 
 /** Free-text search over title, area, city and nearby universities. Empty query: every listed home. */
 export function searchHomes(query: string) {

@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   Clock,
+  Copy,
   ExternalLink,
   Eye,
   GripVertical,
@@ -58,6 +59,7 @@ import {
   confirmUpToDate,
   coverPhoto,
   daysSinceUpdate,
+  duplicateRoom,
   genderLabel,
   goLiveProblems,
   addPhotoFiles,
@@ -73,6 +75,7 @@ import {
   nextStatuses,
   priceRange,
   saveListing,
+  saveUploadedListingPhoto,
   statusLabel,
   suggestedAmenities,
   suggestedRules,
@@ -100,8 +103,8 @@ import { useCan } from "@/lib/admin-team";
 
 // The listing editor. Looking at a listing happens in the drawer on the Listings page
 // (/admin/listings?listing=<id>); this page is only for editing, so a plain /admin/listings/<id>
-// (old links, the activity log) opens the drawer instead. ?edit=1 edits everything at once,
-// ?step=… walks through the "Add a listing" steps, ?preview=1 shows what students see.
+// (old links, the activity log) opens the drawer instead. ?edit=1 opens the first edit step,
+// ?step=… moves through the listing setup, ?preview=1 shows what students see.
 type Search = {
   step?: ListingStep | undefined;
   preview?: boolean | undefined;
@@ -121,11 +124,18 @@ export const Route = createFileRoute("/admin/listings/$id")({
   beforeLoad: ({ params, search }) => {
     if (!search.step && !search.preview && !search.edit)
       throw redirect({ to: "/admin/listings", search: { listing: params.id }, replace: true });
+    if (search.edit && !search.step && !search.preview)
+      throw redirect({
+        to: "/admin/listings/$id",
+        params: { id: params.id },
+        search: { step: "basics" },
+        replace: true,
+      });
   },
   component: ListingPage,
 });
 
-const card = "rounded-3xl border bg-card p-5 md:p-7";
+const card = "rounded-2xl border bg-card p-5 md:p-6";
 
 function ListingPage() {
   const { id } = Route.useParams();
@@ -201,15 +211,15 @@ function Editor({ stored }: { stored: Listing }) {
       }),
     [uniDb.campuses, uniDb.universities],
   );
-  const onAutoLink = () => {
+  const onAutoLink = (radiusKm: number) => {
     const before = d.campuses.length;
-    const next = autoLinkCampuses(d, uniDb.campuses);
+    const next = autoLinkCampuses(d, uniDb.campuses, radiusKm);
     setD(next);
     const n = next.campuses.length - before;
     toast(
       n > 0
-        ? `Linked ${n} campus${n === 1 ? "" : "es"} within ${NEARBY_KM} km`
-        : `No new campuses within ${NEARBY_KM} km`,
+        ? `Linked ${n} campus${n === 1 ? "" : "es"} within ${radiusKm} km`
+        : `No new campuses within ${radiusKm} km`,
     );
   };
   const save = (quiet = false) => {
@@ -273,6 +283,16 @@ function Editor({ stored }: { stored: Listing }) {
             listingId={d.id}
             photos={d.photos}
             onChange={(v) => set("photos", v)}
+            onUploaded={async (photo) => {
+              const saved = await saveUploadedListingPhoto(d.id, photo, uniDb.campuses);
+              if (!saved)
+                throw new Error("The uploaded photo could not be saved. Try Save changes.");
+              setBase((current) =>
+                current.photos.some((existing) => existing.id === photo.id)
+                  ? current
+                  : { ...current, photos: [...current.photos, photo] },
+              );
+            }}
             coverId={coverPhoto(d)?.id ?? null}
             onCover={(pid) => set("coverPhotoId", pid)}
           />
@@ -282,7 +302,7 @@ function Editor({ stored }: { stored: Listing }) {
     },
     rooms: {
       title: "Rooms",
-      description: "Each type of room, its price and how many are free.",
+      description: "Add each room type's price, security deposit, description and availability.",
       body: <Rooms listingId={d.id} rooms={d.rooms} onChange={(v) => set("rooms", v)} />,
     },
     details: { title: "Amenities and house rules", body: <Details d={d} set={set} /> },
@@ -407,62 +427,72 @@ function Editor({ stored }: { stored: Listing }) {
     return (
       <>
         {header}
-        <Stepper
-          current={stepIndex}
-          onSelect={(id) => {
-            save(true);
-            goStep(id);
-          }}
-        />
-        {isLast ? (
-          <div className="space-y-6">
-            <section className={card}>
-              <h2 className="text-[20px] font-medium tracking-[-0.04em]">Ready to go live?</h2>
-              <div className="mt-3">
-                {missing.length ? (
-                  <Missing items={missing} />
-                ) : (
-                  <ReadyLine>
-                    Everything's in place. Check the preview below, then put it live.
-                  </ReadyLine>
-                )}
+        <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
+          <aside className="min-w-0 lg:sticky lg:top-4">
+            <Stepper
+              current={stepIndex}
+              onSelect={(id) => {
+                save(true);
+                goStep(id);
+              }}
+            />
+          </aside>
+          <main className="min-w-0">
+            {isLast ? (
+              <div className="space-y-5">
+                <section className={card}>
+                  <div className="mb-2 text-[13px] font-medium text-muted-foreground">
+                    Step {stepIndex + 1} of {listingSteps.length}
+                  </div>
+                  <h2 className="text-[20px] font-medium tracking-[-0.04em]">Ready to go live?</h2>
+                  <div className="mt-3">
+                    {missing.length ? (
+                      <Missing items={missing} />
+                    ) : (
+                      <ReadyLine>
+                        Everything's in place. Check the preview below, then put it live.
+                      </ReadyLine>
+                    )}
+                  </div>
+                </section>
+                <Preview l={d} uniDb={uniDb} landlordDb={landlordDb} />
               </div>
-            </section>
-            <Preview l={d} uniDb={uniDb} landlordDb={landlordDb} />
-          </div>
-        ) : (
-          <EditorCard
-            title={`Step ${stepIndex + 1} of ${listingSteps.length}: ${sections[step].title}`}
-            description={sections[step].description}
-          >
-            {sections[step].body}
-          </EditorCard>
-        )}
-        <div className="mt-6 flex flex-col-reverse gap-2 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            type="button"
-            onClick={() => {
-              save(true);
-              goStep(prev);
-            }}
-            disabled={!prev}
-            className={cn(secondaryButton, "h-11 px-5 text-sm")}
-          >
-            <ArrowLeft className="size-4" aria-hidden /> Back
-          </button>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            ) : (
+              <EditorCard
+                eyebrow={`Step ${stepIndex + 1} of ${listingSteps.length}`}
+                title={sections[step].title}
+                description={sections[step].description}
+              >
+                {sections[step].body}
+              </EditorCard>
+            )}
+          </main>
+        </div>
+        <div className="sticky bottom-0 z-20 -mx-4 mt-5 border-t bg-background/95 px-4 py-3 backdrop-blur md:mx-0 md:px-0">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
             <button
               type="button"
               onClick={() => {
                 save(true);
-                goStep(undefined);
+                goStep(prev);
               }}
-              className={cn(secondaryButton, "h-11 bg-transparent px-5 text-sm")}
+              disabled={!prev}
+              className={cn(secondaryButton, "h-11 px-5 text-sm")}
             >
-              Save and edit everything
+              <ArrowLeft className="size-4" aria-hidden /> Back
             </button>
-            {isLast ? (
-              <>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => {
+                  save(true);
+                  goStep(undefined);
+                }}
+                className={cn(secondaryButton, "h-11 bg-transparent px-5 text-sm")}
+              >
+                Save and edit everything
+              </button>
+              {isLast ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -474,31 +504,31 @@ function Editor({ stored }: { stored: Listing }) {
                 >
                   Keep as draft
                 </button>
-                {stored.status !== "live" && (
-                  <button
-                    type="button"
-                    disabled={missing.length > 0}
-                    onClick={() => {
-                      if (changeStatus("live")) goStep(undefined);
-                    }}
-                    className={cn(primaryButton, "h-11 px-5 text-sm")}
-                  >
-                    <Rocket className="size-4" aria-hidden /> Go live
-                  </button>
-                )}
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  save(true);
-                  goStep(next);
-                }}
-                className={cn(primaryButton, "h-11 px-5 text-sm")}
-              >
-                Save and continue <ArrowRight className="size-4" aria-hidden />
-              </button>
-            )}
+              ) : null}
+              {isLast && stored.status !== "live" ? (
+                <button
+                  type="button"
+                  disabled={missing.length > 0}
+                  onClick={() => {
+                    if (changeStatus("live")) goStep(undefined);
+                  }}
+                  className={cn(primaryButton, "h-11 px-5 text-sm")}
+                >
+                  <Rocket className="size-4" aria-hidden /> Go live
+                </button>
+              ) : !isLast ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    save(true);
+                    goStep(next);
+                  }}
+                  className={cn(primaryButton, "h-11 px-5 text-sm")}
+                >
+                  Save and continue <ArrowRight className="size-4" aria-hidden />
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
         {tasks}
@@ -509,8 +539,11 @@ function Editor({ stored }: { stored: Listing }) {
   return (
     <>
       {header}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <div className="space-y-6">
+      <div className="grid gap-5 xl:grid-cols-[180px_minmax(0,1fr)_280px] lg:grid-cols-[180px_minmax(0,1fr)] lg:items-start">
+        <aside className="hidden lg:block lg:sticky lg:top-4">
+          <EditSectionNav />
+        </aside>
+        <div className="min-w-0 space-y-5">
           {(Object.keys(sections) as (keyof typeof sections)[]).map((k) => (
             <EditorCard
               key={k}
@@ -522,7 +555,7 @@ function Editor({ stored }: { stored: Listing }) {
             </EditorCard>
           ))}
         </div>
-        <aside className="space-y-6 lg:sticky lg:top-6">
+        <aside className="hidden space-y-5 xl:sticky xl:top-4 xl:block xl:col-start-3 xl:row-start-1">
           {stored.status !== "live" && (
             <section className={card}>
               <h2 className="mb-3 text-[17px] font-medium tracking-[-0.03em]">
@@ -587,11 +620,13 @@ function Editor({ stored }: { stored: Listing }) {
 
 function EditorCard({
   id,
+  eyebrow,
   title,
   description,
   children,
 }: {
   id?: string;
+  eyebrow?: string;
   title: string;
   description?: string | undefined;
   children: ReactNode;
@@ -602,6 +637,7 @@ function EditorCard({
       aria-labelledby={id ? `${id}-title` : undefined}
       className={cn(card, "scroll-mt-6")}
     >
+      {eyebrow && <p className="mb-2 text-[13px] font-medium text-muted-foreground">{eyebrow}</p>}
       <h2
         id={id ? `${id}-title` : undefined}
         className="text-[20px] font-medium leading-tight tracking-[-0.04em]"
@@ -672,16 +708,30 @@ function SaveBar({
   );
 }
 
-/** The steps as round pills. Each saves and jumps. */
+/** A calm, vertical task rail on desktop and compact progress strip on phones. */
 function Stepper({ current, onSelect }: { current: number; onSelect: (id: ListingStep) => void }) {
   const currentRef = useRef<HTMLButtonElement>(null);
-  // On narrow screens the steps scroll sideways: keep the current one in view.
   useEffect(() => {
     currentRef.current?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [current]);
   return (
-    <nav aria-label="Steps" className="-mx-4 mb-6 overflow-x-auto px-4 md:mx-0 md:px-0">
-      <ol className="flex w-max items-center gap-1.5">
+    <nav aria-label="Listing setup steps" className="min-w-0">
+      <div className="mb-3 lg:hidden">
+        <div className="mb-2 flex items-center justify-between text-[13px]">
+          <span className="font-medium">{listingSteps[current]?.label}</span>
+          <span className="tabular-nums text-muted-foreground">
+            {current + 1} of {listingSteps.length}
+          </span>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-subtle">
+          <div
+            className="h-full rounded-full bg-primary transition-[width] duration-300"
+            style={{ width: `${((current + 1) / listingSteps.length) * 100}%` }}
+            aria-hidden
+          />
+        </div>
+      </div>
+      <ol className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
         {listingSteps.map((s, i) => {
           const state = i < current ? "done" : i === current ? "current" : "todo";
           return (
@@ -692,23 +742,23 @@ function Stepper({ current, onSelect }: { current: number; onSelect: (id: Listin
                 onClick={() => onSelect(s.id)}
                 aria-current={state === "current" ? "step" : undefined}
                 className={cn(
-                  "inline-flex h-11 items-center gap-2 rounded-full pl-1.5 pr-4 text-[13px] font-medium md:h-10",
+                  "inline-flex h-10 min-w-max items-center gap-2 rounded-lg px-2 text-[13px] font-medium lg:h-11 lg:w-full",
                   press,
                   state === "current"
                     ? "bg-foreground text-background"
-                    : "bg-muted hover:bg-foreground/10",
+                    : "text-muted-foreground hover:bg-subtle hover:text-foreground",
                   state === "todo" && "text-muted-foreground",
                 )}
               >
                 <span
                   aria-hidden
                   className={cn(
-                    "flex size-7 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums",
+                    "flex size-7 items-center justify-center rounded-md text-[11px] font-semibold tabular-nums",
                     state === "current"
-                      ? "bg-background text-foreground"
+                      ? "bg-primary text-primary-foreground"
                       : state === "done"
                         ? "bg-foreground text-background"
-                        : "bg-background",
+                        : "bg-subtle",
                   )}
                 >
                   {state === "done" ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
@@ -722,6 +772,28 @@ function Stepper({ current, onSelect }: { current: number; onSelect: (id: Listin
           );
         })}
       </ol>
+    </nav>
+  );
+}
+
+function EditSectionNav() {
+  return (
+    <nav aria-label="Listing sections" className="rounded-2xl border bg-card p-2">
+      {listingSteps
+        .filter((item) => item.id !== "review")
+        .map((item) => (
+          <a
+            key={item.id}
+            href={`#section-${item.id}`}
+            className={cn(
+              "flex min-h-10 items-center rounded-lg px-3 text-[13px] font-medium text-muted-foreground",
+              press,
+              "hover:bg-subtle hover:text-foreground",
+            )}
+          >
+            {item.label}
+          </a>
+        ))}
     </nav>
   );
 }
@@ -790,22 +862,6 @@ function Basics({
           value={[d.area, d.city].filter(Boolean).join(", ")}
           localPlaces={campusPlaces}
         />
-        <div className="grid grid-cols-2 gap-3">
-          <TextField
-            id="b-area"
-            label="Area"
-            value={d.area}
-            onChange={(e) => set("area", e.target.value)}
-            autoComplete="off"
-          />
-          <TextField
-            id="b-city"
-            label="City"
-            value={d.city}
-            onChange={(e) => set("city", e.target.value)}
-            autoComplete="off"
-          />
-        </div>
         <OptionPills<ListingGender>
           label="Who can live here"
           value={d.gender}
@@ -958,6 +1014,7 @@ function PhotosEditor({
   listingId,
   photos,
   onChange,
+  onUploaded,
   coverId,
   onCover,
   compact,
@@ -965,6 +1022,7 @@ function PhotosEditor({
   listingId: string;
   photos: ListingPhoto[];
   onChange: (v: ListingPhoto[]) => void;
+  onUploaded?: (photo: ListingPhoto) => void | Promise<void>;
   coverId?: string | null;
   onCover?: (id: string) => void;
   compact?: boolean;
@@ -982,9 +1040,14 @@ function PhotosEditor({
     setWarn("");
     setUploading(true);
     try {
-      const { photos: added, errors } = await addPhotoFiles([...files], listingId);
+      const { errors } = await addPhotoFiles([...files], listingId, async (photo) => {
+        if (photosRef.current.some((existing) => existing.id === photo.id)) return;
+        const next = [...photosRef.current, photo];
+        photosRef.current = next;
+        onChange(next);
+        await onUploaded?.(photo);
+      });
       setWarn(errors.join(" "));
-      if (added.length) onChange([...photosRef.current, ...added]);
     } finally {
       setUploading(false);
     }
@@ -1048,7 +1111,7 @@ function PhotosEditor({
                         src={p.src}
                         alt={p.alt}
                         draggable={false}
-                        className="size-full object-cover"
+                        className="absolute inset-0 size-full object-cover"
                       />
                       <span className="absolute left-2 top-2 flex items-center gap-1">
                         <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-background/90 px-1.5 text-[11px] font-semibold tabular-nums">
@@ -1078,7 +1141,7 @@ function PhotosEditor({
                         }
                         placeholder="What's in the photo"
                         aria-label={`Photo ${i + 1} description`}
-                        className={cn(softField, "h-10 rounded-xl px-3 py-2 text-sm")}
+                        className="h-10 w-full rounded-lg border-0 bg-transparent px-1 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       />
                       <div className="flex items-center gap-0.5">
                         {onCover && (
@@ -1147,6 +1210,11 @@ function PhotosEditor({
       <p className="text-[13px] text-muted-foreground">
         JPG, PNG, WebP or GIF, up to 8 MB each. SVG is not supported.
       </p>
+      {onUploaded && (
+        <p className="text-[13px] text-muted-foreground">
+          Uploaded photos save automatically. Other listing changes still need Save changes.
+        </p>
+      )}
       <div className="flex flex-col gap-2 rounded-2xl border border-dashed p-2 sm:flex-row sm:items-center">
         <FileButton multiple onFiles={(f) => void addFiles(f)} className={cn(pillSoft, "shrink-0")}>
           <ImagePlus className="size-4" aria-hidden /> {uploading ? "Uploading..." : "Add photos"}
@@ -1248,6 +1316,19 @@ function Rooms({
                 </button>
                 <button
                   type="button"
+                  onClick={() =>
+                    onChange([...rooms.slice(0, i + 1), duplicateRoom(r), ...rooms.slice(i + 1)])
+                  }
+                  className={cn(
+                    "inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-muted-foreground hover:bg-subtle hover:text-foreground md:h-8",
+                    press,
+                  )}
+                  aria-label={`Duplicate ${r.name || "room"} room type`}
+                >
+                  <Copy className="size-3.5" aria-hidden /> Duplicate
+                </button>
+                <button
+                  type="button"
                   onClick={() => onChange(rooms.filter((x) => x.id !== r.id))}
                   className={cn(
                     "inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-muted-foreground hover:bg-destructive/10 hover:text-destructive md:h-8",
@@ -1295,11 +1376,28 @@ function Rooms({
                   />
                 </div>
               </div>
+              <div className="mt-4">
+                <FieldLabel
+                  htmlFor={`r-description-${r.id}`}
+                  hint={`${(r.description ?? "").length} / 500 · shown on the public listing`}
+                >
+                  Short description
+                </FieldLabel>
+                <textarea
+                  id={`r-description-${r.id}`}
+                  rows={3}
+                  maxLength={500}
+                  value={r.description ?? ""}
+                  onChange={(e) => setRoom(r.id, { description: e.target.value })}
+                  placeholder="What makes this room type different?"
+                  className={cn(softField, "resize-y")}
+                />
+              </div>
               <div className="mt-5">
-                <p className="mb-2 text-sm font-semibold">Deposit for this room</p>
+                <p className="mb-2 text-sm font-semibold">Security deposit for this room</p>
                 <div className="flex flex-wrap items-center gap-3">
                   <SegmentedControl
-                    label={`Deposit for ${r.name || "room"}`}
+                    label={`Security deposit for ${r.name || "room"}`}
                     items={[
                       { id: "unset", label: "Not set" },
                       { id: "month", label: "1 month's rent" },
@@ -1350,7 +1448,15 @@ function Rooms({
         onClick={() =>
           onChange([
             ...rooms,
-            { id: newId("room"), name: "", price: 0, available: 1, availableFrom: "", photos: [] },
+            {
+              id: newId("room"),
+              name: "",
+              price: 0,
+              description: "",
+              available: 1,
+              availableFrom: "",
+              photos: [],
+            },
           ])
         }
         className={pillSoft}
@@ -1470,10 +1576,12 @@ function Campuses({
   d: Listing;
   set: SetFn;
   uniDb: UniversityDb;
-  onAutoLink: () => void;
+  onAutoLink: (radiusKm: number) => void;
 }) {
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
+  const [radiusKm, setRadiusKm] = useState<number | null>(NEARBY_KM);
+  const [unlinkedCampusIds, setUnlinkedCampusIds] = useState<Set<string>>(() => new Set());
   const can = useCan();
   const hasMap = isValidLatLng({ lat: d.lat ?? NaN, lng: d.lng ?? NaN });
   const universityById = new Map(
@@ -1484,6 +1592,7 @@ function Campuses({
   const linkedCount = d.campuses.filter((campus) => campusById.has(campus.campusId)).length;
   const toggle = (campusId: string, on: boolean) => {
     if (!on) {
+      setUnlinkedCampusIds((current) => new Set(current).add(campusId));
       set(
         "campuses",
         d.campuses.filter((campus) => campus.campusId !== campusId),
@@ -1496,6 +1605,11 @@ function Campuses({
       toast.error("That campus is no longer available. Refresh and try again.");
       return;
     }
+    setUnlinkedCampusIds((current) => {
+      const next = new Set(current);
+      next.delete(campusId);
+      return next;
+    });
     const distance = computedDistance(d, campus);
     set("campuses", [
       ...d.campuses,
@@ -1531,6 +1645,7 @@ function Campuses({
   const visibleCampusIds = new Set([
     ...linked.keys(),
     ...matchingCandidates.map((campus) => campus.id),
+    ...unlinkedCampusIds,
   ]);
   const groups = uniDb.universities
     .map((u) => ({
@@ -1561,9 +1676,27 @@ function Campuses({
         as walking distance; manual values stay put when you move the map pin.
       </p>
       {hasMap && (
-        <button type="button" onClick={onAutoLink} className={cn(pillSoft, "min-h-11 md:min-h-9")}>
-          <MapPin className="size-4" aria-hidden /> Link campuses within {NEARBY_KM} km
-        </button>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="space-y-1">
+            <span className="block text-xs font-medium text-muted-foreground">Radius (km)</span>
+            <NumberText
+              id="campus-link-radius"
+              allowNegative={false}
+              value={radiusKm}
+              onChange={setRadiusKm}
+              className="h-10 w-24 rounded-xl py-2"
+              label="Campus auto-link radius in kilometers"
+            />
+          </label>
+          <button
+            type="button"
+            disabled={radiusKm === null || radiusKm <= 0}
+            onClick={() => radiusKm !== null && radiusKm > 0 && onAutoLink(radiusKm)}
+            className={cn(pillSoft, "min-h-11 md:min-h-9")}
+          >
+            <MapPin className="size-4" aria-hidden /> Link campuses within {radiusKm ?? "…"} km
+          </button>
+        </div>
       )}
       <button
         type="button"
@@ -1618,7 +1751,7 @@ function Campuses({
         </div>
       )}
       <h3 className="text-sm font-semibold">
-        {adding ? "Linked campuses and search results" : `Linked campuses (${linkedCount})`}
+        {adding ? "Linked campuses and search results" : `Campuses (${linkedCount} linked)`}
       </h3>
       <div className="space-y-5">
         {groups.map(({ u, campuses }) => (
@@ -1701,6 +1834,12 @@ function Campuses({
                             manual override
                           </span>
                         )}
+                      </div>
+                    )}
+                    {!lc && unlinkedCampusIds.has(c.id) && (
+                      <div className="flex min-h-16 items-center justify-between gap-2 border-t px-4 py-3 text-[13px] text-muted-foreground">
+                        <span>Not linked</span>
+                        <span>Tap to include</span>
                       </div>
                     )}
                   </li>
@@ -1838,10 +1977,15 @@ function Preview({
                     />
                   )}
                   <p className="font-semibold">{r.name || "Unnamed room"}</p>
+                  {r.description?.trim() && (
+                    <p className="my-1 line-clamp-3 text-sm text-muted-foreground wrap-anywhere">
+                      {r.description}
+                    </p>
+                  )}
                   <p className="text-sm tabular-nums">K{r.price.toLocaleString()} / month</p>
                   {r.deposit !== undefined && (
                     <p className="text-xs tabular-nums text-muted-foreground">
-                      Deposit:{" "}
+                      Security deposit:{" "}
                       {r.deposit === "month"
                         ? "1 month's rent"
                         : r.deposit > 0

@@ -13,6 +13,7 @@ import {
   Phone,
   Plus,
   RotateCcw,
+  Trash2,
   UserRoundPen,
   X,
 } from "@/components/admin-icons";
@@ -198,6 +199,13 @@ export function LandlordMenu({
                 Reactivate
               </MenuItem>
             )}
+            <MenuItem
+              icon={Trash2}
+              danger
+              onSelect={() => onTask({ kind: "delete", id: l.id, name: l.name })}
+            >
+              Delete landlord…
+            </MenuItem>
           </>
         )}
       </DropdownMenuContent>

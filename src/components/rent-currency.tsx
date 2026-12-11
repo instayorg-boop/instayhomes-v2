@@ -4,9 +4,11 @@ import { cn } from "@/lib/utils";
 
 export function RentCurrencyControl({
   className,
+  compact = false,
   helperText = "USD rent values are estimates; rent is set in kwacha.",
 }: {
   className?: string;
+  compact?: boolean;
   helperText?: string;
 }) {
   const { currency, setCurrency } = useRentCurrency();
@@ -17,7 +19,7 @@ export function RentCurrencyControl({
       <div
         role="group"
         aria-label="Price display currency"
-        className="inline-flex rounded-lg bg-muted p-0.5"
+        className="inline-flex shrink-0 whitespace-nowrap rounded-lg bg-muted p-0.5"
       >
         {(["ZMW", "USD"] as const).map((option) => (
           <button
@@ -26,9 +28,10 @@ export function RentCurrencyControl({
             aria-pressed={currency === option}
             onClick={() => setCurrency(option)}
             className={cn(
-              "min-h-8 rounded-md px-2.5 text-xs font-medium transition-colors",
+              "shrink-0 whitespace-nowrap rounded-md font-medium transition-colors",
+              compact ? "min-h-7 px-2 text-[11px]" : "min-h-8 px-2.5 text-xs",
               currency === option
-                ? "bg-background text-foreground shadow-sm"
+                ? `bg-background text-foreground${compact ? "" : " shadow-sm"}`
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -37,21 +40,31 @@ export function RentCurrencyControl({
         ))}
       </div>
       {currency === "USD" && (
-        <p className="max-w-56 text-[10px] leading-4 text-muted-foreground">
+        <p
+          title={compact ? helperText : undefined}
+          className={cn(
+            "text-[10px] leading-4 text-muted-foreground",
+            compact ? "whitespace-nowrap" : "max-w-56",
+          )}
+        >
           {rate.isLoading ? (
-            <span role="status">Loading estimate…</span>
+            <span role="status">{compact ? "Loading rate…" : "Loading estimate…"}</span>
           ) : rate.isError ? (
-            <span role="status">USD estimate unavailable; showing original prices.</span>
+            <span role="status">
+              {compact
+                ? "Rate unavailable; showing ZMW."
+                : "USD estimate unavailable; showing original prices."}
+            </span>
           ) : (
             <>
-              {helperText}{" "}
+              {compact ? "Estimated · " : `${helperText} `}
               <a
                 href="https://www.exchangerate-api.com"
                 target="_blank"
                 rel="noreferrer"
                 className="underline underline-offset-2"
               >
-                Rates by ExchangeRate-API
+                {compact ? "Rate source" : "Rates by ExchangeRate-API"}
               </a>
             </>
           )}

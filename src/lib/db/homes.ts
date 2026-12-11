@@ -26,13 +26,29 @@ export const SELECT = `
   rules, deposit, min_stay, bills, video_url, status, published_at, landlord_verified,
   listing_photos(id, src, alt, position),
   listing_rooms(*, room_photos(id, src, alt, position)),
-  listing_campuses(distance_km, campuses(university_id, active))
+  listing_campuses(distance_km, campuses(id, name, university_id, active))
 ` as const;
 
 type Row = NonNullable<Awaited<ReturnType<typeof runQuery>>["data"]>[number];
 
 const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
 const photo = (p: { src: string; alt: string }): Photo => ({ src: p.src, alt: p.alt });
+
+export function nearestCampusUniversities(campuses: Row["listing_campuses"]): Home["universities"] {
+  const nearest = new Map<string, { km: number; campusName: string }>();
+  for (const lc of campuses) {
+    const uni = lc.campuses?.university_id;
+    if (!uni || lc.campuses?.active === false) continue;
+    const km = Number(lc.distance_km);
+    const current = nearest.get(uni);
+    if (!current || km < current.km) {
+      nearest.set(uni, { km, campusName: lc.campuses?.name ?? "" });
+    }
+  }
+  return [...nearest]
+    .sort((a, b) => a[1].km - b[1].km)
+    .map(([id, { km, campusName }]) => ({ id, campusName, distance: `${km} km` }));
+}
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -62,17 +78,19 @@ export function mapListing(row: Row): Home {
   const cover = row.cover_photo_id ? photos.findIndex((p) => p.id === row.cover_photo_id) : -1;
   if (cover > 0) photos.unshift(...photos.splice(cover, 1));
 
-  // One entry per university, at its nearest campus.
-  const nearest = new Map<string, number>();
-  for (const lc of row.listing_campuses) {
-    const uni = lc.campuses?.university_id;
-    if (!uni || lc.campuses?.active === false) continue;
-    const km = Number(lc.distance_km);
-    nearest.set(uni, Math.min(nearest.get(uni) ?? Infinity, km));
-  }
-  const universities = [...nearest]
-    .sort((a, b) => a[1] - b[1])
-    .map(([id, km]) => ({ id, distance: `${km} km` }));
+  const universities = nearestCampusUniversities(row.listing_campuses);
+  const campuses = row.listing_campuses.flatMap((link) => {
+    const campus = link.campuses;
+    if (!campus?.id || !campus.university_id || campus.active === false) return [];
+    return [
+      {
+        id: campus.id,
+        universityId: campus.university_id,
+        name: campus.name,
+        distance: `${Number(link.distance_km)} km`,
+      },
+    ];
+  });
 
   const rooms: Room[] = [...row.listing_rooms].sort(byPosition).map((r) => {
     const room: Room = {
@@ -108,6 +126,7 @@ export function mapListing(row: Row): Home {
     rating: "",
     status: "listed",
     universities,
+    campuses,
     photos: photos.map(photo),
     ...(row.video_url ? { video: { url: row.video_url } } : {}),
     rooms,

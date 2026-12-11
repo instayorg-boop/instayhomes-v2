@@ -2,8 +2,10 @@
 // and a full-screen player. Nothing loads from YouTube until the student opens the player, so
 // browsing a listing never spends their data on video.
 import { Play, X } from "@/components/icons";
+import { WatermarkedPhoto } from "@/components/watermarked-photo";
 import { useState } from "react";
 import { embedUrl, isVertical, type VideoTour } from "@/lib/video";
+import { cn } from "@/lib/utils";
 
 const press =
   "transition-[scale,background-color,opacity] duration-150 ease-out active:scale-[0.97] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -14,7 +16,7 @@ function PlayMark({ className = "size-6" }: { className?: string }) {
     <span
       className={`grid shrink-0 place-items-center rounded-full bg-primary text-primary-foreground ${className}`}
     >
-      <Play weight="fill" className="ml-[8%] size-[45%]" aria-hidden />
+      <Play weight="fill" className="size-[45%] translate-x-px" aria-hidden />
     </span>
   );
 }
@@ -25,12 +27,12 @@ export function VideoTourButton({ video, onClick }: { video: VideoTour; onClick:
     <button
       type="button"
       onClick={onClick}
-      className={`flex h-9 items-center gap-2 rounded-full border bg-background pl-1.5 pr-3.5 text-[13px] font-medium shadow-sm hover:text-primary ${press}`}
+      className={`flex h-9 items-center gap-2 rounded-full bg-foreground pl-1.5 pr-3.5 text-[13px] font-medium text-background shadow-sm hover:bg-foreground/90 ${press}`}
     >
       <PlayMark />
       Video tour
       {video.duration && (
-        <span className="font-medium tabular-nums text-muted-foreground">{video.duration}</span>
+        <span className="font-medium tabular-nums text-background/70">{video.duration}</span>
       )}
     </button>
   );
@@ -41,19 +43,32 @@ export function VideoTile({
   video,
   poster,
   onClick,
+  className = "aspect-video w-full",
 }: {
   video: VideoTour;
   poster: string;
   onClick: () => void;
+  className?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label="Play the video tour"
-      className={`group relative block aspect-video w-full overflow-hidden rounded-2xl bg-neutral-900 ${press}`}
+      className={cn(
+        "group relative block overflow-hidden rounded-2xl bg-neutral-900",
+        className,
+        press,
+      )}
     >
-      {poster && <img src={poster} alt="" className="size-full object-cover opacity-80" />}
+      {poster && (
+        <WatermarkedPhoto
+          src={poster}
+          alt=""
+          frameClassName="absolute inset-0"
+          className="size-full object-cover opacity-80"
+        />
+      )}
       <span className="absolute inset-0 bg-black/30" aria-hidden />
       <span className="absolute inset-0 grid place-items-center">
         <PlayMark className="size-12 transition-transform duration-200 ease-out group-hover:scale-105" />
@@ -122,7 +137,12 @@ export function VideoPlayer({
           {!loaded && (
             <div className="absolute inset-0">
               {poster && (
-                <img src={poster} alt="" className="size-full object-cover opacity-40 blur-sm" />
+                <WatermarkedPhoto
+                  src={poster}
+                  alt=""
+                  frameClassName="absolute inset-0"
+                  className="size-full object-cover opacity-40 blur-sm"
+                />
               )}
               {/* Pulses while the player loads. */}
               <div

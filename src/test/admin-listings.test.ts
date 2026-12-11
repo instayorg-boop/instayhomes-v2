@@ -15,6 +15,7 @@ import {
   moveItem,
   readListingDb,
   resetListingDb,
+  saveUploadedListingPhoto,
   seedListingDbForTests,
   setListingStatus,
   setRoomAvailability,
@@ -219,6 +220,20 @@ describe("store actions (kept in this browser)", () => {
       action: "availability",
       summary: "Aurora: 3 → 1 free",
     });
+  });
+  it("saves an uploaded photo without saving other editor changes", async () => {
+    const before = readListingDb().listings.find((l) => l.id === "kabulonga-house")!;
+    const photo = { id: "new-photo", src: "https://example.test/photo.webp", alt: "Bedroom" };
+
+    expect(await saveUploadedListingPhoto(before.id, photo, universitiesFixture.campuses)).toBe(true);
+
+    const saved = readListingDb().listings.find((l) => l.id === before.id)!;
+    expect(saved.photos).toContainEqual(photo);
+    expect(saved.title).toBe(before.title);
+    expect(await saveUploadedListingPhoto(before.id, photo, universitiesFixture.campuses)).toBe(true);
+    expect(readListingDb().listings.find((l) => l.id === before.id)!.photos).toHaveLength(
+      before.photos.length + 1,
+    );
   });
   it("blocks going live with missing parts and says why", () => {
     const problems = setListingStatus("chalala-annex", "live", universitiesFixture.campuses);

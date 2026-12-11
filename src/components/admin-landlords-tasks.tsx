@@ -11,6 +11,7 @@ import {
 } from "@/components/admin-icons";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { AdminDeleteConfirmation } from "@/components/admin-delete-confirmation";
 import {
   dangerButton,
   primaryButton,
@@ -45,16 +46,21 @@ import { fmtDate } from "@/lib/admin-users";
 import { IMAGE_ACCEPT, uploadImage } from "@/lib/db/uploads";
 import { cn } from "@/lib/utils";
 
-export type LandlordTask = { kind: "add" } | { kind: "edit" | "verify" | "active"; id: string };
+export type LandlordTask =
+  | { kind: "add" }
+  | { kind: "edit" | "verify" | "active"; id: string }
+  | { kind: "delete"; id: string; name: string };
 
 export function LandlordTasks({
   task,
   onClose,
   onCreated,
+  onDeleted,
 }: {
   task: LandlordTask | null;
   onClose: () => void;
   onCreated: (id: string) => void;
+  onDeleted: () => void;
 }) {
   const db = useLandlordDb();
   const [last, setLast] = useState<LandlordTask | null>(task);
@@ -73,6 +79,20 @@ export function LandlordTasks({
   if (t.kind === "edit")
     return (
       <ContactModal key={key} l={l} open={open} onOpenChange={onOpenChange} onCreated={onCreated} />
+    );
+  if (t.kind === "delete")
+    return (
+      <AdminDeleteConfirmation
+        targetType="landlord"
+        targetId={l.id}
+        targetLabel={t.name}
+        open={open}
+        onOpenChange={onOpenChange}
+        onDeleted={() => {
+          onClose();
+          onDeleted();
+        }}
+      />
     );
   if (t.kind === "verify")
     return <VerifyModal key={key} l={l} open={open} onOpenChange={onOpenChange} />;

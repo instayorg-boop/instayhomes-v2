@@ -129,23 +129,58 @@ export async function refreshProfile(): Promise<void> {
 
 const fail = (e: unknown) => ({ error: e instanceof Error ? e.message : "Something went wrong." });
 
-// Accounts use email + password, with no emails sent: "Confirm email" is off in Supabase.
+// Accounts use email + password. Supabase sends the confirmation OTP when a new account is created.
 export async function signUp(
   name: string,
   email: string,
   password: string,
-): Promise<{ error: string | null }> {
+): Promise<{ error: string | null; needsEmailVerification: boolean }> {
   try {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: { data: { full_name: name.trim() } },
     });
+    if (error) return { error: error.message, needsEmailVerification: false };
+    if (!data.user) {
+      return {
+        error: "Could not create your account. Please try again.",
+        needsEmailVerification: false,
+      };
+    }
+    if (data.user.identities?.length === 0) {
+      return { error: "Email already registered.", needsEmailVerification: false };
+    }
+    if (!data.session) return { error: null, needsEmailVerification: true };
+    await refreshProfile();
+    return { error: null, needsEmailVerification: false };
+  } catch (e) {
+    return { ...fail(e), needsEmailVerification: false };
+  }
+}
+
+export async function verifySignupCode(
+  email: string,
+  token: string,
+): Promise<{ error: string | null }> {
+  try {
+    const { error } = await supabase.auth.verifyOtp({
+      email: email.trim(),
+      token: token.trim(),
+      type: "signup",
+    });
     if (error) return { error: error.message };
-    // No session means Supabase is still asking for email confirmation.
-    if (!data.session) return { error: "Email not confirmed" };
     await refreshProfile();
     return { error: null };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function resendSignupCode(email: string): Promise<{ error: string | null }> {
+  try {
+    const { error } = await supabase.auth.resend({ type: "signup", email: email.trim() });
+    return { error: error?.message ?? null };
   } catch (e) {
     return fail(e);
   }

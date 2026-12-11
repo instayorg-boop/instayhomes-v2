@@ -8,10 +8,10 @@ import { useEffect, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { dbConfigured } from "@/lib/db/client";
 import { uploadImage, validateImageFile } from "@/lib/db/uploads";
+import { deleteAdminResource } from "@/lib/db/admin-deletion";
 import {
   confirmListingFn,
   createListingFn,
-  deleteListingFn,
   fetchAdminListings,
   hideLandlordListingsFn,
   saveListingFn,
@@ -34,7 +34,8 @@ export type ListingRoom = {
   id: string;
   name: string;
   price: number; // K per month
-  deposit?: "month" | number | undefined; // one month's rent, or K (0 = none); unset = not given
+  description?: string | undefined;
+  deposit?: "month" | number | undefined; // security deposit: one month's rent, K amount, or 0 for none
   available: number; // how many of this room type are free
   availableFrom: string; // YYYY-MM-DD, or "" for "available now"
   photos: ListingPhoto[];
@@ -177,7 +178,7 @@ export function computedDistance(
 }
 
 /** Default "nearby" radius for auto-linking campuses, in km. */
-export const NEARBY_KM = 10;
+export const NEARBY_KM = 5;
 
 /**
  * Pure: links every campus within `radiusKm` of the listing's map location, with the straight-line
@@ -287,16 +288,22 @@ async function reload() {
 
 // Saves run one after another, so "save, then go live" always reaches the database in that order.
 let queue: Promise<unknown> = Promise.resolve();
-function persist<T>(job: () => Promise<T>, onDone?: (r: T) => void) {
-  if (!dbConfigured) return;
-  queue = queue.then(job).then(
-    (r) => onDone?.(r),
-    (e) => {
+function persist<T>(job: () => Promise<T>, onDone?: (r: T) => void): Promise<boolean> {
+  if (!dbConfigured) return Promise.resolve(true);
+  const pending = queue.then(job).then(
+    (r) => {
+      onDone?.(r);
+      return true;
+    },
+    async (e) => {
       console.error("Saving listing failed", e);
       toast.error("Could not save to the database. Showing what is stored.");
-      return reload();
+      await reload();
+      return false;
     },
   );
+  queue = pending;
+  return pending;
 }
 
 export const useListingDb = (): ListingDb => {
@@ -347,6 +354,15 @@ const log = (
 export const newId = (prefix: string) =>
   `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
+/** Copies a room type without reusing its database identity or photo identities. */
+export function duplicateRoom(room: ListingRoom): ListingRoom {
+  return {
+    ...room,
+    id: newId("room"),
+    photos: room.photos.map((photo) => ({ ...photo, id: newId("ph") })),
+  };
+}
+
 /* ── Actions (each writes to the audit log, area "listings") ── */
 export type ListingBasics = Pick<
   Listing,
@@ -396,9 +412,12 @@ export function createListing(
 }
 
 /** Saves an edited listing. Recomputes automatic distances. Status is changed with `setListingStatus`. */
-export function saveListing(next: Listing, campuses: Campus[]): boolean {
+function commitListing(
+  next: Listing,
+  campuses: Campus[],
+): { changed: boolean; saved: Promise<boolean> } {
   const i = state.listings.findIndex((l) => l.id === next.id);
-  if (i < 0) return false;
+  if (i < 0) return { changed: false, saved: Promise.resolve(false) };
   const before = state.listings[i]!;
   const merged = withComputedDistances(
     {
@@ -410,13 +429,34 @@ export function saveListing(next: Listing, campuses: Campus[]): boolean {
     campuses,
   );
   const parts = changedParts(before, merged);
-  if (!parts.length) return false;
+  if (!parts.length) return { changed: false, saved: Promise.resolve(true) };
   const saved = { ...merged, updatedAt: new Date().toISOString() };
   putListing(saved);
   // Photos are already in Storage (see `addPhotoFiles`), so only URLs reach the server.
-  persist(() => saveListingFn({ data: { listing: saved, changed: parts } }), putListing);
+  const persisted = persist(
+    () => saveListingFn({ data: { listing: saved, changed: parts } }),
+    putListing,
+  );
   log(merged, "update", `Changed ${parts.join(", ")}`);
-  return true;
+  return { changed: true, saved: persisted };
+}
+
+/** Saves an edited listing. Recomputes automatic distances. Status is changed with `setListingStatus`. */
+export function saveListing(next: Listing, campuses: Campus[]): boolean {
+  return commitListing(next, campuses).changed;
+}
+
+/** Persists one uploaded photo without committing other unsaved editor changes. */
+export async function saveUploadedListingPhoto(
+  listingId: string,
+  photo: ListingPhoto,
+  campuses: Campus[],
+): Promise<boolean> {
+  const current = listingById(readListingDb(), listingId);
+  if (!current) return false;
+  if (current.photos.some((existing) => existing.id === photo.id)) return true;
+  const result = commitListing({ ...current, photos: [...current.photos, photo] }, campuses);
+  return result.saved;
 }
 
 /** Moves between draft, live and hidden. Going live is checked first; returns the problems if it can't. */
@@ -473,13 +513,21 @@ export function confirmUpToDate(listingId: string) {
   log(l, "confirm", "Checked with the landlord: still correct");
 }
 
-/** Deletes a listing with its photos, rooms and campus links. */
-export function deleteListing(id: string, reason: string | null = null) {
-  const l = listingById(state, id);
-  if (!l) return;
+/** Permanently deletes a listing after the emailed code and typed confirmation are validated. */
+export async function deleteListing(
+  id: string,
+  challengeId: string,
+  code: string,
+  confirmation: string,
+) {
+  await deleteAdminResource({
+    targetType: "listing",
+    targetId: id,
+    challengeId,
+    code,
+    confirmation,
+  });
   publish({ listings: state.listings.filter((x) => x.id !== id) });
-  persist(() => deleteListingFn({ data: { id, reason } }));
-  log(l, "delete", "Deleted the listing", reason);
 }
 
 /** Before deleting a campus: removes it from every listing that uses it. Returns how many changed. */
@@ -568,27 +616,44 @@ const toDataUrl = (file: File) =>
   });
 
 /**
- * Validates, downscales and uploads picked image files straight to Storage, one by one.
+ * Validates, downscales and uploads picked image files straight to Storage concurrently.
  * Returns the photos that worked and a readable message per file that did not.
  */
 export async function addPhotoFiles(
   files: File[],
   listingId: string | null,
+  onUploaded?: (photo: ListingPhoto) => void | Promise<void>,
 ): Promise<{ photos: ListingPhoto[]; errors: string[] }> {
-  const photos: ListingPhoto[] = [];
-  const errors: string[] = [];
-  for (const f of files) {
-    const alt = f.name.replace(/\.[^.]+$/, "");
-    try {
-      const problem = validateImageFile(f, "photo");
-      if (problem) throw new Error(problem);
-      const src = dbConfigured
-        ? await uploadImage(f, "photo", { kind: "listing", listingId })
-        : await toDataUrl(f);
-      photos.push({ id: newId("ph"), src, alt });
-    } catch (e) {
-      errors.push(e instanceof Error ? e.message : `${f.name}: could not upload.`);
-    }
-  }
-  return { photos, errors };
+  const results = await Promise.all(
+    files.map(async (f) => {
+      const alt = f.name.replace(/\.[^.]+$/, "");
+      let photo: ListingPhoto;
+      try {
+        const problem = validateImageFile(f, "photo");
+        if (problem) throw new Error(problem);
+        const src = dbConfigured
+          ? await uploadImage(f, "photo", { kind: "listing", listingId })
+          : await toDataUrl(f);
+        photo = { id: newId("ph"), src, alt };
+      } catch (e) {
+        return {
+          photo: null,
+          error: e instanceof Error ? e.message : `${f.name}: could not upload.`,
+        };
+      }
+      try {
+        await onUploaded?.(photo);
+        return { photo, error: null };
+      } catch (e) {
+        return {
+          photo,
+          error: e instanceof Error ? e.message : `${f.name}: could not save the uploaded photo.`,
+        };
+      }
+    }),
+  );
+  return {
+    photos: results.flatMap((result) => (result.photo ? [result.photo] : [])),
+    errors: results.flatMap((result) => (result.error ? [result.error] : [])),
+  };
 }

@@ -31,8 +31,10 @@ import {
   SquaresFourIcon as PhSquaresFour,
   CouchIcon as PhCouch,
   CreditCardIcon as PhCreditCard,
+  CarIcon as PhCar,
   DeviceMobileIcon as PhDeviceMobile,
   DownloadSimpleIcon as PhDownloadSimple,
+  DropIcon as PhDrop,
   EnvelopeSimpleIcon as PhEnvelopeSimple,
   EyeIcon as PhEye,
   EyeSlashIcon as PhEyeSlash,
@@ -44,6 +46,7 @@ import {
   HouseIcon as PhHouse,
   KeyIcon as PhKey,
   LifebuoyIcon as PhLifebuoy,
+  LightningIcon as PhLightning,
   ListIcon as PhList,
   LockIcon as PhLock,
   MagnifyingGlassIcon as PhMagnifyingGlass,
@@ -67,6 +70,8 @@ import {
   SpeakerHighIcon as PhSpeakerHigh,
   ThumbsDownIcon as PhThumbsDown,
   ThumbsUpIcon as PhThumbsUp,
+  TelevisionIcon as PhTelevision,
+  TreeIcon as PhTree,
   UserIcon as PhUser,
   UsersIcon as PhUsers,
   UsersThreeIcon as PhUsersThree,
@@ -116,7 +121,9 @@ export const Clock = PhClock;
 export const CookingPot = PhCookingPot;
 export const Copy = PhCopy;
 export const CreditCard = PhCreditCard;
+export const Car = PhCar;
 export const Download = PhDownloadSimple;
+export const Drop = PhDrop;
 export const ExternalLink = PhArrowSquareOut;
 export const Eye = PhEye;
 export const EyeOff = PhEyeSlash;
@@ -130,6 +137,7 @@ export const Home = PhHouse;
 export const KeyRound = PhKey;
 export const LayoutDashboard = PhSquaresFour;
 export const LifeBuoy = PhLifebuoy;
+export const Lightning = PhLightning;
 export const Lock = PhLock;
 export const LogIn = PhSignIn;
 export const LogOut = PhSignOut;
@@ -153,6 +161,8 @@ export const Sofa = PhCouch;
 export const Sparkles = PhSparkle;
 export const ThumbsDown = PhThumbsDown;
 export const ThumbsUp = PhThumbsUp;
+export const Television = PhTelevision;
+export const Tree = PhTree;
 export const UserRound = PhUser;
 export const Users = PhUsers;
 export const UsersRound = PhUsersThree;

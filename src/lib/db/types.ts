@@ -8,6 +8,42 @@ export type Database = {
   };
   public: {
     Tables: {
+      admin_deletion_challenges: {
+        Row: {
+          admin_user_id: string;
+          attempts: number;
+          code_hash: string;
+          consumed_at: string | null;
+          created_at: string;
+          expires_at: string;
+          id: string;
+          target_id: string;
+          target_type: string;
+        };
+        Insert: {
+          admin_user_id: string;
+          attempts?: number;
+          code_hash: string;
+          consumed_at?: string | null;
+          created_at?: string;
+          expires_at: string;
+          id?: string;
+          target_id: string;
+          target_type: string;
+        };
+        Update: {
+          admin_user_id?: string;
+          attempts?: number;
+          code_hash?: string;
+          consumed_at?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          target_id?: string;
+          target_type?: string;
+        };
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -1130,6 +1166,16 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      consume_admin_deletion_code: {
+        Args: {
+          p_admin_user_id: string;
+          p_challenge_id: string;
+          p_code_hash: string;
+          p_target_id: string;
+          p_target_type: string;
+        };
+        Returns: boolean;
+      };
       confirm_payment: {
         Args: { p_provider_reference: string; p_reference: string };
         Returns: boolean;

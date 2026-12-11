@@ -5,25 +5,27 @@ Project "instay homes V2" (`zkvrgedjueguagoxruye`). Code: `src/lib/auth.ts` (cli
 
 ## 1. Email and password
 
-- Authentication -> Providers -> Email: enabled. **Confirm email off.** Minimum password length 8.
-- The app sends no emails, so there is no self-service password reset yet. "Forgot password?"
-  opens a WhatsApp chat with the team (shown only when the team number is set).
-- **Warning:** with confirmation off, nobody proves they own an address. See the invite warning
-  under "Admins and the team". Turn confirmation back on (needs custom SMTP and a code step in
-  the app) before relying on email addresses.
+- Authentication -> Providers -> Email: enabled. **Confirm email on.** Minimum password length 8.
+- New accounts receive a 6-digit email code and must enter it in the app before signing in. The
+  app can resend the code. Supabase sends it using the confirmation template in
+  `supabase/templates/confirmation.html`; code expiry is 10 minutes.
+- Configure custom SMTP in the Supabase Auth settings before sending to real users. The local
+  `supabase/config.toml` does not update hosted Auth settings by itself.
+- Password reset is not implemented yet. "Forgot password?" opens a WhatsApp chat with the team
+  (shown only when the team number is set).
 
 ## 2. URL configuration
 
 - Authentication -> URL Configuration -> Site URL: the production origin.
-- Sign-in never redirects (the code is typed on the page), so no redirect URLs are needed for it.
+- The signup code is typed on the page, so confirmation does not need a redirect URL.
 
 ## 3. Admins and the team
 
 New users get a profile and the `student` role automatically. Admin access comes from the **team**
 (`public.team_members`), never from the client.
 
-- **Invite warning while "Confirm email" is off:** whoever signs up first with an invited address
-  becomes that admin. Only invite someone who is about to sign up, and check that they did.
+- **Invites:** the invited person must sign up with the exact invited address and verify that
+  mailbox. Only then will the invitation link to their account.
 - **Invite from the admin:** an owner uses Team -> Invite someone. That inserts a `team_members` row
   with status `invited`. When the person confirms that email (by signing up), the database trigger `link_team_invite` links their user, sets the row `active` and grants
   the `admin` role. Only a _confirmed_ email counts. If the person already has a confirmed account, the
@@ -72,11 +74,32 @@ New users get a profile and the `student` role automatically. Admin access comes
   `insert into public.user_roles (user_id, role) values ('<uuid>', 'admin');` still works but the
   person can do nothing in the admin until they have an active `team_members` row.
 
-## 4. Server env
+## 4. Server, Auth SMTP, and Edge Function secrets
 
-`SUPABASE_SERVICE_ROLE_KEY` (server only; if your host refuses names starting with `SUPABASE_`, name it `SERVICE_ROLE_KEY` or `DB_SERVICE_ROLE_KEY`; the URL can then be `DB_URL`, and falls back to the public `VITE_SUPABASE_URL`). Do NOT use the Supabase Edge Functions secrets page: this app's server runs on your web host, not on Edge Functions. Optional `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY`
-override the `VITE_` values on the server. Admin server functions verify the Bearer token with
-`auth.getUser` and check `user_roles` for `admin`; the old `ALLOW_UNAUTHENTICATED_ADMIN` flag is gone.
+`SUPABASE_SERVICE_ROLE_KEY` is for TanStack server functions and belongs in the app host's
+server-only environment (if your host refuses names starting with `SUPABASE_`, use
+`SERVICE_ROLE_KEY` or `DB_SERVICE_ROLE_KEY`). Optional `SUPABASE_URL` /
+`SUPABASE_PUBLISHABLE_KEY` override the `VITE_` values on the server. Admin server functions verify
+the Bearer token with `auth.getUser` and check `user_roles` for `admin`; the old
+`ALLOW_UNAUTHENTICATED_ADMIN` flag is gone. These app-server values are separate from Edge Function
+secrets.
+
+Supabase Auth email is separate from Edge Function email. In **Authentication -> SMTP Settings**,
+configure Resend's SMTP host `smtp.resend.com`, port `465` or `587`, username `resend`, and a Resend
+API key as the SMTP password. Use a verified sender address and sender name. The existing
+`RESEND_API_KEY` Edge Function secret does not configure Auth SMTP automatically. In **Authentication
+-> Email Templates -> Confirm signup**, use the subject and HTML in
+`supabase/templates/confirmation.html`, with subject `Verify your Instay Homes email`; retain the
+`{{ .Token }}` placeholder. Set the confirmation OTP length to 6 and expiry to 600 seconds. Mirror
+the local `supabase/config.toml` settings in the hosted project's Auth settings.
+
+The permanent deletion workflow is an Edge Function. Configure `RESEND_API_KEY`,
+`RECEIPT_FROM`, and optionally `DESTRUCTIVE_ACTIONS_EMAIL` in Supabase -> Edge Functions -> Secrets.
+R2 cleanup is temporarily disabled in this function; R2 photos remain in the bucket and may remain
+publicly accessible after the database record is deleted. Legacy Supabase Storage photos are still
+removed when applicable. R2 secrets are therefore not currently required by this function. Do not
+put secrets in browser variables or source control. Deploy it with
+`supabase functions deploy admin-deletion`.
 
 ## 5. Abuse limits on public writes
 

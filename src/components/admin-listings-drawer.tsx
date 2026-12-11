@@ -16,6 +16,7 @@ import {
   Pencil,
   Phone,
   Rocket,
+  Trash2,
   Undo2,
 } from "@/components/admin-icons";
 import { useState } from "react";
@@ -122,6 +123,7 @@ export function ListingMenu({
   className?: string;
 }) {
   const navigate = useNavigate();
+  const can = useCan();
   const stale = isStale(l);
   const goLive = () => {
     const t = tryGoLive(l.id, l.title, campuses);
@@ -170,7 +172,7 @@ export function ListingMenu({
             void navigate({
               to: "/admin/listings/$id",
               params: { id: l.id },
-              search: { edit: true },
+              search: { step: "basics" },
             })
           }
         >
@@ -230,6 +232,15 @@ export function ListingMenu({
             onSelect={() => onTask({ kind: "hidden", listingId: l.id })}
           >
             Hide listing
+          </MenuItem>
+        )}
+        {can("listings") && (
+          <MenuItem
+            icon={Trash2}
+            danger
+            onSelect={() => onTask({ kind: "delete", listingId: l.id, title: l.title })}
+          >
+            Delete listing…
           </MenuItem>
         )}
       </DropdownMenuContent>
@@ -350,7 +361,7 @@ function ListingDetails({
             <Link
               to="/admin/listings/$id"
               params={{ id: l.id }}
-              search={{ edit: true }}
+              search={{ step: "basics" }}
               className={cn(hasNext ? pillSoft : pillInk, "min-w-0 flex-1 md:flex-none")}
             >
               <Pencil className="size-4" aria-hidden /> Edit listing

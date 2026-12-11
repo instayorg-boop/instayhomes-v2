@@ -5,21 +5,12 @@ import { useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
-import protectionPhoto from "@/assets/protection-student.webp";
 
 // Centred modal, 568px at most; a bottom sheet under 640px. The close button moves to the top left.
 const modal =
   "flex max-h-[min(85dvh,780px)] max-w-[568px] flex-col gap-0 overflow-hidden p-0 shadow-xl sm:rounded-2xl max-sm:bottom-0 max-sm:top-auto max-sm:max-h-[92dvh] max-sm:translate-y-0 max-sm:rounded-t-2xl [&>button:last-child]:left-3 [&>button:last-child]:right-auto [&>button:last-child]:top-3 [&>button:last-child]:rounded-full [&>button:last-child]:p-2";
 
-export const protectionPerks = [
-  // The Terms (src/lib/legal.ts), Help and home page answers promise the same: within 30 days of
-  // access, once we have checked, the student chooses a full refund or 30 free days; landlords
-  // honour the listed rent, deposit and move-in date; dishonest landlords are banned. Tenant
-  // Protection covers the plan payment, not the rental agreement, so say that wherever it appears.
-  [
-    "Money back if it's fake, taken or not as shown",
-    "If a home you contacted turns out fake, already taken or not as shown, tell us within your 30 days. Once we've checked, you choose: your full payment back to your mobile money, or 30 free days.",
-  ],
+const protectionPerks = [
   [
     "Landlords checked before they list",
     "We check each landlord's NRC and proof they own or manage the home, and review the photos, before it goes live.",
@@ -34,15 +25,18 @@ export const protectionPerks = [
   ],
 ] as const;
 
+const protectionBadgeImage =
+  "https://ailsausnebzlvikttqkh.supabase.co/storage/v1/object/public/companyPics/Mint%20Green%20Shield%20Checkmark%20Badge.png";
+
 export function ProtectionPerks() {
   return (
-    <ul className="space-y-4">
+    <ul className="divide-y">
       {protectionPerks.map(([title, body]) => (
-        <li key={title} className="flex gap-3">
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0" />
-          <div>
+        <li key={title} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+          <CheckCircle2 className="mt-0.5 size-[18px] shrink-0 text-emerald-600" />
+          <div className="min-w-0">
             <p className="font-medium">{title}</p>
-            <p className="mt-0.5 text-[13px] opacity-80">{body}</p>
+            <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{body}</p>
           </div>
         </li>
       ))}
@@ -83,18 +77,22 @@ export function TenantProtectionSheet({
   const isMobile = useIsMobile();
   const description =
     "What happens if a home you contacted is fake, already taken or not as shown.";
-  const title = "font-sans text-sm font-semibold leading-5 tracking-normal";
   const body = (
-    <div className="min-h-0 overflow-y-auto overscroll-contain p-5">
-      {/* The same photo as the Money-back Promise section on the home page. */}
-      <img
-        src={protectionPhoto}
-        alt="A student smiling while chatting over a drink"
-        className="h-40 w-full rounded-2xl object-cover object-[center_42%]"
-      />
-      <div className="mt-4 [&_svg]:text-primary">
-        <ProtectionPerks />
+    <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">
+      <div className="mb-4 flex items-start gap-3 rounded-xl border bg-card p-4">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-muted">
+          <img src={protectionBadgeImage} alt="" className="size-8 object-contain" />
+        </span>
+        <div className="min-w-0">
+          <p className="font-semibold">Money back if it&apos;s fake, taken or not as shown</p>
+          <p className="mt-1 text-[13px] leading-5 text-muted-foreground">
+            If a home you contacted turns out fake, already taken or not as shown, tell us within
+            your 30 days. Once we&apos;ve checked, choose your full payment back to mobile money or
+            30 free days.
+          </p>
+        </div>
       </div>
+      <ProtectionPerks />
     </div>
   );
 
@@ -111,7 +109,9 @@ export function TenantProtectionSheet({
             >
               <X className="size-4" />
             </button>
-            <DrawerTitle className={title}>Money-back Promise</DrawerTitle>
+            <DrawerTitle className="font-sans text-sm font-semibold leading-5 tracking-normal">
+              Money-back Promise
+            </DrawerTitle>
             <DrawerDescription className="sr-only">{description}</DrawerDescription>
           </div>
           {body}
@@ -124,7 +124,9 @@ export function TenantProtectionSheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={modal}>
         <div className="flex min-h-14 shrink-0 items-center justify-center border-b px-14">
-          <DialogTitle className={title}>Money-back Promise</DialogTitle>
+          <DialogTitle className="font-sans text-sm font-semibold leading-5 tracking-normal">
+            Money-back Promise
+          </DialogTitle>
           <DialogDescription className="sr-only">{description}</DialogDescription>
         </div>
         {body}

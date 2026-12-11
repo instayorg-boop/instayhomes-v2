@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { LaunchCountdown, useLaunchClock } from "@/components/launch-countdown";
 import { ArrowRight, Check } from "@/components/icons";
 import { Brand } from "@/components/brand";
 import { button, input } from "@/components/calm-ui";
 import { createLaunchSignupFn } from "@/lib/db/launch-signups";
-import { countdownToLaunch, isLaunchOpen } from "@/lib/launch";
+import { isLaunchOpen } from "@/lib/launch";
 
 export const Route = createFileRoute("/opening-soon")({
   head: () => ({
@@ -22,40 +23,10 @@ export const Route = createFileRoute("/opening-soon")({
   component: OpeningSoon,
 });
 
-const units = [
-  ["days", "Days"],
-  ["hours", "Hours"],
-  ["minutes", "Minutes"],
-  ["seconds", "Seconds"],
-] as const;
-
-function NumberTile({ value, label }: { value: number; label: string }) {
-  const reduceMotion = useReducedMotion();
-  const display = String(value).padStart(2, "0");
-
-  return (
-    <div className="min-w-0 flex-1 text-center">
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          key={display}
-          initial={reduceMotion ? false : { y: 18, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          {...(!reduceMotion && { exit: { y: -16, opacity: 0 } })}
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="type-stat block text-3xl leading-10 sm:text-4xl"
-        >
-          {display}
-        </motion.span>
-      </AnimatePresence>
-      <span className="block text-xs text-muted-foreground">{label}</span>
-    </div>
-  );
-}
-
 function OpeningSoon() {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
-  const [now, setNow] = useState(() => Date.now());
+  const now = useLaunchClock();
   const [phone, setPhone] = useState("");
   const [consent, setConsent] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
@@ -63,15 +34,9 @@ function OpeningSoon() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const remaining = countdownToLaunch(now);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    if (isLaunchOpen(now)) void navigate({ to: "/", replace: true });
+    if (now !== null && isLaunchOpen(now)) void navigate({ to: "/", replace: true });
   }, [navigate, now]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -111,11 +76,7 @@ function OpeningSoon() {
         </p>
 
         <section aria-label="Time until opening" className="mt-7">
-          <div className="mx-auto flex max-w-[360px] justify-center gap-2 sm:gap-3">
-            {units.map(([key, label]) => (
-              <NumberTile key={key} value={remaining[key]} label={label} />
-            ))}
-          </div>
+          <LaunchCountdown now={now} />
         </section>
 
         <section className="mx-auto mt-8 max-w-sm">

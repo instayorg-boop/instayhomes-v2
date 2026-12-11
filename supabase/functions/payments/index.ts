@@ -98,11 +98,14 @@ Deno.serve(async (req) => {
     return json(view(pay));
   } catch (e) {
     console.error(e);
-    return json({ error: "Something went wrong. Nothing was charged. Please try again." }, 500);
+    const error = req.method === "POST"
+      ? "We couldn't confirm whether the payment request started. Check your phone before trying again."
+      : "We couldn't check the payment status just now. Try again shortly.";
+    return json({ error }, 500);
   }
 });
 
-const view = (p: any) => ({
+const view = (p: Record<string, unknown>) => ({
   reference: p.reference, status: p.status, plan: p.plan, amount: p.amount, currency: p.currency,
   phone: p.phone, email: p.email, reason: p.failure_reason,
 });

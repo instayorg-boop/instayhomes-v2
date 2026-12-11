@@ -11,16 +11,19 @@ import { homeCard } from "@/lib/homes";
 import { cityAndCount, listingCount, matchUniversities, universityById } from "@/lib/universities";
 import { fixtureHome as defaultHome } from "./fixtures/homes";
 
-function renderHomeCard(card: ReturnType<typeof homeCard>) {
+function renderWithQueryClient(children: ReactNode) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
-  return render(<HomeCard card={card} />, { wrapper });
+  return render(children, { wrapper });
 }
 
+function renderHomeCard(card: ReturnType<typeof homeCard>) {
+  return renderWithQueryClient(<HomeCard card={card} />);
+}
 describe("Verified landlord badge", () => {
   it("maps landlordVerified onto the card, missing meaning not verified", () => {
     expect(homeCard(defaultHome).landlordVerified).toBe(true);
@@ -48,6 +51,21 @@ describe("Home listing card details", () => {
     expect(screen.getByText(card.area)).toHaveClass("wrap-anywhere");
     expect(screen.getByText(card.type)).toHaveClass("wrap-anywhere");
     expect(screen.getByRole("link", { name: /view details/i })).toBeInTheDocument();
+  });
+
+  it("prioritizes the first visible result image and keeps later images lazy", () => {
+    const card = homeCard(defaultHome);
+    renderWithQueryClient(
+      <>
+        <HomeCard card={card} priority />
+        <HomeCard card={{ ...card, id: "another-home" }} />
+      </>,
+    );
+
+    const images = screen.getAllByRole("img", { name: card.title });
+    expect(images[0]).toHaveAttribute("loading", "eager");
+    expect(images[0]).toHaveAttribute("fetchpriority", "high");
+    expect(images[1]).toHaveAttribute("loading", "lazy");
   });
 });
 

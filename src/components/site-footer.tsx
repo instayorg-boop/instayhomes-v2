@@ -28,6 +28,9 @@ const pages: Record<
   "Privacy policy": "/privacy",
   "List your property": "/landlords",
   "I'm a landlord": "/landlords",
+  "Parents & family": "/help",
+  "University teams": "/contact",
+  "Just exploring": "/about",
 };
 
 /** A footer link by its label: a real page when there is one, otherwise plain text. */
@@ -152,7 +155,7 @@ export function SiteFooter({ universities }: { universities?: readonly Universit
     <footer>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div
-          className={`grid grid-cols-2 gap-5 ${unis.length > 0 ? "md:grid-cols-6" : "md:grid-cols-5"}`}
+          className={`grid grid-cols-2 gap-5 md:grid-cols-4 ${unis.length > 0 ? "lg:grid-cols-7" : "lg:grid-cols-6"}`}
         >
           <div className="col-span-2">
             <Brand />
@@ -164,8 +167,9 @@ export function SiteFooter({ universities }: { universities?: readonly Universit
           </div>
           {[
             ["Instay Homes", ["About", "Blog", "Terms", "Privacy"]],
-            ["Students", ["How it works", "Pricing", "Help", "Contact us"]],
+            ["Students", ["How it works", "Pricing", "Help"]],
             ["Landlords", ["List your property", "Rental guides"]],
+            ["Visitors", ["Parents & family", "University teams", "Just exploring"]],
           ].map(([h, l]) => (
             <div key={h as string}>
               <p className="type-subtitle">{h}</p>

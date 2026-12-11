@@ -224,12 +224,13 @@ function SearchPage() {
 
   // Large screens scroll inside the panel, which the router doesn't reset for a new place.
   const pane = useRef<HTMLDivElement>(null);
-  const place = `${params.university ?? ""}|${params.q ?? ""}`;
+  const place = `${params.university ?? ""}|${params.q ?? ""}|${campusId ?? ""}`;
   const lastPlace = useRef(place);
   useEffect(() => {
     if (lastPlace.current === place) return;
     lastPlace.current = place;
     pane.current?.scrollTo({ top: 0 });
+    window.scrollTo(0, 0);
   }, [place]);
 
   // The homes the server read for this university, until the catalog has loaded (or if it fails).
@@ -345,7 +346,7 @@ function SearchPage() {
             ? `No rooms${university ? ` near ${university.short}` : ""} under K${filters.max.toLocaleString("en")}`
             : "No homes match your filters"
         }
-        text={`There ${dataset.length === 1 ? "is 1 home" : `are ${dataset.length} homes`} here without them. Try a wider price range or another room type.`}
+        text={`There ${dataset.length === 1 ? "is 1 home" : `are ${dataset.length} homes`} here, but none match your filters. Remove a filter or reset them to see more.`}
         action={
           <button type="button" onClick={clearFilters} className={button.outline}>
             Reset filters
@@ -360,8 +361,8 @@ function SearchPage() {
         key={`${JSON.stringify(writeFilters(filters))}-${sort}`}
         className={`${grid} animate-in fade-in-0 duration-200 ease-out`}
       >
-        {visible.map((card) => (
-          <HomeCard key={card.id} card={card} />
+        {visible.map((card, index) => (
+          <HomeCard key={card.id} card={card} priority={index === 0} />
         ))}
       </div>
     );

@@ -8,9 +8,63 @@ export type PaymentView = {
   status: "pending" | "succeeded" | "failed";
   plan: string;
   reason: string | null;
+  phone?: string;
+  email?: string;
+};
+
+export type PendingPaymentAttempt = {
+  reference: string;
+  userId: string;
+  planId: string;
+  startedAt: number;
 };
 
 const base = paymentsFunctionUrl;
+const pendingPaymentKey = "instayhomes-pending-payment";
+
+export function readPendingPayment(): PendingPaymentAttempt | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(pendingPaymentKey);
+    if (!raw) return null;
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== "object") return null;
+    const attempt = value as Partial<PendingPaymentAttempt>;
+    if (
+      typeof attempt.reference !== "string" ||
+      typeof attempt.userId !== "string" ||
+      typeof attempt.planId !== "string" ||
+      typeof attempt.startedAt !== "number" ||
+      !Number.isFinite(attempt.startedAt)
+    ) {
+      return null;
+    }
+    return attempt as PendingPaymentAttempt;
+  } catch {
+    return null;
+  }
+}
+
+export function savePendingPayment(attempt: PendingPaymentAttempt): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    window.sessionStorage.setItem(pendingPaymentKey, JSON.stringify(attempt));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearPendingPayment(reference: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (readPendingPayment()?.reference === reference) {
+      window.sessionStorage.removeItem(pendingPaymentKey);
+    }
+  } catch {
+    // Storage may be unavailable in private browsing; there is nothing to clear then.
+  }
+}
 
 async function call(url: string, init?: RequestInit): Promise<PaymentView> {
   const token = await getAccessToken();
@@ -24,7 +78,10 @@ async function call(url: string, init?: RequestInit): Promise<PaymentView> {
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok)
-    throw new PaymentError(body.error ?? "Something went wrong. Nothing was charged.", res.status);
+    throw new PaymentError(
+      body.error ?? "We couldn't confirm whether the payment request started. Check your phone.",
+      res.status,
+    );
   return body as PaymentView;
 }
 
@@ -36,6 +93,9 @@ export class PaymentError extends Error {
     super(message);
   }
 }
+
+export const paymentStartMayHaveReachedProvider = (error: unknown) =>
+  !(error instanceof PaymentError) || error.status >= 500;
 
 export const startPayment = (input: {
   plan: string;

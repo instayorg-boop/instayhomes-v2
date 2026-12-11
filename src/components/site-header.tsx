@@ -7,13 +7,14 @@ import { button } from "@/components/calm-ui";
 import { MobileMenu } from "@/components/mobile-menu";
 import { goToHowItWorks } from "@/lib/how-it-works";
 
-const navItems = ["How it works", "Pricing", "Blog", "Help"];
+const navItems = ["How it works", "Pricing", "Blog", "Help", "About"];
 /** Each menu item's real address, so crawlers (and a middle-click) follow it; taps navigate in-app. */
 const navHref: Record<string, string> = {
   "How it works": "/#how-it-works",
   Pricing: "/pricing",
   Blog: "/blog",
   Help: "/help",
+  About: "/about",
 };
 
 /**
@@ -76,6 +77,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
     else if (item === "Help") void navigate({ to: "/help" });
     else if (item === "Blog") void navigate({ to: "/blog" });
     else if (item === "Pricing") void navigate({ to: "/pricing" });
+    else if (item === "About") void navigate({ to: "/about" });
     else if (item === "I'm a landlord") void navigate({ to: "/landlords" });
   };
 
@@ -96,7 +98,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
                 key={item}
                 href={navHref[item] ?? "/"}
                 onClick={(event) => navClick(event, item)}
-                className="hidden h-9 items-center rounded-lg px-3 text-soft transition-colors duration-150 hover:bg-muted hover:text-foreground md:flex"
+                className={`hidden h-9 items-center rounded-lg px-3 text-soft transition-colors duration-150 hover:bg-muted hover:text-foreground ${item === "About" ? "lg:flex" : "md:flex"}`}
               >
                 {item}
               </a>

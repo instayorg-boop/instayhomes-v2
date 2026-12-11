@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UniversityPicker } from "@/components/university-picker";
 
@@ -87,5 +87,21 @@ describe("UniversityPicker", () => {
     expect(
       names.map((name) => options.findIndex((option) => option.textContent?.includes(name))),
     ).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it("offers a homes search when the typed text has no university match", () => {
+    const onSearchText = vi.fn();
+    render(
+      <UniversityPicker
+        open
+        onOpenChange={vi.fn()}
+        initialQuery="Woodlands"
+        onPick={vi.fn()}
+        onSearchText={onSearchText}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Search homes for “Woodlands”/ }));
+    expect(onSearchText).toHaveBeenCalledWith("Woodlands");
   });
 });

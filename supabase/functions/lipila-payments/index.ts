@@ -216,7 +216,9 @@ Deno.serve(async (req) => {
     return json(
       {
         error:
-          "We couldn't confirm whether the payment request started. Check your phone for a prompt before trying again.",
+          req.method === "POST"
+            ? "We couldn't confirm whether the payment request started. Check your phone for a prompt before trying again."
+            : "We couldn't check the payment status just now. Try again shortly.",
       },
       500,
     );

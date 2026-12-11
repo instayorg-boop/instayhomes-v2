@@ -17,7 +17,7 @@ import jacksonPhoto from "@/assets/about/jackson.jpg";
 import marcusPhoto from "@/assets/about/marcus.jpg";
 import teamPhoto from "@/assets/about/team.jpg";
 import ctaPhoto from "@/assets/hero-house.webp";
-import { link as inlineLink } from "@/components/calm-ui";
+import { button, link as inlineLink } from "@/components/calm-ui";
 import {
   FindRoomButton,
   PageHero,
@@ -258,6 +258,9 @@ function AboutPage() {
             title="Your room is out there."
           >
             <FindRoomButton />
+            <Link to="/landlords" className={button.outline}>
+              List your property
+            </Link>
           </PhotoCta>
         </PagePanel>
       </main>

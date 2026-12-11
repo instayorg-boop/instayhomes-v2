@@ -50,7 +50,15 @@ export function SaveHeart({
   );
 }
 
-export function HomeCard({ card, footer }: { card: Card; footer?: ReactNode }) {
+export function HomeCard({
+  card,
+  footer,
+  priority = false,
+}: {
+  card: Card;
+  footer?: ReactNode;
+  priority?: boolean;
+}) {
   const [imageFailed, setImageFailed] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const removed = Boolean(card.removed);
@@ -71,7 +79,8 @@ export function HomeCard({ card, footer }: { card: Card; footer?: ReactNode }) {
             <WatermarkedPhoto
               src={card.image}
               alt={card.title}
-              loading="lazy"
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : "auto"}
               // Cached images can finish before React attaches onLoad, so check on mount too.
               ref={(img) => {
                 if (img?.complete && img.naturalWidth > 0) setImageLoaded(true);

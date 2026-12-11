@@ -63,7 +63,17 @@ import {
   usePlanPrices,
 } from "@/lib/plus";
 import { recordContact } from "@/lib/activity";
-import { checkPayment, startPayment, wasDeclined, type PaymentView } from "@/lib/payments";
+import {
+  checkPayment,
+  clearPendingPayment,
+  paymentStartMayHaveReachedProvider,
+  readPendingPayment,
+  savePendingPayment,
+  startPayment,
+  wasDeclined,
+  type PaymentView,
+  type PendingPaymentAttempt,
+} from "@/lib/payments";
 import { getAuthState } from "@/lib/auth";
 import {
   contactMessage,
@@ -138,7 +148,7 @@ const outlineButton = cn(button.outline, submit);
 
 type Contact = { phone: string; message: string };
 type Receipt = { reference: string; plan: Plan; email: string; phone: string };
-type NotPaid = "failed" | "declined" | "cancelled";
+type NotPaid = "failed" | "declined" | "cancelled" | "unconfirmed";
 // The payment's answer decides the page: success, or a page saying why it didn't happen.
 type Result =
   | { kind: "paid"; receipt: Receipt }
@@ -171,8 +181,16 @@ function PlansContent() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/plans" });
   const { user, loading: authLoading } = useSignedInUser();
+  const authUserId = getAuthState().user?.id;
   const currentPlan = usePlus();
   const status = usePlusStatus();
+  const savedPayment = readPendingPayment();
+  const recoveringPayment = Boolean(
+    authUserId &&
+    savedPayment &&
+    savedPayment.userId === authUserId &&
+    planById(savedPayment.planId),
+  );
   const returnTo = safeReturnPath(search.from);
   useCatalog();
   // The home they're paying to contact. None when they came straight to the plans.
@@ -201,14 +219,16 @@ function PlansContent() {
     posthog?.capture(
       next.kind === "paid"
         ? "payment_succeeded"
-        : next.kind === "cancelled"
+        : next.kind === "cancelled" || next.kind === "unconfirmed"
           ? "payment_status_unconfirmed"
           : "payment_failed",
       {
         plan_id: next.kind === "paid" ? next.receipt.plan.id : next.plan.id,
         promo_applied: Boolean(promo),
         home_id: home?.id,
-        ...(next.kind === "paid" || next.kind === "cancelled" ? {} : { failure_reason: next.kind }),
+        ...(next.kind === "paid" || next.kind === "cancelled" || next.kind === "unconfirmed"
+          ? {}
+          : { failure_reason: next.kind }),
       },
     );
     setResult(next);
@@ -279,7 +299,7 @@ function PlansContent() {
   }
 
   // Ending soon goes on to the payment screen, so they can renew early.
-  if (currentPlan && status.state === "active") {
+  if (currentPlan && status.state === "active" && !recoveringPayment) {
     return (
       <Shell returnTo={returnTo}>
         <AlreadySubscribed status={status} contact={contact} returnTo={returnTo} />
@@ -525,15 +545,20 @@ function PayScreen({
   const [paymentReference, setPaymentReference] = useState("");
   const [verificationIssue, setVerificationIssue] = useState(false);
   const [checkingStatus, setCheckingStatus] = useState(false);
+  const [resumeAttempt, setResumeAttempt] = useState<PendingPaymentAttempt | null>(null);
+  const [recoverySaved, setRecoverySaved] = useState(false);
+  const paymentStartedAt = useRef<number | null>(null);
   const resultRef = useRef(onResult);
   resultRef.current = onResult;
   const checkPaymentRef = useRef<(() => Promise<void>) | null>(null);
+  const switchPlanRef = useRef(onSwitchPlan);
+  switchPlanRef.current = onSwitchPlan;
   const online = useOnline();
   const posthog = usePostHog();
+  const authUserId = getAuthState().user?.id;
 
-  // While the phone prompt is open, keep them on this page: in-app links and the back button
-  // do nothing, and closing or reloading the tab asks first.
-  useBlocker({ shouldBlockFn: () => pending, enableBeforeUnload: () => pending });
+  // Keep the user on this page during the prompt; reload recovery uses this tab's session storage.
+  useBlocker({ shouldBlockFn: () => pending });
 
   // Fill in what we already know: the last number they paid with, and their account email.
   useEffect(() => {
@@ -547,13 +572,37 @@ function PayScreen({
     if (user) setEmail((current) => current || user.email);
   }, [user]);
 
+  // A reload or return to checkout resumes the existing provider check instead of starting again.
+  useEffect(() => {
+    if (!user?.email || !authUserId) return;
+    const attempt = readPendingPayment();
+    if (!attempt || attempt.userId !== authUserId) return;
+    const attemptPlan = planById(attempt.planId);
+    if (!attemptPlan) {
+      clearPendingPayment(attempt.reference);
+      return;
+    }
+    paymentStartedAt.current = attempt.startedAt;
+    setResumeAttempt(attempt);
+    setPaymentReference(attempt.reference);
+    setWaited(Math.max(0, Math.floor((Date.now() - attempt.startedAt) / 1000)));
+    setRecoverySaved(true);
+    setPhone((current) => current || rememberedMomoNumber());
+    if (attemptPlan.id !== plan.id) switchPlanRef.current(attemptPlan.id);
+    setPending(true);
+  }, [authUserId, plan.id, user?.email]);
+
   // Start the request server-side, then poll for the webhook-confirmed database status.
   useEffect(() => {
-    if (!pending || !user) return;
+    if (!pending || !user || !authUserId) return;
+    if (resumeAttempt && resumeAttempt.planId !== plan.id) return;
     let stop = false;
-    setPhase("sending");
-    setWaited(0);
-    setPaymentReference("");
+    let reference = resumeAttempt?.reference ?? null;
+    setPhase(reference ? "approve" : "sending");
+    if (!reference) {
+      setWaited(0);
+      setPaymentReference("");
+    }
     setVerificationIssue(false);
     const clock = window.setInterval(() => setWaited((n) => n + 1), 1000);
     const receiptEmail = email || user.email;
@@ -571,16 +620,26 @@ function PayScreen({
           syncPlus(getAuthState().user?.id ?? ""),
           new Promise((r) => window.setTimeout(r, 1100)),
         ]);
+        clearPendingPayment(view.reference);
         finish({
           kind: "paid",
-          receipt: { reference: view.reference, plan, email: receiptEmail, phone },
+          receipt: {
+            reference: view.reference,
+            plan,
+            email: view.email ?? receiptEmail,
+            phone: view.phone ?? phone,
+          },
         });
       } else if (view.status === "failed") {
-        finish({ kind: wasDeclined(view.reason) ? "declined" : "failed", plan, phone });
+        clearPendingPayment(view.reference);
+        finish({
+          kind: wasDeclined(view.reason) ? "declined" : "failed",
+          plan,
+          phone: view.phone ?? phone,
+        });
       }
     };
     void (async () => {
-      let reference: string | null = null;
       let consecutiveErrors = 0;
       let checking = false;
       const checkStatus = async (manual = false) => {
@@ -601,19 +660,37 @@ function PayScreen({
         }
       };
       try {
-        const started = await startPayment({
-          plan: plan.id,
-          phone,
-          email: receiptEmail,
-          promo,
-        });
-        reference = started.reference;
-        setPaymentReference(reference);
-        checkPaymentRef.current = () => checkStatus(true);
-        if (started.status === "pending") setPhase("approve");
-        await handle(started);
-      } catch {
-        return finish({ kind: "failed", plan, phone });
+        if (reference) {
+          checkPaymentRef.current = () => checkStatus(true);
+          await checkStatus();
+        } else {
+          const started = await startPayment({
+            plan: plan.id,
+            phone,
+            email: receiptEmail,
+            promo,
+          });
+          reference = started.reference;
+          setPaymentReference(reference);
+          checkPaymentRef.current = () => checkStatus(true);
+          if (started.status === "pending") {
+            setPhase("approve");
+            const attempt = {
+              reference,
+              userId: authUserId,
+              planId: plan.id,
+              startedAt: paymentStartedAt.current ?? Date.now(),
+            };
+            setRecoverySaved(savePendingPayment(attempt));
+          }
+          await handle(started);
+        }
+      } catch (error) {
+        if (!reference) {
+          const uncertain = paymentStartMayHaveReachedProvider(error);
+          return finish({ kind: uncertain ? "unconfirmed" : "failed", plan, phone });
+        }
+        setVerificationIssue(true);
       }
       while (!stop) {
         const delay = Math.min(2000 * 2 ** Math.max(0, consecutiveErrors - 1), 15000);
@@ -627,7 +704,7 @@ function PayScreen({
       window.clearInterval(clock);
       checkPaymentRef.current = null;
     };
-  }, [pending, plan, user, email, phone, promo]);
+  }, [authUserId, pending, plan, user, email, phone, promo, resumeAttempt]);
 
   const isIntl = plan.id === "international";
   const badNumber = networkFor(phone) === "unknown";
@@ -640,6 +717,7 @@ function PayScreen({
     if (isIntl) return;
     if (!user || pending || !online) return;
     rememberMomoNumber(phone);
+    paymentStartedAt.current = Date.now();
     posthog?.capture("payment_started", {
       plan_id: plan.id,
       promo_applied: Boolean(promo),
@@ -650,27 +728,27 @@ function PayScreen({
 
   if (pending) {
     const waitingTooLong = waited > 90;
-    const promptMayTakeLonger = waited > 40;
+    const providerMayTakeLonger = waited > 40;
     const heading =
       phase === "sending"
-        ? "Sending payment request"
+        ? "Sending request to your phone"
         : phase === "confirmed"
           ? "Payment confirmed"
           : waitingTooLong
-            ? "Still waiting for approval..."
-            : promptMayTakeLonger
-              ? "Check your phone"
-              : "Approve on your phone";
+            ? "This is taking longer than usual"
+            : providerMayTakeLonger
+              ? "Waiting for provider confirmation"
+              : "Payment request sent";
     const message =
       phase === "confirmed"
         ? "Activating your access…"
         : phase === "sending"
-          ? "First few seconds, while we reach your provider."
+          ? `We’re contacting ${networkFor(phone) ?? "your mobile money provider"} to request ${plan.price}.`
           : waitingTooLong
-            ? "Keep this page open and don't pay again. We're still checking."
-            : promptMayTakeLonger
-              ? "The prompt is on your phone. Approve it to continue."
-              : "Approve the mobile-money prompt on your phone to continue.";
+            ? "We haven't received final confirmation yet. If you already approved on your phone, don't pay again. You can reload this page or check the status below."
+            : providerMayTakeLonger
+              ? "If you approved the prompt, we're waiting for your mobile money provider to confirm it. Don't start another payment."
+              : `Check your phone for the ${networkFor(phone) ?? "mobile money"} prompt and approve ${plan.price}. We'll update this page when your provider confirms.`;
 
     return (
       <section
@@ -702,7 +780,7 @@ function PayScreen({
           </div>
           <div className="flex justify-between gap-4 py-3">
             <dt className="text-muted-foreground">Mobile number</dt>
-            <dd className="font-medium">+260 {phone}</dd>
+            <dd className="font-medium">+260 {phone || "—"}</dd>
           </div>
           {paymentReference && (
             <div className="flex justify-between gap-4 py-3">
@@ -721,6 +799,18 @@ function PayScreen({
           <p className="mt-4 rounded-lg bg-warning/10 px-3 py-2 text-left text-[13px]">
             You’re offline. Your phone approval may still complete. Reconnect to check the status;
             don’t pay again.
+          </p>
+        )}
+        {paymentReference && recoverySaved && phase !== "confirmed" && (
+          <p className="mt-4 text-left text-[13px] text-muted-foreground">
+            You can reload this page or return to checkout in this tab; we’ll keep checking this
+            payment. Don’t pay again while it’s pending.
+          </p>
+        )}
+        {paymentReference && !recoverySaved && phase !== "confirmed" && (
+          <p className="mt-4 rounded-lg bg-warning/10 px-3 py-2 text-left text-[13px]">
+            Keep this page open while we check the payment. This browser can’t save the check for a
+            reload, so note the reference above if you need help.
           </p>
         )}
 
@@ -748,7 +838,7 @@ function PayScreen({
               }}
               className={cn(button.ghost, "h-11")}
             >
-              Stop waiting
+              Continue without waiting
             </button>
           )}
         </div>
@@ -1255,6 +1345,10 @@ function RenewNote({ status }: { status: PlusStatus }) {
 /* ───────────── didn't go through → say why, and offer the way back ───────────── */
 
 const notPaidCopy: Record<NotPaid, { title: string; body: string }> = {
+  unconfirmed: {
+    title: "We couldn't confirm the payment request",
+    body: "Check your phone for a mobile-money prompt and check whether money was taken. Don't pay again if you see a pending request or debit. If you're unsure, contact our team before retrying.",
+  },
   failed: {
     title: "Payment didn't go through",
     body: "Your mobile money provider didn't complete the payment. This usually means the balance was too low or the network timed out.",
@@ -1265,7 +1359,7 @@ const notPaidCopy: Record<NotPaid, { title: string; body: string }> = {
   },
   cancelled: {
     title: "Payment status not confirmed",
-    body: "You stopped waiting. If you already approved, the payment may still complete. Don't pay again until you confirm its status.",
+    body: "You stopped waiting, but the payment may still complete. If you approved on your phone, don't pay again. Return here to check the status.",
   },
 };
 
@@ -1302,7 +1396,9 @@ function NotCompleted({
         <div className="flex justify-between gap-4 py-3">
           <dt className="text-muted-foreground">Charged</dt>
           <dd className="font-medium">
-            {result.kind === "cancelled" ? "Not confirmed" : "Nothing"}
+            {result.kind === "cancelled" || result.kind === "unconfirmed"
+              ? "Not confirmed"
+              : "Nothing"}
           </dd>
         </div>
         {result.reference && (
@@ -1313,10 +1409,19 @@ function NotCompleted({
         )}
       </dl>
 
-      {result.kind !== "cancelled" && (
+      {result.kind === "cancelled" ? (
         <button type="button" onClick={onTryAgain} className={cn(mainButton, "mt-5")}>
-          Try again
+          Check payment status again
         </button>
+      ) : (
+        <button type="button" onClick={onTryAgain} className={cn(mainButton, "mt-5")}>
+          {result.kind === "unconfirmed" ? "Try again after checking your phone" : "Try again"}
+        </button>
+      )}
+      {result.kind === "unconfirmed" && (
+        <Link to="/contact" className={cn(outlineButton, "mt-2")}>
+          Contact our team
+        </Link>
       )}
       <Link to={returnTo} className={cn(outlineButton, "mt-2")}>
         Back to the listing

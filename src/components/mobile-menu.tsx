@@ -20,7 +20,12 @@ import { useAuth } from "@/lib/auth";
 import { usePlusStatus, useSignedInUser } from "@/lib/plus";
 
 const ease = [0.32, 0.72, 0, 1] as const;
-const pagePaths: Record<string, string> = { Pricing: "/pricing", Blog: "/blog", Help: "/help" };
+const pagePaths: Record<string, string> = {
+  Pricing: "/pricing",
+  Blog: "/blog",
+  Help: "/help",
+  About: "/about",
+};
 
 export function MobileMenu({
   open,

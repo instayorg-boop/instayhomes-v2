@@ -320,6 +320,61 @@ function Index() {
             <FaqList items={faqs.map(([q, a]) => ({ id: q, q, a }))} />
           </section>
 
+          <section aria-labelledby="visitor-paths-heading">
+            <h2 id="visitor-paths-heading" className={sectionTitle}>
+              Here for a different reason?
+            </h2>
+            <p className="mt-1 text-pretty text-muted-foreground">
+              Families, university teams and accommodation providers can find their next step here.
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  title: "Parents & family",
+                  text: "Read about viewings, payments and keeping a student safe.",
+                  action: "Read the help centre",
+                  to: "/help",
+                },
+                {
+                  title: "University teams",
+                  text: "Have a question about student accommodation? Contact our team.",
+                  action: "Get in touch",
+                  to: "/contact",
+                },
+                {
+                  title: "Property owners & managers",
+                  text: "List a hostel, boarding house or student apartment.",
+                  action: "List your property",
+                  to: "/landlords",
+                },
+                {
+                  title: "Just exploring",
+                  text: "Learn who we are and read our student accommodation guides.",
+                  action: "About Instay Homes",
+                  to: "/about",
+                },
+              ].map(({ title, text, action, to }) => (
+                <Link
+                  key={title}
+                  to={to}
+                  className="group flex min-h-36 flex-col items-start rounded-2xl border bg-card p-4 transition-colors hover:border-primary"
+                >
+                  <h3 className="type-title">{title}</h3>
+                  <p className="mt-1 flex-1 text-pretty text-[13px] text-muted-foreground">
+                    {text}
+                  </p>
+                  <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary">
+                    {action}
+                    <ArrowRight
+                      aria-hidden
+                      className="size-4 transition-transform group-hover:translate-x-0.5"
+                    />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+
           <section
             aria-labelledby="cta-h"
             className="relative flex min-h-72 items-end overflow-hidden rounded-2xl text-white"
@@ -423,11 +478,14 @@ function UniversitySearch() {
     void navigate({ to: "/search", search: { university: uni.id } });
   };
 
+  const searchText = (text: string) => void navigate({ to: "/search", search: { q: text.trim() } });
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const pick = matches[active] ?? matches[0];
     if (!isMobile && !query.trim()) setPicker(true);
     else if (pick) go(pick);
+    else if (query.trim()) searchText(query);
     else void navigate({ to: "/search" });
   };
 
@@ -507,7 +565,13 @@ function UniversitySearch() {
         <Search className="size-4 md:hidden" /> <span className="max-md:sr-only">Search</span>
       </button>
 
-      <UniversityPicker open={picker} onOpenChange={setPicker} initialQuery={query} onPick={go} />
+      <UniversityPicker
+        open={picker}
+        onOpenChange={setPicker}
+        initialQuery={query}
+        onPick={go}
+        onSearchText={searchText}
+      />
 
       {isMobile && open && (
         <ul
@@ -520,7 +584,7 @@ function UniversitySearch() {
             <li className="px-2 py-3 text-muted-foreground">Loading universities…</li>
           ) : matches.length === 0 ? (
             <li className="text-pretty px-2 py-3 text-muted-foreground">
-              No university matches “{query}”. Try its short name or city.
+              No university matches “{query}”. Press Search to find homes for it.
             </li>
           ) : (
             matches.map((uni, index) => (

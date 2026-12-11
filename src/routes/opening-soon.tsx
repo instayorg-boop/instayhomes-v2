@@ -7,6 +7,7 @@ import { Brand } from "@/components/brand";
 import { button, input } from "@/components/calm-ui";
 import { createLaunchSignupFn } from "@/lib/db/launch-signups";
 import { isLaunchOpen } from "@/lib/launch";
+import { shareImage, SITE_LOGO_URL } from "@/lib/seo";
 
 export const Route = createFileRoute("/opening-soon")({
   head: () => ({
@@ -18,6 +19,10 @@ export const Route = createFileRoute("/opening-soon")({
           "Instay Homes opens for browsing tomorrow. Leave your phone number for a launch notification.",
       },
       { name: "robots", content: "noindex, nofollow" },
+      // Every link shared before opening lands here, so give the preview the logo.
+      { property: "og:image", content: shareImage(SITE_LOGO_URL, 640) },
+      { property: "og:image:alt", content: "Instay Homes" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: OpeningSoon,

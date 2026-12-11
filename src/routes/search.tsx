@@ -1,4 +1,4 @@
-import { breadcrumbLd, canonical, faqLd } from "@/lib/seo";
+import { breadcrumbLd, canonical, faqLd, shareImage } from "@/lib/seo";
 import { universityPagePath } from "@/lib/university-pages";
 import { usePostHog } from "@posthog/react";
 import {
@@ -158,8 +158,8 @@ export const Route = createFileRoute("/search")({
         },
         ...(uni?.logo.startsWith("https://")
           ? [
-              { property: "og:image", content: uni.logo },
-              { name: "twitter:image", content: uni.logo },
+              { property: "og:image", content: shareImage(uni.logo, 640) },
+              { name: "twitter:image", content: shareImage(uni.logo, 640) },
               { property: "og:image:alt", content: `${uni.name} logo` },
             ]
           : []),

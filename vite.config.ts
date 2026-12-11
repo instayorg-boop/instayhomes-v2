@@ -9,10 +9,30 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// Vercel's image resizer (/_vercel/image) for link previews: chat apps like WhatsApp drop og:image
+// files that are too heavy, so shareImage() in src/lib/seo.ts points at 1200 px copies. Only our
+// own hosts may be resized. Keep sizes in step with SHARE_IMAGE_WIDTHS. The wrapper's type lists
+// only a few nitro options, but it passes all of them to nitro, whose Vercel preset merges
+// `vercel.config` into the build's config.json.
+const shareImageResizer = {
+  vercel: {
+    config: {
+      images: {
+        sizes: [640, 1200],
+        domains: [],
+        remotePatterns: [{ protocol: "https", hostname: "**.instayhomes.com" }],
+        minimumCacheTTL: 2_678_400,
+        formats: ["image/webp"],
+      },
+    },
+  },
+} as { preset?: string };
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  nitro: shareImageResizer,
 });

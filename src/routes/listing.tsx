@@ -1,4 +1,4 @@
-import { breadcrumbLd, canonical, homeLd } from "@/lib/seo";
+import { abs, breadcrumbLd, canonical, homeLd, shareImage } from "@/lib/seo";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -137,32 +137,55 @@ export const Route = createFileRoute("/listing")({
       nearName && home.universities[0]
         ? { name: nearName, distance: home.universities[0].distance }
         : null;
-    const cover = home.photos[0]?.src ?? "";
+    const path = `/listing?home=${encodeURIComponent(home.id)}`;
+    const fromPrice = formatKwacha(homeFromPrice(home));
+    // What a shared link shows (WhatsApp, Facebook, X): the cover photo, the name and the facts a
+    // student decides on. Only the area, never the exact position or the landlord's contact.
+    const shareTitle = `${home.title}${near} | Instay Homes`;
+    const distance = home.universities[0]?.distance;
+    const shareDescription = [
+      `${home.type} in ${placeName(home)}${short && distance ? `, ${distance} from ${short}` : ""}.`,
+      `Rooms from ${fromPrice} a month.`,
+      home.landlordVerified ? "Verified landlord." : "",
+      "Browse free on Instay Homes.",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const cover = home.photos[0];
+    const image = cover ? shareImage(cover.src) : "";
+    const imageAlt = cover?.alt || home.title;
     return {
-      links: [canonical(`/listing?home=${encodeURIComponent(home.id)}`)],
+      links: [canonical(path)],
       scripts: [
         homeLd({ ...home, fromPrice: homeFromPrice(home), nearestUniversity }),
         breadcrumbLd([
           ["Home", "/"],
           ["Search", "/search"],
-          [home.title, `/listing?home=${encodeURIComponent(home.id)}`],
+          [home.title, path],
         ]),
       ],
       meta: [
-        { title: `${home.title}${near} | Instay Homes` },
+        { title: shareTitle },
         {
           name: "description",
-          content: `${home.type} in ${placeName(home)}${near}, from ${formatKwacha(homeFromPrice(home))} a month. ${home.landlordVerified ? "Verified landlord, c" : "C"}overed by our Money-back Promise.`,
+          content: `${home.type} in ${placeName(home)}${near}, from ${fromPrice} a month. ${home.landlordVerified ? "Verified landlord, c" : "C"}overed by our Money-back Promise.`,
         },
-        { property: "og:title", content: `${home.title} | Instay Homes` },
-        {
-          property: "og:description",
-          content: `Rooms from ${formatKwacha(homeFromPrice(home))} a month in ${placeName(home)}.`,
-        },
+        { property: "og:title", content: shareTitle },
+        { property: "og:description", content: shareDescription },
         { property: "og:type", content: "website" },
-        { property: "og:image", content: cover },
-        { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:image", content: cover },
+        { property: "og:url", content: abs(path) },
+        { property: "og:site_name", content: "Instay Homes" },
+        ...(image
+          ? [
+              { property: "og:image", content: image },
+              { property: "og:image:alt", content: imageAlt },
+              { name: "twitter:image", content: image },
+              { name: "twitter:image:alt", content: imageAlt },
+            ]
+          : []),
+        { name: "twitter:card", content: image ? "summary_large_image" : "summary" },
+        { name: "twitter:title", content: shareTitle },
+        { name: "twitter:description", content: shareDescription },
       ],
     };
   },

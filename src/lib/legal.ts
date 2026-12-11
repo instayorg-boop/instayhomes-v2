@@ -20,7 +20,7 @@ export const terms: LegalDoc = {
     "Browsing is free. Messaging landlords needs an Instay Plus plan.",
     "A plan lets you chat with landlords for 30 days and isn't renewed automatically.",
     "Your rental agreement is between you and the landlord, not us.",
-    "If a listing is fake, already taken or not as advertised, you're eligible for a full refund or 30 free days.",
+    "If a home you contacted is fake, already taken or materially different from its listing, you may qualify for a Plus refund or 30 free days.",
   ],
   sections: [
     {
@@ -44,8 +44,8 @@ export const terms: LegalDoc = {
       id: "refunds",
       title: "Refunds",
       paragraphs: [
-        "Under our Money-back Promise, you're eligible for a full refund of your plan, or 30 free days instead, if a listing you contacted turns out to be fake, already taken, or not as advertised. Tell us within your 30 days.",
-        "We usually check a request within 24 hours. You choose which you'd like. A refund goes back to the mobile money number you paid from. 30 free days gives you a new 30 days of chats at no cost.",
+        "Under our Money-back Promise, if a home you contacted is fake, already taken, or materially different from its listing, tell us within your 30 days. For price differences, include the amount listed and what the landlord quoted. Routine price updates, or changes made afterwards, do not automatically qualify. Rent and deposits are set by landlords and are not payments to Instay Homes. The promise comes with Self-service and Assisted plans.",
+        "We usually review a request within 24 hours. If we confirm a covered issue, you can choose a refund of your Plus payment to the mobile money number you paid from, or 30 free days of chats at no cost.",
         "To ask, message our team with the listing and what was wrong. We'll review it and reply on WhatsApp.",
       ],
     },
@@ -54,7 +54,7 @@ export const terms: LegalDoc = {
       title: "Landlords and listings",
       paragraphs: [
         "Before a listing goes live, we check the landlord's NRC and proof they own or manage the home, and review the photos. Checked landlords have a blue tick.",
-        "Landlords must honour the rent, deposit and move-in date shown on their listing. We flag unfair lease terms, and we remove and ban landlords who are dishonest.",
+        "Landlords set rent, deposits and move-in dates, and may update them over time. Confirm the current terms with the landlord before paying. Report inaccurate or misleading listing details and we'll review them.",
         "Your rental agreement, rent and deposit are between you and the landlord. Instay Homes isn't a party to that agreement and doesn't collect rent. Always view a home before you pay any rent or deposit.",
       ],
     },

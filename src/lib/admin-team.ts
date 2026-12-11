@@ -164,7 +164,7 @@ function localInviteMember(input: InviteInput): TeamResult {
   };
   saveTeam({ ...state, members: [...state.members, member] });
   log(member, "invite", `Invited ${member.name} (${member.email}) as ${roleLabel[member.role]}`);
-  return { ok: true, member };
+  return { ok: true, member, warning: "Demo mode does not send invite emails." };
 }
 
 function localChangeRole(id: string, role: Role, reason?: string): TeamResult {
@@ -230,8 +230,12 @@ function localResendInvite(id: string): TeamResult {
   const error = acceptInviteError(state, id);
   if (error) return { ok: false, error };
   const member = state.members.find((m) => m.id === id)!;
-  log(member, "resend-invite", `Sent ${member.name}'s invite again to ${member.email}`);
-  return { ok: true, member };
+  log(
+    member,
+    "resend-invite",
+    `Recorded a resend request for ${member.name} (${member.email}); demo mode does not send email`,
+  );
+  return { ok: true, member, warning: "Demo mode does not send invite emails." };
 }
 
 /* ── Public actions: the database through server functions, or the in-browser team without one ── */

@@ -193,6 +193,17 @@ export function EmailSignIn({
       ) : (
         <>
           {heading(copy.title, copy.description)}
+          <div
+            role="note"
+            className="mt-4 rounded-lg border bg-tint px-3 py-2.5 text-[13px] leading-5"
+          >
+            <p className="font-medium">Used Instay Homes before?</p>
+            <p className="mt-0.5 text-muted-foreground">
+              {mode === "signup"
+                ? "We’ve moved to a new system, so old accounts weren’t carried over. Please create a new account, even if you signed up before."
+                : "We’ve moved to a new system, so old accounts weren’t carried over. Choose Sign up below to create a new account."}
+            </p>
+          </div>
           {intro}
           {error && <ErrorNote error={error} />}
 

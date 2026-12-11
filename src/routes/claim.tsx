@@ -28,9 +28,9 @@ import {
   useSignedInUser,
 } from "@/lib/plus";
 
-// Money-back Promise: within the 30 days of Plus, a student whose home was fake, already taken
-// or not as advertised chooses a full refund or 30 free days. Requests are saved to the
-// database (server function, signed-in users only).
+// Money-back Promise: within the 30 days of Plus, a student can report a fake, taken or materially
+// misrepresented home. Routine price updates or changes made afterwards do not automatically
+// qualify. Requests are saved to the database (server function, signed-in users only).
 type ClaimSearch = { home?: string | undefined };
 
 export const Route = createFileRoute("/claim")({
@@ -132,7 +132,7 @@ function ClaimPage() {
       <>
         <PageHero
           title="Ask for a refund or credit"
-          sub={`Money-back Promise. You're covered until ${shortDate(status.endsAt)}. Tell us what happened and our team will usually check within 24 hours.`}
+          sub={`Money-back Promise. You're covered until ${shortDate(status.endsAt)}. For a price difference, include the listed amount and what the landlord quoted. Routine updates don't automatically qualify; we review whether the listing was materially misleading when you contacted them. We usually check within 24 hours.`}
         />
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="max-w-[960px]">
@@ -357,7 +357,10 @@ function ClaimForm({
         </fieldset>
       </FormRow>
 
-      <FormRow title="Tell us more" hint="Dates and amounts help us check faster.">
+      <FormRow
+        title="Tell us more"
+        hint="For price issues, include the listed rent or deposit, the amount quoted and when you contacted the landlord."
+      >
         <textarea
           required
           aria-label="Tell us more"

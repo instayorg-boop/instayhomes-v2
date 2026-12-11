@@ -83,8 +83,8 @@ const questions = [
     "Landlords list for free, so more of them list and you get more rooms to choose from. Your payment goes to Instay Homes Limited, a company registered with PACRA, never to a person's number. It pays for the team that checks every landlord before they list, takes down homes that break our rules, and answers you on WhatsApp.",
   ],
   [
-    "What if a listing is fake or not as shown?",
-    "Tell us within your 30 days. We usually check within 24 hours. If we confirm it, you choose: your money back or 30 free days.",
+    "What if a home is fake, taken or its details are wrong?",
+    "Tell us within your 30 days if a home you contacted is fake, already taken or materially different from its listing. For price differences, include the amount listed and what the landlord quoted. Routine price updates, or changes made afterwards, do not automatically qualify. We usually review within 24 hours. If we confirm a covered issue, choose your Plus payment back or 30 free days.",
   ],
   [
     "Do I pay rent through Instay Homes?",

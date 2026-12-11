@@ -79,8 +79,8 @@ function LoginPage() {
             is one chat away
           </p>
           <p className="mt-2 max-w-md text-pretty opacity-90">
-            Landlords we've checked, and your money back if a home you contacted is fake, taken or
-            not as shown.
+            Landlords we've checked, and a Money-back Promise for homes that are fake, taken or
+            materially different from their listing.
           </p>
         </div>
       </aside>
@@ -156,8 +156,8 @@ function LoginPage() {
               is one chat away
             </p>
             <p className="mt-1 max-w-md text-pretty text-xs opacity-90">
-              Landlords we've checked, and your money back if a home you contacted is fake, taken or
-              not as shown.
+              Landlords we've checked, and a Money-back Promise for homes that are fake, taken or
+              materially different from their listing.
             </p>
           </div>
         </div>

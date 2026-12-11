@@ -14,6 +14,7 @@ describe("App routing", () => {
     "/about",
     "/help",
     "/contact",
+    "/money-back",
     "/landlords",
     "/admin/users",
     "/admin/users/u-1",

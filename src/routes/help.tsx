@@ -123,7 +123,7 @@ const faqs: Faq[] = [
     id: "refund",
     topic: "protection",
     q: "Can I get a refund?",
-    a: "Yes, if a home you contacted turned out fake, already taken or not as shown. Tell us within your 30 days. We usually check within 24 hours and message you on WhatsApp. If we confirm it, you choose: your full payment back to the number you paid from, or 30 free days.",
+    a: "If a home you contacted is fake, already taken or materially different from its listing, tell us within your 30 days. For price differences, include the amount listed and what the landlord quoted. Routine price updates, or changes made afterwards, do not automatically qualify; we review whether the listing was materially misleading when you contacted them. We usually review within 24 hours. If we confirm a covered issue, choose your Plus payment back to the number you paid from or 30 free days.",
     popular: true,
     offerChat: true,
   },
@@ -131,7 +131,7 @@ const faqs: Faq[] = [
     id: "protection-cover",
     topic: "protection",
     q: "What does the Money-back Promise cover?",
-    a: "Your plan payment, in three cases: the home you contacted is fake, already taken, or not as shown. It doesn't cover rent or deposits you pay a landlord, which is why we say see it first. Had a problem with a landlord that isn't one of these? Report it. We look into every report and remove landlords who break our rules. It comes with the Self-service and Assisted plans.",
+    a: "Your Plus payment may be refunded, or you can choose 30 free days, if the home you contacted is fake, already taken or materially different from its listing. For price differences, include the listed amount and what the landlord quoted; routine updates or changes made afterwards do not automatically qualify. The promise covers Self-service and Assisted plans, not rent or deposits paid to a landlord. Report other listing issues and we will review them.",
   },
   {
     id: "payment-failed",

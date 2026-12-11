@@ -26,6 +26,22 @@ describe("TenantProtectionLink", () => {
     fireEvent.click(screen.getByRole("button", { name: "Money-back Promise" }));
 
     expect(await screen.findByRole("dialog")).toBeVisible();
-    expect(screen.getByText("Money back if it's fake, taken or not as shown")).toBeVisible();
+    expect(
+      screen.getByText("Money back if it's fake, taken or materially misrepresented"),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /Routine price updates, or changes made afterwards, do not automatically qualify/,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /we review whether the listing was materially misleading when you contacted them/,
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Read the full Money-back Promise" })).toHaveAttribute(
+      "href",
+      "/money-back",
+    );
   });
 });

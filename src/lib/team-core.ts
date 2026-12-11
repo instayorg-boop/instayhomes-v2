@@ -181,4 +181,5 @@ export const hasPermission = (
   permission: Permission,
 ) => !!member && can(member, permission);
 
-export type TeamResult = { ok: true; member: TeamMember } | { ok: false; error: string };
+export type TeamResult =
+  { ok: true; member: TeamMember; warning?: string } | { ok: false; error: string };

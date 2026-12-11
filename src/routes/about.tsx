@@ -67,7 +67,7 @@ const promises = [
   {
     icon: ShieldCheck,
     title: "Money-back Promise",
-    text: "Fake, taken or not as shown? Tell us within 30 days. Once we've checked, money back or 30 free days.",
+    text: "Fake, taken or materially different from its listing? Tell us within 30 days. Routine price updates don't automatically qualify.",
   },
   {
     icon: MessageCircle,

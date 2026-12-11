@@ -199,14 +199,20 @@ export const inviteMemberFn = createServerFn({ method: "POST" })
       email: member.email,
       role: roleLabel[member.role],
       origin: new URL(getRequest().url).origin,
+      mode: userId ? "login" : "signup",
     });
     await log(
       sb,
       member,
       "invite",
-      `Invited ${member.name} (${member.email}) as ${roleLabel[member.role]}${userId ? ", already has an account so they are active" : ""}${emailed ? ", email sent" : ""}`,
+      `Invited ${member.name} (${member.email}) as ${roleLabel[member.role]}${userId ? ", already has an account so they are active" : ""}${emailed ? ", email accepted by Resend" : ", invite email delivery failed"}`,
     );
-    return { ok: true, member };
+    const warning = emailed
+      ? undefined
+      : userId
+        ? "They were added to the team, but the notification email could not be sent. Ask them to sign in with this email address."
+        : "The invite is saved, but its email could not be sent. Check the app's Resend email configuration, then use Resend invite.";
+    return { ok: true, member, ...(warning ? { warning } : {}) };
   });
 
 /* ── Change role ── */
@@ -307,7 +313,7 @@ export const reactivateMemberFn = createServerFn({ method: "POST" })
     return { ok: true, member };
   });
 
-/* ── Resend: no email is sent yet, so this only records it ── */
+/* ── Resend the invite email ── */
 export const resendInviteFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ id: text(100) }))
   .handler(async ({ data }): Promise<TeamResult> => {
@@ -317,17 +323,17 @@ export const resendInviteFn = createServerFn({ method: "POST" })
     if (target.status !== "invited") return fail("This invite isn't waiting.");
     const { getRequest } = await import("@tanstack/react-start/server");
     const { sendInviteEmail } = await import("@/lib/db/invite-email.server");
-    await sendInviteEmail({
+    const emailed = await sendInviteEmail({
       name: target.name,
       email: target.email,
       role: roleLabel[target.role],
       origin: new URL(getRequest().url).origin,
+      mode: "signup",
     });
-    await log(
-      sb,
-      target,
-      "resend-invite",
-      `Reminded ${target.name} to sign in with ${target.email}`,
-    );
+    if (!emailed)
+      return fail(
+        "The invite is still waiting, but its email could not be sent. Check the app's Resend email configuration and try again.",
+      );
+    await log(sb, target, "resend-invite", `Resent the invite email to ${target.email}`);
     return { ok: true, member: target };
   });

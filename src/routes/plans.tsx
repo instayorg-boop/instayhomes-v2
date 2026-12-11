@@ -1027,6 +1027,12 @@ function PayScreen({
               <ShieldCheck className="size-4 text-success" /> Money-back Promise
             </TenantProtectionLink>
             <p className="text-pretty leading-5">
+              If a home you contacted is fake, already taken or materially different from its
+              listing, tell us within your 30 days. Routine price updates, or changes made
+              afterwards, do not automatically qualify. If we confirm a covered issue, choose a
+              refund of your Plus payment or 30 free days.
+            </p>
+            <p className="text-pretty leading-5">
               You pay Instay Homes Limited (PACRA no. {company.registrationNumber}). We never ask
               for your PIN.
             </p>

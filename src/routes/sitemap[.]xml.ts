@@ -7,7 +7,17 @@ import { universityPagePath } from "@/lib/university-pages";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 // /plans is left out: it is noindex (a checkout step, not a page to land on); /pricing covers it.
-const STATIC = ["/", "/search", "/blog", "/pricing", "/about", "/help", "/contact", "/landlords"];
+const STATIC = [
+  "/",
+  "/search",
+  "/blog",
+  "/pricing",
+  "/about",
+  "/help",
+  "/contact",
+  "/landlords",
+  "/money-back",
+];
 
 // Every public page: the site's own pages, each public university's page, each live home, each guide.
 export const Route = createFileRoute("/sitemap.xml")({

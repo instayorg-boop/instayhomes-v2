@@ -299,7 +299,7 @@ function SearchPage() {
       : `Accommodation near ${university.name}`
     : params.q
       ? `Homes matching "${params.q}"`
-      : "Student accommodation in Zambia";
+      : "Student accommodation in Lusaka";
 
   const loading = catalog.loading && !useServerHomes;
   const failed = catalog.failed && !useServerHomes;

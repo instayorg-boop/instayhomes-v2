@@ -28,6 +28,32 @@ describe("EmailSignIn email verification", () => {
     vi.mocked(verifySignupCode).mockResolvedValue({ error: null });
   });
 
+  it.each(["signup", "login"] as const)(
+    "explains returning users need a new account in %s mode",
+    (initialMode) => {
+      render(
+        <EmailSignIn
+          initialMode={initialMode}
+          heading={(title, description) => (
+            <>
+              <h1>{title}</h1>
+              <p>{description}</p>
+            </>
+          )}
+        />,
+      );
+
+      expect(screen.getByRole("note")).toHaveTextContent(
+        "We’ve moved to a new system, so old accounts weren’t carried over.",
+      );
+      expect(screen.getByRole("note")).toHaveTextContent(
+        initialMode === "signup"
+          ? "Please create a new account, even if you signed up before."
+          : "Choose Sign up below to create a new account.",
+      );
+    },
+  );
+
   it("requires the signup code, supports resend, and signs in after verification", async () => {
     render(
       <EmailSignIn

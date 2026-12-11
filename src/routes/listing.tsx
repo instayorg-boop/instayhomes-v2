@@ -814,23 +814,29 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                     The landlord hasn't added rooms yet. Message them to ask what's available.
                   </p>
                 ) : (
-                  <ShowAll
-                    items={listingRooms}
-                    limit={LIST_LIMIT.rooms}
-                    noun={["room type", "room types"]}
-                    className="mt-4 grid gap-3 sm:grid-cols-2"
-                    render={(room) => (
-                      <RoomCard
-                        key={room.id}
-                        room={room}
-                        deposit={roomDeposit(room, home.deposit)}
-                        depositAmount={roomDepositAmount(room, home.deposit)}
-                        onAsk={() => contactAbout(room)}
-                        hasPlus={Boolean(plan)}
-                        onOpenPhotos={() => setRoomGalleryId(room.id)}
-                      />
-                    )}
-                  />
+                  <>
+                    <p className="mt-2 text-[13px] text-muted-foreground">
+                      Rent and deposits are set by the landlord and can change. Confirm the current
+                      amount before paying, and report a listing if its price is wrong.
+                    </p>
+                    <ShowAll
+                      items={listingRooms}
+                      limit={LIST_LIMIT.rooms}
+                      noun={["room type", "room types"]}
+                      className="mt-4 grid gap-3 sm:grid-cols-2"
+                      render={(room) => (
+                        <RoomCard
+                          key={room.id}
+                          room={room}
+                          deposit={roomDeposit(room, home.deposit)}
+                          depositAmount={roomDepositAmount(room, home.deposit)}
+                          onAsk={() => contactAbout(room)}
+                          hasPlus={Boolean(plan)}
+                          onOpenPhotos={() => setRoomGalleryId(room.id)}
+                        />
+                      )}
+                    />
+                  </>
                 )}
               </section>
 
@@ -919,7 +925,8 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                 <div className="min-w-0">
                   <p className="type-subtitle">Something not right?</p>
                   <p className="mt-0.5 text-pretty text-[13px] text-muted-foreground">
-                    Fake, already taken or not as shown. Our team checks every report.
+                    Fake, already taken, misleading details or a price that looks wrong. Our team
+                    reviews every report.
                   </p>
                 </div>
                 <ReportHomeButton home={home} className="self-start border bg-card sm:self-auto" />

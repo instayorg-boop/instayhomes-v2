@@ -24,13 +24,15 @@ Project "instay homes V2" (`zkvrgedjueguagoxruye`). Code: `src/lib/auth.ts` (cli
 New users get a profile and the `student` role automatically. Admin access comes from the **team**
 (`public.team_members`), never from the client.
 
-- **Invites:** the invited person must sign up with the exact invited address and verify that
-  mailbox. Only then will the invitation link to their account.
+- **Invites:** the invited person must use the exact invited address and verify that mailbox before
+  an unregistered account joins the team.
 - **Invite from the admin:** an owner uses Team -> Invite someone. That inserts a `team_members` row
-  with status `invited`. When the person confirms that email (by signing up), the database trigger `link_team_invite` links their user, sets the row `active` and grants
-  the `admin` role. Only a _confirmed_ email counts. If the person already has a confirmed account, the
-  invite links and activates them immediately. No email is sent yet: tell them to sign in with the
-  invited address.
+  with status `invited` when they do not have a confirmed account. The app sends an invitation email
+  with a link to sign up using the invited address. Once that address is confirmed, the database
+  trigger `link_team_invite` links their user, sets the row `active` and grants the `admin` role.
+  If the person already has a confirmed account, the invite links and activates them immediately,
+  and the email opens the login page. If email delivery fails, the invitation stays recorded and
+  the admin UI warns; configure email and use **Resend invite**.
 - **The first owner** (nobody is on the team yet, so nobody can invite): insert an owner row with the
   service role / SQL editor, status `invited`. They become admin on their first confirmed sign-in:
 
@@ -83,6 +85,12 @@ server-only environment (if your host refuses names starting with `SUPABASE_`, u
 the Bearer token with `auth.getUser` and check `user_roles` for `admin`; the old
 `ALLOW_UNAUTHENTICATED_ADMIN` flag is gone. These app-server values are separate from Edge Function
 secrets.
+
+Admin team invitation messages are sent by the app server through Resend. Set `RESEND_API_KEY` and
+`RECEIPT_FROM` (a verified sender, for example `Instay Homes <team@yourdomain>`) in the app host's
+server environment. This is separate from Supabase Auth SMTP, which sends the new account's
+verification code. A missing key or rejected email leaves the invitation pending and shows a
+warning in the admin UI; it does not silently report successful delivery.
 
 Supabase Auth email is separate from Edge Function email. In **Authentication -> SMTP Settings**,
 configure Resend's SMTP host `smtp.resend.com`, port `465` or `587`, username `resend`, and a Resend

@@ -273,7 +273,7 @@ function AccountPage() {
                       </span>
                       <span className="block text-pretty text-[13px] text-muted-foreground">
                         {covered
-                          ? "Home fake, taken or not as advertised? Ask for a refund or credit."
+                          ? "Home fake, taken or materially different from its listing? Ask us to review it."
                           : "Get Plus to be covered by the Money-back Promise."}
                       </span>
                     </span>

@@ -20,6 +20,7 @@ import { Route as LandlordsRouteImport } from './routes/landlords'
 import { Route as ListingRouteImport } from './routes/listing'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MoneyBackRouteImport } from './routes/money-back'
 import { Route as OpeningSoonRouteImport } from './routes/opening-soon'
 import { Route as PlansRouteImport } from './routes/plans'
 import { Route as PricingRouteImport } from './routes/pricing'
@@ -110,6 +111,11 @@ const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MoneyBackRoute = MoneyBackRouteImport.update({
+  id: '/money-back',
+  path: '/money-back',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OpeningSoonRoute = OpeningSoonRouteImport.update({
@@ -305,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/listing': typeof ListingRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
+  '/money-back': typeof MoneyBackRoute
   '/opening-soon': typeof OpeningSoonRoute
   '/plans': typeof PlansRoute
   '/pricing': typeof PricingRoute
@@ -353,6 +360,7 @@ export interface FileRoutesByTo {
   '/listing': typeof ListingRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
+  '/money-back': typeof MoneyBackRoute
   '/opening-soon': typeof OpeningSoonRoute
   '/plans': typeof PlansRoute
   '/pricing': typeof PricingRoute
@@ -403,6 +411,7 @@ export interface FileRoutesById {
   '/listing': typeof ListingRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
+  '/money-back': typeof MoneyBackRoute
   '/opening-soon': typeof OpeningSoonRoute
   '/plans': typeof PlansRoute
   '/pricing': typeof PricingRoute
@@ -454,6 +463,7 @@ export interface FileRouteTypes {
     | '/listing'
     | '/llms.txt'
     | '/login'
+    | '/money-back'
     | '/opening-soon'
     | '/plans'
     | '/pricing'
@@ -502,6 +512,7 @@ export interface FileRouteTypes {
     | '/listing'
     | '/llms.txt'
     | '/login'
+    | '/money-back'
     | '/opening-soon'
     | '/plans'
     | '/pricing'
@@ -551,6 +562,7 @@ export interface FileRouteTypes {
     | '/listing'
     | '/llms.txt'
     | '/login'
+    | '/money-back'
     | '/opening-soon'
     | '/plans'
     | '/pricing'
@@ -601,6 +613,7 @@ export interface RootRouteChildren {
   ListingRoute: typeof ListingRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   LoginRoute: typeof LoginRoute
+  MoneyBackRoute: typeof MoneyBackRoute
   OpeningSoonRoute: typeof OpeningSoonRoute
   PlansRoute: typeof PlansRoute
   PricingRoute: typeof PricingRoute
@@ -690,6 +703,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/money-back': {
+      id: '/money-back'
+      path: '/money-back'
+      fullPath: '/money-back'
+      preLoaderRoute: typeof MoneyBackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/opening-soon': {
@@ -1019,6 +1039,7 @@ const rootRouteChildren: RootRouteChildren = {
   ListingRoute: ListingRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   LoginRoute: LoginRoute,
+  MoneyBackRoute: MoneyBackRoute,
   OpeningSoonRoute: OpeningSoonRoute,
   PlansRoute: PlansRoute,
   PricingRoute: PricingRoute,

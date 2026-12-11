@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/lib/db/client", () => ({ dbConfigured: false }));
+
 import {
   ago,
   can,
@@ -134,6 +136,7 @@ describe("team actions", () => {
       role: "support",
     });
     expect(inv.ok).toBe(true);
+    if (inv.ok) expect(inv.warning).toBe("Demo mode does not send invite emails.");
     const id = inv.ok ? inv.member.id : "";
     expect(readTeam().members.find((m) => m.id === id)?.status).toBe("invited");
     expect(
@@ -279,7 +282,9 @@ describe("team page helpers", () => {
   });
 
   it("resending an invite is logged, and only works for waiting invites", async () => {
-    expect((await resendInvite("t-lubasi")).ok).toBe(true);
+    const result = await resendInvite("t-lubasi");
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.warning).toBe("Demo mode does not send invite emails.");
     expect((await resendInvite("t-bupe")).ok).toBe(false);
     const log = readJson<{ action: string; entityId: string }[]>(auditKey, []);
     expect(log[0]).toMatchObject({ action: "resend-invite", entityId: "t-lubasi" });

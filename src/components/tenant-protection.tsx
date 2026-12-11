@@ -1,6 +1,6 @@
-// Money-back Promise: the wording lives here once. The home page shows it as a section; every other
-// page opens it in a bottom sheet (phones) or window (desktop) so nobody has to leave what they're doing.
+// Shared short summary; full terms are available on /money-back.
 import { CheckCircle2, ShieldCheck, X } from "@/components/icons";
+import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
@@ -16,12 +16,12 @@ const protectionPerks = [
     "We check each landlord's NRC and proof they own or manage the home, and review the photos, before it goes live.",
   ],
   [
-    "The listed price is the rule",
-    "Landlords must honour the rent, deposit and move-in date they list. If a landlord changes them, report it.",
+    "Check the latest rent and deposit",
+    "Landlords set rent and deposits, and these can change over time. Confirm the current amount before paying and report a listing if its price is wrong.",
   ],
   [
     "We act on every report",
-    "We look into every report, flag unfair lease terms, and remove dishonest landlords. Rent and deposits are between you and the landlord, so see the room before you pay them.",
+    "We review reports and act on dishonest listings. A routine price update or a change made after you contacted a landlord does not automatically qualify for a Plus refund. We review claims where the listing was materially misleading when you contacted them.",
   ],
 ] as const;
 
@@ -76,7 +76,7 @@ export function TenantProtectionSheet({
 }) {
   const isMobile = useIsMobile();
   const description =
-    "What happens if a home you contacted is fake, already taken or not as shown.";
+    "What happens if a home you contacted is fake, already taken or materially different from its listing.";
   const body = (
     <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">
       <div className="mb-4 flex items-start gap-3 rounded-xl border bg-card p-4">
@@ -84,15 +84,26 @@ export function TenantProtectionSheet({
           <img src={protectionBadgeImage} alt="" className="size-8 object-contain" />
         </span>
         <div className="min-w-0">
-          <p className="font-semibold">Money back if it&apos;s fake, taken or not as shown</p>
+          <p className="font-semibold">
+            Money back if it&apos;s fake, taken or materially misrepresented
+          </p>
           <p className="mt-1 text-[13px] leading-5 text-muted-foreground">
-            If a home you contacted turns out fake, already taken or not as shown, tell us within
-            your 30 days. Once we&apos;ve checked, choose your full payment back to mobile money or
-            30 free days.
+            If a home you contacted is fake, already taken or materially different from its listing,
+            tell us within your 30 days. For price differences, include the amount listed and what
+            the landlord quoted. Routine price updates, or changes made afterwards, do not
+            automatically qualify; we review whether the listing was materially misleading when you
+            contacted them. This promise comes with Self-service and Assisted. If we confirm a
+            covered issue, choose a refund of your Plus payment or 30 free days.
           </p>
         </div>
       </div>
       <ProtectionPerks />
+      <Link
+        to="/money-back"
+        className="mt-4 inline-flex min-h-10 items-center font-medium text-primary underline-offset-4 hover:underline"
+      >
+        Read the full Money-back Promise
+      </Link>
     </div>
   );
 

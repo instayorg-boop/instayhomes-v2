@@ -4,14 +4,13 @@ import { Globe } from "@/components/icons";
 import { Brand } from "@/components/brand";
 import type { ReactNode } from "react";
 import { registrationLine } from "@/lib/company";
-import { TenantProtectionLink } from "@/components/tenant-protection";
 import { goToHowItWorks } from "@/lib/how-it-works";
 import { useUniversities, type University } from "@/lib/universities";
 
 /** Footer labels that have a page. A label without one shows as plain text, never a dead link. */
 const pages: Record<
   string,
-  "/about" | "/help" | "/contact" | "/blog" | "/terms" | "/privacy" | "/landlords"
+  "/about" | "/help" | "/contact" | "/blog" | "/terms" | "/privacy" | "/landlords" | "/money-back"
 > = {
   About: "/about",
   "About us": "/about",
@@ -26,6 +25,7 @@ const pages: Record<
   "Terms of use": "/terms",
   Privacy: "/privacy",
   "Privacy policy": "/privacy",
+  "Money-back Promise": "/money-back",
   "List your property": "/landlords",
   "I'm a landlord": "/landlords",
   "Parents & family": "/help",
@@ -50,9 +50,6 @@ export function FooterLink({
         {text}
       </Link>
     );
-  }
-  if (label === "Money-back Promise") {
-    return <TenantProtectionLink className={className ?? ""}>{text}</TenantProtectionLink>;
   }
   if (label === "How it works") {
     return <HowItWorksLink className={className}>{text}</HowItWorksLink>;

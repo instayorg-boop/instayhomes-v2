@@ -39,7 +39,8 @@ import {
 
 /** Shows the result as a toast and returns whether it worked. */
 function done(result: TeamResult, message: string) {
-  if (result.ok) toast.success(message);
+  if (result.ok && result.warning) toast.warning(result.warning);
+  else if (result.ok) toast.success(message);
   else toast.error(result.error);
   return result.ok;
 }
@@ -149,7 +150,8 @@ export function InviteModal({
     const result = await inviteMember({ name, email, role });
     setBusy(false);
     if (!result.ok) return setErrors({ form: result.error });
-    toast.success(`Invited ${result.member.name} as ${roleLabel[role]}`);
+    if (result.warning) toast.warning(result.warning);
+    else toast.success(`Invited ${result.member.name} as ${roleLabel[role]}`);
     onOpenChange(false);
   };
 
@@ -163,7 +165,7 @@ export function InviteModal({
       size="lg"
       icon={<RoundIcon icon={UserPlus} />}
       title="Invite someone"
-      description="Add a person to the admin and choose what they can do."
+      description="Choose their role. We'll email them a link; new users create an account with this address and verify it, while existing users can sign in."
       footer={
         <>
           <button type="button" className={secondaryButton} onClick={() => onOpenChange(false)}>
@@ -230,9 +232,8 @@ export function InviteModal({
         <p className="flex items-start gap-2.5 rounded-2xl bg-muted/70 p-4 text-sm text-pretty text-muted-foreground">
           <Mail className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden />
           <span>
-            They'll get an email with a link to set up their account. Until then they show under
-            "Waiting to join".{" "}
-            <span className="font-medium text-foreground">No email is sent yet.</span>
+            If they already have a confirmed account, they'll be added right away. Otherwise they'll
+            appear under "Waiting to join" until they sign up with this email and verify it.
           </span>
         </p>
       </form>
@@ -339,10 +340,10 @@ function confirmCopy(task: Exclude<TeamTask, { kind: "role" }>): ConfirmCopy {
         tone: "brand",
         title: `Resend ${m.name}'s invite?`,
         reason: false,
-        description: `No email is sent yet. We'll note it in the activity log; ask them to sign in with ${m.email}.`,
+        description: `Send the team invitation email to ${m.email} again.`,
         confirm: "Resend invite",
-        note: "They join the team as soon as they set up their account.",
-        success: `Invite sent again to ${m.email}`,
+        note: "If they don't have an account yet, they can create one with this email and verify it to join. Existing account holders can sign in.",
+        success: `Invite email sent to ${m.email}`,
         run: () => resendInvite(m.id),
       };
     case "cancel":

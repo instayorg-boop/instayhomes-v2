@@ -103,12 +103,12 @@ const faqs = [
     "Yes. With Assisted (K399), an Instay Homes helper shortlists rooms and arranges viewings for you. Moving from abroad? Talk to our team about the International plan first.",
   ],
   [
-    "What if a listing is fake, not as shown or the price changes?",
-    "Tell us within 30 days of starting your plan. We usually check within 24 hours. If we confirm it, you choose: your money back or 30 free days. Landlords must honour the rent, deposit and move-in date they list.",
+    "What if a listing is fake, misleading or the price changes?",
+    "Tell us within your 30 days if a home you contacted is fake, already taken or materially different from its listing. For price differences, include the amount listed and what the landlord quoted. Routine price updates, or changes made afterwards, don't automatically qualify. We usually review within 24 hours. If we confirm a covered issue, choose your Plus payment back or 30 free days.",
   ],
   [
     "What if I don't find a room in 30 days?",
-    "Your plan simply ends and nothing renews. You can buy another 30 days whenever you're ready. Refunds cover homes that were fake, taken or not as shown.",
+    "Your plan simply ends and nothing renews. You can buy another 30 days whenever you're ready. The Money-back Promise covers homes that were fake, taken or materially different from their listing when you contacted the landlord; ordinary later price updates don't automatically qualify.",
   ],
 ] as const;
 
@@ -275,13 +275,15 @@ function Index() {
                 <ShieldCheck aria-hidden="true" className="size-3.5" /> 30-day money-back promise
               </span>
               <h2 id="tp-h" className={cn(sectionTitle, "mt-3 text-2xl sm:text-3xl")}>
-                Fake or already taken? Get your money back.
+                Fake, taken or materially misrepresented? You may qualify for money back.
               </h2>
               <p className="mt-3 text-muted-foreground max-w-sm">
-                Report it within 30 days and choose a full refund of your plan or 30 free days.
+                Report it within 30 days. If confirmed, choose a refund of your Plus payment or 30
+                free days.
               </p>
               <p className="mt-2 text-sm text-muted-foreground  max-w-sm">
-                Rent and deposits go to the landlord, so see the room before you pay.
+                Routine price updates don&apos;t automatically qualify. Rent and deposits go to the
+                landlord, so see the room before you pay.
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-4">
                 <Link
@@ -291,7 +293,7 @@ function Index() {
                   How to claim <ArrowRight aria-hidden="true" className="size-4" />
                 </Link>
                 <Link
-                  to="/claim"
+                  to="/money-back"
                   className="font-medium text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-300"
                 >
                   Full details

@@ -33,8 +33,8 @@ export function buildLlmsTxt({ universities, liveHomes, prices, guides }: LlmsFa
     "## How it works",
     `- Browsing is free. Instay Plus (K${selfService} for 30 days, one payment that doesn't renew) unlocks chatting with every landlord on WhatsApp. Assisted (K${assisted}) adds a helper who shortlists rooms and arranges viewings.`,
     "- Before a home goes live, we check the landlord's NRC and proof they own or manage it, and review the photos. Landlords who pass get a blue tick.",
-    "- Money-back Promise: if a home a student contacted turns out fake, already taken or not as shown, they tell us within their 30 days and, once we've checked, choose their payment back or 30 free days.",
-    "- Rent and deposit are agreed with the landlord directly, after a viewing. They are never paid through the site.",
+    "- Money-back Promise: if a home a student contacted is fake, already taken or materially different from its listing, they tell us within their 30 days. Routine price updates or changes made afterwards do not automatically qualify. If we confirm a covered issue, they can choose a Plus refund or 30 free days.",
+    "- Landlords set rent and deposits, which can change over time. Students should confirm the current amount before paying; rent and deposits are paid to the landlord, never through the site.",
     "",
   ];
   if (universities.length > 0) {

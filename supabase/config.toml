@@ -10,6 +10,9 @@ content_path = "./supabase/templates/confirmation.html"
 [functions.admin-deletion]
 verify_jwt = true
 
+[functions.send-team-invite]
+verify_jwt = true
+
 [functions.lipila-webhook]
 verify_jwt = false
 

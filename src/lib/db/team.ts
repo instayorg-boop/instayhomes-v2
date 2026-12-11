@@ -193,25 +193,25 @@ export const inviteMemberFn = createServerFn({ method: "POST" })
     }
     const member = toTeamMember(row);
     const { getRequest } = await import("@tanstack/react-start/server");
+    const request = getRequest();
     const { sendInviteEmail } = await import("@/lib/db/invite-email.server");
     const emailed = await sendInviteEmail({
-      name: member.name,
-      email: member.email,
-      role: roleLabel[member.role],
-      origin: new URL(getRequest().url).origin,
+      memberId: member.id,
+      origin: new URL(request.url).origin,
       mode: userId ? "login" : "signup",
+      authorization: request.headers.get("authorization") ?? "",
     });
     await log(
       sb,
       member,
       "invite",
-      `Invited ${member.name} (${member.email}) as ${roleLabel[member.role]}${userId ? ", already has an account so they are active" : ""}${emailed ? ", email accepted by Resend" : ", invite email delivery failed"}`,
+      `Invited ${member.name} (${member.email}) as ${roleLabel[member.role]}${userId ? ", already has an account so they are active" : ""}${emailed.ok ? ", email accepted by Resend" : ", invite email delivery failed"}`,
     );
-    const warning = emailed
+    const warning = emailed.ok
       ? undefined
       : userId
-        ? "They were added to the team, but the notification email could not be sent. Ask them to sign in with this email address."
-        : "The invite is saved, but its email could not be sent. Check the app's Resend email configuration, then use Resend invite.";
+        ? `They were added to the team, but the notification email could not be sent. Ask them to sign in with this email address. ${emailed.error}`
+        : `The invite is saved, but its email could not be sent. Check the send-team-invite Edge Function configuration, then use Resend invite. ${emailed.error}`;
     return { ok: true, member, ...(warning ? { warning } : {}) };
   });
 
@@ -322,17 +322,17 @@ export const resendInviteFn = createServerFn({ method: "POST" })
     if (!target) return fail("We couldn't find this person.");
     if (target.status !== "invited") return fail("This invite isn't waiting.");
     const { getRequest } = await import("@tanstack/react-start/server");
+    const request = getRequest();
     const { sendInviteEmail } = await import("@/lib/db/invite-email.server");
     const emailed = await sendInviteEmail({
-      name: target.name,
-      email: target.email,
-      role: roleLabel[target.role],
-      origin: new URL(getRequest().url).origin,
+      memberId: target.id,
+      origin: new URL(request.url).origin,
       mode: "signup",
+      authorization: request.headers.get("authorization") ?? "",
     });
-    if (!emailed)
+    if (!emailed.ok)
       return fail(
-        "The invite is still waiting, but its email could not be sent. Check the app's Resend email configuration and try again.",
+        `The invite is still waiting, but its email could not be sent. Check the send-team-invite Edge Function configuration and try again. ${emailed.error}`,
       );
     await log(sb, target, "resend-invite", `Resent the invite email to ${target.email}`);
     return { ok: true, member: target };

@@ -2,10 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { sendInviteEmail } from "@/lib/db/invite-email.server";
 
 const invite = {
-  name: "Amina Banda",
-  email: "amina@example.com",
-  role: "Support",
+  memberId: "member-1",
   origin: "https://instayhomes.com",
+  authorization: "Bearer user-session-token",
 };
 
 afterEach(() => {
@@ -14,36 +13,55 @@ afterEach(() => {
 });
 
 describe("sendInviteEmail", () => {
-  it.each(["signup", "login"] as const)("sends the invitee to %s mode", async (mode) => {
-    vi.stubEnv("RESEND_API_KEY", "test-token");
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 200 }));
+  it.each(["signup", "login"] as const)("calls the Edge Function for %s mode", async (mode) => {
+    vi.stubEnv("SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "publishable-test-key");
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await sendInviteEmail({ ...invite, mode })).toBe(true);
+    expect(await sendInviteEmail({ ...invite, mode })).toEqual({ ok: true });
 
-    const request = fetchMock.mock.calls[0]?.[1];
-    const body = JSON.parse(String(request?.body)) as { to: string[]; html: string; text: string };
-    expect(body.to).toEqual([invite.email]);
-    expect(body.html).toContain(`mode=${mode}`);
-    expect(body.html).toContain(mode === "signup" ? "Create your account" : "Log in");
-    expect(body.text).toContain("from=%2Fadmin");
-    if (mode === "signup") expect(body.text).toContain("verify it to activate your team access");
+    const [url, request] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe("https://project.supabase.co/functions/v1/send-team-invite");
+    expect(request?.headers).toMatchObject({
+      apikey: "publishable-test-key",
+      authorization: invite.authorization,
+    });
+    expect(JSON.parse(String(request?.body))).toEqual({
+      memberId: invite.memberId,
+      origin: invite.origin,
+      mode,
+    });
   });
 
-  it("reports missing Resend configuration without attempting a request", async () => {
-    vi.stubEnv("RESEND_API_KEY", "");
+  it("reports missing Supabase configuration without attempting a request", async () => {
+    vi.stubEnv("SUPABASE_URL", "");
+    vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "");
     const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await sendInviteEmail({ ...invite, mode: "signup" })).toBe(false);
+    expect(await sendInviteEmail({ ...invite, mode: "signup" })).toMatchObject({
+      ok: false,
+      error: "Supabase URL and publishable key must be configured on the server.",
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("reports provider rejection instead of claiming the email was sent", async () => {
-    vi.stubEnv("RESEND_API_KEY", "test-token");
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
+  it("surfaces Edge Function errors instead of claiming the email was sent", async () => {
+    vi.stubEnv("SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "publishable-test-key");
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ error: "Resend is not configured." }), { status: 503 }),
+      );
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await sendInviteEmail({ ...invite, mode: "signup" })).toBe(false);
+    expect(await sendInviteEmail({ ...invite, mode: "signup" })).toEqual({
+      ok: false,
+      error: "Resend is not configured.",
+    });
   });
 });

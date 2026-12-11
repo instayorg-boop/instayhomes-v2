@@ -86,11 +86,14 @@ the Bearer token with `auth.getUser` and check `user_roles` for `admin`; the old
 `ALLOW_UNAUTHENTICATED_ADMIN` flag is gone. These app-server values are separate from Edge Function
 secrets.
 
-Admin team invitation messages are sent by the app server through Resend. Set `RESEND_API_KEY` and
-`RECEIPT_FROM` (a verified sender, for example `Instay Homes <team@yourdomain>`) in the app host's
-server environment. This is separate from Supabase Auth SMTP, which sends the new account's
-verification code. A missing key or rejected email leaves the invitation pending and shows a
-warning in the admin UI; it does not silently report successful delivery.
+Admin team invitation messages are sent by the `send-team-invite` Supabase Edge Function. It checks
+the caller's JWT and requires an active owner team member, then reads the invitee details from
+`team_members` before sending. Set `RESEND_API_KEY` and `RECEIPT_FROM` (a verified sender, for
+example `Instay Homes <team@yourdomain>`) in Supabase -> Edge Function Secrets. The app forwards
+the signed-in owner's JWT and the project publishable key; no Resend secret is needed on the app
+host. This is separate from Supabase Auth SMTP, which sends a new account's verification code. If
+the Edge Function or email provider rejects a send, the invitation remains recorded and the admin
+UI shows the failure. Deploy it with `supabase functions deploy send-team-invite`.
 
 Supabase Auth email is separate from Edge Function email. In **Authentication -> SMTP Settings**,
 configure Resend's SMTP host `smtp.resend.com`, port `465` or `587`, username `resend`, and a Resend

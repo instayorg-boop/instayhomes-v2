@@ -1,46 +1,79 @@
-// SERVER ONLY. Emails a team invite through Resend. Best effort: returns false (and the invite
-// still stands) when the key is not set on the host or Resend refuses.
+// SERVER ONLY. Calls the authenticated Supabase Edge Function that sends team invitation email.
+import { supabaseUrl } from "@/lib/db/env.server";
+
+type InviteEmailResult = { ok: true } | { ok: false; error: string };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 export async function sendInviteEmail(to: {
-  name: string;
-  email: string;
-  role: string;
+  memberId: string;
   origin: string;
   mode: "signup" | "login";
-}): Promise<boolean> {
-  const key = process.env["RESEND_API_KEY"];
-  if (!key) return false;
-  const from = process.env["RECEIPT_FROM"] ?? "Instay Homes <hello@instayhomes.com>";
-  const link = new URL("/login", to.origin);
-  link.searchParams.set("from", "/admin");
-  link.searchParams.set("mode", to.mode);
-  const first = to.name.split(" ")[0] || "there";
-  const signup = to.mode === "signup";
-  const action = signup ? "Create your account" : "Log in";
-  const escapeHtml = (value: string) =>
-    value.replace(
-      /[&<>"']/g,
-      (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!,
-    );
-  const instructions = signup
-    ? `Create your account with this email address, ${to.email}, and verify it to activate your team access.`
-    : `Log in with this email address, ${to.email}, to open your team dashboard.`;
-  const text = `Hi ${first},\n\nYou've been invited to join the Instay Homes team as ${to.role}.\n\n${instructions}\n\n${link}\n\nInstay Homes, Lusaka, Zambia`;
-  const html = `<div style="font-family:Inter,Arial,sans-serif;background:#f6f6f4;padding:24px"><div style="max-width:480px;margin:0 auto;background:#fff;border-radius:16px;padding:28px;color:#1a1a1a"><p style="text-align:center;font-weight:600;font-size:18px;margin:0 0 20px">Instay Homes</p><p style="margin:0 0 12px">Hi ${escapeHtml(first)},</p><p style="margin:0 0 20px">You've been invited to join the Instay Homes team as <b>${escapeHtml(to.role)}</b>. ${escapeHtml(instructions)}</p><p style="text-align:center;margin:0 0 20px"><a href="${escapeHtml(link.toString())}" style="background:#16a34a;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;display:inline-block">${action}</a></p><p style="font-size:12px;color:#777;text-align:center;margin:0">Instay Homes, Lusaka, Zambia</p></div></div>`;
+  authorization: string;
+}): Promise<InviteEmailResult> {
+  const url = supabaseUrl();
+  const key =
+    process.env["SUPABASE_PUBLISHABLE_KEY"] ??
+    process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ??
+    (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined);
+  if (!url || !key) {
+    return {
+      ok: false,
+      error: "Supabase URL and publishable key must be configured on the server.",
+    };
+  }
+  if (!/^Bearer\s+\S+$/i.test(to.authorization)) {
+    return {
+      ok: false,
+      error: "The signed-in admin session could not be forwarded to the invite service.",
+    };
+  }
+
+  let response: Response;
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    response = await fetch(`${url.replace(/\/+$/, "")}/functions/v1/send-team-invite`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: {
+        apikey: key,
+        authorization: to.authorization,
+        "content-type": "application/json",
+      },
       body: JSON.stringify({
-        from,
-        to: [to.email],
-        reply_to: "hello@instayhomes.com",
-        subject: "You're invited to the Instay Homes team",
-        html,
-        text,
+        memberId: to.memberId,
+        origin: to.origin,
+        mode: to.mode,
       }),
     });
-    return res.ok;
-  } catch {
-    return false;
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "Could not reach the invite email service.",
+    };
   }
+
+  let result: unknown;
+  try {
+    result = await response.json();
+  } catch {
+    return {
+      ok: false,
+      error: `The invite email service returned an unreadable response (${response.status}).`,
+    };
+  }
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      error:
+        isRecord(result) && typeof result["error"] === "string"
+          ? result["error"]
+          : `The invite email service rejected the request (${response.status}).`,
+    };
+  }
+  if (!isRecord(result) || result["ok"] !== true) {
+    return { ok: false, error: "The invite email service did not confirm sending the email." };
+  }
+  return { ok: true };
 }

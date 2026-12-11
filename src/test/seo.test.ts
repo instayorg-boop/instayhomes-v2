@@ -8,6 +8,7 @@ import {
   homeLd,
   organizationLd,
   roundCoord,
+  shareImage,
 } from "@/lib/seo";
 import { company } from "@/lib/company";
 
@@ -121,5 +122,33 @@ describe("public listing query", () => {
   it("never asks the database for the exact position", () => {
     const top = SELECT.split("listing_photos")[0]!;
     expect(top).not.toMatch(/\blat\b|\blng\b|\*/);
+  });
+});
+
+describe("shareImage", () => {
+  it("resizes our own R2 photos through Vercel's image endpoint", () => {
+    const src = "https://images-dev.instayhomes.com/listings/home-1/photo.jpg";
+    expect(shareImage(src)).toBe(
+      `https://instayhomes.com/_vercel/image?url=${encodeURIComponent(src)}&w=1200&q=75`,
+    );
+  });
+
+  it("uses a path for the site's own files", () => {
+    expect(shareImage("https://instayhomes.com/coral-heart-door-icon.png", 640)).toBe(
+      "https://instayhomes.com/_vercel/image?url=%2Fcoral-heart-door-icon.png&w=640&q=75",
+    );
+    expect(shareImage("/coral-heart-door-icon.png", 640)).toContain(
+      "url=%2Fcoral-heart-door-icon.png",
+    );
+  });
+
+  it("leaves other hosts alone and refuses non-https or empty sources", () => {
+    const unsplash = "https://images.unsplash.com/photo-1?w=1170";
+    expect(shareImage(unsplash)).toBe(unsplash);
+    expect(shareImage("http://images-dev.instayhomes.com/a.jpg")).toBe("");
+    expect(shareImage("https://evilinstayhomes.com/a.jpg")).toBe(
+      "https://evilinstayhomes.com/a.jpg",
+    );
+    expect(shareImage("")).toBe("");
   });
 });

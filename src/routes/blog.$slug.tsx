@@ -1,4 +1,4 @@
-import { articleLd, breadcrumbLd, canonical } from "@/lib/seo";
+import { abs, articleLd, breadcrumbLd, canonical, shareImage } from "@/lib/seo";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -55,14 +55,15 @@ export const Route = createFileRoute("/blog/$slug")({
             { property: "og:title", content: `${guide.title} | Instay Homes` },
             { property: "og:description", content: guide.dek },
             { property: "og:type", content: "article" },
+            { property: "og:url", content: abs(`/blog/${guide.slug}`) },
             { name: "twitter:card", content: "summary_large_image" },
             ...(guide.image.startsWith("https://")
               ? [
-                  { property: "og:image", content: guide.image },
+                  { property: "og:image", content: shareImage(guide.image) },
                   { property: "og:image:alt", content: guide.imageAlt },
                   { name: "twitter:image:alt", content: guide.imageAlt },
                   { property: "article:published_time", content: guide.published },
-                  { name: "twitter:image", content: guide.image },
+                  { name: "twitter:image", content: shareImage(guide.image) },
                 ]
               : []),
           ]

@@ -22,6 +22,31 @@ export const SOCIAL = {
 export const socialLinks = (social: Record<string, string> = SOCIAL) =>
   Object.entries(social).filter(([, url]) => url.startsWith("https://")) as [string, string][];
 
+/** Hosts whose images the share-image resizer may fetch (listing photos live on R2 under these). */
+const SHARE_IMAGE_HOST = /^(?:[a-z0-9-]+\.)*instayhomes\.com$/i;
+/** Widths the resizer allows. Keep in step with `images.sizes` in vite.config.ts. */
+export const SHARE_IMAGE_WIDTHS = [640, 1200] as const;
+
+/**
+ * An absolute preview image for og:image / twitter:image that chat apps will actually show.
+ * WhatsApp drops preview images that are too heavy (roughly over 300 KB), and listing photos are
+ * stored up to 1600 px, so our own images go through Vercel's resizer at 1200 px wide. Images on
+ * other hosts (Unsplash, already sized) are returned as they are.
+ */
+export const shareImage = (src: string, width: (typeof SHARE_IMAGE_WIDTHS)[number] = 1200) => {
+  if (!src) return "";
+  let url: URL;
+  try {
+    url = new URL(src, SITE_URL);
+  } catch {
+    return "";
+  }
+  if (url.protocol !== "https:") return "";
+  if (!SHARE_IMAGE_HOST.test(url.hostname)) return url.href;
+  const source = url.origin === SITE_URL ? url.pathname : url.href;
+  return `${SITE_URL}/_vercel/image?url=${encodeURIComponent(source)}&w=${width}&q=75`;
+};
+
 export const abs = (path: string) => (path === "/" ? SITE_URL : `${SITE_URL}${path}`);
 export const canonical = (path: string) => ({ rel: "canonical", href: abs(path) });
 

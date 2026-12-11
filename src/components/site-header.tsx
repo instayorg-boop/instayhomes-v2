@@ -41,9 +41,15 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    // The strips change height without a scroll (the opening-day countdown comes and goes).
+    const strip = document.getElementById("registered-strip");
+    const observer =
+      strip && typeof ResizeObserver !== "undefined" ? new ResizeObserver(onScroll) : null;
+    if (strip) observer?.observe(strip);
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      observer?.disconnect();
     };
   }, []);
 

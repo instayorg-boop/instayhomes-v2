@@ -377,7 +377,7 @@ function SearchPage() {
       {/* Large screens: the sidebar sits on the page colour and the results are an inset panel
           that scrolls by itself. Smaller screens scroll the whole page. The 2rem is the
           registration strip. */}
-      <div className="min-h-[calc(100svh-2rem)] bg-page text-foreground lg:flex lg:h-[calc(100dvh-2rem)] lg:overflow-hidden">
+      <div className="min-h-[calc(100svh-var(--top-strip-h,2rem))] bg-page text-foreground lg:flex lg:h-[calc(100dvh-var(--top-strip-h,2rem))] lg:overflow-hidden">
         <aside className="hidden w-[232px] shrink-0 flex-col gap-4 p-3 lg:flex">
           <Link
             to="/"
@@ -396,8 +396,8 @@ function SearchPage() {
 
         <div className="min-w-0 flex-1 lg:py-2 lg:pr-2">
           <div className="min-h-full bg-background lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden lg:rounded-2xl lg:border">
-            {/* top-8: just below the registration strip while the page scrolls. */}
-            <header className="sticky top-8 z-40 border-b bg-background px-4 py-3 sm:px-6 lg:static">
+            {/* Just below the top strips while the page scrolls (2rem, more on opening day). */}
+            <header className="sticky top-[var(--top-strip-h,2rem)] z-40 border-b bg-background px-4 py-3 sm:px-6 lg:static">
               <div className="mx-auto max-w-6xl">
                 <div className="flex items-center gap-2">
                   <BackButton />

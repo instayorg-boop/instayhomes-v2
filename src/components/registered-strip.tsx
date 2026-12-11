@@ -1,7 +1,7 @@
 // A thin strip at the very top of every student page: we're a registered company, and here's
 // how to check. It sticks to the top, even while scrolling. "Check us" opens the
 // registration details in place (a sheet on phones, a window on desktop) instead of a new page.
-// On opening day, until paying for access opens at 17:00, a slim countdown bar sits above it.
+// On opening day, until paying for access opens, a slim countdown bar sits above it.
 import { useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -46,7 +46,7 @@ export function RegisteredStrip() {
           underneath it, even while an iPhone bounces the page. Once you scroll it stays pinned
           to the top; the site header sits just below it. */}
       <div id="registered-strip" className="sticky top-0 z-50">
-        {/* Opening day only: a slim countdown above the registration strip until 17:00. */}
+        {/* Opening day only: a slim countdown above the registration strip until payments open. */}
         {payments.paused && (
           <div className="flex h-6 w-full items-center justify-center gap-1.5 bg-primary px-4 text-[11px] font-medium text-primary-foreground md:text-xs">
             <Clock className="size-3 shrink-0" />

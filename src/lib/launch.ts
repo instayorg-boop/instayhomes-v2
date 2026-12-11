@@ -1,14 +1,13 @@
 // Opening day, 11 December 2026 (Lusaka time, UTC+2).
-// Browsing opened early that morning; paying for access opens at 17:00. The database holds the
-// same payment time in a trigger on public.payments
-// (supabase/migrations/20261211100000_pause_payments_until_opening.sql), so a payment can't be
-// started before then even by calling the payment functions directly. Change both together.
+// Browsing opened early that morning. Paying for access was planned for 17:00 but opened early,
+// at 11:45, at the owner's request; the database lock that held payments back until then was
+// removed (supabase/migrations/20261211114500_unlock_payments_now.sql).
 
 /** When students can browse listings, search and university pages. */
 export const BROWSING_OPEN_AT = Date.parse("2026-12-11T00:00:00+02:00");
 
 /** When students can pay for access. */
-export const PAYMENTS_OPEN_AT = Date.parse("2026-12-11T17:00:00+02:00");
+export const PAYMENTS_OPEN_AT = Date.parse("2026-12-11T11:45:00+02:00");
 
 /** The opening time the countdown counts down to: paying for access. */
 export const LAUNCH_AT = PAYMENTS_OPEN_AT;

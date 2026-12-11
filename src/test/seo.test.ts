@@ -115,3 +115,11 @@ describe("organisation structured data", () => {
     expect(company.phone.replace(/\D/g, "")).toMatch(/^260\d{9}$/);
   });
 });
+
+import { SELECT } from "@/lib/db/homes";
+describe("public listing query", () => {
+  it("never asks the database for the exact position", () => {
+    const top = SELECT.split("listing_photos")[0]!;
+    expect(top).not.toMatch(/\blat\b|\blng\b|\*/);
+  });
+});

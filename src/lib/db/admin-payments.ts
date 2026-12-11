@@ -2,7 +2,7 @@
 // payments edge function (after Lenco confirms), read here with the admin's finance permission.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { AdminUser, Payment, PaymentMethod, Subscription } from "@/lib/admin-users";
+import type { AdminUser, Payment, PaymentMethod, Source, Subscription } from "@/lib/admin-users";
 import type { PlanId } from "@/lib/plus";
 
 export type RealPayments = {
@@ -17,6 +17,17 @@ const METHOD: Record<string, PaymentMethod> = {
   zamtel: "zamtel-kwacha",
 };
 const FIFTEEN_MIN = 15 * 60_000;
+const SOURCES: readonly Source[] = [
+  "instagram",
+  "tiktok",
+  "facebook",
+  "whatsapp",
+  "google",
+  "friend",
+  "promo",
+  "other",
+];
+const isSource = (s: string): s is Source => (SOURCES as readonly string[]).includes(s);
 
 export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
   async (): Promise<RealPayments> => {
@@ -31,7 +42,7 @@ export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
     // Everyone who has an account: their profile, plus the email from the sign-in record.
     const profiles = await sb
       .from("profiles")
-      .select("id, name, phone, university_id, created_at")
+      .select("id, name, phone, university_id, created_at, source, source_detail")
       .order("created_at", { ascending: false })
       .limit(5000);
     if (profiles.error) throw profiles.error;
@@ -94,8 +105,9 @@ export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
         phone: u.phone,
         universityId: u.university_id,
         signedUpAt: u.created_at,
-        source: "other",
-        sourceDetail: null,
+        // Set at sign-up when the person came through a tracking link from the Traffic page.
+        source: isSource(u.source ?? "") ? (u.source as Source) : "other",
+        sourceDetail: u.source_detail ?? null,
         promoCode: null,
       }));
     return { users, payments, subscriptions };

@@ -25,6 +25,8 @@ import { OfflineBanner } from "@/components/offline-banner";
 import { NotFoundPage } from "@/components/not-found";
 import { SalesAgentWidget } from "@/components/SalesAgentWidget";
 import { isLaunchGateActive } from "@/lib/launch";
+import { captureArrival, linkCodeFrom } from "@/lib/arrival";
+import { recordCampaignVisitFn } from "@/lib/db/campaign-visits";
 
 function NotFoundComponent() {
   return <NotFoundPage />;
@@ -79,8 +81,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       new URLSearchParams(location.searchStr).get("from")?.startsWith("/admin") === true;
 
     if (openingSoon && !gateActive) throw redirect({ to: "/" });
-    if (gateActive && !admin && !openingSoon && !adminLogin)
-      throw redirect({ to: "/opening-soon" });
+    if (gateActive && !admin && !openingSoon && !adminLogin) {
+      // Keep a tracking link's code (?src=) so the visit still counts on the opening-soon page.
+      const src = linkCodeFrom(location.searchStr);
+      throw redirect({ href: src ? `/opening-soon?src=${src}` : "/opening-soon" });
+    }
   },
   head: () => ({
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -174,6 +179,15 @@ function PostHogIdentity() {
   return null;
 }
 
+/** Remembers a tracking link (?src=) from the admin Traffic page and counts the visit once. */
+function ArrivalCapture() {
+  useEffect(() => {
+    const slug = captureArrival(window.location.search);
+    if (slug) recordCampaignVisitFn({ data: { slug } }).catch(() => {});
+  }, []);
+  return null;
+}
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
@@ -234,6 +248,7 @@ function RootComponent() {
       )}
       {!admin && !openingSoon && <WelcomeCard />}
       {posthogToken ? <PostHogIdentity /> : null}
+      {!admin && <ArrivalCapture />}
       {!openingSoon && <OfflineBanner />}
       {!openingSoon && <SalesAgentWidget />}
     </QueryClientProvider>

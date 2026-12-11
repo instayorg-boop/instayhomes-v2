@@ -13,8 +13,8 @@ import {
 } from "@/lib/launch";
 
 describe("launch schedule", () => {
-  it("opens at 5 pm Lusaka time on 11 December 2026", () => {
-    expect(LAUNCH_AT).toBe(Date.parse("2026-12-11T15:00:00Z"));
+  it("opens paying for access at 11:45 Lusaka time on 11 December 2026", () => {
+    expect(LAUNCH_AT).toBe(Date.parse("2026-12-11T09:45:00Z"));
     expect(isLaunchOpen(LAUNCH_AT - 1)).toBe(false);
     expect(isLaunchOpen(LAUNCH_AT)).toBe(true);
     expect(PAYMENTS_OPEN_AT).toBe(LAUNCH_AT);
@@ -35,7 +35,7 @@ describe("launch schedule", () => {
   });
 });
 
-describe("opening day: browse first, pay from 17:00", () => {
+describe("opening day: browse first, then pay", () => {
   it("opens browsing at the start of 11 December, before payments", () => {
     expect(BROWSING_OPEN_AT).toBe(Date.parse("2026-12-10T22:00:00Z"));
     expect(BROWSING_OPEN_AT).toBeLessThan(PAYMENTS_OPEN_AT);
@@ -54,7 +54,7 @@ describe("opening day: browse first, pay from 17:00", () => {
   });
 
   it("labels the time left until payments open", () => {
-    expect(paymentsCountdownLabel(Date.parse("2026-12-11T08:47:15Z"))).toBe("06:12:45");
+    expect(paymentsCountdownLabel(Date.parse("2026-12-11T08:47:15Z"))).toBe("00:57:45");
     expect(paymentsCountdownLabel(PAYMENTS_OPEN_AT - 1_000)).toBe("00:00:01");
     expect(paymentsCountdownLabel(PAYMENTS_OPEN_AT - 26 * 3_600_000)).toBe("26:00:00");
     expect(paymentsCountdownLabel(PAYMENTS_OPEN_AT + 5_000)).toBe("00:00:00");

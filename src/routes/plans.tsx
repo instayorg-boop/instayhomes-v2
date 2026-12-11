@@ -557,7 +557,7 @@ function PayScreen({
   const switchPlanRef = useRef(onSwitchPlan);
   switchPlanRef.current = onSwitchPlan;
   const online = useOnline();
-  // Paying for access stays paused until 17:00 on opening day; the database refuses it too.
+  // Paying for access stays paused until PAYMENTS_OPEN_AT on opening day.
   const payments = usePaymentsCountdown();
   const posthog = usePostHog();
   const authUserId = getAuthState().user?.id;

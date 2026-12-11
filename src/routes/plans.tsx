@@ -1,4 +1,5 @@
 import { canonical } from "@/lib/seo";
+import { WhyPayLink } from "@/components/why-pay-link";
 import { company } from "@/lib/company";
 import coralHeartDoorIcon from "@/assets/coral-heart-door-icon.png";
 import { AccessReassurance } from "@/components/access-explainer";
@@ -1050,7 +1051,7 @@ function PayScreen({
             </p>
             <p className="text-pretty leading-5">
               You pay Instay Homes Limited (PACRA no. {company.registrationNumber}). We never ask
-              for your PIN.
+              for your PIN. <WhyPayLink className="text-[13px]" />
             </p>
             <AccessReassurance className="mt-2" />
           </div>

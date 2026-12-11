@@ -18,6 +18,7 @@ import {
 import { AirtelLogo, MtnLogo } from "@/components/payment-logos";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { WhyPayLink } from "@/components/why-pay-link";
 import { accessPeriod, intlBilling, plans, recommendedPlanId, usePlanPrices } from "@/lib/plus";
 
 export const Route = createFileRoute("/pricing")({
@@ -165,6 +166,9 @@ function PricingPage() {
 
           <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-5">
             <AccessReassurance className="max-w-2xl text-sm" />
+            <p className="mt-1 text-sm">
+              <WhyPayLink label="Why you pay before you visit" />
+            </p>
             <AccessComparison />
           </div>
 
@@ -196,7 +200,21 @@ function PricingPage() {
 
           <section className="mx-auto max-w-6xl px-4 sm:px-6 mt-8">
             <h2 className={sectionTitle}>Questions about pricing</h2>
-            <FaqList className="mt-3" items={questions.map(([q, a]) => ({ id: q, q, a }))} />
+            <FaqList
+              className="mt-3"
+              items={questions.map(([q, a]) => ({
+                id: q,
+                q,
+                a:
+                  q === "Why do students pay and not landlords?" ? (
+                    <>
+                      {a} <WhyPayLink label="Read why you pay before you visit" />
+                    </>
+                  ) : (
+                    a
+                  ),
+              }))}
+            />
           </section>
 
           <PhotoCta

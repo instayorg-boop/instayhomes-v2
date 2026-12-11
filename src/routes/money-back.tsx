@@ -5,6 +5,7 @@ import { button } from "@/components/calm-ui";
 import { PageHero, PagePanel } from "@/components/page-bits";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { WhyPayLink } from "@/components/why-pay-link";
 
 const description =
   "What Instay Homes' Money-back Promise covers, how price changes are handled, and how to ask us to review a claim.";
@@ -129,6 +130,10 @@ function MoneyBackPage() {
               <Link to="/claim" className={`${button.primary} mt-4`}>
                 Ask us to review a claim <ArrowRight className="size-4" />
               </Link>
+              <p className="mt-4 text-[13px] text-muted-foreground">
+                Wondering why access is paid before a visit?{" "}
+                <WhyPayLink label="Why you pay before you visit" />
+              </p>
             </section>
           </div>
         </main>

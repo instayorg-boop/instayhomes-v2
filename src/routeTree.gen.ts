@@ -29,6 +29,8 @@ import { Route as SavedRouteImport } from './routes/saved'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as UniversitiesRouteImport } from './routes/universities'
+import { Route as WhyWeChargeRouteImport } from './routes/why-we-charge'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminActivityRouteImport } from './routes/admin.activity'
 import { Route as AdminTeamRouteImport } from './routes/admin.team'
@@ -156,6 +158,16 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UniversitiesRoute = UniversitiesRouteImport.update({
+  id: '/universities',
+  path: '/universities',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WhyWeChargeRoute = WhyWeChargeRouteImport.update({
+  id: '/why-we-charge',
+  path: '/why-we-charge',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -320,6 +332,8 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/universities': typeof UniversitiesRoute
+  '/why-we-charge': typeof WhyWeChargeRoute
   '/admin/activity': typeof AdminActivityRoute
   '/admin/team': typeof AdminTeamRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -369,6 +383,8 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/universities': typeof UniversitiesRoute
+  '/why-we-charge': typeof WhyWeChargeRoute
   '/admin/activity': typeof AdminActivityRoute
   '/admin/team': typeof AdminTeamRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -420,6 +436,8 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/universities': typeof UniversitiesRoute
+  '/why-we-charge': typeof WhyWeChargeRoute
   '/admin/activity': typeof AdminActivityRoute
   '/admin/team': typeof AdminTeamRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -472,6 +490,8 @@ export interface FileRouteTypes {
     | '/search'
     | '/sitemap.xml'
     | '/terms'
+    | '/universities'
+    | '/why-we-charge'
     | '/admin/activity'
     | '/admin/team'
     | '/blog/$slug'
@@ -521,6 +541,8 @@ export interface FileRouteTypes {
     | '/search'
     | '/sitemap.xml'
     | '/terms'
+    | '/universities'
+    | '/why-we-charge'
     | '/admin/activity'
     | '/admin/team'
     | '/blog/$slug'
@@ -571,6 +593,8 @@ export interface FileRouteTypes {
     | '/search'
     | '/sitemap.xml'
     | '/terms'
+    | '/universities'
+    | '/why-we-charge'
     | '/admin/activity'
     | '/admin/team'
     | '/blog/$slug'
@@ -622,6 +646,8 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
+  UniversitiesRoute: typeof UniversitiesRoute
+  WhyWeChargeRoute: typeof WhyWeChargeRoute
   BlogSlugRoute: typeof BlogSlugRoute
   BlogIndexRoute: typeof BlogIndexRoute
 }
@@ -766,6 +792,20 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/universities': {
+      id: '/universities'
+      path: '/universities'
+      fullPath: '/universities'
+      preLoaderRoute: typeof UniversitiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/why-we-charge': {
+      id: '/why-we-charge'
+      path: '/why-we-charge'
+      fullPath: '/why-we-charge'
+      preLoaderRoute: typeof WhyWeChargeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -1048,6 +1088,8 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
+  UniversitiesRoute: UniversitiesRoute,
+  WhyWeChargeRoute: WhyWeChargeRoute,
   BlogSlugRoute: BlogSlugRoute,
   BlogIndexRoute: BlogIndexRoute,
 }

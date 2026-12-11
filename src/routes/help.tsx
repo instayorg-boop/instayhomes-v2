@@ -1,7 +1,9 @@
 import { canonical } from "@/lib/seo";
 import { company } from "@/lib/company";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  ArrowRight,
+  GraduationCap,
   Phone,
   ChevronRight,
   CreditCard,
@@ -55,7 +57,8 @@ export const Route = createFileRoute("/help")({
 
 // PLACEHOLDER: replace with the real support email and opening hours.
 
-type TopicId = "landlords" | "payments" | "protection" | "account" | "safety" | "listing";
+type TopicId =
+  "finding" | "landlords" | "payments" | "protection" | "account" | "safety" | "listing";
 
 const topics: {
   id: TopicId;
@@ -63,6 +66,12 @@ const topics: {
   text: string;
   icon: ComponentType<{ className?: string }>;
 }[] = [
+  {
+    id: "finding",
+    title: "Finding a home",
+    text: "Universities, availability, rent and deposits",
+    icon: GraduationCap,
+  },
   {
     id: "landlords",
     title: "Contacting landlords",
@@ -103,9 +112,64 @@ type Faq = {
   a: string;
   popular?: boolean;
   offerChat?: boolean;
+  /** A page with the full story, shown as a link under the answer. */
+  link?: { to: "/why-we-charge" | "/universities" | "/money-back"; label: string };
 };
 
 const faqs: Faq[] = [
+  {
+    id: "why-pay-first",
+    topic: "payments",
+    q: "Why do I pay before I can see a room?",
+    a: "Browsing is free. You pay once, from your own phone, only when you want to contact landlords. The payment pays for checking landlords, taking down fake or taken listings and a team that answers you, and it unlocks 30 days of free chats and viewings with every landlord. Rent and the deposit go to the landlord, only after you've seen the room.",
+    popular: true,
+    link: { to: "/why-we-charge", label: "Why you pay before you visit" },
+  },
+  {
+    id: "universities",
+    topic: "finding",
+    q: "Which universities do you cover?",
+    a: "Every university with homes on Instay Homes has its own page, with the homes closest to its campuses. If yours isn't listed yet, tell our team on WhatsApp so we know where students need rooms.",
+    popular: true,
+    link: { to: "/universities", label: "See the universities we cover" },
+  },
+  {
+    id: "still-available",
+    topic: "finding",
+    q: "Is the room still available?",
+    a: "Each listing shows whether a room is available now or from a later date, and how many beds are left. Landlords keep this up to date, so confirm when you message them. If a home you contacted was already taken, the Money-back Promise may apply.",
+    link: { to: "/money-back", label: "What the Money-back Promise covers" },
+  },
+  {
+    id: "distance-safety",
+    topic: "finding",
+    q: "How far is it from campus, and is it safe?",
+    a: "Each listing shows its distance from the nearest campus, with a rough walking time. Visit before you pay anything, ideally at the time of day you'd walk to class, and ask the landlord about gates, guards and lighting. Homes with a blue tick are from a landlord we've checked.",
+  },
+  {
+    id: "whats-included",
+    topic: "finding",
+    q: "What's included in the rent, like water, power and Wi-Fi?",
+    a: "Each listing shows what the landlord says is included, in its features and its note on bills. It varies from home to home, so confirm with the landlord before you agree.",
+  },
+  {
+    id: "rent-deposit",
+    topic: "finding",
+    q: "How do rent and the deposit work?",
+    a: "Listings show the rent per bed per month and the deposit for each room. You pay both straight to the landlord, never through Instay Homes, and only after you've seen the room. Ask the landlord for a receipt and a written agreement.",
+  },
+  {
+    id: "parent-pay",
+    topic: "payments",
+    q: "Can a parent or guardian pay or look on my behalf?",
+    a: "Yes. Anyone can browse homes for free. To pay, enter the parent's or guardian's mobile money number on the payment page: they approve the prompt on their own phone, and the access goes to the account that's signed in. On the Assisted plan, an Instay Homes helper can shortlist rooms and arrange viewings too.",
+  },
+  {
+    id: "no-room-30-days",
+    topic: "payments",
+    q: "What if I don't find a room in 30 days?",
+    a: "Your access simply ends and nothing is charged again. You can keep browsing and saving homes for free, and pay for another 30 days only if you choose to. If a home you contacted was fake, taken or materially different from its listing, the Money-back Promise can give you 30 free days.",
+  },
   {
     id: "contact-landlord",
     topic: "landlords",
@@ -606,6 +670,14 @@ function HelpPage() {
                         <p className="mt-1.5 max-w-[65ch] leading-6 text-muted-foreground">
                           {faq.a}
                         </p>
+                        {faq.link && (
+                          <Link
+                            to={faq.link.to}
+                            className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-md font-medium text-primary underline-offset-4 hover:underline"
+                          >
+                            {faq.link.label} <ArrowRight className="size-4" />
+                          </Link>
+                        )}
                         {faq.offerChat &&
                           teamChatLink(`Hi Instay Homes, I have a question: ${faq.q}`) && (
                             <div className="mt-3 flex flex-wrap items-center gap-3">

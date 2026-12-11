@@ -74,7 +74,7 @@ import {
   type Home,
   type Room,
 } from "@/lib/homes";
-import { useOnline } from "@/components/offline-banner";
+import { useOnline } from "@/components/offline-status";
 import { contactPlan } from "@/lib/rental-clarity";
 import { button, input } from "@/components/calm-ui";
 import { cn } from "@/lib/utils";

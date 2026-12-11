@@ -4,11 +4,12 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, CornerDownLeft, Search, X } from "@/components/icons";
 import { button, input, link as inlineLink } from "@/components/calm-ui";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { UniversityMark } from "@/components/university-mark";
 import {
   cityAndCount,
   matchUniversities,
+  sortUniversitiesByListings,
   useUniversitiesStatus,
   type University,
 } from "@/lib/universities";
@@ -32,7 +33,10 @@ export function UniversityPicker({
   const [query, setQuery] = useState(initialQuery);
   const [active, setActive] = useState(0);
   const { universities, ready } = useUniversitiesStatus();
-  const matches = matchUniversities(query, universities);
+  const matches = useMemo(
+    () => sortUniversitiesByListings(matchUniversities(query, universities)),
+    [query, universities],
+  );
 
   // Each time it opens, start from what was typed into the hero box.
   useEffect(() => {

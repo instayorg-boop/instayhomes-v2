@@ -90,8 +90,9 @@ describe("universities from the database", () => {
     const list = [
       { id: "live", name: "Live", short: "L", city: "Lusaka", logo: "", listings: 2 },
       { id: "empty", name: "Empty", short: "E", city: "Ndola", logo: "", listings: 0 },
+      { id: "more", name: "More", short: "M", city: "Kitwe", logo: "", listings: 9 },
     ];
-    expect(universitiesWithListings(list).map((uni) => uni.id)).toEqual(["live"]);
+    expect(universitiesWithListings(list).map((uni) => uni.id)).toEqual(["more", "live"]);
     expect(universitiesWithListings([])).toEqual([]);
   });
 

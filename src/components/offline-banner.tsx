@@ -1,48 +1,12 @@
 // A small chip, bottom centre, when the phone loses its connection, and a short "Back online" after.
 import { AnimatePresence, motion } from "motion/react";
 import { Loader2, Wifi } from "@/components/icons";
+import { useOfflineBannerState } from "@/components/offline-status";
 import { useRouterState } from "@tanstack/react-router";
-import { useEffect, useState, useSyncExternalStore } from "react";
-
-function subscribe(listener: () => void) {
-  window.addEventListener("online", listener);
-  window.addEventListener("offline", listener);
-  return () => {
-    window.removeEventListener("online", listener);
-    window.removeEventListener("offline", listener);
-  };
-}
-
-/** True while the browser reports a connection (always true on the server). */
-export function useOnline() {
-  return useSyncExternalStore(
-    subscribe,
-    () => navigator.onLine,
-    () => true,
-  );
-}
+import { useOnline } from "@/components/offline-status";
 
 export function OfflineBanner() {
-  const online = useOnline();
-  const [wasOffline, setWasOffline] = useState(false);
-  const [showBack, setShowBack] = useState(false);
-
-  useEffect(() => {
-    if (!online) {
-      setWasOffline(true);
-      setShowBack(false);
-      return;
-    }
-    if (!wasOffline) return;
-    setShowBack(true);
-    const timer = window.setTimeout(() => {
-      setShowBack(false);
-      setWasOffline(false);
-    }, 2500);
-    return () => window.clearTimeout(timer);
-  }, [online, wasOffline]);
-
-  const visible = !online || showBack;
+  const { online, visible } = useOfflineBannerState();
   // On phones the listing page has a fixed price bar at the bottom, so sit above it there.
   const path = useRouterState({ select: (state) => state.location.pathname });
   const lift =

@@ -2,8 +2,8 @@
 // The chips and panels that edit them live in src/components/search-filters.tsx.
 import type { Gender, HomeCard, HomeType } from "@/lib/homes";
 
-/** "1" is a single room; "4" means four or more sharing. */
-export type RoomKind = "1" | "2" | "3" | "4";
+/** "1" is a single room; "6" is the highest sharing category. */
+export type RoomKind = "1" | "2" | "3" | "4" | "5" | "6";
 export type Filters = {
   gender?: Gender | undefined;
   min?: number | undefined;
@@ -31,7 +31,7 @@ export const amount = (value: unknown) => {
 export function readFilters(search: Record<string, unknown>): Filters {
   const gender = search["gender"];
   const rooms = list(search["rooms"]).filter((r): r is RoomKind =>
-    ["1", "2", "3", "4"].includes(r),
+    ["1", "2", "3", "4", "5", "6"].includes(r),
   );
   const types = list(search["types"]).flatMap((slug) => (typeSlugs[slug] ? [typeSlugs[slug]] : []));
   return {
@@ -64,7 +64,7 @@ export function writeFilters(filters: Filters): FilterParams {
 
 // ---------- matching ----------
 
-const kindOf = (sharing: number): RoomKind => (sharing >= 4 ? "4" : (String(sharing) as RoomKind));
+const kindOf = (sharing: number): RoomKind => String(Math.min(Math.floor(sharing), 6)) as RoomKind;
 
 function sharingFromTitle(title: string): number | undefined {
   const count =

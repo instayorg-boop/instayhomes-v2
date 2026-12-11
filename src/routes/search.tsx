@@ -16,6 +16,7 @@ import {
   Check,
   ErrorIcon,
   HomeIcon,
+  MapPin,
   NotifyIcon,
   PromiseIcon,
   SaveIcon,
@@ -49,6 +50,7 @@ import {
 import { UniversityMark } from "@/components/university-mark";
 import { UniversityPicker } from "@/components/university-picker";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useOfflineBannerState } from "@/components/offline-status";
 import {
   campusesNear,
   homeCard,
@@ -194,6 +196,7 @@ const grid = "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-4"
 
 function SearchPage() {
   const params = Route.useSearch();
+  const offlineBanner = useOfflineBannerState();
   const navigate = useNavigate({ from: "/search" });
   const filters = useMemo(() => readFilters(params), [params]);
   const [sort, setSort] = useState<Sort>("recommended");
@@ -291,8 +294,8 @@ function SearchPage() {
 
   const heading = university
     ? selectedCampus
-      ? `Homes near ${university.name} · ${selectedCampus.name}`
-      : `Homes near ${university.name}`
+      ? `Accommodation near ${university.name} · ${selectedCampus.name}`
+      : `Accommodation near ${university.name}`
     : params.q
       ? `Homes matching "${params.q}"`
       : "Student accommodation in Zambia";
@@ -450,49 +453,11 @@ function SearchPage() {
                     )}
                   </div>
                   {showCount && (
-                    <div
-                      className={`ml-auto grid w-full items-center justify-end gap-1.5 sm:flex sm:w-auto sm:gap-2 ${
-                        university && campusOptions.length > 0
-                          ? "grid-cols-[minmax(0,1fr)_auto_auto]"
-                          : "grid-cols-[auto_auto]"
-                      }`}
-                    >
-                      {university && campusOptions.length > 0 && (
-                        <Select
-                          value={campusId ?? "all-campuses"}
-                          onValueChange={(value) =>
-                            void navigate({
-                              search: (prev) => ({
-                                ...prev,
-                                campus: value === "all-campuses" ? undefined : value,
-                              }),
-                              replace: true,
-                              resetScroll: false,
-                            })
-                          }
-                        >
-                          <SelectTrigger
-                            aria-label="Filter by campus"
-                            className="h-8 w-full max-w-48 min-w-0 rounded-lg bg-card px-2 text-xs font-medium shadow-none sm:px-2.5 sm:text-sm"
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent align="end" className="shadow-none">
-                            <SelectItem value="all-campuses">All campuses</SelectItem>
-                            {campusOptions.map((campus) => (
-                              <SelectItem key={campus.id} value={campus.id}>
-                                {campus.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                    <div className="ml-auto flex w-full items-center justify-end gap-2 sm:w-auto">
+                      <RentCurrencyControl compact />
+                      {visible.length > 1 && (
+                        <SortMenu sort={sort} onChange={setSort} nearest={Boolean(university)} />
                       )}
-                      <div className="flex items-center gap-2">
-                        <RentCurrencyControl compact />
-                        {visible.length > 1 && (
-                          <SortMenu sort={sort} onChange={setSort} nearest={Boolean(university)} />
-                        )}
-                      </div>
                     </div>
                   )}
                 </div>
@@ -519,6 +484,42 @@ function SearchPage() {
           </div>
         </div>
       </div>
+      {university && campusOptions.length > 0 && !offlineBanner.visible && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-[70] flex justify-center px-4">
+          <Select
+            value={campusId ?? "all-campuses"}
+            onValueChange={(value) =>
+              void navigate({
+                search: (prev) => ({
+                  ...prev,
+                  campus: value === "all-campuses" ? undefined : value,
+                }),
+                replace: true,
+                resetScroll: false,
+              })
+            }
+          >
+            <SelectTrigger
+              aria-label="Change campus"
+              className="pointer-events-auto h-11 w-fit max-w-[calc(100vw-2rem)] gap-2 rounded-full border-neutral-800 bg-neutral-900 px-4 text-[13px] font-medium text-white shadow-sm [&>span]:truncate"
+            >
+              <MapPin className="size-4 shrink-0" aria-hidden />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent
+              align="center"
+              className="shadow-none data-[state=open]:duration-200 data-[state=closed]:duration-150"
+            >
+              <SelectItem value="all-campuses">All campuses</SelectItem>
+              {campusOptions.map((campus) => (
+                <SelectItem key={campus.id} value={campus.id}>
+                  {campus.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
     </>
   );
 }
@@ -1087,7 +1088,7 @@ function SearchStorySection({
                   search={{ university: link.universityId }}
                   className={linkClass}
                 >
-                  Homes near {link.label}
+                  Accommodation near {link.label}
                 </Link>
               ))}
             </div>

@@ -52,7 +52,6 @@ import {
   MagnifyingGlassIcon as PhMagnifyingGlass,
   MagnifyingGlassMinusIcon as PhMagnifyingGlassMinus,
   MapPinIcon as PhMapPin,
-  MoneyIcon as PhMoney,
   PauseIcon as PhPause,
   PawPrintIcon as PhPawPrint,
   PencilSimpleIcon as PhPencilSimple,
@@ -71,6 +70,7 @@ import {
   ThumbsDownIcon as PhThumbsDown,
   ThumbsUpIcon as PhThumbsUp,
   TelevisionIcon as PhTelevision,
+  TagIcon as PhTag,
   TreeIcon as PhTree,
   UserIcon as PhUser,
   UsersIcon as PhUsers,
@@ -179,6 +179,6 @@ export const NotifyIcon = PhBell;
 export const PromiseIcon = PhShieldCheck;
 export const RoomIcon = PhBed;
 export const HomeTypeIcon = PhBuildings;
-export const PriceIcon = PhMoney;
+export const PriceIcon = PhTag;
 export const GenderIcon = PhUsersThree;
 export const FiltersIcon = PhSlidersHorizontal;

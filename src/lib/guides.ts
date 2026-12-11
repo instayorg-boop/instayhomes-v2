@@ -48,7 +48,7 @@ export function searchStory(
     return {
       heading: "Student accommodation in Zambia",
       intro: [
-        "Instay Homes lists furnished rooms, studios and shared houses near universities across Zambia, with photos, prices and move-in dates shown up front.",
+        "Instay Homes lists hostels, boarding houses and apartments near universities across Zambia, with photos, prices and move-in dates shown up front.",
         "Browsing is free. One Instay Plus payment lets you message any landlord on WhatsApp to arrange a viewing and agree your move-in date.",
       ],
       columns,
@@ -59,7 +59,7 @@ export function searchStory(
   return {
     heading: `Student accommodation near ${name}`,
     intro: [
-      `Looking for a room near ${name}? Instay Homes lists furnished rooms, studios and shared houses around ${short} in ${city}, with photos, prices and move-in dates shown up front.`,
+      `Looking for a room near ${name}? Instay Homes lists hostels, boarding houses and apartments around ${short} in ${city}, with photos, prices and move-in dates shown up front.`,
       "Browsing is free. One Instay Plus payment lets you message any landlord on WhatsApp to arrange a viewing and agree your move-in date.",
     ],
     columns,

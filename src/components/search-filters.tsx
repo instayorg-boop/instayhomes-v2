@@ -35,7 +35,9 @@ const roomOptions: { value: RoomKind; label: string; hint: string }[] = [
   { value: "1", label: "Single room", hint: "Just you" },
   { value: "2", label: "2 sharing", hint: "You + 1" },
   { value: "3", label: "3 sharing", hint: "You + 2" },
-  { value: "4", label: "4+ sharing", hint: "Cheapest" },
+  { value: "4", label: "4 sharing", hint: "You + 3" },
+  { value: "5", label: "5 sharing", hint: "You + 4" },
+  { value: "6", label: "6 sharing", hint: "You + 5" },
 ];
 const typeOptions: { value: HomeType; label: string }[] = [
   { value: "Hostel", label: "Hostel" },
@@ -457,7 +459,7 @@ function rowsFor(section: Section, f: Filters): Row[] {
 
 /** Large screens: the filters live in the sidebar as groups that open and close. */
 export function FilterSidebar({ filters, onChange }: OptionProps) {
-  const [opened, setOpened] = useState<Partial<Record<Section, boolean>>>({});
+  const [opened, setOpened] = useState<Section | null>("room");
   return (
     <div className="space-y-0.5">
       <div className="flex h-9 items-center justify-between pl-3.5">
@@ -476,15 +478,14 @@ export function FilterSidebar({ filters, onChange }: OptionProps) {
       </div>
       {sections.map((section) => {
         const active = Boolean(chipLabel(section, filters));
-        // Gender and price start open; any group with a filter on opens by itself.
-        const open = opened[section] ?? (active || section === "gender" || section === "price");
+        const open = opened === section;
         const Icon = groupIcon[section];
         return (
           <div key={section}>
             <button
               type="button"
               aria-expanded={open}
-              onClick={() => setOpened((prev) => ({ ...prev, [section]: !open }))}
+              onClick={() => setOpened(open ? null : section)}
               className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-3.5 font-medium transition-[scale,background-color,color] duration-150 ease-out active:scale-[0.98] ${
                 active && !open
                   ? "bg-selected text-primary"

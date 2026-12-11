@@ -2,6 +2,9 @@ import { canonical } from "@/lib/seo";
 import { WhyPayLink } from "@/components/why-pay-link";
 import { company } from "@/lib/company";
 import coralHeartDoorIcon from "@/assets/coral-heart-door-icon.png";
+import snoopyThankYou from "@/assets/snoopy-thank-you.webp";
+import { Confetti } from "@/components/confetti";
+import { TickList } from "@/components/page-bits";
 import { AccessReassurance } from "@/components/access-explainer";
 import { PlanCard, PlanFeatureIcon } from "@/components/plan-card";
 import { RentCurrencyControl } from "@/components/rent-currency";
@@ -89,7 +92,7 @@ import {
 } from "@/lib/homes";
 import { useOnline } from "@/components/offline-status";
 import { contactPlan } from "@/lib/rental-clarity";
-import { button, input } from "@/components/calm-ui";
+import { button, input, link as inlineLink } from "@/components/calm-ui";
 import { cn } from "@/lib/utils";
 
 // One screen: what you're unlocking, the plan (Self-service unless changed), sign-in the first
@@ -1252,7 +1255,9 @@ function PromoCode({
   );
 }
 
-/* ───────────── paid → confirmation and optional WhatsApp ───────────── */
+/* ───────────── paid → thank-you, confetti and optional WhatsApp ───────────── */
+
+const paidTeamChat = teamChatLink("Hi Instay Homes, I've just paid for access and need some help.");
 
 function Paid({
   receipt,
@@ -1267,6 +1272,8 @@ function Paid({
 }) {
   const link = whatsappLink(contact);
   const onWhatsApp = Boolean(contact.phone);
+  const status = usePlusStatus();
+  const until = status.state === "active" || status.state === "ending" ? status.endsAt : null;
 
   useEffect(() => {
     if (home) recordContact(home.id);
@@ -1277,25 +1284,44 @@ function Paid({
       className="mx-auto max-w-md py-5 text-center animate-in fade-in zoom-in-95 duration-250 ease-out"
       aria-live="polite"
     >
-      <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-success/10 text-success">
-        <Check className="size-6" />
-      </span>
-      <h1 className="type-page mt-4">Payment received</h1>
+      <Confetti id={receipt.reference} />
+      <img
+        src={snoopyThankYou}
+        alt="Snoopy hugging a heart"
+        width={120}
+        height={120}
+        className="mx-auto size-[120px]"
+      />
+      <h1 className="type-page mt-3">Thank you for choosing Instay Homes</h1>
+      <p className="mt-1 text-muted-foreground">
+        {until ? `Your access is active until ${shortDate(until)}.` : "Your access is active."}{" "}
+        We’re glad to be part of your housing search.
+      </p>
       {onWhatsApp ? (
-        <p className="mt-1 text-muted-foreground">
-          Your access is active. Open WhatsApp when you’re ready to contact the landlord.
-        </p>
+        <a href={link} className={cn(whatsappButton, "mt-6", submit)}>
+          <WhatsAppIcon className="size-4" /> Open WhatsApp
+        </a>
       ) : home ? (
-        <p className="mt-1 text-muted-foreground">
-          Your access is active. {home.landlord.firstName} takes calls, not WhatsApp. Call to
-          arrange a viewing.
-        </p>
-      ) : (
-        <p className="mt-1 text-muted-foreground">
-          Your access is active. Open a home to contact a landlord.
-        </p>
-      )}
-      <div className="mt-5 rounded-2xl border bg-card p-4 text-left">
+        <a
+          href={`tel:${home.landlord.phone.replace(/\s/g, "")}`}
+          className={cn(mainButton, "mt-6")}
+        >
+          <Phone className="size-4" /> Call {home.landlord.phone}
+        </a>
+      ) : null}
+      <Link to={returnTo} className={cn(outlineButton, onWhatsApp || home ? "mt-2" : "mt-6")}>
+        Back to the listing
+      </Link>
+      <TickList
+        className="mt-6 text-left text-[14px]"
+        items={[
+          onWhatsApp || !home
+            ? "Message landlords directly on WhatsApp."
+            : `${home.landlord.firstName} takes calls, not WhatsApp. Call to arrange a viewing.`,
+          "See the room in person before you pay any rent or deposit.",
+        ]}
+      />
+      <div className="mt-6 rounded-2xl border bg-card p-4 text-left">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-medium">Payment receipt</p>
           <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-1 text-xs font-medium text-success">
@@ -1325,21 +1351,19 @@ function Paid({
           </div>
         </dl>
       </div>
-      {onWhatsApp ? (
-        <a href={link} className={cn(whatsappButton, "mt-6", submit)}>
-          <WhatsAppIcon className="size-4" /> Open WhatsApp
-        </a>
-      ) : home ? (
-        <a
-          href={`tel:${home.landlord.phone.replace(/\s/g, "")}`}
-          className={cn(mainButton, "mt-6")}
-        >
-          <Phone className="size-4" /> Call {home.landlord.phone}
-        </a>
-      ) : null}
-      <Link to={returnTo} className={cn(outlineButton, "mt-2")}>
-        Back to the listing
-      </Link>
+      <p className="mt-5 border-t pt-4 text-[13px] text-muted-foreground">
+        We’re here if you need anything.{" "}
+        {paidTeamChat ? (
+          <>
+            <a href={paidTeamChat} target="_blank" rel="noreferrer" className={inlineLink}>
+              Chat with our team
+            </a>
+            , we reply {teamReplyTime}.
+          </>
+        ) : (
+          `Our team replies ${teamReplyTime}.`
+        )}
+      </p>
     </div>
   );
 }

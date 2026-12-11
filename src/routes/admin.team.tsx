@@ -187,9 +187,9 @@ function TeamPage() {
                     <div className="flex min-w-0 items-center gap-3.5">
                       <Avatar
                         name={m.name}
-                        email={m.email}
+                        seed={m.email}
                         className={cn(
-                          "size-10 text-sm",
+                          "size-10",
                           m.status === "deactivated" && "opacity-50 grayscale",
                         )}
                       />
@@ -259,11 +259,8 @@ function TeamPage() {
               >
                 <Avatar
                   name={m.name}
-                  email={m.email}
-                  className={cn(
-                    "size-12 text-base",
-                    m.status === "deactivated" && "opacity-50 grayscale",
-                  )}
+                  seed={m.email}
+                  className={cn("size-12", m.status === "deactivated" && "opacity-50 grayscale")}
                 />
                 <span className="min-w-0 flex-1">
                   <span
@@ -309,7 +306,7 @@ function TeamPage() {
               return (
                 <li key={m.id} className="rounded-3xl border bg-card p-4 md:p-5">
                   <div className="flex items-start gap-3.5">
-                    <Avatar name={m.name} email={m.email} className="size-12 text-base" />
+                    <Avatar name={m.name} seed={m.email} className="size-12" />
                     <div className="min-w-0 flex-1">
                       <button
                         type="button"

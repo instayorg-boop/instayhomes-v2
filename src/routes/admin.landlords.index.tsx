@@ -1,8 +1,7 @@
 import { useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { Phone, Plus } from "@/components/admin-icons";
+import { Phone, Plus, UserRound } from "@/components/admin-icons";
 import { adminHead, cardCls } from "@/components/admin-ui";
-import { InitialsAvatar } from "@/components/initials-avatar";
 import { primaryButton, ResponsiveModal, secondaryButton } from "@/components/admin-overlay";
 import {
   cardNameCls,
@@ -332,13 +331,27 @@ function listingSummary(listingDb: ListingDb, l: Landlord) {
 }
 
 function LandlordAvatar({ l, className }: { l: Landlord; className?: string }) {
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  const photo = l.photo.trim();
   return (
-    <InitialsAvatar
-      name={l.name}
-      email={l.email}
-      photo={l.photo}
-      className={cn("size-8 text-xs", className)}
-    />
+    <span
+      aria-hidden
+      className={cn(
+        "inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-subtle text-muted-foreground",
+        className,
+      )}
+    >
+      {photo && failedPhoto !== photo ? (
+        <img
+          src={photo}
+          alt=""
+          className="size-full object-cover"
+          onError={() => setFailedPhoto(photo)}
+        />
+      ) : (
+        <UserRound className="size-4" aria-hidden />
+      )}
+    </span>
   );
 }
 
@@ -419,7 +432,7 @@ function LandlordCard({ l, listingDb, onOpen, onTask }: RowProps) {
   return (
     <li className={cn(cardCls, "relative p-4")}>
       <div className="flex items-center gap-3">
-        <LandlordAvatar l={l} className="size-11 text-sm" />
+        <LandlordAvatar l={l} className="size-11" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <button type="button" onClick={() => onOpen(l.id)} className={cardNameCls}>

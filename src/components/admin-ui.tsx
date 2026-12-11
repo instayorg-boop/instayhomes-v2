@@ -9,7 +9,7 @@ import {
   type TdHTMLAttributes,
 } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { InitialsAvatar } from "@/components/initials-avatar";
+import { Avatar as PersonAvatar } from "@/components/person-avatar";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -771,25 +771,25 @@ export function Notice({
  * People
  * --------------------------------------------------------------------------------------------- */
 
-/** Initials in a round light grey circle, or a photo when given. Decorative: put the name in text next to it. */
+/**
+ * A person's DiceBear picture, the same one the account menu shows them (seeded by email).
+ * Decorative: put the name in text next to it.
+ */
 export function Avatar({
   name,
   email,
-  photo,
   size = "md",
   className,
 }: {
   name: string;
   email?: string | null;
-  photo?: string | null;
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
   return (
-    <InitialsAvatar
+    <PersonAvatar
       name={name}
-      email={email}
-      photo={photo}
+      seed={email?.trim() || undefined}
       className={cn(
         size === "sm" && "size-7 text-[11px]",
         size === "md" && "size-8 text-xs",

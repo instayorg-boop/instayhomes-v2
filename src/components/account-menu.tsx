@@ -2,7 +2,7 @@
 // Signed out, it's "Log in" and "Sign up".
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Heart, LayoutDashboard, LogOut, ShieldCheck, UserRound } from "@/components/icons";
-import { InitialsAvatar } from "@/components/initials-avatar";
+import { Avatar } from "@/components/person-avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,18 +49,7 @@ export function useLoginLink() {
     });
 }
 
-/** A person's picture: their initials in a round light grey circle (see InitialsAvatar). */
-export function Avatar({
-  name,
-  email,
-  className = "",
-}: {
-  name: string;
-  email?: string | null;
-  className?: string;
-}) {
-  return <InitialsAvatar name={name} email={email} className={className} />;
-}
+export { Avatar };
 
 /** Desktop header corner. `light` is for the photo header on the home page. */
 export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }) {
@@ -117,7 +106,7 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
         <span className="relative">
           <Avatar
             name={user.name}
-            email={user.email}
+            seed={user.email}
             className={`size-8 text-sm ${tone === "light" ? "ring-2 ring-white/70" : ""}`}
           />
           {status.state !== "none" && (
@@ -135,7 +124,7 @@ export function AccountMenu({ tone = "default" }: { tone?: "default" | "light" }
         className="w-72 rounded-xl p-1 shadow-lg duration-150 ease-out data-[state=closed]:duration-100"
       >
         <DropdownMenuLabel className="flex items-center gap-3 px-2.5 pb-3 pt-2.5 font-normal">
-          <Avatar name={user.name} email={user.email} className="size-10 text-base" />
+          <Avatar name={user.name} seed={user.email} className="size-10 text-base" />
           <span className="min-w-0 flex-1">
             <span
               className="block truncate text-[15px] font-semibold leading-tight"

@@ -17,6 +17,8 @@ const STATIC = [
   "/contact",
   "/landlords",
   "/money-back",
+  "/why-we-charge",
+  "/universities",
 ];
 
 // Every public page: the site's own pages, each public university's page, each live home, each guide.

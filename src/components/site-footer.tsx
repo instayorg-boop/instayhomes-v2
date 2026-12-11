@@ -10,7 +10,15 @@ import { useUniversities, type University } from "@/lib/universities";
 /** Footer labels that have a page. A label without one shows as plain text, never a dead link. */
 const pages: Record<
   string,
-  "/about" | "/help" | "/contact" | "/blog" | "/terms" | "/privacy" | "/landlords" | "/money-back"
+  | "/about"
+  | "/help"
+  | "/contact"
+  | "/blog"
+  | "/terms"
+  | "/privacy"
+  | "/landlords"
+  | "/money-back"
+  | "/universities"
 > = {
   About: "/about",
   "About us": "/about",
@@ -26,6 +34,7 @@ const pages: Record<
   Privacy: "/privacy",
   "Privacy policy": "/privacy",
   "Money-back Promise": "/money-back",
+  Universities: "/universities",
   "List your property": "/landlords",
   "I'm a landlord": "/landlords",
   "Parents & family": "/help",
@@ -164,7 +173,7 @@ export function SiteFooter({ universities }: { universities?: readonly Universit
           </div>
           {[
             ["Instay Homes", ["About", "Blog", "Terms", "Privacy"]],
-            ["Students", ["How it works", "Pricing", "Help"]],
+            ["Students", ["How it works", "Pricing", "Universities", "Help"]],
             ["Landlords", ["List your property", "Rental guides"]],
             ["Visitors", ["Parents & family", "University teams", "Just exploring"]],
           ].map(([h, l]) => (
@@ -194,6 +203,9 @@ export function SiteFooter({ universities }: { universities?: readonly Universit
                     {uni.short}
                   </Link>
                 ))}
+                <Link to="/universities" className={footerLink}>
+                  All universities
+                </Link>
               </div>
             </nav>
           )}

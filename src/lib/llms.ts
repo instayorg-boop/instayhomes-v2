@@ -51,6 +51,8 @@ export function buildLlmsTxt({ universities, liveHomes, prices, guides }: LlmsFa
     "## Key pages",
     `- [Search student accommodation](${abs("/search")}): filter homes by university, price and type`,
     `- [Pricing](${abs("/pricing")}): what Instay Plus costs and includes`,
+    `- [Why you pay before you visit](${abs("/why-we-charge")}): what the access payment pays for and how students are protected`,
+    `- [Universities we cover](${abs("/universities")}): every university with student accommodation on ${SITE_NAME}`,
     `- [How it works and FAQs](${abs("/help")})`,
     `- [Student renting guides](${abs("/blog")}): practical advice on renting near campus in Zambia`,
     `- [For landlords](${abs("/landlords")}): list a property`,

@@ -251,6 +251,14 @@ function Index() {
               </div>
               <div className="mt-4 text-center">
                 <AllUniversitiesButton />
+                <p className="mt-1">
+                  <Link
+                    to="/universities"
+                    className="inline-flex min-h-9 items-center text-[13px] font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+                  >
+                    See every university we cover
+                  </Link>
+                </p>
               </div>
             </section>
           )}

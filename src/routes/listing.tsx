@@ -31,6 +31,7 @@ import { TenantProtectionLink } from "@/components/tenant-protection";
 import { SiteHeader } from "@/components/site-header";
 import { Availability } from "@/components/availability";
 import { PlusHint, useContactLandlord, whatsappButton } from "@/components/contact-landlord";
+import { WhyPayLink } from "@/components/why-pay-link";
 import { AccessReassurance, ViewingSteps } from "@/components/access-explainer";
 import { VideoPlayer, VideoTile, VideoTourButton } from "@/components/video-tour";
 import { HomeCard } from "@/components/home-card";
@@ -1007,6 +1008,11 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                 </button>
                 <PlusHint home={home} className="mt-2.5 justify-center text-center" />
                 <AccessReassurance className="mt-3 text-center" />
+                {!plan && (
+                  <p className="mt-1 text-center text-xs">
+                    <WhyPayLink />
+                  </p>
+                )}
 
                 <TenantProtectionLink
                   className={`group -mx-2 mt-3 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted ${press}`}
@@ -1041,6 +1047,12 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
         <p className="mx-auto mb-2 max-w-lg text-pretty text-center text-xs leading-4 text-muted-foreground">
           Pay once for access. Free viewings and landlord chats for every property. No agent or
           viewing fees.
+          {!plan && (
+            <>
+              {" "}
+              <WhyPayLink />
+            </>
+          )}
         </p>
         <div className="mx-auto flex max-w-lg items-center gap-3">
           <div className="min-w-0 flex-1 space-y-0.5">

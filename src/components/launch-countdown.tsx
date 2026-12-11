@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { countdownToLaunch } from "@/lib/launch";
+import { countdownToLaunch, isPaymentsOpen, paymentsCountdownLabel } from "@/lib/launch";
 
 const units = [
   ["days", "Days"],
@@ -24,6 +24,17 @@ export function useLaunchClock() {
   }, []);
 
   return now;
+}
+
+/**
+ * Whether paying for access is still paused, with the time left as "06:12:45". Before the page
+ * has hydrated the clock is unknown, so this reports payments as open (the server refuses an
+ * early payment anyway) and the countdown appears a moment later.
+ */
+export function usePaymentsCountdown() {
+  const now = useLaunchClock();
+  const paused = now !== null && !isPaymentsOpen(now);
+  return { paused, label: paused ? paymentsCountdownLabel(now) : "" };
 }
 
 function NumberTile({ value, label }: { value: number | null; label: string }) {

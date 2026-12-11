@@ -6,7 +6,7 @@ import { ArrowRight, Check } from "@/components/icons";
 import { Brand } from "@/components/brand";
 import { button, input } from "@/components/calm-ui";
 import { createLaunchSignupFn } from "@/lib/db/launch-signups";
-import { isLaunchOpen } from "@/lib/launch";
+import { isBrowsingOpen } from "@/lib/launch";
 import { shareImage, SITE_LOGO_URL } from "@/lib/seo";
 
 export const Route = createFileRoute("/opening-soon")({
@@ -41,7 +41,7 @@ function OpeningSoon() {
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    if (now !== null && isLaunchOpen(now)) void navigate({ to: "/", replace: true });
+    if (now !== null && isBrowsingOpen(now)) void navigate({ to: "/", replace: true });
   }, [navigate, now]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {

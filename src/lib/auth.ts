@@ -1,5 +1,6 @@
 // Client auth state: one module-level store fed by Supabase onAuthStateChange. No provider needed.
 // SSR-safe: on the server the status is always "loading".
+import { readArrival } from "@/lib/arrival";
 import { useSyncExternalStore } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, dbConfigured } from "@/lib/db/client";
@@ -136,10 +137,12 @@ export async function signUp(
   password: string,
 ): Promise<{ error: string | null; needsEmailVerification: boolean }> {
   try {
+    // src: the tracking link this browser came through, if any; the profile trigger records it.
+    const src = readArrival();
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { full_name: name.trim() } },
+      options: { data: { full_name: name.trim(), ...(src ? { src } : {}) } },
     });
     if (error) return { error: error.message, needsEmailVerification: false };
     if (!data.user) {

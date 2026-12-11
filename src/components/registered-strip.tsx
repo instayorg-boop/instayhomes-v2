@@ -1,11 +1,14 @@
 // A thin strip at the very top of every student page: we're a registered company, and here's
 // how to check. It sticks to the top, even while scrolling. "Check us" opens the
 // registration details in place (a sheet on phones, a window on desktop) instead of a new page.
+// On opening day, until paying for access opens at 17:00, the same strip shows that countdown
+// instead (same height and id, so the header and sticky page parts stay where they are).
 import { useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Check,
   ChevronRight,
+  Clock,
   Copy,
   ExternalLink,
   FileText,
@@ -17,6 +20,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { usePaymentsCountdown } from "@/components/launch-countdown";
 import { company } from "@/lib/company";
 
 // Centred modal, 568px at most; a bottom sheet under 640px. The close button moves to the top left.
@@ -26,7 +30,27 @@ const modal =
 export function RegisteredStrip() {
   const path = useRouterState({ select: (state) => state.location.pathname });
   const [open, setOpen] = useState(false);
+  const payments = usePaymentsCountdown();
   if (path.startsWith("/admin")) return null;
+  if (payments.paused)
+    return (
+      <div
+        id="registered-strip"
+        className="sticky top-0 z-50 flex h-8 w-full items-center justify-center gap-1.5 bg-primary px-4 text-xs font-medium text-primary-foreground md:text-[13px]"
+      >
+        <Clock className="size-3.5 shrink-0" />
+        <span className="truncate">
+          <span className="hidden sm:inline">Browse freely now. </span>Paying for access opens at
+          17:00
+        </span>
+        <span
+          aria-hidden
+          className="shrink-0 rounded-full bg-primary-foreground/20 px-2 py-0.5 font-semibold tabular-nums"
+        >
+          {payments.label}
+        </span>
+      </div>
+    );
   return (
     <>
       {/* Sticky, not fixed: it sits in the page's own flow, so at the top nothing can start

@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  BROWSING_OPEN_AT,
   LAUNCH_AT,
+  PAYMENTS_OPEN_AT,
   countdownToLaunch,
+  isBrowsingOpen,
   isLaunchGateActive,
   isLaunchOpen,
+  isPaymentsOpen,
   normalizeLaunchPhone,
+  paymentsCountdownLabel,
 } from "@/lib/launch";
 
 describe("launch schedule", () => {
@@ -12,11 +17,9 @@ describe("launch schedule", () => {
     expect(LAUNCH_AT).toBe(Date.parse("2026-12-11T15:00:00Z"));
     expect(isLaunchOpen(LAUNCH_AT - 1)).toBe(false);
     expect(isLaunchOpen(LAUNCH_AT)).toBe(true);
-    expect(isLaunchGateActive(true, "localhost", LAUNCH_AT - 1)).toBe(false);
-    expect(isLaunchGateActive(false, "localhost", LAUNCH_AT - 1)).toBe(false);
-    expect(isLaunchGateActive(false, "instayhomes.com", LAUNCH_AT - 1)).toBe(true);
-    expect(isLaunchGateActive(false, "preview.vercel.app", LAUNCH_AT - 1)).toBe(true);
-    expect(isLaunchGateActive(false, "instayhomes.com", LAUNCH_AT)).toBe(false);
+    expect(PAYMENTS_OPEN_AT).toBe(LAUNCH_AT);
+    expect(isPaymentsOpen(LAUNCH_AT - 1)).toBe(false);
+    expect(isPaymentsOpen(LAUNCH_AT)).toBe(true);
     expect(countdownToLaunch(LAUNCH_AT - 1_000)).toEqual({
       days: 0,
       hours: 0,
@@ -29,6 +32,32 @@ describe("launch schedule", () => {
       minutes: 0,
       seconds: 0,
     });
+  });
+});
+
+describe("opening day: browse first, pay from 17:00", () => {
+  it("opens browsing at the start of 11 December, before payments", () => {
+    expect(BROWSING_OPEN_AT).toBe(Date.parse("2026-12-10T22:00:00Z"));
+    expect(BROWSING_OPEN_AT).toBeLessThan(PAYMENTS_OPEN_AT);
+    expect(isBrowsingOpen(BROWSING_OPEN_AT - 1)).toBe(false);
+    expect(isBrowsingOpen(BROWSING_OPEN_AT)).toBe(true);
+  });
+
+  it("only gates pages before browsing opens, never during the payment countdown", () => {
+    const morning = Date.parse("2026-12-11T08:00:00Z");
+    expect(isLaunchGateActive(false, "instayhomes.com", morning)).toBe(false);
+    expect(isPaymentsOpen(morning)).toBe(false);
+    expect(isLaunchGateActive(false, "instayhomes.com", BROWSING_OPEN_AT - 1)).toBe(true);
+    expect(isLaunchGateActive(false, "preview.vercel.app", BROWSING_OPEN_AT - 1)).toBe(true);
+    expect(isLaunchGateActive(true, "instayhomes.com", BROWSING_OPEN_AT - 1)).toBe(false);
+    expect(isLaunchGateActive(false, "localhost", BROWSING_OPEN_AT - 1)).toBe(false);
+  });
+
+  it("labels the time left until payments open", () => {
+    expect(paymentsCountdownLabel(Date.parse("2026-12-11T08:47:15Z"))).toBe("06:12:45");
+    expect(paymentsCountdownLabel(PAYMENTS_OPEN_AT - 1_000)).toBe("00:00:01");
+    expect(paymentsCountdownLabel(PAYMENTS_OPEN_AT - 26 * 3_600_000)).toBe("26:00:00");
+    expect(paymentsCountdownLabel(PAYMENTS_OPEN_AT + 5_000)).toBe("00:00:00");
   });
 });
 

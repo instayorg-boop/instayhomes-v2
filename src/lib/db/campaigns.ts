@@ -1,6 +1,7 @@
 // Traffic campaigns (tracking links) in the database. Admin reads/writes are createServerFn
-// handlers on the service-role client. Only the definitions are stored; sign-ups, revenue and
-// spend per campaign are still worked out from the demo users and finance data.
+// handlers on the service-role client. Each link's visit count is stored here
+// (src/lib/db/campaign-visits.ts); sign-ups come from the profile a link's visitor creates, and
+// revenue and spend from the finance data.
 // The UI-facing wrapper is src/lib/admin-traffic.ts.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -17,6 +18,7 @@ export type CampaignRow = {
   slug: string;
   created_by: string;
   created_at: string;
+  visits?: number;
 };
 
 export const campaignFromRow = (r: CampaignRow): Campaign => ({
@@ -26,6 +28,7 @@ export const campaignFromRow = (r: CampaignRow): Campaign => ({
   slug: r.slug,
   createdAt: r.created_at,
   createdBy: r.created_by,
+  visits: r.visits ?? 0,
 });
 
 /** Reading definitions: also the screens that show a user's source or revenue per source. */

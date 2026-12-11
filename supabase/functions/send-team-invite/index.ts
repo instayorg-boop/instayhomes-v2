@@ -1,4 +1,5 @@
 import { cors, db, json } from "../_shared/core.ts";
+import { INVITE_SUBJECT, inviteHtml, inviteText } from "../_shared/invite-email.ts";
 
 type InviteMode = "signup" | "login";
 type InviteRole = "owner" | "manager" | "editor" | "support";
@@ -17,23 +18,6 @@ function isInviteRole(value: string): value is InviteRole {
 
 function isRecord(value: unknown): value is Body {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (character) => {
-    switch (character) {
-      case "&":
-        return "&amp;";
-      case "<":
-        return "&lt;";
-      case ">":
-        return "&gt;";
-      case '"':
-        return "&quot;";
-      default:
-        return "&#39;";
-    }
-  });
 }
 
 function validOrigin(value: unknown): value is string {
@@ -64,7 +48,7 @@ async function handle(request: Request): Promise<Response> {
   }
   if (!isRecord(body)) return json({ error: "The request body must be an object." }, 400);
   const memberId = body["memberId"];
-  const mode = body["mode"];
+  const mode = body["mode"] as InviteMode;
   const origin = body["origin"];
   if (
     typeof memberId !== "string" ||
@@ -133,15 +117,13 @@ async function handle(request: Request): Promise<Response> {
   const link = new URL("/login", origin);
   link.searchParams.set("from", "/admin");
   link.searchParams.set("mode", mode);
-  const firstName = invite.name.trim().split(/\s+/)[0] || "there";
-  const action = mode === "signup" ? "Create your account" : "Log in";
-  const instructions =
-    mode === "signup"
-      ? `Create your account with this email address, ${invite.email}, and verify it to activate your team access.`
-      : `Log in with this email address, ${invite.email}, to open your team dashboard.`;
-  const role = roleLabels[invite.role];
-  const text = `Hi ${firstName},\n\nYou've been invited to join the Instay Homes team as ${role}.\n\n${instructions}\n\n${link}\n\nInstay Homes, Lusaka, Zambia`;
-  const html = `<div style="font-family:Inter,Arial,sans-serif;background:#f6f6f4;padding:24px"><div style="max-width:480px;margin:0 auto;background:#fff;border-radius:16px;padding:28px;color:#1a1a1a"><p style="text-align:center;font-weight:600;font-size:18px;margin:0 0 20px">Instay Homes</p><p style="margin:0 0 12px">Hi ${escapeHtml(firstName)},</p><p style="margin:0 0 20px">You've been invited to join the Instay Homes team as <b>${escapeHtml(role)}</b>. ${escapeHtml(instructions)}</p><p style="text-align:center;margin:0 0 20px"><a href="${escapeHtml(link.toString())}" style="background:#16a34a;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;display:inline-block">${action}</a></p><p style="font-size:12px;color:#777;text-align:center;margin:0">Instay Homes, Lusaka, Zambia</p></div></div>`;
+  const email = {
+    name: invite.name,
+    email: invite.email,
+    role: roleLabels[invite.role],
+    link: link.toString(),
+    mode,
+  };
 
   let response: Response;
   try {
@@ -152,9 +134,9 @@ async function handle(request: Request): Promise<Response> {
         from,
         to: [invite.email],
         reply_to: "hello@instayhomes.com",
-        subject: "You're invited to the Instay Homes team",
-        html,
-        text,
+        subject: INVITE_SUBJECT,
+        html: inviteHtml(email),
+        text: inviteText(email),
       }),
     });
   } catch (error) {

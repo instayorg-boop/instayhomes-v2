@@ -94,6 +94,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#ffffff" },
+      // iOS Safari otherwise turns digit runs (the 12-digit company number in the footer) and dates
+      // into links before React hydrates, so the text no longer matches the server's (React error
+      // 418). Real phone and email links are written as <a href="tel:"> and mailto: where we want them.
+      { name: "format-detection", content: "telephone=no, date=no, address=no, email=no" },
       { title: "Student accommodation in Zambia: hostels, boarding houses | Instay Homes" },
       { name: "description", content: HERO_DESCRIPTION },
       { name: "author", content: "Instay Homes" },

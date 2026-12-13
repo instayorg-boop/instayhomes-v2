@@ -588,6 +588,16 @@ function PayScreen({
     enableBeforeUnload: () => pending && !leavingForCard.current,
   });
 
+  // Back from Lipila's card page can restore this page frozen mid-redirect. Reload so the saved
+  // attempt resumes with a real status check (and a way to cancel) instead of a stuck spinner.
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted && leavingForCard.current) window.location.reload();
+    };
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
+  }, []);
+
   // Fill in what we already know: the last number they paid with, and their account email.
   useEffect(() => {
     const saved = rememberedMomoNumber();

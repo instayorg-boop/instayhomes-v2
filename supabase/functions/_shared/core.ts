@@ -131,7 +131,12 @@ function receiptFacts(p: Record<string, any>, endsAt: string) {
     plan,
     total: money(p.amount),
     description: "30 days of landlord contact, no auto-renew",
-    method: wallet && phone ? `${wallet} ending ${phone.local.slice(-4)}` : "Mobile money",
+    method:
+      p.method === "card"
+        ? "Card"
+        : wallet && phone
+          ? `${wallet} ending ${phone.local.slice(-4)}`
+          : "Mobile money",
     date: fmtDate(p.completed_at ?? new Date().toISOString()),
     until: fmtDate(endsAt),
   };

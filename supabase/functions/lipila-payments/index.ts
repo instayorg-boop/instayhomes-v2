@@ -43,8 +43,10 @@ async function quote(sb: ReturnType<typeof db>, rawCode: string, planId: PlanId)
   return { amount };
 }
 
-const view = (payment: Record<string, unknown>) => ({
+const view = (payment: Record<string, unknown>, redirectUrl: string | null = null) => ({
   reference: payment.reference,
+  method: payment.method,
+  redirectUrl,
   status: payment.status,
   plan: payment.plan,
   amount: payment.amount,
@@ -53,6 +55,35 @@ const view = (payment: Record<string, unknown>) => ({
   email: payment.email,
   reason: payment.failure_reason,
 });
+
+const text = (value: unknown, max: number) =>
+  typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, max) : "";
+
+/** Billing details Lipila requires for a card collection. Never stored: only passed through. */
+function parseCardCustomer(raw: unknown) {
+  if (!isRecordValue(raw)) return null;
+  const firstName = text(raw.firstName, 60);
+  const lastName = text(raw.lastName, 60);
+  const address = text(raw.address, 120);
+  const city = text(raw.city, 60);
+  const zip = text(raw.zip, 12);
+  const country = text(raw.country || "ZM", 2).toUpperCase();
+  let digits = String(raw.phone ?? "").replace(/\D/g, "");
+  if (digits.startsWith("0")) digits = `260${digits.slice(1)}`;
+  if (!firstName || !lastName || !address || !city || !zip) return null;
+  if (!/^[A-Z]{2}$/.test(country) || !/^\d{9,15}$/.test(digits)) return null;
+  return { firstName, lastName, address, city, zip, country, phone: digits };
+}
+
+/** Only follow an HTTPS checkout link from Lipila's response. */
+function checkoutUrl(value: unknown) {
+  if (typeof value !== "string") return null;
+  try {
+    return new URL(value).protocol === "https:" ? value : null;
+  } catch {
+    return null;
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -101,8 +132,15 @@ Deno.serve(async (req) => {
     const planId = body.plan as PlanId;
     const plan = PLANS[planId];
     if (!plan) return json({ error: "That plan can't be paid for here." }, 400);
-    const phone = parsePhone(String(body.phone ?? ""));
-    if (!phone) return json({ error: "Enter a valid MTN, Airtel or Zamtel number." }, 400);
+    const isCard = body.method === "card";
+    const phone = isCard ? null : parsePhone(String(body.phone ?? ""));
+    if (!isCard && !phone) {
+      return json({ error: "Enter a valid MTN, Airtel or Zamtel number." }, 400);
+    }
+    const customer = isCard ? parseCardCustomer(body.customer) : null;
+    if (isCard && !customer) {
+      return json({ error: "Fill in your name, phone, address, city and postal code." }, 400);
+    }
     const email = String(body.email || user.email || "").trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       return json({ error: "Enter a valid email for your receipt." }, 400);
@@ -116,20 +154,24 @@ Deno.serve(async (req) => {
       amount = result.amount;
     }
 
-    const since = new Date(Date.now() - 3 * 60_000).toISOString();
-    const { data: open } = await sb
-      .from("payments")
-      .select("*")
-      .eq("user_id", user.id)
-      .eq("status", "pending")
-      .eq("plan", planId)
-      .eq("amount", amount)
-      .eq("phone", phone.local)
-      .like("reference", "LP-%")
-      .gte("created_at", since)
-      .limit(1)
-      .maybeSingle();
-    if (open) return json(view(open));
+    // A recent identical mobile-money request is returned instead of prompting the phone twice.
+    // Card attempts always start fresh: the checkout link is not stored.
+    if (phone) {
+      const since = new Date(Date.now() - 3 * 60_000).toISOString();
+      const { data: open } = await sb
+        .from("payments")
+        .select("*")
+        .eq("user_id", user.id)
+        .eq("status", "pending")
+        .eq("plan", planId)
+        .eq("amount", amount)
+        .eq("phone", phone.local)
+        .like("reference", "LP-%")
+        .gte("created_at", since)
+        .limit(1)
+        .maybeSingle();
+      if (open) return json(view(open));
+    }
 
     const reference = `LP-${crypto.randomUUID()}`;
     const { error: insertError } = await sb.from("payments").insert({
@@ -138,8 +180,9 @@ Deno.serve(async (req) => {
       amount,
       currency: plan.currency,
       promo_code: promo,
-      operator: phone.operator,
-      phone: phone.local,
+      method: isCard ? "card" : "mobile-money",
+      operator: phone?.operator ?? null,
+      phone: phone?.local ?? null,
       email,
       reference,
     });
@@ -147,21 +190,48 @@ Deno.serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     if (!supabaseUrl) throw new Error("SUPABASE_URL is not set");
-    const result = await lipilaRequest("/collections/mobile-money", {
-      method: "POST",
-      headers: {
-        callbackUrl: `${supabaseUrl}/functions/v1/lipila-webhook`,
-      },
-      body: JSON.stringify({
-        referenceId: reference,
-        amount,
-        narration: `Instay Homes ${plan.name}`,
-        accountNumber: `260${phone.local.slice(1)}`,
-        currency: plan.currency,
-        email,
-        referenceData: `Instay Homes ${plan.name}`,
-      }),
-    });
+    const callbackHeaders = { callbackUrl: `${supabaseUrl}/functions/v1/lipila-webhook` };
+    const siteUrl = (Deno.env.get("SITE_URL") ?? "https://instayhomes.com").replace(/\/+$/, "");
+    const result =
+      isCard && customer
+        ? await lipilaRequest("/collections/card", {
+            method: "POST",
+            headers: callbackHeaders,
+            body: JSON.stringify({
+              customerInfo: {
+                firstName: customer.firstName,
+                lastName: customer.lastName,
+                phoneNumber: customer.phone,
+                city: customer.city,
+                country: customer.country,
+                address: customer.address,
+                zip: customer.zip,
+                email,
+              },
+              collectionRequest: {
+                referenceId: reference,
+                amount,
+                narration: `Instay Homes ${plan.name}`,
+                accountNumber: customer.phone,
+                currency: plan.currency,
+                backUrl: `${siteUrl}/plans`,
+                referenceData: `Instay Homes ${plan.name}`,
+              },
+            }),
+          })
+        : await lipilaRequest("/collections/mobile-money", {
+            method: "POST",
+            headers: callbackHeaders,
+            body: JSON.stringify({
+              referenceId: reference,
+              amount,
+              narration: `Instay Homes ${plan.name}`,
+              accountNumber: `260${phone!.local.slice(1)}`,
+              currency: plan.currency,
+              email,
+              referenceData: `Instay Homes ${plan.name}`,
+            }),
+          });
 
     const responseBody = isRecordValue(result.body) ? result.body : null;
     const responseReference = responseBody?.referenceId;
@@ -201,13 +271,26 @@ Deno.serve(async (req) => {
       }
     }
 
+    let redirectUrl: string | null = null;
+    if (isCard) {
+      redirectUrl = checkoutUrl(responseBody?.cardRedirectionUrl);
+      if (!redirectUrl) {
+        // No checkout page was opened, so no card was charged. Close the attempt rather than
+        // leaving the customer waiting on a payment they cannot complete.
+        await sb.rpc("fail_payment", {
+          p_reference: reference,
+          p_reason: "We couldn't open the secure card page.",
+        });
+      }
+    }
+
     const { data: payment, error: readError } = await sb
       .from("payments")
       .select("*")
       .eq("reference", reference)
       .single();
     if (readError) throw readError;
-    return json(view(payment));
+    return json(view(payment, payment.status === "pending" ? redirectUrl : null));
   } catch (error) {
     console.error("Lipila payment request failed", {
       method: req.method,

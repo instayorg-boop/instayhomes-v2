@@ -715,6 +715,12 @@ function PayScreen({
   }, [authUserId, pending, plan, user, email, phone, promo, resumeAttempt]);
 
   const isIntl = plan.id === "international";
+  // Students not ready to pay can ask the team first, naming the home they came from.
+  const askLink = teamChatLink(
+    home
+      ? `Hi Instay Homes, I'm looking at ${home.title} and have a question before I pay.`
+      : "Hi Instay Homes, I have a question before I pay for access.",
+  );
   const badNumber = networkFor(phone) === "unknown";
   // The plan's price before any promo code, shown struck through when a code is applied.
   const fullPrice = plans.find((option) => option.id === plan.id)?.price ?? plan.price;
@@ -899,31 +905,50 @@ function PayScreen({
       </p>
 
       <fieldset disabled={pending} className="contents">
-        {/* One row: what it is and what it costs. The features are behind "Change". */}
-        <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border bg-card p-4">
-          <div className="min-w-0">
-            <p className="type-stat">
-              {plan.price}
-              {fullPrice !== plan.price && (
-                <s className="ml-2 align-middle font-sans text-sm font-normal text-muted-foreground">
-                  {fullPrice}
-                </s>
-              )}
-              <span className="ml-1 align-middle font-sans text-xs font-medium text-muted-foreground">
-                {plan.currency}
-              </span>
-            </p>
-            <h2 className="mt-1 text-[13px] text-muted-foreground">
-              {plan.name} · {isIntl ? intlBilling : accessPeriod}
-            </h2>
+        {/* What it is and what it costs, then what the plan includes. */}
+        <div className="mt-4 overflow-hidden rounded-2xl border bg-card">
+          <div className="flex items-center justify-between gap-4 p-4">
+            <div className="min-w-0">
+              <p className="type-stat">
+                {plan.price}
+                {fullPrice !== plan.price && (
+                  <s className="ml-2 align-middle font-sans text-sm font-normal text-muted-foreground">
+                    {fullPrice}
+                  </s>
+                )}
+                <span className="ml-1 align-middle font-sans text-xs font-medium text-muted-foreground">
+                  {plan.currency}
+                </span>
+              </p>
+              <h2 className="mt-1 text-[13px] text-muted-foreground">
+                {plan.name} · {isIntl ? intlBilling : accessPeriod}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onChangePlan}
+              className={cn(button.outline, "h-8 px-2.5 text-[13px]")}
+            >
+              Change plan
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onChangePlan}
-            className={cn(button.outline, "h-8 px-2.5 text-[13px]")}
-          >
-            Change plan
-          </button>
+          {/* The plan's own details, open from the start so students see what they pay for. */}
+          <ul className="space-y-2.5 border-t px-4 py-3">
+            {plan.features.map((feature) => (
+              <li key={feature} className="flex items-start gap-3 text-sm">
+                <span className="mt-0.5 shrink-0">
+                  <PlanFeatureIcon feature={feature} />
+                </span>
+                {feature}
+              </li>
+            ))}
+            {!isIntl && (
+              <li className="flex items-start gap-3 text-sm">
+                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                Covered by our Money-back Promise
+              </li>
+            )}
+          </ul>
         </div>
 
         {!isIntl && <PayPromo applied={promo} onApply={onPromo} planId={plan.id as PlanId} />}
@@ -1059,6 +1084,24 @@ function PayScreen({
             <AccessReassurance className="mt-2" />
           </div>
         </>
+      )}
+
+      {!isIntl && askLink && (
+        <a
+          href={askLink}
+          target="_blank"
+          rel="noreferrer"
+          onClick={() =>
+            posthog?.capture("plans_whatsapp_clicked", {
+              plan_id: plan.id,
+              home_id: home?.id,
+              signed_in: Boolean(user),
+            })
+          }
+          className={cn(outlineButton, "mt-4")}
+        >
+          <WhatsAppIcon className="size-4 text-[#128C4A]" /> Not sure yet? Ask us on WhatsApp
+        </a>
       )}
     </form>
   );

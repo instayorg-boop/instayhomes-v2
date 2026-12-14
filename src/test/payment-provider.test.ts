@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paymentFunctionName } from "@/lib/payment-provider";
+import { cardPaymentsAvailable, paymentFunctionName } from "@/lib/payment-provider";
 
 describe("payment gateway selection", () => {
   it("keeps Lenco as the default and for all non-Lipila values", () => {
@@ -10,5 +10,13 @@ describe("payment gateway selection", () => {
 
   it("selects the isolated Lipila Edge Function when requested", () => {
     expect(paymentFunctionName("lipila")).toBe("lipila-payments");
+  });
+});
+
+describe("card payment availability", () => {
+  it("offers cards only through Lipila", () => {
+    expect(cardPaymentsAvailable("lipila")).toBe(true);
+    expect(cardPaymentsAvailable("lenco")).toBe(false);
+    expect(cardPaymentsAvailable(undefined)).toBe(false);
   });
 });

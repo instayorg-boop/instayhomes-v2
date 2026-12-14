@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   clearPendingPayment,
+  isSafeCheckoutUrl,
   PaymentError,
   paymentStartMayHaveReachedProvider,
   readPendingPayment,
@@ -47,5 +48,32 @@ describe("pending payment recovery", () => {
       true,
     );
     expect(paymentStartMayHaveReachedProvider(new TypeError("Network error"))).toBe(true);
+  });
+});
+
+describe("card checkout", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  it("remembers that an attempt was a card payment across the redirect", () => {
+    savePendingPayment({ ...attempt, method: "card" });
+    expect(readPendingPayment()?.method).toBe("card");
+  });
+
+  it("ignores an unknown method in stored attempts", () => {
+    window.sessionStorage.setItem(
+      "instayhomes-pending-payment",
+      JSON.stringify({ ...attempt, method: "other" }),
+    );
+    expect(readPendingPayment()).toEqual(attempt);
+  });
+
+  it("only redirects to https checkout pages", () => {
+    expect(isSafeCheckoutUrl("https://checkout.primenetpay.com/payment-checkout/x")).toBe(true);
+    expect(isSafeCheckoutUrl("http://checkout.example.com")).toBe(false);
+    expect(isSafeCheckoutUrl("javascript:alert(1)")).toBe(false);
+    expect(isSafeCheckoutUrl("not a url")).toBe(false);
+    expect(isSafeCheckoutUrl(null)).toBe(false);
   });
 });

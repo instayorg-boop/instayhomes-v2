@@ -39,6 +39,7 @@ import { TenantProtectionLink } from "@/components/tenant-protection";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { cardPaymentsAvailable } from "@/lib/payment-provider";
 import { usePaymentsCountdown } from "@/components/launch-countdown";
 import { teamChatLink, whatsappButton, whatsappLink } from "@/components/contact-landlord";
 import {
@@ -74,6 +75,7 @@ import {
   clearPendingPayment,
   paymentStartMayHaveReachedProvider,
   readPendingPayment,
+  isSafeCheckoutUrl,
   savePendingPayment,
   startPayment,
   wasDeclined,
@@ -153,7 +155,7 @@ const mainButton = cn(button.primary, submit);
 const outlineButton = cn(button.outline, submit);
 
 type Contact = { phone: string; message: string };
-type Receipt = { reference: string; plan: Plan; email: string; phone: string };
+type Receipt = { reference: string; plan: Plan; email: string; phone: string; card?: boolean };
 type NotPaid = "failed" | "declined" | "cancelled" | "unconfirmed";
 // The payment's answer decides the page: success, or a page saying why it didn't happen.
 type Result =
@@ -540,6 +542,20 @@ function PayScreen({
   onResult: (result: Result) => void;
 }) {
   const [phone, setPhone] = useState("");
+  const [method, setMethod] = useState<"momo" | "card">("momo");
+  const [card, setCard] = useState({
+    firstName: "",
+    lastName: "",
+    phone: "",
+    address: "",
+    city: "",
+    zip: "",
+    country: "ZM",
+  });
+  const cardAvailable = cardPaymentsAvailable(
+    import.meta.env["VITE_PAYMENT_PROVIDER"] as string | undefined,
+  );
+  const isCard = method === "card";
   const [remembered, setRemembered] = useState(false);
   const [editingEmail, setEditingEmail] = useState(false);
   const [email, setEmail] = useState(user?.email ?? "");
@@ -566,7 +582,21 @@ function PayScreen({
   const authUserId = getAuthState().user?.id;
 
   // Keep the user on this page during the prompt; reload recovery uses this tab's session storage.
-  useBlocker({ shouldBlockFn: () => pending });
+  const leavingForCard = useRef(false);
+  useBlocker({
+    shouldBlockFn: () => pending,
+    enableBeforeUnload: () => pending && !leavingForCard.current,
+  });
+
+  // Back from Lipila's card page can restore this page frozen mid-redirect. Reload so the saved
+  // attempt resumes with a real status check (and a way to cancel) instead of a stuck spinner.
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted && leavingForCard.current) window.location.reload();
+    };
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
+  }, []);
 
   // Fill in what we already know: the last number they paid with, and their account email.
   useEffect(() => {
@@ -595,6 +625,7 @@ function PayScreen({
     setPaymentReference(attempt.reference);
     setWaited(Math.max(0, Math.floor((Date.now() - attempt.startedAt) / 1000)));
     setRecoverySaved(true);
+    if (attempt.method === "card") setMethod("card");
     setPhone((current) => current || rememberedMomoNumber());
     if (attemptPlan.id !== plan.id) switchPlanRef.current(attemptPlan.id);
     setPending(true);
@@ -635,7 +666,8 @@ function PayScreen({
             reference: view.reference,
             plan,
             email: view.email ?? receiptEmail,
-            phone: view.phone ?? phone,
+            phone: view.phone ?? (isCard ? "" : phone),
+            ...(isCard || view.method === "card" ? { card: true } : {}),
           },
         });
       } else if (view.status === "failed") {
@@ -643,7 +675,7 @@ function PayScreen({
         finish({
           kind: wasDeclined(view.reason) ? "declined" : "failed",
           plan,
-          phone: view.phone ?? phone,
+          phone: view.phone ?? (isCard ? "" : phone),
         });
       }
     };
@@ -672,12 +704,17 @@ function PayScreen({
           checkPaymentRef.current = () => checkStatus(true);
           await checkStatus();
         } else {
-          const started = await startPayment({
-            plan: plan.id,
-            phone,
-            email: receiptEmail,
-            promo,
-          });
+          const started = await startPayment(
+            isCard
+              ? {
+                  plan: plan.id,
+                  method: "card",
+                  customer: card,
+                  email: receiptEmail,
+                  promo,
+                }
+              : { plan: plan.id, phone, email: receiptEmail, promo },
+          );
           reference = started.reference;
           setPaymentReference(reference);
           checkPaymentRef.current = () => checkStatus(true);
@@ -688,15 +725,30 @@ function PayScreen({
               userId: authUserId,
               planId: plan.id,
               startedAt: paymentStartedAt.current ?? Date.now(),
+              method: isCard ? ("card" as const) : ("mobile-money" as const),
             };
             setRecoverySaved(savePendingPayment(attempt));
+            // Card details are entered on Lipila's hosted page, never here.
+            if (isCard) {
+              if (isSafeCheckoutUrl(started.redirectUrl)) {
+                leavingForCard.current = true;
+                window.location.assign(started.redirectUrl);
+                return;
+              }
+              clearPendingPayment(reference);
+              return finish({ kind: "failed", plan, phone: "" });
+            }
           }
           await handle(started);
         }
       } catch (error) {
         if (!reference) {
           const uncertain = paymentStartMayHaveReachedProvider(error);
-          return finish({ kind: uncertain ? "unconfirmed" : "failed", plan, phone });
+          return finish({
+            kind: uncertain && !isCard ? "unconfirmed" : "failed",
+            plan,
+            phone: isCard ? "" : phone,
+          });
         }
         setVerificationIssue(true);
       }
@@ -712,7 +764,7 @@ function PayScreen({
       window.clearInterval(clock);
       checkPaymentRef.current = null;
     };
-  }, [authUserId, pending, plan, user, email, phone, promo, resumeAttempt]);
+  }, [authUserId, pending, plan, user, email, phone, promo, resumeAttempt, isCard, card]);
 
   const isIntl = plan.id === "international";
   const badNumber = networkFor(phone) === "unknown";
@@ -724,12 +776,13 @@ function PayScreen({
     // International never pays here (and Enter in its fields must not start a payment).
     if (isIntl) return;
     if (!user || pending || !online || payments.paused) return;
-    rememberMomoNumber(phone);
+    if (!isCard) rememberMomoNumber(phone);
     paymentStartedAt.current = Date.now();
     posthog?.capture("payment_started", {
       plan_id: plan.id,
       promo_applied: Boolean(promo),
       home_id: home?.id,
+      method: isCard ? "card" : "mobile-money",
     });
     setPending(true);
   };
@@ -737,8 +790,15 @@ function PayScreen({
   if (pending) {
     const waitingTooLong = waited > 90;
     const providerMayTakeLonger = waited > 40;
-    const heading =
-      phase === "sending"
+    const heading = isCard
+      ? phase === "confirmed"
+        ? "Payment confirmed"
+        : phase === "sending"
+          ? "Opening the secure card page"
+          : waitingTooLong
+            ? "This is taking longer than usual"
+            : "Confirming your card payment"
+      : phase === "sending"
         ? "Sending request to your phone"
         : phase === "confirmed"
           ? "Payment confirmed"
@@ -747,8 +807,13 @@ function PayScreen({
             : providerMayTakeLonger
               ? "Waiting for provider confirmation"
               : "Payment request sent";
-    const message =
-      phase === "confirmed"
+    const message = isCard
+      ? phase === "confirmed"
+        ? "Activating your access…"
+        : phase === "sending"
+          ? `We’re taking you to Lipila’s secure page to pay ${plan.price} by card.`
+          : "If you finished paying on the card page, we're waiting for your bank to confirm. Don't pay again. You can reload this page or check the status below."
+      : phase === "confirmed"
         ? "Activating your access…"
         : phase === "sending"
           ? `We’re contacting ${networkFor(phone) ?? "your mobile money provider"} to request ${plan.price}.`
@@ -787,8 +852,8 @@ function PayScreen({
             <dd className="font-medium">{plan.price}</dd>
           </div>
           <div className="flex justify-between gap-4 py-3">
-            <dt className="text-muted-foreground">Mobile number</dt>
-            <dd className="font-medium">+260 {phone || "—"}</dd>
+            <dt className="text-muted-foreground">{isCard ? "Payment method" : "Mobile number"}</dt>
+            <dd className="font-medium">{isCard ? "Card" : `+260 ${phone || "—"}`}</dd>
           </div>
           {paymentReference && (
             <div className="flex justify-between gap-4 py-3">
@@ -948,7 +1013,38 @@ function PayScreen({
           />
         ) : (
           <div className="mt-5 animate-in fade-in slide-in-from-bottom-1 duration-250 ease-out">
-            <label className="block font-medium">
+            {cardAvailable && (
+              <div
+                role="radiogroup"
+                aria-label="Payment method"
+                className="mb-4 grid grid-cols-2 gap-1 rounded-lg border bg-card p-1"
+              >
+                {(
+                  [
+                    ["momo", "Mobile money"],
+                    ["card", "Card"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={method === value}
+                    onClick={() => setMethod(value)}
+                    className={cn(
+                      "h-9 rounded-md text-sm font-medium transition-colors duration-150",
+                      method === value
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {isCard && <CardDetailsFields value={card} onChange={setCard} />}
+            <label className={cn("block font-medium", isCard && "hidden")}>
               Mobile money number
               <span
                 className={`mt-1.5 flex h-9 items-center overflow-hidden rounded-lg border bg-card transition-[border-color,box-shadow] duration-150 ease-out focus-within:ring-2 ${badNumber ? "border-destructive focus-within:ring-destructive/25" : "hover:border-foreground/25 focus-within:border-primary focus-within:ring-primary/25"}`}
@@ -957,7 +1053,7 @@ function PayScreen({
                   +260
                 </span>
                 <input
-                  required
+                  required={!isCard}
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel-national"
@@ -974,7 +1070,10 @@ function PayScreen({
                 />
               </span>
             </label>
-            <p id="momo-hint" className="mt-1.5 text-xs text-muted-foreground">
+            <p
+              id="momo-hint"
+              className={cn("mt-1.5 text-xs text-muted-foreground", isCard && "hidden")}
+            >
               <NetworkHint phone={phone} remembered={remembered} />
             </p>
 
@@ -1029,7 +1128,9 @@ function PayScreen({
                   ? "You're offline"
                   : payments.paused
                     ? `Opens at 17:00 · ${payments.label}`
-                    : `Pay ${plan.price} with mobile money`}
+                    : isCard
+                      ? `Pay ${plan.price} by card`
+                      : `Pay ${plan.price} with mobile money`}
               </span>
             </button>
             <p aria-live="polite" className="mt-2 text-center text-xs text-muted-foreground">
@@ -1338,8 +1439,10 @@ function Paid({
             <dd className="font-medium">{receipt.plan.price}</dd>
           </div>
           <div className="flex justify-between gap-4 py-2">
-            <dt className="text-muted-foreground">Mobile money</dt>
-            <dd className="font-medium">+260 {receipt.phone}</dd>
+            <dt className="text-muted-foreground">
+              {receipt.card ? "Payment method" : "Mobile money"}
+            </dt>
+            <dd className="font-medium">{receipt.card ? "Card" : `+260 ${receipt.phone}`}</dd>
           </div>
           <div className="flex justify-between gap-4 py-2">
             <dt className="text-muted-foreground">Reference</dt>
@@ -1438,7 +1541,7 @@ function NotCompleted({
         </div>
         <div className="flex justify-between gap-4 py-3">
           <dt className="text-muted-foreground">From</dt>
-          <dd className="font-medium">+260 {result.phone}</dd>
+          <dd className="font-medium">{result.phone ? `+260 ${result.phone}` : "Card"}</dd>
         </div>
         <div className="flex justify-between gap-4 py-3">
           <dt className="text-muted-foreground">Charged</dt>
@@ -1589,6 +1692,67 @@ function networkFor(phone: string) {
   if (prefix === "96" || prefix === "76") return "MTN MoMo";
   if (prefix === "95" || prefix === "75") return "Zamtel Kwacha";
   return "unknown";
+}
+
+type CardDetails = {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  address: string;
+  city: string;
+  zip: string;
+  country: string;
+};
+
+/** Billing details Lipila requires. The card number itself is typed on Lipila's secure page. */
+function CardDetailsFields({
+  value,
+  onChange,
+}: {
+  value: CardDetails;
+  onChange: (next: CardDetails) => void;
+}) {
+  const field = (
+    key: keyof CardDetails,
+    label: string,
+    extra: { autoComplete?: string; type?: string; maxLength?: number; className?: string } = {},
+  ) => (
+    <label className={cn("block text-sm font-medium", extra.className)}>
+      {label}
+      <input
+        required
+        type={extra.type ?? "text"}
+        autoComplete={extra.autoComplete}
+        maxLength={extra.maxLength ?? 120}
+        value={value[key]}
+        onChange={(event) => onChange({ ...value, [key]: event.target.value })}
+        className={`${input} mt-1.5 font-normal`}
+      />
+    </label>
+  );
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      {field("firstName", "First name", { autoComplete: "given-name", maxLength: 60 })}
+      {field("lastName", "Last name", { autoComplete: "family-name", maxLength: 60 })}
+      {field("phone", "Phone number", {
+        type: "tel",
+        autoComplete: "tel",
+        maxLength: 18,
+        className: "col-span-2",
+      })}
+      {field("address", "Billing address", {
+        autoComplete: "street-address",
+        className: "col-span-2",
+      })}
+      {field("city", "City", { autoComplete: "address-level2", maxLength: 60 })}
+      {field("zip", "Postal code", { autoComplete: "postal-code", maxLength: 12 })}
+      {field("country", "Country code", { autoComplete: "country", maxLength: 2 })}
+      <p className="col-span-2 text-xs text-muted-foreground">
+        You'll enter your card number on Lipila's secure page. Visa, Mastercard and American Express
+        work. We never see or store your card details.
+      </p>
+    </div>
+  );
 }
 
 function NetworkHint({ phone, remembered }: { phone: string; remembered: boolean }) {

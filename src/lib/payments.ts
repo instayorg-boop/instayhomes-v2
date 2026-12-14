@@ -10,6 +10,9 @@ export type PaymentView = {
   reason: string | null;
   phone?: string;
   email?: string;
+  method?: "mobile-money" | "card";
+  /** Lipila's hosted card page; only present on the response that starts a card payment. */
+  redirectUrl?: string | null;
 };
 
 export type PendingPaymentAttempt = {
@@ -17,6 +20,17 @@ export type PendingPaymentAttempt = {
   userId: string;
   planId: string;
   startedAt: number;
+  method?: "mobile-money" | "card";
+};
+
+export type CardCustomer = {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  address: string;
+  city: string;
+  zip: string;
+  country: string;
 };
 
 const base = paymentsFunctionUrl;
@@ -39,7 +53,8 @@ export function readPendingPayment(): PendingPaymentAttempt | null {
     ) {
       return null;
     }
-    return attempt as PendingPaymentAttempt;
+    const { method, ...rest } = attempt as PendingPaymentAttempt;
+    return method === "card" ? { ...rest, method } : rest;
   } catch {
     return null;
   }
@@ -97,12 +112,27 @@ export class PaymentError extends Error {
 export const paymentStartMayHaveReachedProvider = (error: unknown) =>
   !(error instanceof PaymentError) || error.status >= 500;
 
-export const startPayment = (input: {
-  plan: string;
-  phone: string;
-  email: string;
-  promo?: string | undefined;
-}) => call(base(), { method: "POST", body: JSON.stringify(input) });
+export const startPayment = (
+  input:
+    | { plan: string; phone: string; email: string; promo?: string | undefined }
+    | {
+        plan: string;
+        method: "card";
+        customer: CardCustomer;
+        email: string;
+        promo?: string | undefined;
+      },
+) => call(base(), { method: "POST", body: JSON.stringify(input) });
+
+/** Only hand the browser to an HTTPS checkout page. */
+export const isSafeCheckoutUrl = (value: string | null | undefined): value is string => {
+  if (!value) return false;
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+};
 
 export const checkPayment = (reference: string) =>
   call(`${base()}?reference=${encodeURIComponent(reference)}`);

@@ -15,7 +15,7 @@ import {
   PhotoCta,
   sectionTitle,
 } from "@/components/page-bits";
-import { AirtelLogo, MtnLogo } from "@/components/payment-logos";
+import { AirtelLogo, MtnLogo, ZamtelLogo } from "@/components/payment-logos";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { WhyPayLink } from "@/components/why-pay-link";
@@ -155,8 +155,9 @@ function PricingPage() {
             </div>
             <div className="mt-4 flex items-center justify-center gap-2 text-[13px] text-muted-foreground">
               <span>Pay with</span>
-              <MtnLogo className="h-6 w-9" />
-              <AirtelLogo className="h-6 w-9" />
+              <MtnLogo className="size-6" />
+              <AirtelLogo className="size-6" />
+              <ZamtelLogo className="size-6" />
             </div>
             <p className="mt-1 text-center text-xs text-muted-foreground">
               USD estimates are for comparison only. Self-service and Assisted are paid in ZMW;

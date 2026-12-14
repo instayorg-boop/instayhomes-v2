@@ -41,7 +41,7 @@ import { CardLogos, MobileMoneyLogos } from "@/components/payment-method-logos";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { cardPaymentsAvailable } from "@/lib/payment-provider";
+import { cardPaymentsAvailable, cardPaymentsOpen } from "@/lib/payment-provider";
 import { usePaymentsCountdown } from "@/components/launch-countdown";
 import { teamChatLink, whatsappButton, whatsappLink } from "@/components/contact-landlord";
 import {
@@ -568,9 +568,10 @@ function PayScreen({
       zip: current.zip || "10101",
     }));
   }, [user]);
-  const cardAvailable = cardPaymentsAvailable(
-    import.meta.env["VITE_PAYMENT_PROVIDER"] as string | undefined,
-  );
+  const provider = import.meta.env["VITE_PAYMENT_PROVIDER"] as string | undefined;
+  const cardAvailable = cardPaymentsAvailable(provider);
+  // While paused, the Card tile shows greyed out as "Coming soon" and can't be picked.
+  const cardOpen = cardPaymentsOpen(provider);
   const isCard = method === "card";
   const [remembered, setRemembered] = useState(false);
   const [editingEmail, setEditingEmail] = useState(false);
@@ -1063,19 +1064,27 @@ function PayScreen({
                           ["card", "Card", "Visa · Mastercard", <CardLogos key="c" />],
                         ] as const
                       ).map(([value, label, sub, logos]) => {
-                        const on = method === value;
+                        const soon = value === "card" && !cardOpen;
+                        const on = method === value && !soon;
                         return (
                           <button
                             key={value}
                             type="button"
                             role="radio"
                             aria-checked={on}
-                            onClick={() => setMethod(value)}
+                            disabled={soon}
+                            aria-disabled={soon || undefined}
+                            aria-label={soon ? `${label}, coming soon` : undefined}
+                            onClick={() => {
+                              if (!soon) setMethod(value);
+                            }}
                             className={cn(
-                              "relative flex h-28 flex-col items-start justify-between rounded-2xl bg-card p-3.5 text-left transition-[border-color,box-shadow,scale] duration-150 ease-out active:scale-[0.98]",
-                              on
-                                ? "border-2 border-primary bg-muted shadow-sm"
-                                : "border border-border hover:border-foreground/40",
+                              "relative flex h-28 flex-col items-start justify-between rounded-2xl bg-card p-3.5 text-left transition-[border-color,box-shadow,scale] duration-150 ease-out",
+                              soon
+                                ? "cursor-not-allowed border border-border opacity-55 grayscale"
+                                : on
+                                  ? "border-2 border-primary bg-muted shadow-sm active:scale-[0.98]"
+                                  : "border border-border hover:border-foreground/40 active:scale-[0.98]",
                             )}
                           >
                             {logos}
@@ -1083,15 +1092,21 @@ function PayScreen({
                               <span className="text-[15px] font-semibold">{label}</span>
                               <span className="text-xs text-muted-foreground">{sub}</span>
                             </span>
-                            <span
-                              aria-hidden="true"
-                              className={cn(
-                                "absolute right-3 top-3 box-border size-5 rounded-full bg-card transition-[border-width,border-color] duration-150 ease-out",
-                                on
-                                  ? "border-[6px] border-primary"
-                                  : "border-[1.5px] border-muted-foreground/50",
-                              )}
-                            />
+                            {soon ? (
+                              <span className="absolute right-3 top-3 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                Coming soon
+                              </span>
+                            ) : (
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  "absolute right-3 top-3 box-border size-5 rounded-full bg-card transition-[border-width,border-color] duration-150 ease-out",
+                                  on
+                                    ? "border-[6px] border-primary"
+                                    : "border-[1.5px] border-muted-foreground/50",
+                                )}
+                              />
+                            )}
                           </button>
                         );
                       })}

@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/select";
 import { useUniversities } from "@/lib/universities";
 import { VerifiedIcon } from "@/components/verified-badge";
-import { TenantProtectionLink } from "@/components/tenant-protection";
+import { protectionBadgeImage, TenantProtectionLink } from "@/components/tenant-protection";
 import { CardLogos, MobileMoneyLogos } from "@/components/payment-method-logos";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
@@ -1179,7 +1179,8 @@ function PayScreen({
 
           <div className="mt-4 border-t pt-3 text-center text-xs text-muted-foreground">
             <TenantProtectionLink className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-[13px] font-medium text-foreground underline decoration-dotted underline-offset-4 hover:text-primary hover:decoration-solid">
-              <img src="/money-back-shield.svg" alt="" className="size-4" /> Money-back Promise
+              <img src={protectionBadgeImage} alt="" className="size-5 object-contain" /> Money-back
+              Promise
             </TenantProtectionLink>
             <p className="text-pretty leading-5">
               If a home you contacted is fake, already taken or materially different from its

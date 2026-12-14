@@ -10,6 +10,14 @@ import {
 } from "../_shared/core.ts";
 import { isRecordValue, lipilaRequest, settleLipila } from "../_shared/lipila.ts";
 
+/**
+ * Card checkout is paused while Lipila looks into card payments that were charged but reported
+ * as pending or failed. Status checks for existing card payments keep working; only new card
+ * payments are refused. Set to false (and CARD_PAYMENTS_PAUSED in src/lib/payment-provider.ts)
+ * to turn cards back on.
+ */
+const CARD_PAYMENTS_PAUSED = true;
+
 type Quote = { amount: number } | { error: string };
 
 async function quote(sb: ReturnType<typeof db>, rawCode: string, planId: PlanId): Promise<Quote> {
@@ -133,6 +141,12 @@ Deno.serve(async (req) => {
     const plan = PLANS[planId];
     if (!plan) return json({ error: "That plan can't be paid for here." }, 400);
     const isCard = body.method === "card";
+    if (isCard && CARD_PAYMENTS_PAUSED) {
+      return json(
+        { error: "Card payments are coming soon. Please pay with mobile money for now." },
+        400,
+      );
+    }
     const phone = isCard ? null : parsePhone(String(body.phone ?? ""));
     if (!isCard && !phone) {
       return json({ error: "Enter a valid MTN, Airtel or Zamtel number." }, 400);

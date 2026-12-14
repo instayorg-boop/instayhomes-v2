@@ -12,6 +12,7 @@ import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   Clock,
   Loader2,
   Lock,
@@ -921,282 +922,333 @@ function PayScreen({
   }
 
   return (
-    <form onSubmit={pay} className="mx-auto max-w-md animate-in fade-in duration-200 ease-out">
-      {/* The home they're asking about stays in view, so paying reads as the last step of contacting. */}
-      {/* Light grey card, with the same padding and type as "Your plan" below. */}
-      {home && (
-        <div className="flex items-center gap-3 rounded-2xl border bg-card p-4">
-          {/* The room's photo, or the property's main photo when they're asking about the whole home. */}
-          <img
-            src={room?.images[0]?.src ?? home.photos[0]?.src}
-            alt=""
-            className="size-14 shrink-0 rounded-lg object-cover"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs text-muted-foreground">
-              {isIntl ? "You're asking about" : "You're getting in touch about"}
-            </p>
-            <p className="flex min-w-0 items-center gap-1 font-medium">
-              <span className="truncate">
-                {room ? `${room.shortName} · ${formatKwacha(room.price)}` : home.title}
-              </span>
-              {home.landlordVerified && <VerifiedIcon className="size-4 shrink-0" />}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {room ? `Per month · ${placeName(home)}` : placeName(home)}
-            </p>
-          </div>
-          <Link to={returnTo} className={cn(button.ghost, "text-primary hover:text-primary")}>
-            View
-          </Link>
-        </div>
-      )}
-
-      {!isIntl && <RenewNote status={status} />}
-      <h1 className="type-page mt-5">
-        {isIntl
-          ? "Talk to our team"
-          : status.state === "none"
-            ? "Get Instay Plus"
-            : "Renew Instay Plus"}
-      </h1>
-      <p className="mt-1 text-muted-foreground">
-        {isIntl ? intlPromise : "Message every landlord on WhatsApp, as often as you like."}
-      </p>
-
-      <fieldset disabled={pending} className="contents">
-        {/* One row: what it is and what it costs. The features are behind "Change". */}
-        <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border bg-card p-4">
-          <div className="min-w-0">
-            <p className="type-stat">
-              {plan.price}
-              {fullPrice !== plan.price && (
-                <s className="ml-2 align-middle font-sans text-sm font-normal text-muted-foreground">
-                  {fullPrice}
-                </s>
-              )}
-              <span className="ml-1 align-middle font-sans text-xs font-medium text-muted-foreground">
-                {plan.currency}
-              </span>
-            </p>
-            <h2 className="mt-1 text-[13px] text-muted-foreground">
-              {plan.name} · {isIntl ? intlBilling : accessPeriod}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onChangePlan}
-            className={`text-[13px] font-medium text-primary underline-offset-4 hover:underline ${textButton}`}
-          >
-            Change plan
-          </button>
-        </div>
-
-        {!isIntl && <PayPromo applied={promo} onApply={onPromo} planId={plan.id as PlanId} />}
-
-        {authLoading ? (
-          <div className="mt-6 h-[116px]" aria-busy="true" aria-label="Checking your login" />
-        ) : !user ? (
-          <div className="mt-5">
-            <button type="button" onClick={() => setEmailOpen(true)} className={mainButton}>
-              <Mail className="size-4" /> Sign up or log in
-            </button>
-            <p className="mt-3 text-center text-[13px] text-muted-foreground">
-              Your plan is saved to your account. You'll stay on this page to pay.
-            </p>
-          </div>
-        ) : isIntl ? (
-          <IntlRequestForm
-            room={room}
-            user={user}
-            onSwitchToLocal={() => onSwitchPlan(recommendedPlanId)}
-            onSent={onIntlRequest}
-          />
-        ) : (
-          <div className="mt-5 animate-in fade-in slide-in-from-bottom-1 duration-250 ease-out">
-            {cardAvailable && (
-              <div className="mb-4">
-                <p id="pay-method-label" className="mb-2 text-sm font-medium">
-                  How would you like to pay?
+    <form
+      onSubmit={pay}
+      className="mx-auto max-w-md animate-in fade-in duration-200 ease-out lg:max-w-5xl"
+    >
+      {/* Phones stack everything; on desktop the plan is on the left and paying on the right. */}
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-14">
+        <div>
+          {/* The home they're asking about stays in view, so paying reads as the last step of contacting. */}
+          {/* Light grey card, with the same padding and type as "Your plan" below. */}
+          {home && (
+            <div className="flex items-center gap-3 rounded-2xl border bg-card p-4">
+              {/* The room's photo, or the property's main photo when they're asking about the whole home. */}
+              <img
+                src={room?.images[0]?.src ?? home.photos[0]?.src}
+                alt=""
+                className="size-14 shrink-0 rounded-lg object-cover"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">
+                  {isIntl ? "You're asking about" : "You're getting in touch about"}
                 </p>
-                <div
-                  role="radiogroup"
-                  aria-labelledby="pay-method-label"
-                  className="grid grid-cols-2 gap-3"
+                <p className="flex min-w-0 items-center gap-1 font-medium">
+                  <span className="truncate">
+                    {room ? `${room.shortName} · ${formatKwacha(room.price)}` : home.title}
+                  </span>
+                  {home.landlordVerified && <VerifiedIcon className="size-4 shrink-0" />}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {room ? `Per month · ${placeName(home)}` : placeName(home)}
+                </p>
+              </div>
+              <Link to={returnTo} className={cn(button.ghost, "text-primary hover:text-primary")}>
+                View
+              </Link>
+            </div>
+          )}
+
+          {!isIntl && <RenewNote status={status} />}
+          <h1 className="type-page mt-5">
+            {isIntl
+              ? "Talk to our team"
+              : status.state === "none"
+                ? "Get Instay Plus"
+                : "Renew Instay Plus"}
+          </h1>
+          <p className="mt-1 text-muted-foreground">
+            {isIntl ? intlPromise : "Message every landlord on WhatsApp, as often as you like."}
+          </p>
+
+          <fieldset disabled={pending} className="contents">
+            {/* One row: what it is and what it costs. The features are behind "Change". */}
+            <div className="mt-4 overflow-hidden rounded-2xl border bg-card">
+              <div className="flex items-center justify-between gap-4 p-4">
+                <div className="min-w-0">
+                  <p className="type-stat">
+                    {plan.price}
+                    {fullPrice !== plan.price && (
+                      <s className="ml-2 align-middle font-sans text-sm font-normal text-muted-foreground">
+                        {fullPrice}
+                      </s>
+                    )}
+                    <span className="ml-1 align-middle font-sans text-xs font-medium text-muted-foreground">
+                      {plan.currency}
+                    </span>
+                  </p>
+                  <h2 className="mt-1 text-[13px] text-muted-foreground">
+                    {plan.name} · {isIntl ? intlBilling : accessPeriod}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={onChangePlan}
+                  className={`text-[13px] font-medium text-primary underline-offset-4 hover:underline ${textButton}`}
                 >
-                  {(
-                    [
-                      [
-                        "momo",
-                        "Mobile money",
-                        "MTN · Airtel · Zamtel",
-                        <MobileMoneyLogos key="m" />,
-                      ],
-                      ["card", "Card", "Visa · Mastercard", <CardLogos key="c" />],
-                    ] as const
-                  ).map(([value, label, sub, logos]) => {
-                    const on = method === value;
-                    return (
+                  Change plan
+                </button>
+              </div>
+              <PlanIncludes features={plan.features} />
+            </div>
+
+            {!isIntl && <PayPromo applied={promo} onApply={onPromo} planId={plan.id as PlanId} />}
+          </fieldset>
+        </div>
+
+        <div>
+          <fieldset disabled={pending} className="contents">
+            {authLoading ? (
+              <div className="mt-6 h-[116px]" aria-busy="true" aria-label="Checking your login" />
+            ) : !user ? (
+              <div className="mt-5">
+                <button type="button" onClick={() => setEmailOpen(true)} className={mainButton}>
+                  <Mail className="size-4" /> Sign up or log in
+                </button>
+                <p className="mt-3 text-center text-[13px] text-muted-foreground">
+                  Your plan is saved to your account. You'll stay on this page to pay.
+                </p>
+              </div>
+            ) : isIntl ? (
+              <IntlRequestForm
+                room={room}
+                user={user}
+                onSwitchToLocal={() => onSwitchPlan(recommendedPlanId)}
+                onSent={onIntlRequest}
+              />
+            ) : (
+              <div className="mt-5 animate-in fade-in slide-in-from-bottom-1 duration-250 ease-out lg:mt-0">
+                {cardAvailable && (
+                  <div className="mb-4">
+                    <p id="pay-method-label" className="mb-2 text-sm font-medium">
+                      How would you like to pay?
+                    </p>
+                    <div
+                      role="radiogroup"
+                      aria-labelledby="pay-method-label"
+                      className="grid grid-cols-2 gap-3"
+                    >
+                      {(
+                        [
+                          [
+                            "momo",
+                            "Mobile money",
+                            "MTN · Airtel · Zamtel",
+                            <MobileMoneyLogos key="m" />,
+                          ],
+                          ["card", "Card", "Visa · Mastercard", <CardLogos key="c" />],
+                        ] as const
+                      ).map(([value, label, sub, logos]) => {
+                        const on = method === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            onClick={() => setMethod(value)}
+                            className={cn(
+                              "relative flex h-28 flex-col items-start justify-between rounded-2xl bg-card p-3.5 text-left transition-[border-color,box-shadow] duration-150",
+                              on
+                                ? "border-2 border-foreground shadow-md"
+                                : "border border-border hover:border-foreground/40",
+                            )}
+                          >
+                            {logos}
+                            <span className="flex flex-col gap-0.5">
+                              <span className="text-[15px] font-semibold">{label}</span>
+                              <span className="text-xs text-muted-foreground">{sub}</span>
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "absolute right-3 top-3 box-border size-5 rounded-full bg-card",
+                                on
+                                  ? "border-[6px] border-foreground"
+                                  : "border-[1.5px] border-muted-foreground/50",
+                              )}
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                {isCard && <CardDetailsFields value={card} onChange={setCard} />}
+                <label className={cn("block font-medium", isCard && "hidden")}>
+                  Mobile money number
+                  <span
+                    className={`mt-1.5 flex h-9 items-center overflow-hidden rounded-lg border bg-card transition-[border-color,box-shadow] duration-150 ease-out focus-within:ring-2 ${badNumber ? "border-destructive focus-within:ring-destructive/25" : "hover:border-foreground/25 focus-within:border-primary focus-within:ring-primary/25"}`}
+                  >
+                    <span className="flex h-full items-center border-r px-3 font-normal tabular-nums text-muted-foreground">
+                      +260
+                    </span>
+                    <input
+                      required={!isCard}
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel-national"
+                      pattern="0?[0-9 ]{9,11}"
+                      value={phone}
+                      onChange={(event) => {
+                        setPhone(event.target.value);
+                        setRemembered(false);
+                      }}
+                      placeholder="97 123 4567"
+                      aria-invalid={badNumber || undefined}
+                      aria-describedby="momo-hint"
+                      className="h-full min-w-0 flex-1 bg-transparent px-3 text-base font-normal tabular-nums outline-none! placeholder:text-muted-foreground/70 disabled:opacity-50 md:text-sm"
+                    />
+                  </span>
+                </label>
+                <p
+                  id="momo-hint"
+                  className={cn("mt-1.5 text-xs text-muted-foreground", isCard && "hidden")}
+                >
+                  <NetworkHint phone={phone} remembered={remembered} />
+                </p>
+                {!isCard && (
+                  <ol className="mt-3 list-decimal space-y-0.5 rounded-lg bg-muted/60 py-2.5 pl-8 pr-3 text-[13px] leading-5 text-muted-foreground">
+                    <li>Tap Pay below</li>
+                    <li>Approve the prompt on your phone</li>
+                    <li>Your chat opens automatically</li>
+                  </ol>
+                )}
+
+                <div className="mt-3 text-[13px] text-muted-foreground">
+                  {editingEmail ? (
+                    <label className="block text-sm font-medium text-foreground">
+                      Email for your receipt
+                      <input
+                        required
+                        type="email"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        className={`${input} mt-1.5 font-normal`}
+                      />
+                    </label>
+                  ) : (
+                    <p>
+                      Receipt goes to <span className="font-medium text-foreground">{email}</span>{" "}
                       <button
-                        key={value}
                         type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => setMethod(value)}
-                        className={cn(
-                          "relative flex h-28 flex-col items-start justify-between rounded-2xl bg-card p-3.5 text-left transition-[border-color,box-shadow] duration-150",
-                          on
-                            ? "border-2 border-foreground shadow-md"
-                            : "border border-border hover:border-foreground/40",
-                        )}
+                        onClick={() => setEditingEmail(true)}
+                        className={`font-medium text-primary underline-offset-4 hover:underline disabled:opacity-50 ${textButton}`}
                       >
-                        {logos}
-                        <span className="flex flex-col gap-0.5">
-                          <span className="text-[15px] font-semibold">{label}</span>
-                          <span className="text-xs text-muted-foreground">{sub}</span>
-                        </span>
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "absolute right-3 top-3 box-border size-5 rounded-full bg-card",
-                            on
-                              ? "border-[6px] border-foreground"
-                              : "border-[1.5px] border-muted-foreground/50",
-                          )}
-                        />
+                        Change
                       </button>
-                    );
-                  })}
+                    </p>
+                  )}
                 </div>
               </div>
             )}
-            {isCard && <CardDetailsFields value={card} onChange={setCard} />}
-            <label className={cn("block font-medium", isCard && "hidden")}>
-              Mobile money number
-              <span
-                className={`mt-1.5 flex h-9 items-center overflow-hidden rounded-lg border bg-card transition-[border-color,box-shadow] duration-150 ease-out focus-within:ring-2 ${badNumber ? "border-destructive focus-within:ring-destructive/25" : "hover:border-foreground/25 focus-within:border-primary focus-within:ring-primary/25"}`}
-              >
-                <span className="flex h-full items-center border-r px-3 font-normal tabular-nums text-muted-foreground">
-                  +260
-                </span>
-                <input
-                  required={!isCard}
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel-national"
-                  pattern="0?[0-9 ]{9,11}"
-                  value={phone}
-                  onChange={(event) => {
-                    setPhone(event.target.value);
-                    setRemembered(false);
-                  }}
-                  placeholder="97 123 4567"
-                  aria-invalid={badNumber || undefined}
-                  aria-describedby="momo-hint"
-                  className="h-full min-w-0 flex-1 bg-transparent px-3 text-base font-normal tabular-nums outline-none! placeholder:text-muted-foreground/70 disabled:opacity-50 md:text-sm"
-                />
-              </span>
-            </label>
-            <p
-              id="momo-hint"
-              className={cn("mt-1.5 text-xs text-muted-foreground", isCard && "hidden")}
-            >
-              <NetworkHint phone={phone} remembered={remembered} />
-            </p>
-            {!isCard && (
-              <ol className="mt-3 list-decimal space-y-0.5 rounded-lg bg-muted/60 py-2.5 pl-8 pr-3 text-[13px] leading-5 text-muted-foreground">
-                <li>Tap Pay below</li>
-                <li>Approve the prompt on your phone</li>
-                <li>Your chat opens automatically</li>
-              </ol>
-            )}
+          </fieldset>
 
-            <div className="mt-3 text-[13px] text-muted-foreground">
-              {editingEmail ? (
-                <label className="block text-sm font-medium text-foreground">
-                  Email for your receipt
-                  <input
-                    required
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    className={`${input} mt-1.5 font-normal`}
-                  />
-                </label>
-              ) : (
-                <p>
-                  Receipt goes to <span className="font-medium text-foreground">{email}</span>{" "}
-                  <button
-                    type="button"
-                    onClick={() => setEditingEmail(true)}
-                    className={`font-medium text-primary underline-offset-4 hover:underline disabled:opacity-50 ${textButton}`}
+          <SignInSheet open={emailOpen} onOpenChange={setEmailOpen} />
+
+          {user && !isIntl && (
+            <>
+              <div className="mt-4">
+                <button type="submit" disabled={!online || payments.paused} className={mainButton}>
+                  <span
+                    key={!online ? "offline" : payments.paused ? "paused" : "idle"}
+                    className={`relative inline-flex items-center gap-2 tabular-nums ${morph}`}
                   >
-                    Change
-                  </button>
+                    {!online ? (
+                      <WifiOff className="size-4" />
+                    ) : payments.paused ? (
+                      <Clock className="size-4" />
+                    ) : (
+                      <Lock className="size-4" />
+                    )}
+                    {!online
+                      ? "You're offline"
+                      : payments.paused
+                        ? `Opens at 17:00 · ${payments.label}`
+                        : isCard
+                          ? `Pay ${plan.price} by card`
+                          : `Pay ${plan.price} with mobile money`}
+                  </span>
+                </button>
+                <p aria-live="polite" className="mt-2 text-center text-xs text-muted-foreground">
+                  {!online
+                    ? "Connect to the internet to pay. Nothing has been charged."
+                    : payments.paused
+                      ? "Paying for access opens today at 17:00. You can keep browsing homes until then."
+                      : // PLACEHOLDER legal wording: confirm with a lawyer that this can replace a checkbox.
+                        "By paying you agree to the Instay Plus terms."}
                 </p>
-              )}
-            </div>
-          </div>
-        )}
-      </fieldset>
+              </div>
 
-      <SignInSheet open={emailOpen} onOpenChange={setEmailOpen} />
-
-      {user && !isIntl && (
-        <>
-          <div className="mt-4">
-            <button type="submit" disabled={!online || payments.paused} className={mainButton}>
-              <span
-                key={!online ? "offline" : payments.paused ? "paused" : "idle"}
-                className={`relative inline-flex items-center gap-2 tabular-nums ${morph}`}
-              >
-                {!online ? (
-                  <WifiOff className="size-4" />
-                ) : payments.paused ? (
-                  <Clock className="size-4" />
-                ) : (
-                  <Lock className="size-4" />
-                )}
-                {!online
-                  ? "You're offline"
-                  : payments.paused
-                    ? `Opens at 17:00 · ${payments.label}`
-                    : isCard
-                      ? `Pay ${plan.price} by card`
-                      : `Pay ${plan.price} with mobile money`}
-              </span>
-            </button>
-            <p aria-live="polite" className="mt-2 text-center text-xs text-muted-foreground">
-              {!online
-                ? "Connect to the internet to pay. Nothing has been charged."
-                : payments.paused
-                  ? "Paying for access opens today at 17:00. You can keep browsing homes until then."
-                  : // PLACEHOLDER legal wording: confirm with a lawyer that this can replace a checkbox.
-                    "By paying you agree to the Instay Plus terms."}
-            </p>
-          </div>
-
-          <div className="mt-4 border-t pt-3 text-center text-xs text-muted-foreground">
-            <TenantProtectionLink className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-[13px] font-medium text-foreground underline decoration-dotted underline-offset-4 hover:text-primary hover:decoration-solid">
-              <img src={protectionBadgeImage} alt="" className="size-5 object-contain" /> Money-back
-              Promise
-            </TenantProtectionLink>
-            <p className="text-pretty leading-5">
-              If a home you contacted is fake, already taken or materially different from its
-              listing, tell us within your 30 days. Routine price updates, or changes made
-              afterwards, do not automatically qualify. If we confirm a covered issue, choose a
-              refund of your Plus payment or 30 free days.
-            </p>
-            <p className="text-pretty leading-5">
-              You pay Instay Homes Limited (PACRA no. {company.registrationNumber}). We never ask
-              for your PIN. <WhyPayLink className="text-[13px]" />
-            </p>
-            <AccessReassurance className="mt-2" />
-          </div>
-        </>
-      )}
+              <div className="mt-4 border-t pt-3 text-center text-xs text-muted-foreground">
+                <TenantProtectionLink className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-[13px] font-medium text-foreground underline decoration-dotted underline-offset-4 hover:text-primary hover:decoration-solid">
+                  <img src={protectionBadgeImage} alt="" className="size-5 object-contain" />{" "}
+                  Money-back Promise
+                </TenantProtectionLink>
+                <p className="text-pretty leading-5">
+                  Fake, already taken or not as listed? Tell us within your 30 days for a refund or
+                  30 free days.
+                </p>
+                <p className="text-pretty leading-5">
+                  You pay Instay Homes Limited (PACRA no. {company.registrationNumber}). We never
+                  ask for your PIN. <WhyPayLink className="text-[13px]" />
+                </p>
+                <AccessReassurance className="mt-2" />
+              </div>
+            </>
+          )}
+        </div>
+      </div>
     </form>
+  );
+}
+
+/**
+ * What the plan includes. Always open on desktop, where there is room; on phones it starts
+ * closed so the price and the pay form stay close together.
+ */
+function PlanIncludes({ features }: { features: readonly string[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="border-t">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="plan-includes"
+        onClick={() => setOpen((value) => !value)}
+        className="flex min-h-11 w-full items-center justify-between px-4 text-left text-[13px] font-medium lg:hidden"
+      >
+        What's included
+        <ChevronDown
+          className={cn("size-4 transition-transform duration-150", open && "rotate-180")}
+        />
+      </button>
+      <p className="hidden px-4 pt-3 text-[13px] font-medium lg:block">What's included</p>
+      <ul
+        id="plan-includes"
+        className={cn("space-y-2.5 px-4 pb-4 pt-1 text-sm lg:block lg:pt-2.5", !open && "hidden")}
+      >
+        {features.map((feature) => (
+          <li key={feature} className="flex items-start gap-3">
+            <span className="mt-0.5 shrink-0">
+              <PlanFeatureIcon feature={feature} />
+            </span>
+            {feature}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

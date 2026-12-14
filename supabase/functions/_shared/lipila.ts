@@ -55,7 +55,9 @@ export async function lipilaRequest(path: string, init: RequestInit = {}) {
 
   const headers = new Headers(init.headers);
   headers.set("accept", "application/json");
-  headers.set("content-type", "application/json");
+  // Lipila parses a JSON body whenever this header is present, so a body-less GET (the status
+  // check) fails with "The input does not contain any JSON tokens" if it is sent.
+  if (init.body != null) headers.set("content-type", "application/json");
   headers.set("x-api-key", apiKey);
 
   const response = await fetch(`${lipilaBaseUrl()}${path}`, { ...init, headers });
@@ -97,6 +99,7 @@ export async function settleLipila(reference: string, verifiedEvent?: unknown) {
   const transaction = body && isRecord(body.data) ? body.data : body;
 
   if (result.status === 404) {
+    console.info("Lipila has no record of this payment yet", { reference: payment.reference });
     return payment;
   }
   if (!result.ok || !transaction) {
@@ -119,6 +122,13 @@ export async function settleLipila(reference: string, verifiedEvent?: unknown) {
   }
 
   const status = typeof transaction.status === "string" ? transaction.status.toLowerCase() : "";
+  if (status !== "successful" && status !== "failed") {
+    console.info("Lipila payment not final at provider", {
+      reference: payment.reference,
+      source: verifiedEvent === undefined ? "status_api" : "webhook",
+      providerStatus: status || "unknown",
+    });
+  }
   if (status === "successful") {
     if (
       Number(transaction.amount) !== Number(payment.amount) ||

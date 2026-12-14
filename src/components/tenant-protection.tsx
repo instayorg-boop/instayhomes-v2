@@ -25,7 +25,7 @@ const protectionPerks = [
   ],
 ] as const;
 
-const protectionBadgeImage =
+export const protectionBadgeImage =
   "https://ailsausnebzlvikttqkh.supabase.co/storage/v1/object/public/companyPics/Mint%20Green%20Shield%20Checkmark%20Badge.png";
 
 export function ProtectionPerks() {

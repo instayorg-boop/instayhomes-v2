@@ -35,7 +35,8 @@ import {
 } from "@/components/ui/select";
 import { useUniversities } from "@/lib/universities";
 import { VerifiedIcon } from "@/components/verified-badge";
-import { TenantProtectionLink } from "@/components/tenant-protection";
+import { protectionBadgeImage, TenantProtectionLink } from "@/components/tenant-protection";
+import { CardLogos, MobileMoneyLogos } from "@/components/payment-method-logos";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -985,7 +986,7 @@ function PayScreen({
           <button
             type="button"
             onClick={onChangePlan}
-            className={cn(button.outline, "h-8 px-2.5 text-[13px]")}
+            className={`text-[13px] font-medium text-primary underline-offset-4 hover:underline ${textButton}`}
           >
             Change plan
           </button>
@@ -1014,33 +1015,59 @@ function PayScreen({
         ) : (
           <div className="mt-5 animate-in fade-in slide-in-from-bottom-1 duration-250 ease-out">
             {cardAvailable && (
-              <div
-                role="radiogroup"
-                aria-label="Payment method"
-                className="mb-4 grid grid-cols-2 gap-1 rounded-lg border bg-card p-1"
-              >
-                {(
-                  [
-                    ["momo", "Mobile money"],
-                    ["card", "Card"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={method === value}
-                    onClick={() => setMethod(value)}
-                    className={cn(
-                      "h-9 rounded-md text-sm font-medium transition-colors duration-150",
-                      method === value
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
+              <div className="mb-4">
+                <p id="pay-method-label" className="mb-2 text-sm font-medium">
+                  How would you like to pay?
+                </p>
+                <div
+                  role="radiogroup"
+                  aria-labelledby="pay-method-label"
+                  className="grid grid-cols-2 gap-3"
+                >
+                  {(
+                    [
+                      [
+                        "momo",
+                        "Mobile money",
+                        "MTN · Airtel · Zamtel",
+                        <MobileMoneyLogos key="m" />,
+                      ],
+                      ["card", "Card", "Visa · Mastercard", <CardLogos key="c" />],
+                    ] as const
+                  ).map(([value, label, sub, logos]) => {
+                    const on = method === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => setMethod(value)}
+                        className={cn(
+                          "relative flex h-28 flex-col items-start justify-between rounded-2xl bg-card p-3.5 text-left transition-[border-color,box-shadow] duration-150",
+                          on
+                            ? "border-2 border-foreground shadow-md"
+                            : "border border-border hover:border-foreground/40",
+                        )}
+                      >
+                        {logos}
+                        <span className="flex flex-col gap-0.5">
+                          <span className="text-[15px] font-semibold">{label}</span>
+                          <span className="text-xs text-muted-foreground">{sub}</span>
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "absolute right-3 top-3 box-border size-5 rounded-full bg-card",
+                            on
+                              ? "border-[6px] border-foreground"
+                              : "border-[1.5px] border-muted-foreground/50",
+                          )}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
             {isCard && <CardDetailsFields value={card} onChange={setCard} />}
@@ -1076,6 +1103,13 @@ function PayScreen({
             >
               <NetworkHint phone={phone} remembered={remembered} />
             </p>
+            {!isCard && (
+              <ol className="mt-3 list-decimal space-y-0.5 rounded-lg bg-muted/60 py-2.5 pl-8 pr-3 text-[13px] leading-5 text-muted-foreground">
+                <li>Tap Pay below</li>
+                <li>Approve the prompt on your phone</li>
+                <li>Your chat opens automatically</li>
+              </ol>
+            )}
 
             <div className="mt-3 text-[13px] text-muted-foreground">
               {editingEmail ? (
@@ -1145,7 +1179,8 @@ function PayScreen({
 
           <div className="mt-4 border-t pt-3 text-center text-xs text-muted-foreground">
             <TenantProtectionLink className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-[13px] font-medium text-foreground underline decoration-dotted underline-offset-4 hover:text-primary hover:decoration-solid">
-              <ShieldCheck className="size-4 text-success" /> Money-back Promise
+              <img src={protectionBadgeImage} alt="" className="size-5 object-contain" /> Money-back
+              Promise
             </TenantProtectionLink>
             <p className="text-pretty leading-5">
               If a home you contacted is fake, already taken or materially different from its

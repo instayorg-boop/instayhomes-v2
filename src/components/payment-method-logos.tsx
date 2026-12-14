@@ -1,16 +1,28 @@
-// Simple marks for the payment method tiles. These are drawn approximations, not the
-// networks' official artwork: swap the bodies for official SVG files once we have them.
+// Marks for the payment method tiles. The mobile money marks are the networks' own logos
+// (public/payment), cropped to circles. The card marks are drawn approximations.
 
-const ring =
-  "box-border flex size-7 items-center justify-center rounded-full border-2 border-white font-bold shadow-[0_0_0_1px_var(--border,#e3e5ea)]";
+const NETWORKS = [
+  { src: "/payment/mtn.png", name: "MTN" },
+  { src: "/payment/airtel.png", name: "Airtel" },
+  { src: "/payment/zamtel.png", name: "Zamtel" },
+];
 
-/** MTN, Airtel and Zamtel as overlapping circles. */
+/** MTN, Airtel and Zamtel as slightly overlapping circles. */
 export function MobileMoneyLogos() {
   return (
     <span aria-hidden="true" className="flex h-7 items-center">
-      <span className={`${ring} bg-[#ffcb05] text-[8px] text-[#1b1b1b]`}>MTN</span>
-      <span className={`${ring} -ml-[7px] bg-[#e4002b] text-[7px] text-white`}>airtel</span>
-      <span className={`${ring} -ml-[7px] bg-[#00a651] text-[6px] text-white`}>zamtel</span>
+      {NETWORKS.map(({ src, name }, i) => (
+        <img
+          key={name}
+          src={src}
+          alt=""
+          width={28}
+          height={28}
+          loading="lazy"
+          decoding="async"
+          className={`box-border size-7 shrink-0 rounded-full border-2 border-white bg-white object-cover shadow-[0_0_0_1px_var(--border,#e3e5ea)] ${i ? "-ml-1" : ""}`}
+        />
+      ))}
     </span>
   );
 }

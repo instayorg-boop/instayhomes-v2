@@ -554,6 +554,20 @@ function PayScreen({
     zip: "",
     country: "ZM",
   });
+  // Name and phone are on the account already, so the card form starts filled in. City and
+  // postcode start as Lusaka's; both stay visible and editable.
+  useEffect(() => {
+    if (!user) return;
+    const [first = "", ...rest] = user.name.trim().split(/\s+/);
+    setCard((current) => ({
+      ...current,
+      firstName: current.firstName || first,
+      lastName: current.lastName || rest.join(" "),
+      phone: current.phone || localZambianNumber(user.phone),
+      city: current.city || "Lusaka",
+      zip: current.zip || "10101",
+    }));
+  }, [user]);
   const cardAvailable = cardPaymentsAvailable(
     import.meta.env["VITE_PAYMENT_PROVIDER"] as string | undefined,
   );
@@ -1058,9 +1072,9 @@ function PayScreen({
                             aria-checked={on}
                             onClick={() => setMethod(value)}
                             className={cn(
-                              "relative flex h-28 flex-col items-start justify-between rounded-2xl bg-card p-3.5 text-left transition-[border-color,box-shadow] duration-150",
+                              "relative flex h-28 flex-col items-start justify-between rounded-2xl bg-card p-3.5 text-left transition-[border-color,box-shadow,scale] duration-150 ease-out active:scale-[0.98]",
                               on
-                                ? "border-2 border-foreground shadow-md"
+                                ? "border-2 border-primary bg-muted shadow-sm"
                                 : "border border-border hover:border-foreground/40",
                             )}
                           >
@@ -1072,9 +1086,9 @@ function PayScreen({
                             <span
                               aria-hidden="true"
                               className={cn(
-                                "absolute right-3 top-3 box-border size-5 rounded-full bg-card",
+                                "absolute right-3 top-3 box-border size-5 rounded-full bg-card transition-[border-width,border-color] duration-150 ease-out",
                                 on
-                                  ? "border-[6px] border-foreground"
+                                  ? "border-[6px] border-primary"
                                   : "border-[1.5px] border-muted-foreground/50",
                               )}
                             />
@@ -1177,7 +1191,7 @@ function PayScreen({
                       : payments.paused
                         ? `Opens at 17:00 · ${payments.label}`
                         : isCard
-                          ? `Pay ${plan.price} by card`
+                          ? "Continue to secure card page"
                           : `Pay ${plan.price} with mobile money`}
                   </span>
                 </button>
@@ -1231,7 +1245,7 @@ function PlanIncludes({ features }: { features: readonly string[] }) {
       >
         What's included
         <ChevronDown
-          className={cn("size-4 transition-transform duration-150", open && "rotate-180")}
+          className={cn("size-4 transition-transform duration-150 ease-out", open && "rotate-180")}
         />
       </button>
       <p className="hidden px-4 pt-3 text-[13px] font-medium lg:block">What's included</p>
@@ -1781,6 +1795,12 @@ function networkFor(phone: string) {
   return "unknown";
 }
 
+/** "971234567" → "0971234567"; anything else is left as the person saved it. */
+function localZambianNumber(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  return digits.length === 9 && !digits.startsWith("0") ? `0${digits}` : raw.trim();
+}
+
 type CardDetails = {
   firstName: string;
   lastName: string;
@@ -1799,44 +1819,115 @@ function CardDetailsFields({
   value: CardDetails;
   onChange: (next: CardDetails) => void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [countryOpen, setCountryOpen] = useState(false);
+  const known = Boolean(value.firstName && value.lastName && value.phone);
   const field = (
     key: keyof CardDetails,
     label: string,
-    extra: { autoComplete?: string; type?: string; maxLength?: number; className?: string } = {},
+    extra: {
+      autoComplete?: string;
+      type?: string;
+      maxLength?: number;
+      placeholder?: string;
+      inputMode?: "text" | "tel" | "numeric";
+    } = {},
   ) => (
-    <label className={cn("block text-sm font-medium", extra.className)}>
+    <label className="block text-[13px] font-medium">
       {label}
       <input
         required
         type={extra.type ?? "text"}
+        inputMode={extra.inputMode}
         autoComplete={extra.autoComplete}
+        placeholder={extra.placeholder}
         maxLength={extra.maxLength ?? 120}
         value={value[key]}
         onChange={(event) => onChange({ ...value, [key]: event.target.value })}
-        className={`${input} mt-1.5 font-normal`}
+        className={`${input} mt-1 h-12 rounded-xl font-normal`}
       />
     </label>
   );
   return (
-    <div className="grid grid-cols-2 gap-3">
-      {field("firstName", "First name", { autoComplete: "given-name", maxLength: 60 })}
-      {field("lastName", "Last name", { autoComplete: "family-name", maxLength: 60 })}
-      {field("phone", "Phone number", {
-        type: "tel",
-        autoComplete: "tel",
-        maxLength: 18,
-        className: "col-span-2",
-      })}
+    <div className="space-y-3">
+      <ol className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+        <li className="flex items-center gap-1.5 text-foreground">
+          <span className="grid size-5 place-items-center rounded-full bg-foreground text-[11px] text-background">
+            1
+          </span>
+          Your details
+        </li>
+        <li aria-hidden="true" className="h-px flex-1 bg-border" />
+        <li className="flex items-center gap-1.5">
+          <span className="grid size-5 place-items-center rounded-full border border-muted-foreground/50 text-[11px]">
+            2
+          </span>
+          Card on Lipila's secure page
+        </li>
+      </ol>
+      <p className="text-base font-semibold">Billing details</p>
+
+      {known && !editing ? (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border bg-card px-3.5 py-3">
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">Paying as</p>
+            <p className="truncate font-semibold">
+              {value.firstName} {value.lastName}
+            </p>
+            <p className="text-[13px] text-muted-foreground">{value.phone}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className={`text-sm font-semibold text-primary underline underline-offset-4 ${textButton}`}
+          >
+            Edit
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2.5">
+            {field("firstName", "First name", { autoComplete: "given-name", maxLength: 60 })}
+            {field("lastName", "Last name", { autoComplete: "family-name", maxLength: 60 })}
+          </div>
+          {field("phone", "Phone number", {
+            type: "tel",
+            inputMode: "tel",
+            autoComplete: "tel",
+            maxLength: 18,
+            placeholder: "097 123 4567",
+          })}
+        </div>
+      )}
+
       {field("address", "Billing address", {
         autoComplete: "street-address",
-        className: "col-span-2",
+        placeholder: "House number and street",
       })}
-      {field("city", "City", { autoComplete: "address-level2", maxLength: 60 })}
-      {field("zip", "Postal code", { autoComplete: "postal-code", maxLength: 12 })}
-      {field("country", "Country code", { autoComplete: "country", maxLength: 2 })}
-      <p className="col-span-2 text-xs text-muted-foreground">
-        You'll enter your card number on Lipila's secure page. Visa, Mastercard and American Express
-        work. We never see or store your card details.
+      <div className="grid grid-cols-[3fr_2fr] gap-2.5">
+        {field("city", "City", { autoComplete: "address-level2", maxLength: 60 })}
+        {field("zip", "Postcode", { autoComplete: "postal-code", maxLength: 12 })}
+      </div>
+      {countryOpen || value.country.toUpperCase() !== "ZM" ? (
+        <div className="max-w-40">
+          {field("country", "Country code", { autoComplete: "country", maxLength: 2 })}
+        </div>
+      ) : (
+        <p className="text-[13px] text-muted-foreground">
+          Country: <span className="font-semibold text-foreground">Zambia</span>{" "}
+          <button
+            type="button"
+            onClick={() => setCountryOpen(true)}
+            className={`font-semibold text-primary underline underline-offset-4 ${textButton}`}
+          >
+            Change
+          </button>
+        </p>
+      )}
+      <p className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
+        <Lock className="mt-0.5 size-3.5 shrink-0" />
+        Your bank asks for billing details. You type your card number on Lipila's secure page. We
+        never see it.
       </p>
     </div>
   );

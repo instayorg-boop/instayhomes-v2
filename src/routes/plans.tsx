@@ -1072,7 +1072,7 @@ function PayScreen({
                             aria-checked={on}
                             onClick={() => setMethod(value)}
                             className={cn(
-                              "relative flex h-28 flex-col items-start justify-between rounded-2xl bg-card p-3.5 text-left transition-[border-color,box-shadow] duration-150",
+                              "relative flex h-28 flex-col items-start justify-between rounded-2xl bg-card p-3.5 text-left transition-[border-color,box-shadow,scale] duration-150 ease-out active:scale-[0.98]",
                               on
                                 ? "border-2 border-primary bg-muted shadow-sm"
                                 : "border border-border hover:border-foreground/40",
@@ -1086,7 +1086,7 @@ function PayScreen({
                             <span
                               aria-hidden="true"
                               className={cn(
-                                "absolute right-3 top-3 box-border size-5 rounded-full bg-card",
+                                "absolute right-3 top-3 box-border size-5 rounded-full bg-card transition-[border-width,border-color] duration-150 ease-out",
                                 on
                                   ? "border-[6px] border-primary"
                                   : "border-[1.5px] border-muted-foreground/50",
@@ -1245,7 +1245,7 @@ function PlanIncludes({ features }: { features: readonly string[] }) {
       >
         What's included
         <ChevronDown
-          className={cn("size-4 transition-transform duration-150", open && "rotate-180")}
+          className={cn("size-4 transition-transform duration-150 ease-out", open && "rotate-180")}
         />
       </button>
       <p className="hidden px-4 pt-3 text-[13px] font-medium lg:block">What's included</p>

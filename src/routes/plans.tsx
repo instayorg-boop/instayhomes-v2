@@ -784,6 +784,12 @@ function PayScreen({
   }, [authUserId, pending, plan, user, email, phone, promo, resumeAttempt, isCard, card]);
 
   const isIntl = plan.id === "international";
+  // Students not ready to pay can ask the team first, naming the home they came from.
+  const askLink = teamChatLink(
+    home
+      ? `Hi Instay Homes, I'm looking at ${home.title} and have a question before I pay.`
+      : "Hi Instay Homes, I have a question before I pay for access.",
+  );
   const badNumber = networkFor(phone) === "unknown";
   // The plan's price before any promo code, shown struck through when a code is applied.
   const fullPrice = plans.find((option) => option.id === plan.id)?.price ?? plan.price;
@@ -1236,6 +1242,24 @@ function PayScreen({
                 <AccessReassurance className="mt-2" />
               </div>
             </>
+          )}
+
+          {!isIntl && askLink && (
+            <a
+              href={askLink}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() =>
+                posthog?.capture("plans_whatsapp_clicked", {
+                  plan_id: plan.id,
+                  home_id: home?.id,
+                  signed_in: Boolean(user),
+                })
+              }
+              className={cn(outlineButton, "mt-4")}
+            >
+              <WhatsAppIcon className="size-4 text-[#128C4A]" /> Not sure yet? Ask us on WhatsApp
+            </a>
           )}
         </div>
       </div>

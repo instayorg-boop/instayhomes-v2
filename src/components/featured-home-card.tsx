@@ -131,7 +131,7 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
         <Availability
           available={card.available}
           left={card.availableRooms}
-          className="mt-1 [&_span.text-muted-foreground]:text-white/70"
+          className="mt-1 [&.text-muted-foreground]:text-white/70 [&_span.text-muted-foreground]:text-white/70"
         />
       </Link>
 

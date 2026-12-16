@@ -65,10 +65,11 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
       )}
 
       {/* Solid at the photo's bottom edge and easing off as it goes up, so white text reads on any
-          photo without a hard edge. The top stays clear, where the watermark sits. */}
+          photo without a hard edge. It reaches 2px past the photo so no line shows above the
+          buttons. The top stays clear, where the watermark sits. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 bottom-[4.5rem]"
+        className="pointer-events-none absolute inset-x-0 top-0 bottom-[calc(4.5rem-2px)]"
         style={{ background: FADE }}
       />
 
@@ -80,7 +81,7 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
       <Link
         to="/listing"
         search={{ home: card.id }}
-        className="absolute inset-0 flex flex-col justify-end px-4 pb-[4.75rem] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="absolute inset-0 flex flex-col justify-end px-4 pb-[5.5rem] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         {/* One line: a long name ends in "..." and the check always shows right after it. */}
         <h2 className="flex min-w-0 items-center gap-1.5 font-display text-xl font-medium leading-6">

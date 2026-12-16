@@ -38,7 +38,7 @@ import { HomeCard } from "@/components/home-card";
 import { WatermarkedPhoto } from "@/components/watermarked-photo";
 import { RentCurrencyControl, RentPrice } from "@/components/rent-currency";
 import { LoadError } from "@/components/load-error";
-import { useSalesAgentLift } from "@/components/SalesAgentWidget";
+import { useHideSalesAgent, useSalesAgentLift } from "@/components/SalesAgentWidget";
 import { button, link as inlineLink } from "@/components/calm-ui";
 import { PagePanel } from "@/components/page-bits";
 import { ReportHomeButton } from "@/components/report-home";
@@ -463,6 +463,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
 
   const roomGallery = listingRooms.find((room) => room.id === roomGalleryId);
   const fullScreenOpen = galleryOpen || Boolean(roomGallery) || Boolean(lightbox) || videoOpen;
+  useHideSalesAgent(fullScreenOpen);
 
   const gallerySections: PhotoSection[] = [
     { id: "general", title: "General photos", photos: generalPhotos },

@@ -76,3 +76,24 @@ export function useSalesAgentLift(barRef: RefObject<HTMLElement | null>) {
     };
   }, [barRef]);
 }
+
+const HIDE_ATTR = "data-hide-sales-agent";
+let hiders = 0;
+
+/**
+ * Hides the chat button and panel while a full-screen layer (video, photo viewer) is open. The
+ * widget sits on a z-index near the browser maximum, so it can't be layered under; it's hidden.
+ * Counted, so two open layers don't show it again when only one closes.
+ */
+export function useHideSalesAgent(hidden: boolean) {
+  useEffect(() => {
+    if (!hidden) return;
+    const html = document.documentElement;
+    hiders += 1;
+    html.setAttribute(HIDE_ATTR, "");
+    return () => {
+      hiders = Math.max(0, hiders - 1);
+      if (hiders === 0) html.removeAttribute(HIDE_ATTR);
+    };
+  }, [hidden]);
+}

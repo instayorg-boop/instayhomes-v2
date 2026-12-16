@@ -23,7 +23,7 @@ export type HomeQuery = {
 // rounded position comes from getApproxGeo, on the server.
 export const SELECT = `
   id, title, short_title, area, city, gender, home_type, description, cover_photo_id, amenities,
-  rules, deposit, min_stay, bills, video_url, status, published_at, landlord_verified, featured,
+  rules, deposit, min_stay, bills, video_url, status, published_at, landlord_verified,
   listing_photos(id, src, alt, position),
   listing_rooms(*, room_photos(id, src, alt, position)),
   listing_campuses(distance_km, campuses(id, name, university_id, active))
@@ -137,7 +137,6 @@ export function mapListing(row: Row): Home {
     minStay: row.min_stay,
     bills: row.bills,
     ...(row.landlord_verified ? { landlordVerified: true } : {}),
-    ...(row.featured ? { featured: true } : {}),
     landlord: emptyLandlord,
     fromDb: true,
   };
@@ -189,9 +188,30 @@ function runQuery(query: HomeQuery, ids: string[] | null) {
 export async function fetchLiveHomes(query: HomeQuery = {}): Promise<Home[]> {
   const ids = await idsFor(query);
   if (ids && ids.length === 0) return [];
-  const { data, error } = await runQuery(query, ids);
+  const [{ data, error }, featured] = await Promise.all([runQuery(query, ids), featuredIds()]);
   if (error) throw error;
-  return data.map(mapListing).filter((home) => home.rooms.length > 0);
+  return data
+    .map(mapListing)
+    .map((home) => (featured.has(home.id) ? { ...home, featured: true } : home))
+    .filter((home) => home.rooms.length > 0);
+}
+
+/**
+ * Ids of live homes Instay features. Asked for on its own and never fatal: if the featured
+ * column isn't there yet, or the read fails, every home keeps the normal card.
+ */
+async function featuredIds(): Promise<Set<string>> {
+  try {
+    const { data, error } = await supabase
+      .from("listings")
+      .select("id")
+      .eq("status", "live")
+      .eq("featured", true);
+    if (error || !data) return new Set();
+    return new Set(data.map((row) => row.id));
+  } catch {
+    return new Set();
+  }
 }
 
 /** One live home, or null when it doesn't exist or isn't live (RLS hides drafts and hidden ones). */

@@ -81,7 +81,7 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
       <Link
         to="/listing"
         search={{ home: card.id }}
-        className="absolute inset-0 flex flex-col justify-end px-4 pb-[5.5rem] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="absolute inset-0 flex flex-col justify-end px-4 pb-[5rem] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         {/* One line: a long name ends in "..." and the check always shows right after it. */}
         <h2 className="flex min-w-0 items-center gap-1.5 font-display text-xl font-medium leading-6">

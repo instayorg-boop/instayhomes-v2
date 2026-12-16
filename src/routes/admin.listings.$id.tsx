@@ -76,7 +76,6 @@ import {
   priceRange,
   saveListing,
   saveUploadedListingPhoto,
-  setListingFeatured,
   statusLabel,
   suggestedAmenities,
   suggestedRules,
@@ -88,6 +87,7 @@ import {
   type ListingRoom,
   type ListingStatus,
   type ListingStep,
+  toggleFeatured,
 } from "@/lib/admin-listings";
 import { videoLink } from "@/lib/video";
 import {
@@ -382,21 +382,11 @@ function Editor({ stored }: { stored: Listing }) {
           >
             <Eye className="size-4" aria-hidden /> {preview ? "Back to editing" : "Preview"}
           </button>
-          {!step && (
+          {can("listings") && (
             <button
               type="button"
               aria-pressed={!!stored.featured}
-              onClick={() => {
-                const next = !stored.featured;
-                setListingFeatured(stored.id, next);
-                toast.success(
-                  next
-                    ? stored.status === "live"
-                      ? "Featured. It now shows first in search."
-                      : "Featured. It shows first in search once it's live."
-                    : "No longer featured.",
-                );
-              }}
+              onClick={() => toggleFeatured(stored)}
               className={cn(
                 "inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold",
                 press,

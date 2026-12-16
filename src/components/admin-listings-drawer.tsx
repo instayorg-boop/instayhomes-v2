@@ -16,6 +16,7 @@ import {
   Pencil,
   Phone,
   Rocket,
+  Star,
   Trash2,
   Undo2,
 } from "@/components/admin-icons";
@@ -62,6 +63,7 @@ import {
   isStale,
   listingById,
   priceRange,
+  toggleFeatured,
   statusLabel,
   totalAvailable,
   useListingDb,
@@ -190,6 +192,11 @@ export function ListingMenu({
         >
           Preview as a student
         </MenuItem>
+        {can("listings") && (
+          <MenuItem icon={Star} onSelect={() => toggleFeatured(l)}>
+            {l.featured ? "Remove from featured" : "Feature in search"}
+          </MenuItem>
+        )}
         {landlord?.phone && (
           <MenuItem
             icon={Phone}

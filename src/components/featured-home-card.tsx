@@ -82,16 +82,20 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
         search={{ home: card.id }}
         className="absolute inset-0 flex flex-col justify-end px-4 pb-[4.75rem] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        {/* The check sits after the last word and wraps with the name, never in its own column. */}
-        <h2 className="text-pretty font-display text-xl font-medium leading-6" title={card.title}>
-          {card.title}
+        {/* One line: a long name ends in "..." and the check always shows right after it. */}
+        <h2 className="flex min-w-0 items-center gap-1.5 font-display text-xl font-medium leading-6">
+          <span className="min-w-0 truncate" title={card.title}>
+            {card.title}
+          </span>
           {card.landlordVerified && (
-            <>
-              {" "}
-              <span role="img" aria-label="Verified landlord" title="Verified landlord">
-                <VerifiedIcon className="inline-block size-[18px] -translate-y-px align-middle" />
-              </span>
-            </>
+            <span
+              role="img"
+              aria-label="Verified landlord"
+              title="Verified landlord"
+              className="shrink-0"
+            >
+              <VerifiedIcon className="block size-[18px]" />
+            </span>
           )}
         </h2>
         <p className="mt-1.5 flex items-center gap-1.5 text-sm text-white/80">

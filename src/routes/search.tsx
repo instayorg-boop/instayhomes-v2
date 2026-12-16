@@ -29,6 +29,7 @@ import { AccountMenu } from "@/components/account-menu";
 import { Brand } from "@/components/brand";
 import { SiteFooter } from "@/components/site-footer";
 import { HomeCard, HomeCardSkeleton } from "@/components/home-card";
+import { FeaturedHomeCard } from "@/components/featured-home-card";
 import { RentCurrencyControl } from "@/components/rent-currency";
 import {
   Select,
@@ -53,6 +54,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useOfflineBannerState } from "@/components/offline-status";
 import {
   campusesNear,
+  featuredFirst,
   homeCard,
   homesNear,
   isCatalogReady,
@@ -252,10 +254,11 @@ function SearchPage() {
   const dataset = found;
 
   const matches = useMemo(() => applyFilters(dataset, filters), [dataset, filters]);
+  // Featured homes stay on top whatever the sort; each group keeps the chosen order.
   const visible = useMemo(() => {
-    if (sort === "price-asc") return [...matches].sort((x, y) => x.price - y.price);
-    if (sort === "price-desc") return [...matches].sort((x, y) => y.price - x.price);
-    return matches;
+    if (sort === "price-asc") return featuredFirst([...matches].sort((x, y) => x.price - y.price));
+    if (sort === "price-desc") return featuredFirst([...matches].sort((x, y) => y.price - x.price));
+    return featuredFirst(matches);
   }, [matches, sort]);
 
   // Filters live in the URL; replace (not push) so each tap doesn't add a Back step.
@@ -361,9 +364,13 @@ function SearchPage() {
         key={`${JSON.stringify(writeFilters(filters))}-${sort}`}
         className={`${grid} animate-in fade-in-0 duration-200 ease-out`}
       >
-        {visible.map((card, index) => (
-          <HomeCard key={card.id} card={card} priority={index === 0} />
-        ))}
+        {visible.map((card, index) =>
+          card.featured ? (
+            <FeaturedHomeCard key={card.id} card={card} priority={index === 0} />
+          ) : (
+            <HomeCard key={card.id} card={card} priority={index === 0} />
+          ),
+        )}
       </div>
     );
   }

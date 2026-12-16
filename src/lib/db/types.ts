@@ -618,6 +618,7 @@ export type Database = {
           id: string;
           landlord_id: string | null;
           landlord_verified: boolean;
+          featured: boolean;
           lat: number | null;
           lng: number | null;
           min_stay: string;
@@ -644,6 +645,7 @@ export type Database = {
           id?: string;
           landlord_id?: string | null;
           landlord_verified?: boolean;
+          featured?: boolean;
           lat?: number | null;
           lng?: number | null;
           min_stay?: string;
@@ -669,6 +671,7 @@ export type Database = {
           id?: string;
           landlord_id?: string | null;
           landlord_verified?: boolean;
+          featured?: boolean;
           lat?: number | null;
           lng?: number | null;
           min_stay?: string;

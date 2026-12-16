@@ -57,6 +57,7 @@ import {
   PencilSimpleIcon as PhPencilSimple,
   PhoneIcon as PhPhone,
   PlayIcon as PhPlay,
+  StarIcon as PhStar,
   PlusIcon as PhPlus,
   ReceiptIcon as PhReceipt,
   SealCheckIcon as PhSealCheck,
@@ -150,6 +151,7 @@ export const PawPrint = PhPawPrint;
 export const Pencil = PhPencilSimple;
 export const Phone = PhPhone;
 export const Play = PhPlay;
+export const Star = PhStar;
 export const ReceiptText = PhReceipt;
 export const Search = PhMagnifyingGlass;
 export const SearchX = PhMagnifyingGlassMinus;

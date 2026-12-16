@@ -66,6 +66,8 @@ export type Home = {
   bills: string;
   /** The landlord is verified AND active (from listings.landlord_verified). Missing means not verified. */
   landlordVerified?: boolean;
+  /** Featured by Instay (listings.featured): shown first in search, on the larger card. */
+  featured?: boolean;
   /**
    * The home's map position rounded to 2 decimal places (about 1 km, neighbourhood level), for
    * search engines. The exact position never goes into a Home, so it can't reach page HTML.
@@ -274,6 +276,32 @@ export type HomeCard = {
   gender?: Gender;
   /** Rooms with space (or all rooms when it's full), for the room-type and price filters. */
   rooms?: { sharing: number; price: number; title?: string }[];
+  /** Featured homes only: what the larger featured card shows beyond the normal card. */
+  featured?: {
+    /** Highest open room price, when it differs from the lowest. */
+    priceTo?: number;
+    /** Nearest campus, e.g. { name: "UNILUS Silverest", distance: "0.6 km" }. */
+    nearest?: { name: string; distance: string };
+    video?: VideoTour;
+    photoCount: number;
+  };
+};
+
+/** Highest price among the rooms a card prices from. */
+const toPrice = (home: Home) =>
+  home.rooms.length === 0
+    ? 0
+    : Math.max(...(openRooms(home).length ? openRooms(home) : home.rooms).map((r) => r.price));
+
+/** The home's nearest campus, named as students say it ("UNILUS Silverest"). */
+const nearestCampus = (home: Home) => {
+  const nearest = [...home.universities].sort(
+    (a, b) => parseFloat(a.distance) - parseFloat(b.distance),
+  )[0];
+  if (!nearest) return undefined;
+  const uni = universityById(nearest.id);
+  const name = [uni?.short, nearest.campusName].filter(Boolean).join(" ");
+  return name ? { name, distance: nearest.distance } : undefined;
 };
 
 export function homeCard(home: Home): HomeCard {
@@ -297,8 +325,24 @@ export function homeCard(home: Home): HomeCard {
       price: r.price,
       title: [r.name, r.shortName].filter(Boolean).join(" "),
     })),
+    ...(home.featured && home.status === "listed"
+      ? {
+          featured: {
+            ...(toPrice(home) > fromPrice(home) ? { priceTo: toPrice(home) } : {}),
+            ...(nearestCampus(home) ? { nearest: nearestCampus(home) } : {}),
+            ...(home.video ? { video: home.video } : {}),
+            photoCount: home.photos.length,
+          },
+        }
+      : {}),
   };
 }
+
+/** Featured homes first, keeping each group's order. */
+export const featuredFirst = <T extends { featured?: unknown }>(cards: readonly T[]) => [
+  ...cards.filter((card) => card.featured),
+  ...cards.filter((card) => !card.featured),
+];
 
 /** Kilometres from a home to a university or selected campus (99 when unknown). */
 export const kmTo = (home: Home, universityId: string, campusId?: string) =>

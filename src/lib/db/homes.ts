@@ -23,7 +23,7 @@ export type HomeQuery = {
 // rounded position comes from getApproxGeo, on the server.
 export const SELECT = `
   id, title, short_title, area, city, gender, home_type, description, cover_photo_id, amenities,
-  rules, deposit, min_stay, bills, video_url, status, published_at, landlord_verified,
+  rules, deposit, min_stay, bills, video_url, status, published_at, landlord_verified, featured,
   listing_photos(id, src, alt, position),
   listing_rooms(*, room_photos(id, src, alt, position)),
   listing_campuses(distance_km, campuses(id, name, university_id, active))
@@ -137,6 +137,7 @@ export function mapListing(row: Row): Home {
     minStay: row.min_stay,
     bills: row.bills,
     ...(row.landlord_verified ? { landlordVerified: true } : {}),
+    ...(row.featured ? { featured: true } : {}),
     landlord: emptyLandlord,
     fromDb: true,
   };

@@ -1,0 +1,156 @@
+// The larger card for homes Instay features: the photo fills the card and the details sit on a
+// dark fade at the bottom. Featured homes show first in search. "Video tour" opens the player
+// over the results and closing it leaves the student where they were, not on the listing.
+import { Link } from "@tanstack/react-router";
+import { usePostHog } from "@posthog/react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Availability } from "@/components/availability";
+import { ChevronRight, GraduationCap, HomeIcon, MapPin, Play, Star } from "@/components/icons";
+import { SaveHeart } from "@/components/home-card";
+import { RentPrice } from "@/components/rent-currency";
+import { VerifiedIcon } from "@/components/verified-badge";
+import { VideoPlayer } from "@/components/video-tour";
+import { WatermarkedPhoto } from "@/components/watermarked-photo";
+import { type HomeCard as Card } from "@/lib/homes";
+import { cardPriceBasis } from "@/lib/rental-clarity";
+
+const genderLabel = { mixed: "Mixed", male: "Male only", female: "Female only" } as const;
+
+export function FeaturedHomeCard({ card, priority = false }: { card: Card; priority?: boolean }) {
+  const posthog = usePostHog();
+  const [playing, setPlaying] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const extra = card.featured;
+  const video = extra?.video;
+
+  // Esc closes the player, like the listing page.
+  useEffect(() => {
+    if (!playing) return;
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setPlaying(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [playing]);
+
+  return (
+    <article className="group relative isolate min-h-[30rem] min-w-0 overflow-hidden rounded-2xl bg-neutral-900 text-white ring-1 ring-primary/40 transition-[scale] duration-150 ease-out has-[a:active]:scale-[0.98]">
+      {imageFailed || !card.image ? (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <HomeIcon className="size-10 text-white/40" />
+        </span>
+      ) : (
+        <WatermarkedPhoto
+          src={card.image}
+          alt={card.title}
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : "auto"}
+          onError={() => setImageFailed(true)}
+          frameClassName="absolute inset-0 -z-10"
+          className="size-full object-cover transition-[scale] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-[1.02]"
+        />
+      )}
+      {/* Dark fade so white text reads on any photo. */}
+      <span
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-gradient-to-b from-black/10 via-black/5 via-35% to-[#2B0D17]/95"
+      />
+
+      <span className="pointer-events-none absolute left-3 top-3 flex items-center gap-1 rounded-full bg-background/95 px-2.5 py-1 text-[11px] font-semibold text-foreground shadow-sm">
+        <Star weight="fill" className="size-3.5 text-primary" aria-hidden /> Featured
+      </span>
+      <SaveHeart homeId={card.id} title={card.title} className="absolute right-3 top-3 z-10" />
+
+      <Link
+        to="/listing"
+        search={{ home: card.id }}
+        className="absolute inset-0 flex flex-col justify-end px-4 pb-[4.25rem] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        {/* The check sits after the last word and wraps with the name, never in its own column. */}
+        <h2 className="text-pretty font-display text-xl font-medium leading-6" title={card.title}>
+          {card.title}
+          {card.landlordVerified && (
+            <>
+              {" "}
+              <span role="img" aria-label="Verified landlord" title="Verified landlord">
+                <VerifiedIcon className="inline-block size-[18px] -translate-y-px align-middle" />
+              </span>
+            </>
+          )}
+        </h2>
+        <p className="mt-1.5 flex items-center gap-1.5 text-sm text-white/80">
+          <MapPin className="size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 truncate">{card.area}</span>
+        </p>
+        {extra?.nearest && (
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-white/80">
+            <GraduationCap className="size-4 shrink-0" aria-hidden />
+            <span className="min-w-0 truncate">
+              {extra.nearest.distance} to {extra.nearest.name}
+            </span>
+          </p>
+        )}
+        <p className="mt-2.5 flex flex-wrap gap-1.5 text-xs font-medium">
+          <span className="rounded-full bg-white/15 px-2.5 py-1 backdrop-blur-sm">{card.type}</span>
+          {card.gender && (
+            <span className="rounded-full bg-white/15 px-2.5 py-1 backdrop-blur-sm">
+              {genderLabel[card.gender]}
+            </span>
+          )}
+        </p>
+        <p className="mt-3 flex flex-wrap items-baseline gap-x-2 tabular-nums">
+          <span className="font-display text-2xl font-medium">
+            <RentPrice amount={card.price} />
+            {extra?.priceTo && (
+              <>
+                {" to "}
+                <RentPrice amount={extra.priceTo} />
+              </>
+            )}
+          </span>
+          <span className="text-xs text-white/70">{cardPriceBasis()}</span>
+        </p>
+        <Availability
+          available={card.available}
+          left={card.availableRooms}
+          className="mt-1 [&_span.text-muted-foreground]:text-white/70"
+        />
+      </Link>
+
+      <div className="absolute inset-x-4 bottom-4 flex gap-2">
+        {video && (
+          <button
+            type="button"
+            onClick={() => {
+              setPlaying(true);
+              posthog?.capture("video_tour_opened", { home_id: card.id, source: "featured_card" });
+            }}
+            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-white/15 text-sm font-semibold backdrop-blur-sm outline-none transition-[background-color,scale] duration-150 ease-out hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white active:scale-[0.97]"
+          >
+            <Play weight="fill" className="size-4" aria-hidden /> Video tour
+          </button>
+        )}
+        <Link
+          to="/listing"
+          search={{ home: card.id }}
+          tabIndex={-1}
+          className="flex h-10 flex-1 items-center justify-center gap-1 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          View details <ChevronRight className="size-4" aria-hidden />
+        </Link>
+      </div>
+
+      {/* On the page body, so the card's clipping and layering can't cover the player. */}
+      {playing &&
+        video &&
+        createPortal(
+          <VideoPlayer
+            video={video}
+            title={card.title}
+            poster={card.image}
+            onClose={() => setPlaying(false)}
+          />,
+          document.body,
+        )}
+    </article>
+  );
+}

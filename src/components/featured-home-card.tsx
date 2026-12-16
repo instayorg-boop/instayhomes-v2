@@ -1,6 +1,6 @@
-// The larger card for homes Instay features: the photo fills the top of the card and fades into
-// a blurred copy of itself that holds the details. Featured homes show first in search. "Video"
-// opens the player over the results and closing it leaves the student where they were.
+// The larger card for homes Instay features: the photo fills the card down to the buttons and
+// eases into deep red at its bottom, under the details. Featured homes show first in search.
+// "Video" opens the player over the results; closing it leaves the student where they were.
 import { Link } from "@tanstack/react-router";
 import { usePostHog } from "@posthog/react";
 import { useEffect, useState } from "react";
@@ -13,6 +13,22 @@ import { VideoPlayer } from "@/components/video-tour";
 import { WatermarkedPhoto } from "@/components/watermarked-photo";
 import { type HomeCard as Card } from "@/lib/homes";
 import { cardPriceBasis } from "@/lib/rental-clarity";
+
+/** Deep red, eased: solid for the bottom 15% of the photo, clear from 65% up. */
+const FADE = `linear-gradient(to top, ${[
+  [0, 1],
+  [15, 1],
+  [22, 0.93],
+  [29, 0.8],
+  [36, 0.62],
+  [43, 0.43],
+  [49, 0.26],
+  [55, 0.12],
+  [60, 0.04],
+  [65, 0],
+]
+  .map(([at, alpha]) => `rgb(74 16 34 / ${alpha}) ${at}%`)
+  .join(", ")})`;
 
 export function FeaturedHomeCard({ card, priority = false }: { card: Card; priority?: boolean }) {
   const posthog = usePostHog();
@@ -30,22 +46,9 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
   }, [playing]);
 
   return (
-    <article className="group relative isolate min-h-[28rem] min-w-0 overflow-hidden rounded-2xl bg-neutral-800 text-white ring-1 ring-primary/40 transition-[scale] duration-150 ease-out has-[a:active]:scale-[0.98]">
-      {/* The same photo, blurred and dimmed, behind the details: lighter than a flat dark panel
-          and it keeps the photo's colours. Decorative, so no watermark. */}
-      {!imageFailed && card.image && (
-        <img
-          src={card.image}
-          alt=""
-          aria-hidden
-          loading={priority ? "eager" : "lazy"}
-          draggable={false}
-          className="pointer-events-none absolute inset-0 size-full scale-125 object-cover blur-2xl"
-        />
-      )}
-      <span aria-hidden className="pointer-events-none absolute inset-0 bg-black/45" />
+    <article className="group relative isolate min-h-[28rem] min-w-0 overflow-hidden rounded-2xl bg-[#4A1022] text-white ring-1 ring-primary/40 transition-[scale] duration-150 ease-out has-[a:active]:scale-[0.98]">
       {imageFailed || !card.image ? (
-        <span className="absolute inset-x-0 top-0 flex h-[58%] items-center justify-center">
+        <span className="absolute inset-x-0 top-0 bottom-[4.5rem] flex items-center justify-center">
           <HomeIcon className="size-10 text-white/40" />
         </span>
       ) : (
@@ -55,10 +58,19 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : "auto"}
           onError={() => setImageFailed(true)}
-          frameClassName="absolute inset-x-0 top-0 h-[58%] [mask-image:linear-gradient(to_bottom,black_70%,transparent)]"
+          frameClassName="absolute inset-x-0 top-0 bottom-[4.5rem] overflow-hidden"
+          watermarkTopClassName="top-[30%]"
           className="size-full object-cover transition-[scale] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-[1.02]"
         />
       )}
+
+      {/* Solid at the photo's bottom edge and easing off as it goes up, so white text reads on any
+          photo without a hard edge. The top stays clear, where the watermark sits. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 bottom-[4.5rem]"
+        style={{ background: FADE }}
+      />
 
       {/* Like a "Must-see" tag, so the card says why it's on top without the word Featured. */}
       <span className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-1 rounded-lg bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground shadow-sm">
@@ -68,7 +80,7 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
       <Link
         to="/listing"
         search={{ home: card.id }}
-        className="absolute inset-0 flex flex-col justify-end px-4 pb-[4.25rem] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="absolute inset-0 flex flex-col justify-end px-4 pb-[4.75rem] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         {/* The check sits after the last word and wraps with the name, never in its own column. */}
         <h2 className="text-pretty font-display text-xl font-medium leading-6" title={card.title}>

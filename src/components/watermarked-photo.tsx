@@ -7,12 +7,15 @@ type WatermarkedPhotoProps = Omit<
 > & {
   frameClassName?: string;
   watermarkClassName?: string;
+  /** Where the watermark sits up and down. Default: the middle of the photo. */
+  watermarkTopClassName?: string;
 };
 
 export function WatermarkedPhoto({
   className = "",
   frameClassName = "relative block size-full",
   watermarkClassName = "size-10 sm:size-12",
+  watermarkTopClassName = "top-1/2",
   ...imageProps
 }: WatermarkedPhotoProps) {
   return (
@@ -24,7 +27,7 @@ export function WatermarkedPhoto({
       <img {...imageProps} draggable={false} className={className} />
       <span
         aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2 z-10 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap opacity-35"
+        className={`pointer-events-none absolute left-1/2 ${watermarkTopClassName} z-10 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap opacity-35`}
       >
         <img
           src={coralHeartDoorIcon}

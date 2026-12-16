@@ -1,6 +1,6 @@
 // Money out: one expense in a drawer (?expense=<id>), and the task windows to add, edit and delete
 // expenses. Windows are landscape on desktop (two columns) and bottom drawers on phones.
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { Pencil, ReceiptText, Trash2 } from "@/components/admin-icons";
 import { toast } from "sonner";
@@ -29,24 +29,54 @@ import {
 import { Label, OptionPills, pillSoft } from "@/components/admin-users-kit";
 import {
   addExpense,
+  BUSINESS_PAID,
   categoryLabel,
   deleteExpense,
+  expenseCategories,
   fmtDay,
+  loadReceipt,
   money,
+  paidByLabel,
   TODAY,
   updateExpense,
+  usedPayers,
+  usedProjects,
   useExpenses,
   validateExpense,
   type Expense,
-  type ExpenseCategory,
   type ExpenseInput,
 } from "@/lib/admin-finance";
+import { useTeam } from "@/lib/admin-team";
 import { usePartners } from "@/lib/admin-partners";
 import { sources, useCampaigns } from "@/lib/admin-traffic";
 import { fmtDateTime, sourceLabel, useAdminDb, type Source } from "@/lib/admin-users";
 import { cn } from "@/lib/utils";
 
-export const categories = Object.keys(categoryLabel) as ExpenseCategory[];
+export const categories = expenseCategories;
+
+/** An expense's receipt photo: loading, the data URL, or null when there's none. */
+function useReceipt(e: Pick<Expense, "id" | "hasReceipt"> | null | undefined) {
+  const id = e?.hasReceipt ? e.id : null;
+  const [state, setState] = useState<{ id: string | null; url: string | null; failed: boolean }>({
+    id: null,
+    url: null,
+    failed: false,
+  });
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    loadReceipt(id).then(
+      (url) => live && setState({ id, url, failed: false }),
+      () => live && setState({ id, url: null, failed: true }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [id]);
+  if (!id) return { loading: false, url: null, failed: false };
+  if (state.id !== id) return { loading: true, url: null, failed: false };
+  return { loading: false, url: state.url, failed: state.failed };
+}
 
 /* ── Drawer ── */
 
@@ -80,7 +110,34 @@ export function ExpenseDrawer({
       </DetailDrawer>
     );
   }
-  const partner = e.partnerId ? partners.find((p) => p.id === e.partnerId) : undefined;
+  return (
+    <ExpenseDetails
+      e={e}
+      open={open}
+      onOpenChange={onOpenChange}
+      onEdit={onEdit}
+      onDelete={onDelete}
+      partnerName={partners.find((p) => p.id === e.partnerId)?.name}
+    />
+  );
+}
+
+function ExpenseDetails({
+  e,
+  open,
+  onOpenChange,
+  onEdit,
+  onDelete,
+  partnerName,
+}: {
+  e: Expense;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onEdit: (e: Expense) => void;
+  onDelete: (e: Expense) => void;
+  partnerName: string | undefined;
+}) {
+  const receipt = useReceipt(e);
   return (
     <DetailDrawer
       open={open}
@@ -121,6 +178,21 @@ export function ExpenseDrawer({
           <Facts>
             <Fact label="Date">{fmtDay(e.date)}</Fact>
             <Fact label="Category">{categoryLabel[e.category]}</Fact>
+            <Fact label="For">
+              {e.project ?? <span className="text-muted-foreground">Nothing in particular</span>}
+            </Fact>
+            <Fact label="Paid by">
+              {e.paidBy ? (
+                <>
+                  {e.paidBy}
+                  <span className="block text-[13px] text-muted-foreground">
+                    Paid from their own money
+                  </span>
+                </>
+              ) : (
+                `${BUSINESS_PAID} (business money)`
+              )}
+            </Fact>
             <Fact label="Traffic source">
               {e.source ? (
                 <Link to="/admin/traffic" search={{ source: e.source }} className={quietLink}>
@@ -134,7 +206,7 @@ export function ExpenseDrawer({
             <Fact label="Partner">
               {e.partnerId ? (
                 <Link to="/admin/promos" search={{ partner: e.partnerId }} className={quietLink}>
-                  {partner?.name ?? "Removed partner"}
+                  {partnerName ?? "Removed partner"}
                 </Link>
               ) : (
                 <span className="text-muted-foreground">None</span>
@@ -148,24 +220,38 @@ export function ExpenseDrawer({
             <Fact label="Added by">
               {e.createdBy}, {fmtDateTime(e.createdAt)}
             </Fact>
-            {e.updatedAt && <Fact label="Last edited">{fmtDateTime(e.updatedAt)}</Fact>}
+            {e.updatedAt && (
+              <Fact label="Last edited">
+                {e.updatedBy ? `${e.updatedBy}, ` : ""}
+                {fmtDateTime(e.updatedAt)}
+              </Fact>
+            )}
           </Facts>
         </Section>
 
         <Section title="Receipt">
-          {e.receipt ? (
+          {receipt.url ? (
             <a
-              href={e.receipt}
+              href={receipt.url}
               target="_blank"
               rel="noreferrer"
               className="block overflow-hidden rounded-2xl border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <img
-                src={e.receipt}
+                src={receipt.url}
                 alt={`Receipt for ${e.note}`}
                 className="max-h-[60vh] w-full bg-muted object-contain"
               />
             </a>
+          ) : receipt.loading ? (
+            <div
+              className="h-40 animate-pulse rounded-2xl bg-muted"
+              aria-label="Loading the receipt"
+            />
+          ) : receipt.failed ? (
+            <p className="text-sm text-muted-foreground">
+              We couldn't load the photo. Close this and open it again.
+            </p>
           ) : (
             <p className="text-sm text-muted-foreground">No photo. Use Edit to add one.</p>
           )}
@@ -179,15 +265,64 @@ export function ExpenseDrawer({
 
 const blank: ExpenseInput = {
   date: TODAY,
-  category: "ads",
+  category: "other",
   amount: 0,
   currency: "ZMW",
   note: "",
+  project: null,
+  paidBy: null,
   receipt: null,
   source: null,
   campaign: null,
   partnerId: null,
 };
+
+const inputOf = (e: Expense): ExpenseInput => ({
+  date: e.date,
+  category: e.category,
+  amount: e.amount,
+  currency: e.currency,
+  note: e.note,
+  project: e.project,
+  paidBy: e.paidBy,
+  source: e.source,
+  campaign: e.campaign,
+  partnerId: e.partnerId,
+});
+
+/** Small pill buttons that fill a field with something used before. */
+function Suggestions({
+  label,
+  values,
+  current,
+  onPick,
+}: {
+  label: string;
+  values: string[];
+  current: string | null | undefined;
+  onPick: (v: string) => void;
+}) {
+  if (values.length === 0) return null;
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={label}>
+      {values.map((c) => (
+        <button
+          key={c}
+          type="button"
+          onClick={() => onPick(c)}
+          aria-pressed={current === c}
+          className={cn(
+            "inline-flex min-h-9 items-center rounded-full px-3 text-[13px] font-medium",
+            press,
+            current === c ? "bg-foreground text-background" : "bg-muted hover:bg-foreground/10",
+          )}
+        >
+          {c}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function ExpenseModal({
   expense,
@@ -201,7 +336,16 @@ export function ExpenseModal({
   const db = useAdminDb();
   const partners = usePartners();
   const campaigns = useCampaigns();
-  const [v, setV] = useState<ExpenseInput>(expense ?? blank);
+  const expenses = useExpenses();
+  const team = useTeam();
+  const saved = useReceipt(expense);
+  const [v, setV] = useState<ExpenseInput>(expense ? inputOf(expense) : blank);
+  const teamNames = team.members.filter((m) => m.status !== "deactivated").map((m) => m.name);
+  const payers = [...new Set([...teamNames, ...usedPayers(expenses)])].filter(Boolean);
+  const [otherPayer, setOtherPayer] = useState(
+    Boolean(expense?.paidBy && !payers.includes(expense.paidBy)),
+  );
+  const projects = usedProjects(expenses).slice(0, 8);
   const [amount, setAmount] = useState(expense ? String(expense.amount) : "");
   const [error, setError] = useState("");
   const set = <K extends keyof ExpenseInput>(k: K, val: ExpenseInput[K]) => {
@@ -226,10 +370,7 @@ export function ExpenseModal({
     const problem = validateExpense(input);
     if (problem) return setError(problem);
     const ok = expense ? updateExpense(expense.id, input) : !!addExpense(input);
-    if (!ok)
-      return setError(
-        "Couldn't save. The receipt photo is probably too big for this browser; remove it or pick a smaller one.",
-      );
+    if (!ok) return setError("Couldn't find this expense. It may have been deleted.");
     toast.success(expense ? "Expense updated" : "Expense added");
     onOpenChange(false);
   };
@@ -240,7 +381,7 @@ export function ExpenseModal({
       onOpenChange={onOpenChange}
       size="lg"
       title={expense ? "Edit expense" : "Add an expense"}
-      description="Anything we spend: ads, payouts, staff, hosting, transport."
+      description="Anything the business spends money on: transport, food, merch, ads, payouts, tools."
       footer={
         <>
           <button type="button" onClick={() => onOpenChange(false)} className={secondaryButton}>
@@ -296,17 +437,77 @@ export function ExpenseModal({
               rows={2}
               value={v.note}
               onChange={(e) => set("note", e.target.value)}
-              placeholder="e.g. Instagram story ads, first week of December"
+              placeholder="e.g. Yango to the first property"
               className={cn(softField, "resize-none")}
+            />
+          </div>
+          <div>
+            <Label htmlFor="ex-project" hint="Optional. Groups costs, e.g. a trip or an event">
+              For
+            </Label>
+            <input
+              id="ex-project"
+              value={v.project ?? ""}
+              onChange={(e) => set("project", e.target.value || null)}
+              placeholder="e.g. Landlord visits"
+              maxLength={80}
+              className={cn(softField, "h-12")}
+            />
+            <Suggestions
+              label="Used before"
+              values={projects}
+              current={v.project}
+              onPick={(p) => set("project", v.project === p ? null : p)}
             />
           </div>
         </div>
         <div className="space-y-6">
           <div>
+            <OptionPills<string>
+              label="Who paid?"
+              value={otherPayer ? "__other" : (v.paidBy ?? "__business")}
+              onChange={(p) => {
+                setOtherPayer(p === "__other");
+                set("paidBy", p === "__business" || p === "__other" ? null : p);
+              }}
+              options={[
+                { value: "__business", label: `${BUSINESS_PAID} (business money)` },
+                ...payers.map((p) => ({ value: p, label: p })),
+                { value: "__other", label: "Someone else" },
+              ]}
+            />
+            {otherPayer && (
+              <input
+                aria-label="Who paid"
+                value={v.paidBy ?? ""}
+                onChange={(e) => set("paidBy", e.target.value || null)}
+                placeholder="Their name"
+                maxLength={80}
+                className={cn(softField, "mt-2 h-12")}
+              />
+            )}
+            {v.paidBy && (
+              <p className="mt-2 text-[13px] text-muted-foreground">
+                Paid from their own money, so the business owes it back to them.
+              </p>
+            )}
+          </div>
+          <div>
             <Label htmlFor="ex-receipt" hint="Optional">
               Receipt
             </Label>
-            <ReceiptPicker id="ex-receipt" value={v.receipt} onChange={(r) => set("receipt", r)} />
+            {saved.loading && v.receipt === undefined ? (
+              <div
+                className="h-20 animate-pulse rounded-2xl bg-muted"
+                aria-label="Loading the receipt"
+              />
+            ) : (
+              <ReceiptPicker
+                id="ex-receipt"
+                value={v.receipt === undefined ? saved.url : v.receipt}
+                onChange={(r) => set("receipt", r)}
+              />
+            )}
           </div>
           <OptionPills<"none" | Source>
             label="Paid for a traffic source?"

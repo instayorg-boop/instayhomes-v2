@@ -51,7 +51,7 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
   }, [playing]);
 
   return (
-    <article className="group relative isolate min-h-[28rem] min-w-0 overflow-hidden rounded-2xl bg-[#4A1022] text-white ring-1 ring-primary/40 transition-[scale] duration-150 ease-out has-[a:active]:scale-[0.98]">
+    <article className="group relative isolate min-h-[28rem] min-w-0 overflow-hidden rounded-2xl bg-[#4A1022] text-white transition-[scale] duration-150 ease-out has-[a:active]:scale-[0.98]">
       {imageFailed || !card.image ? (
         <span className="absolute inset-x-0 top-0 bottom-[4.5rem] flex items-center justify-center">
           <HomeIcon className="size-10 text-white/40" />

@@ -508,6 +508,19 @@ export function setListingFeatured(id: string, featured: boolean) {
   log(l, "featured", featured ? "Featured in search" : "No longer featured");
 }
 
+/** Turn a listing's featured spot in search on or off, with the same message wherever it's done. */
+export function toggleFeatured(l: Listing) {
+  const next = !l.featured;
+  setListingFeatured(l.id, next);
+  toast.success(
+    next
+      ? l.status === "live"
+        ? "Featured. It now shows first in search."
+        : "Featured. It shows first in search once it's live."
+      : "No longer featured.",
+  );
+}
+
 /** Quick edit from the table: how many of one room type are free. */
 export function updateAvailability(listingId: string, roomId: string, available: number) {
   const before = listingById(state, listingId);

@@ -21,6 +21,7 @@ const data: ListingExportData = {
     id: "listing-01",
     landlord_id: null,
     landlord_verified: false,
+    featured: false,
     lat: null,
     lng: null,
     min_stay: "",

@@ -111,6 +111,7 @@ export function listingFromRows({
     createdAt: l.created_at,
     updatedAt: l.updated_at,
     publishedAt: l.published_at,
+    ...(l.featured ? { featured: true } : {}),
   };
 }
 
@@ -322,6 +323,7 @@ const availabilitySchema = z.object({
   available: z.number().finite().min(0).max(10_000),
 });
 const idOnly = z.object({ id: idField });
+const featuredSchema = z.object({ id: idField, featured: z.boolean() });
 const unlinkSchema = z.object({ campusId: str(200).min(1), reason: reasonField });
 const hideSchema = z.object({ landlordId: idField, reason: z.string().trim().max(1000) });
 
@@ -519,6 +521,24 @@ export const setListingStatusFn = createServerFn({ method: "POST" })
       data.reason || null,
     );
     return { problems: [], listing: (await loadRows(db, [data.id]))[0]! };
+  });
+
+/** Features a home in search, or stops featuring it. Only admins reach this (adminClient checks). */
+export const setListingFeaturedFn = createServerFn({ method: "POST" })
+  .inputValidator(featuredSchema)
+  .handler(async ({ data }): Promise<Listing | null> => {
+    const db = await adminClient("listings");
+    const current = (await loadRows(db, [data.id]))[0];
+    if (!current) return null;
+    if (!!current.featured === data.featured) return current;
+    ok(await db.from("listings").update({ featured: data.featured }).eq("id", data.id));
+    await audit(
+      db,
+      current,
+      "featured",
+      data.featured ? "Featured in search" : "No longer featured",
+    );
+    return (await loadRows(db, [data.id]))[0] ?? null;
   });
 
 export const updateAvailabilityFn = createServerFn({ method: "POST" })

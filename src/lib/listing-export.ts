@@ -87,7 +87,7 @@ export async function createListingArchive(
   const total = sortedListingPhotos.length + sortedRoomPhotos.length;
   let completed = 0;
   const exportedListing = Object.fromEntries(
-    Object.entries(data.listing).filter(([key]) => key !== "landlord_verified"),
+    Object.entries(data.listing).filter(([key]) => key !== "landlord_verified" && key !== "featured"),
   );
 
   const addPhoto = async (

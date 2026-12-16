@@ -76,6 +76,7 @@ import {
   priceRange,
   saveListing,
   saveUploadedListingPhoto,
+  setListingFeatured,
   statusLabel,
   suggestedAmenities,
   suggestedRules,
@@ -381,6 +382,33 @@ function Editor({ stored }: { stored: Listing }) {
           >
             <Eye className="size-4" aria-hidden /> {preview ? "Back to editing" : "Preview"}
           </button>
+          {!step && (
+            <button
+              type="button"
+              aria-pressed={!!stored.featured}
+              onClick={() => {
+                const next = !stored.featured;
+                setListingFeatured(stored.id, next);
+                toast.success(
+                  next
+                    ? stored.status === "live"
+                      ? "Featured. It now shows first in search."
+                      : "Featured. It shows first in search once it's live."
+                    : "No longer featured.",
+                );
+              }}
+              className={cn(
+                "inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold",
+                press,
+                stored.featured
+                  ? "bg-foreground text-background hover:bg-foreground/85"
+                  : "bg-muted hover:bg-foreground/10",
+              )}
+            >
+              <Star className="size-4" weight={stored.featured ? "fill" : "regular"} aria-hidden />
+              {stored.featured ? "Featured" : "Feature in search"}
+            </button>
+          )}
           {!step && statusButtons}
         </div>
       </div>

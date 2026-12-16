@@ -15,6 +15,7 @@ import {
   fetchAdminListings,
   hideLandlordListingsFn,
   saveListingFn,
+  setListingFeaturedFn,
   setListingStatusFn,
   unlinkCampusFn,
   updateAvailabilityFn,
@@ -66,6 +67,8 @@ export type Listing = {
   createdAt: string; // ISO
   updatedAt: string; // ISO, bumped on every change
   publishedAt: string | null;
+  /** Shown first in search on the featured card (listings.featured). Missing means not featured. */
+  featured?: boolean;
 };
 
 export type ListingDb = { listings: Listing[] };
@@ -489,6 +492,20 @@ export function setListingStatus(
   );
   log(l, "status", `${statusLabel[l.status]} → ${statusLabel[status]}`, reason);
   return [];
+}
+
+/** Features a home in search (first, on the larger card), or stops featuring it. */
+export function setListingFeatured(id: string, featured: boolean) {
+  const l = listingById(state, id);
+  if (!l || !!l.featured === featured) return;
+  putListing({ ...l, featured });
+  persist(
+    () => setListingFeaturedFn({ data: { id, featured } }),
+    (r) => {
+      if (r) putListing(r);
+    },
+  );
+  log(l, "featured", featured ? "Featured in search" : "No longer featured");
 }
 
 /** Quick edit from the table: how many of one room type are free. */

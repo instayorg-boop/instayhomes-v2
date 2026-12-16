@@ -37,12 +37,17 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
   const extra = card.featured;
   const video = extra?.video;
 
-  // Esc closes the player, like the listing page.
+  // Same as the listing page's player: Esc closes it and the results don't scroll behind it.
   useEffect(() => {
     if (!playing) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && setPlaying(false);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+    };
   }, [playing]);
 
   return (

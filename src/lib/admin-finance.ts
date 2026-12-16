@@ -1,9 +1,16 @@
 // Admin data for Finance: the expenses table (money out) plus the sums the Finance pages
-// show. Money in is read from the `payments` table in src/lib/admin-users.ts. Expenses are
-// kept in this browser only. When Lovable's database is connected, swap `useExpenses` and the
-// actions below for real queries; every sum here is a plain function over rows, so it works
-// the same on database rows. Kwacha and dollars are never added together.
-import { readJson, readRaw, useJson, writeJson } from "@/lib/store";
+// show. Money in is read from the `payments` table in src/lib/admin-users.ts. Expenses live in
+// the database (src/lib/db/expenses.ts); this file keeps a client cache of them so the pages keep
+// their synchronous API. Without Supabase env vars (tests, plain previews) the cache starts empty
+// and stays in memory. Kwacha and dollars are never added together.
+import { createCache } from "@/lib/admin-cache";
+import {
+  createExpenseFn,
+  deleteExpenseFn,
+  fetchExpenseReceipt,
+  fetchExpenses,
+  updateExpenseFn,
+} from "@/lib/db/expenses";
 import { plans, type PlanId } from "@/lib/plus";
 import { logChange } from "@/lib/admin-audit";
 import { getCurrentAdmin } from "@/lib/admin-team";
@@ -234,15 +241,29 @@ export function revenueBySource(db: Pick<AdminDb, "users">, payments: Payment[])
 
 /* ── Money out (expenses table) ── */
 export type ExpenseCategory =
-  "ads" | "partner-payout" | "staff" | "hosting" | "transport" | "other";
+  | "ads"
+  | "partner-payout"
+  | "staff"
+  | "transport"
+  | "meals"
+  | "merchandise"
+  | "hosting"
+  | "office"
+  | "fees"
+  | "other";
 export const categoryLabel: Record<ExpenseCategory, string> = {
-  ads: "Ads",
+  ads: "Ads and promotion",
   "partner-payout": "Influencer or partner payout",
-  staff: "Staff",
+  staff: "Staff and allowances",
+  transport: "Transport",
+  meals: "Meals and food",
+  merchandise: "Merchandise and branding",
   hosting: "Hosting and tools",
-  transport: "Transport for viewings",
+  office: "Office and supplies",
+  fees: "Fees, licences and charges",
   other: "Other",
 };
+export const expenseCategories = Object.keys(categoryLabel) as ExpenseCategory[];
 
 export type Expense = {
   id: string;
@@ -251,13 +272,19 @@ export type Expense = {
   amount: number;
   currency: Currency;
   note: string;
-  receipt: string | null; // An image data URL for now. Real database: a file in storage, keep the path here.
+  /** What it was for, e.g. "Landlord visits". Null when it's a one-off. */
+  project: string | null;
+  /** Who paid. Null means the business paid; a name means a team member paid themselves. */
+  paidBy: string | null;
+  /** The photo itself is read one at a time with `loadReceipt`. */
+  hasReceipt: boolean;
   source: Source | null; // the traffic source it paid for (counts as ad spend)
   campaign: string | null; // matches a user's `sourceDetail`, e.g. "Story ad, November"
   partnerId: string | null; // the partner it was paid to (counts as a payout)
   createdAt: string;
   createdBy: string;
   updatedAt: string | null;
+  updatedBy?: string | null;
 };
 export type ExpenseInput = Pick<
   Expense,
@@ -266,12 +293,18 @@ export type ExpenseInput = Pick<
   | "amount"
   | "currency"
   | "note"
-  | "receipt"
+  | "project"
+  | "paidBy"
   | "source"
   | "campaign"
   | "partnerId"
->;
-
+> & {
+  /** A data URL to set, null to remove, undefined to leave the saved one as it is. */
+  receipt?: string | null | undefined;
+};
+/** Shown for an expense the business paid (paidBy is null). */
+export const BUSINESS_PAID = "Instay";
+export const paidByLabel = (e: Pick<Expense, "paidBy">) => e.paidBy ?? BUSINESS_PAID;
 export const expensesIn = (expenses: Expense[], r: Range) =>
   expenses
     .filter((e) => inRange(e.date, r))
@@ -340,6 +373,8 @@ export const csvHeader = [
   "Source",
   "Partner",
   "Note",
+  "For",
+  "Paid by",
 ];
 
 /**
@@ -373,6 +408,8 @@ export function financeCsv(
       u ? sourceLabel[u.source] : null,
       null,
       null,
+      null,
+      null,
     ]);
   }
   if (opts.includeExpenses) {
@@ -394,6 +431,8 @@ export function financeCsv(
         e.source ? sourceLabel[e.source] : null,
         e.partnerId ? (opts.partnerName?.(e.partnerId) ?? e.partnerId) : null,
         e.campaign,
+        e.project,
+        paidByLabel(e),
       ]);
     }
   }
@@ -413,7 +452,9 @@ export function downloadCsv(filename: string, csv: string) {
 }
 
 /* ── Receipts ── */
-export const RECEIPT_WARN_BYTES = 1024 * 1024;
+export const RECEIPT_WARN_BYTES = 8 * 1024 * 1024;
+/** Longest receipt data URL the database takes (about 2 MB of photo). */
+export const MAX_RECEIPT_CHARS = 3_000_000;
 export const readFileAsDataUrl = (file: File) =>
   new Promise<string>((resolve, reject) => {
     const r = new FileReader();
@@ -422,21 +463,54 @@ export const readFileAsDataUrl = (file: File) =>
     r.readAsDataURL(file);
   });
 
-/* ── Store ── */
-const KEY = "instayhomes-admin-expenses";
-/** No expenses until the team records one. */
-const NO_EXPENSES: Expense[] = [];
-export const useExpenses = () => useJson<Expense[]>(KEY, NO_EXPENSES);
-export const readExpenses = () => readJson<Expense[]>(KEY, NO_EXPENSES);
-/** False when the browser refused to save (usually a receipt photo too big for storage). */
-function save(rows: Expense[]) {
-  const json = JSON.stringify(rows);
-  writeJson(KEY, rows);
-  return readRaw(KEY) === json;
+/**
+ * Browser only: shrinks a receipt photo to at most 1600px on its long side as a JPEG data URL,
+ * so it's small enough to keep in the database. Falls back to the original file.
+ */
+export async function receiptDataUrl(file: File): Promise<string> {
+  if (typeof createImageBitmap === "function" && typeof document !== "undefined") {
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bmp.width * scale));
+      canvas.height = Math.max(1, Math.round(bmp.height * scale));
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+        bmp.close?.();
+        return canvas.toDataURL("image/jpeg", 0.82);
+      }
+    } catch {
+      // Not an image the browser can draw: keep the file as it is.
+    }
+  }
+  return readFileAsDataUrl(file);
 }
-export const resetExpenses = () => writeJson(KEY, null);
-/** Tests only: replaces the stored expenses. The app never calls this. */
-export const setExpensesForTests = (rows: Expense[]) => writeJson(KEY, rows);
+
+const receipts = new Map<string, string | null>();
+/** One expense's receipt photo, fetched once and kept for this visit. */
+export async function loadReceipt(id: string): Promise<string | null> {
+  if (receipts.has(id)) return receipts.get(id)!;
+  const r = await fetchExpenseReceipt({ data: { id } });
+  receipts.set(id, r);
+  return r;
+}
+
+/* ── Store ── */
+const cache = createCache<Expense[]>({
+  seed: [],
+  empty: [],
+  load: () => fetchExpenses(),
+  what: "expenses",
+});
+export const useExpenses = () => cache.use((s) => s);
+export const readExpenses = () => cache.read();
+export const resetExpenses = () => cache.reset();
+/** Tests only: replaces the cached expenses. The app never calls this. */
+export const setExpensesForTests = (rows: Expense[]) => cache.publish(rows);
 
 export const expenseLabel = (e: Pick<Expense, "category" | "amount" | "currency" | "date">) =>
   `${categoryLabel[e.category]}, ${money(e.amount, e.currency)} on ${fmtDay(e.date)}`;
@@ -445,27 +519,65 @@ const clean = (input: ExpenseInput): ExpenseInput => ({
   ...input,
   amount: round2(input.amount),
   note: input.note.trim(),
-  campaign: input.campaign?.trim() || null,
+  project: input.project?.trim() || null,
+  paidBy: input.paidBy?.trim() || null,
+  campaign: input.source ? input.campaign?.trim() || null : null,
 });
 export function validateExpense(input: ExpenseInput): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return "Pick the date the money went out.";
   if (!Number.isFinite(input.amount) || input.amount <= 0) return "Enter an amount above zero.";
   if (!input.note.trim()) return "Add a short note so the team knows what it was for.";
+  if (input.note.trim().length > 500) return "Keep the note under 500 characters.";
+  if ((input.project?.trim().length ?? 0) > 80) return 'Keep "For" under 80 characters.';
+  if ((input.paidBy?.trim().length ?? 0) > 80)
+    return "Keep the name of who paid under 80 characters.";
+  if (input.receipt && input.receipt.length > MAX_RECEIPT_CHARS)
+    return "That receipt photo is too big. Take a screenshot of it or use a smaller photo.";
   return null;
 }
 
+/** Projects ("For") used before, most used first, for the form's suggestions. */
+export function usedProjects(expenses: Expense[]): string[] {
+  const n = new Map<string, number>();
+  expenses.forEach((e) => e.project && n.set(e.project, (n.get(e.project) ?? 0) + 1));
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([p]) => p);
+}
+
+/** Team members who paid for something themselves, most recent first. */
+export function usedPayers(expenses: Expense[]): string[] {
+  return [...new Set(expenses.flatMap((e) => (e.paidBy ? [e.paidBy] : [])))];
+}
+
+const newestFirst = (rows: Expense[]) =>
+  [...rows].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+
 let counter = 0;
-/** Returns the new expense, or null if it could not be saved. */
-export function addExpense(input: ExpenseInput, opts: { log?: boolean } = {}): Expense | null {
-  const rows = readExpenses();
+/** Adds an expense: shown at once, then saved to the database. */
+export function addExpense(input: ExpenseInput, opts: { log?: boolean } = {}): Expense {
+  const c = clean(input);
   const e: Expense = {
-    ...clean(input),
+    date: c.date,
+    category: c.category,
+    amount: c.amount,
+    currency: c.currency,
+    note: c.note,
+    project: c.project,
+    paidBy: c.paidBy,
+    hasReceipt: Boolean(c.receipt),
+    source: c.source,
+    campaign: c.campaign,
+    partnerId: c.partnerId,
     id: `exp-${Date.now()}-${++counter}`,
     createdAt: new Date().toISOString(),
     createdBy: getCurrentAdmin().name,
     updatedAt: null,
   };
-  if (!save([e, ...rows])) return null;
+  if (c.receipt) receipts.set(e.id, c.receipt);
+  cache.publish(newestFirst([e, ...readExpenses()]));
+  cache.persist(
+    () => createExpenseFn({ data: { id: e.id, input: { ...c, receipt: c.receipt ?? null } } }),
+    cache.publish,
+  );
   if (opts.log !== false)
     logChange({
       area: "finance",
@@ -481,8 +593,26 @@ export function updateExpense(id: string, input: ExpenseInput): boolean {
   const rows = readExpenses();
   const old = rows.find((e) => e.id === id);
   if (!old) return false;
-  const next: Expense = { ...old, ...clean(input), updatedAt: new Date().toISOString() };
-  if (!save(rows.map((e) => (e.id === id ? next : e)))) return false;
+  const c = clean(input);
+  const next: Expense = {
+    ...old,
+    date: c.date,
+    category: c.category,
+    amount: c.amount,
+    currency: c.currency,
+    note: c.note,
+    project: c.project,
+    paidBy: c.paidBy,
+    source: c.source,
+    campaign: c.campaign,
+    partnerId: c.partnerId,
+    hasReceipt: c.receipt === undefined ? old.hasReceipt : Boolean(c.receipt),
+    updatedAt: new Date().toISOString(),
+    updatedBy: getCurrentAdmin().name,
+  };
+  if (c.receipt !== undefined) receipts.set(id, c.receipt);
+  cache.publish(newestFirst(rows.map((e) => (e.id === id ? next : e))));
+  cache.persist(() => updateExpenseFn({ data: { id, input: c } }), cache.publish);
   const changes: string[] = [];
   if (old.date !== next.date) changes.push(`date ${old.date} to ${next.date}`);
   if (old.category !== next.category)
@@ -492,8 +622,11 @@ export function updateExpense(id: string, input: ExpenseInput): boolean {
       `amount ${money(old.amount, old.currency)} to ${money(next.amount, next.currency)}`,
     );
   if (old.note !== next.note) changes.push("note");
-  if (old.receipt !== next.receipt)
-    changes.push(next.receipt ? "receipt photo" : "removed the receipt photo");
+  if (old.project !== next.project) changes.push(`for ${next.project ?? "nothing"}`);
+  if (old.paidBy !== next.paidBy) changes.push(`paid by ${paidByLabel(next)}`);
+  if (c.receipt !== undefined && old.hasReceipt !== next.hasReceipt)
+    changes.push(next.hasReceipt ? "receipt photo" : "removed the receipt photo");
+  else if (c.receipt) changes.push("receipt photo");
   if (old.source !== next.source || old.campaign !== next.campaign) changes.push("traffic source");
   if (old.partnerId !== next.partnerId) changes.push("partner");
   logChange({
@@ -510,7 +643,9 @@ export function deleteExpense(id: string, reason: string) {
   const rows = readExpenses();
   const e = rows.find((x) => x.id === id);
   if (!e) return;
-  save(rows.filter((x) => x.id !== id));
+  receipts.delete(id);
+  cache.publish(rows.filter((x) => x.id !== id));
+  cache.persist(() => deleteExpenseFn({ data: { id } }), cache.publish);
   logChange({
     area: "finance",
     entityId: id,

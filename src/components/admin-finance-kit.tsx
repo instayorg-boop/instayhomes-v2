@@ -34,7 +34,7 @@ import {
   monthLabel,
   monthRange,
   monthsBetween,
-  readFileAsDataUrl,
+  receiptDataUrl,
   RECEIPT_WARN_BYTES,
   TODAY,
   addMonths,
@@ -961,11 +961,11 @@ export function ReceiptPicker({
     if (!file) return;
     if (!file.type.startsWith("image/")) return setWarning("Pick a photo (JPG or PNG).");
     if (file.size > RECEIPT_WARN_BYTES)
-      setWarning(
-        `This photo is ${(file.size / 1024 / 1024).toFixed(1)} MB. Receipts are kept in this browser, which only holds a few MB, so it may not save. A smaller photo or a screenshot works better.`,
+      return setWarning(
+        `This photo is ${(file.size / 1024 / 1024).toFixed(1)} MB. Use one under ${RECEIPT_WARN_BYTES / 1024 / 1024} MB, or a screenshot of it.`,
       );
     try {
-      onChange(await readFileAsDataUrl(file));
+      onChange(await receiptDataUrl(file));
     } catch {
       setWarning("Couldn't read that file.");
     }

@@ -18,6 +18,9 @@ import {
   resetExpenses,
   toCsv,
   updateExpense,
+  usedPayers,
+  usedProjects,
+  paidByLabel,
   type Expense,
 } from "@/lib/admin-finance";
 import {
@@ -77,7 +80,9 @@ const exp = (extra: Partial<Expense> = {}): Expense => ({
   amount: 100,
   currency: "ZMW",
   note: "Ads",
-  receipt: null,
+  project: null,
+  paidBy: null,
+  hasReceipt: false,
   source: null,
   campaign: null,
   partnerId: null,
@@ -204,12 +209,17 @@ describe("expense actions", () => {
       amount: 80,
       currency: "ZMW",
       note: " Bus to viewing ",
+      project: " Landlord visits ",
+      paidBy: " Jackson ",
       receipt: null,
       source: null,
       campaign: null,
       partnerId: null,
     })!;
     expect(e.note).toBe("Bus to viewing");
+    expect(e.project).toBe("Landlord visits");
+    expect(e.paidBy).toBe("Jackson");
+    expect(readExpenses()[0]!.id).toBe(e.id);
     expect(readExpenses()).toHaveLength(before + 1);
     updateExpense(e.id, { ...e, amount: 90 });
     expect(readExpenses().find((x) => x.id === e.id)!.amount).toBe(90);
@@ -221,6 +231,20 @@ describe("expense actions", () => {
         .map((l) => l.action),
     ).toEqual(["delete", "update", "create"]);
     expect(log()[0]!.reason).toBe("Entered twice");
+  });
+});
+
+describe("projects and payers", () => {
+  it("suggests projects by how often they're used, and lists who paid", () => {
+    const rows = [
+      exp({ project: "Landlord visits", paidBy: "Jackson" }),
+      exp({ project: "Launch", paidBy: null }),
+      exp({ project: "Landlord visits", paidBy: "Marcus" }),
+      exp({ project: null, paidBy: "Jackson" }),
+    ];
+    expect(usedProjects(rows)).toEqual(["Landlord visits", "Launch"]);
+    expect(usedPayers(rows)).toEqual(["Jackson", "Marcus"]);
+    expect(paidByLabel(rows[1]!)).toBe("Instay");
   });
 });
 
@@ -387,10 +411,12 @@ describe("CSV export", () => {
     }).split("\r\n");
     expect(lines).toHaveLength(3);
     expect(lines[1]).toBe(
-      'Payment,2026-11-10,MP1,"Chipo, M",Self-service,MTN MoMo,online,ZMW,149,,,UNZA25,50,Instagram,,',
+      'Payment,2026-11-10,MP1,"Chipo, M",Self-service,MTN MoMo,online,ZMW,149,,,UNZA25,50,Instagram,,,,',
     );
     expect(lines[2]).toBe(
-      "Expense,2026-11-05," + expenses[0]!.id + ",Posters,Ads,,,ZMW,100,,,,,,UNZA SU,",
+      "Expense,2026-11-05," +
+        expenses[0]!.id +
+        ",Posters,Ads and promotion,,,ZMW,100,,,,,,UNZA SU,,,Instay",
     );
     expect(financeCsv(db, expenses, nov, { includeExpenses: false }).split("\r\n")).toHaveLength(2);
   });

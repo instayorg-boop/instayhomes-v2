@@ -43,6 +43,9 @@ import {
   expenseTotals,
   fmtDay,
   money,
+  paidByLabel,
+  usedPayers,
+  usedProjects,
   useExpenses,
   type Expense,
   type ExpenseCategory,
@@ -58,7 +61,8 @@ export const Route = createFileRoute("/admin/finance/expenses")({
   validateSearch: (s: Record<string, unknown>): Search => ({
     expense: typeof s["expense"] === "string" && s["expense"] ? s["expense"] : undefined,
   }),
-  head: () => adminHead("Money out", "The expense log: ads, payouts, staff, hosting and more."),
+  head: () =>
+    adminHead("Money out", "Everything the business spends: transport, food, merch, ads and more."),
   component: MoneyOut,
 });
 
@@ -77,6 +81,8 @@ function MoneyOut() {
   const [source, setSource] = useState<"all" | "none" | Source>("all");
   const [partner, setPartner] = useState("all");
   const [receipt, setReceipt] = useState<"all" | "yes" | "no">("all");
+  const [project, setProject] = useState("all");
+  const [payer, setPayer] = useState("all");
   const [sort, setSort] = useState<Sort>("newest");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const task = useTask<Task>();
@@ -96,11 +102,18 @@ function MoneyOut() {
         (category === "all" || e.category === category) &&
         (source === "all" || (source === "none" ? !e.source : e.source === source)) &&
         (partner === "all" || (partner === "none" ? !e.partnerId : e.partnerId === partner)) &&
-        (receipt === "all" || (receipt === "yes") === Boolean(e.receipt)) &&
+        (receipt === "all" || (receipt === "yes") === e.hasReceipt) &&
+        (project === "all" || (project === "none" ? !e.project : e.project === project)) &&
+        (payer === "all" || (payer === "business" ? !e.paidBy : e.paidBy === payer)) &&
         (!needle ||
-          [e.note, e.campaign ?? "", e.createdBy, categoryLabel[e.category]].some((f) =>
-            f.toLowerCase().includes(needle),
-          )),
+          [
+            e.note,
+            e.campaign ?? "",
+            e.project ?? "",
+            paidByLabel(e),
+            e.createdBy,
+            categoryLabel[e.category],
+          ].some((f) => f.toLowerCase().includes(needle))),
     )
     .sort((a, b) =>
       sort === "oldest"
@@ -116,13 +129,19 @@ function MoneyOut() {
   const total = expenseTotals(rows);
   const byCategory = expensesByCategory(inRange);
 
+  const projects = usedProjects(expenses);
+  const payers = usedPayers(expenses);
   const filterCount = [
+    project !== "all",
+    payer !== "all",
     source !== "all",
     partner !== "all",
     receipt !== "all",
     sort !== "newest",
   ].filter(Boolean).length;
   const clearFilters = () => {
+    setProject("all");
+    setPayer("all");
     setSource("all");
     setPartner("all");
     setReceipt("all");
@@ -158,7 +177,7 @@ function MoneyOut() {
           </Link>
         }
         title="Money out"
-        sub="Everything we spend, entered by hand."
+        sub="Everything the business spends, for the whole team."
         actions={
           <button type="button" onClick={() => task.start({ kind: "add" })} className={headPrimary}>
             <Plus className="size-4" aria-hidden /> Add expense
@@ -250,6 +269,30 @@ function MoneyOut() {
             { value: "biggest", label: "Biggest first, Kwacha then dollars" },
           ]}
         />
+        {projects.length > 0 && (
+          <OptionPills
+            label="For"
+            value={project}
+            onChange={setProject}
+            options={[
+              { value: "all", label: "Anything" },
+              { value: "none", label: "Nothing in particular" },
+              ...projects.map((p) => ({ value: p, label: p })),
+            ]}
+          />
+        )}
+        {payers.length > 0 && (
+          <OptionPills
+            label="Who paid"
+            value={payer}
+            onChange={setPayer}
+            options={[
+              { value: "all", label: "Anyone" },
+              { value: "business", label: "Instay (business money)" },
+              ...payers.map((p) => ({ value: p, label: p })),
+            ]}
+          />
+        )}
         <OptionPills
           label="Receipt photo"
           value={receipt}
@@ -308,13 +351,13 @@ function MoneyOut() {
                     Amount
                   </th>
                   <th scope="col" className={thCls}>
-                    Linked to
+                    For
+                  </th>
+                  <th scope="col" className={thCls}>
+                    Paid by
                   </th>
                   <th scope="col" className={thCls}>
                     Date
-                  </th>
-                  <th scope="col" className={thCls}>
-                    Added by
                   </th>
                   <th scope="col" className={thCls}>
                     <span className="sr-only">Actions</span>
@@ -374,6 +417,7 @@ type RowProps = {
 
 function linkedTo(e: Expense, partnerName: (id: string) => string) {
   return [
+    e.project,
     e.source && `${sourceLabel[e.source]}${e.campaign ? `: ${e.campaign}` : ""}`,
     e.partnerId && partnerName(e.partnerId),
   ]
@@ -414,7 +458,7 @@ function ExpenseRow(props: RowProps) {
         </Link>
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
           {categoryLabel[e.category]}
-          {e.receipt && (
+          {e.hasReceipt && (
             <>
               <span aria-hidden>·</span>
               <Paperclip className="size-3" aria-hidden />
@@ -433,10 +477,15 @@ function ExpenseRow(props: RowProps) {
           <span className="text-muted-foreground">—</span>
         )}
       </td>
-      <td className="whitespace-nowrap tabular-nums text-muted-foreground">{fmtDay(e.date)}</td>
-      <td className="whitespace-nowrap text-muted-foreground">
-        {e.createdBy}
-        {e.updatedAt && <span className="block text-xs">Edited</span>}
+      <td className="whitespace-nowrap">
+        {e.paidBy ?? <span className="text-muted-foreground">{paidByLabel(e)}</span>}
+      </td>
+      <td className="whitespace-nowrap tabular-nums text-muted-foreground">
+        {fmtDay(e.date)}
+        <span className="block text-xs">
+          {e.createdBy}
+          {e.updatedAt ? ", edited" : ""}
+        </span>
       </td>
       <td className="text-right" onClick={stop}>
         <ExpenseMenu {...props} />
@@ -467,11 +516,12 @@ function ExpenseCard(props: RowProps) {
       </div>
       <p className="mt-0.5 text-[13px] text-muted-foreground">
         {categoryLabel[e.category]} · {fmtDay(e.date)}
-        {e.receipt ? " · Receipt" : ""}
+        {e.paidBy ? ` · Paid by ${e.paidBy}` : ""}
+        {e.hasReceipt ? " · Receipt" : ""}
       </p>
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="min-w-0 truncate text-sm">
-          {linked || <span className="text-muted-foreground">Not linked</span>}
+          {linked || <span className="text-muted-foreground">Nothing in particular</span>}
         </span>
         <div className="relative z-10">
           <ExpenseMenu {...props} />

@@ -295,6 +295,8 @@ export function recordPayout(partnerId: string, input: PayoutInput): Expense | n
       currency: input.currency,
       note: input.note.trim() || `Payout to ${p.name}`,
       receipt: input.receipt,
+      project: null,
+      paidBy: null,
       source: null,
       campaign: null,
       partnerId,

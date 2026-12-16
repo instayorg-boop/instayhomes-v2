@@ -1,13 +1,12 @@
-// The larger card for homes Instay features: the photo fills the card and the details sit on a
-// dark fade at the bottom. Featured homes show first in search. "Video tour" opens the player
-// over the results and closing it leaves the student where they were, not on the listing.
+// The larger card for homes Instay features: the photo fills the top of the card and fades into
+// a dark panel that holds the details. Featured homes show first in search. "Video" opens the
+// player over the results and closing it leaves the student where they were, not on the listing.
 import { Link } from "@tanstack/react-router";
 import { usePostHog } from "@posthog/react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Availability } from "@/components/availability";
 import { ChevronRight, GraduationCap, HomeIcon, MapPin, Play, Star } from "@/components/icons";
-import { SaveHeart } from "@/components/home-card";
 import { RentPrice } from "@/components/rent-currency";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { VideoPlayer } from "@/components/video-tour";
@@ -33,9 +32,9 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
   }, [playing]);
 
   return (
-    <article className="group relative isolate min-h-[30rem] min-w-0 overflow-hidden rounded-2xl bg-neutral-900 text-white ring-1 ring-primary/40 transition-[scale] duration-150 ease-out has-[a:active]:scale-[0.98]">
+    <article className="group relative isolate min-h-[30rem] min-w-0 overflow-hidden rounded-2xl bg-[#2B0D17] text-white ring-1 ring-primary/40 transition-[scale] duration-150 ease-out has-[a:active]:scale-[0.98]">
       {imageFailed || !card.image ? (
-        <span className="absolute inset-0 flex items-center justify-center">
+        <span className="absolute inset-x-0 top-0 flex h-[62%] items-center justify-center">
           <HomeIcon className="size-10 text-white/40" />
         </span>
       ) : (
@@ -45,20 +44,21 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : "auto"}
           onError={() => setImageFailed(true)}
-          frameClassName="absolute inset-0 -z-10"
+          frameClassName="absolute inset-x-0 top-0 h-[62%]"
           className="size-full object-cover transition-[scale] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-[1.02]"
         />
       )}
-      {/* Dark fade so white text reads on any photo. */}
+      {/* The photo fades into the panel below it, so white text reads on any photo. The top
+          stays clear, where the watermark sits. */}
       <span
         aria-hidden
-        className="absolute inset-0 -z-10 bg-gradient-to-b from-black/10 via-black/5 via-35% to-[#2B0D17]/95"
+        className="pointer-events-none absolute inset-x-0 top-[30%] h-[33%] bg-gradient-to-b from-transparent to-[#2B0D17]"
       />
 
-      <span className="pointer-events-none absolute left-3 top-3 flex items-center gap-1 rounded-full bg-background/95 px-2.5 py-1 text-[11px] font-semibold text-foreground shadow-sm">
-        <Star weight="fill" className="size-3.5 text-primary" aria-hidden /> Featured
+      {/* Like a "Must-see" tag, so the card says why it's on top without the word Featured. */}
+      <span className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-1 rounded-lg bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground shadow-sm">
+        <Star weight="fill" className="size-3.5 text-primary" aria-hidden /> Must-see
       </span>
-      <SaveHeart homeId={card.id} title={card.title} className="absolute right-3 top-3 z-10" />
 
       <Link
         to="/listing"
@@ -124,16 +124,17 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
               setPlaying(true);
               posthog?.capture("video_tour_opened", { home_id: card.id, source: "featured_card" });
             }}
-            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-white/15 text-sm font-semibold backdrop-blur-sm outline-none transition-[background-color,scale] duration-150 ease-out hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white active:scale-[0.97]"
+            aria-label="Play the video tour"
+            className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white/15 px-3 text-sm font-semibold backdrop-blur-sm outline-none transition-[background-color,scale] duration-150 ease-out hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white active:scale-[0.97]"
           >
-            <Play weight="fill" className="size-4" aria-hidden /> Video tour
+            <Play weight="fill" className="size-4" aria-hidden /> Video
           </button>
         )}
         <Link
           to="/listing"
           search={{ home: card.id }}
           tabIndex={-1}
-          className="flex h-10 flex-1 items-center justify-center gap-1 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
         >
           View details <ChevronRight className="size-4" aria-hidden />
         </Link>

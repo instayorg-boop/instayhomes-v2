@@ -68,6 +68,8 @@ export type Home = {
   landlordVerified?: boolean;
   /** Featured by Instay (listings.featured): shown first in search, on the larger card. */
   featured?: boolean;
+  /** When it was featured (listings.featured_at). Featured longest shows first. */
+  featuredSince?: string;
   /**
    * The home's map position rounded to 2 decimal places (about 1 km, neighbourhood level), for
    * search engines. The exact position never goes into a Home, so it can't reach page HTML.
@@ -284,6 +286,8 @@ export type HomeCard = {
     nearest?: { name: string; distance: string };
     video?: VideoTour;
     photoCount: number;
+    /** When it was featured, so the home featured longest stays on top. */
+    since?: string;
   };
 };
 
@@ -332,17 +336,30 @@ export function homeCard(home: Home): HomeCard {
             ...(nearestCampus(home) ? { nearest: nearestCampus(home) } : {}),
             ...(home.video ? { video: home.video } : {}),
             photoCount: home.photos.length,
+            ...(home.featuredSince ? { since: home.featuredSince } : {}),
           },
         }
       : {}),
   };
 }
 
-/** Featured homes first, keeping each group's order. */
-export const featuredFirst = <T extends { featured?: unknown }>(cards: readonly T[]) => [
-  ...cards.filter((card) => card.featured),
-  ...cards.filter((card) => !card.featured),
-];
+/**
+ * Featured homes first, the one featured longest on top (unknown dates after known ones). The
+ * rest keep the order they came in.
+ */
+export const featuredFirst = <T extends { featured?: { since?: string } }>(
+  cards: readonly T[],
+) => {
+  const since = (card: T) => card.featured?.since ?? "\uffff";
+  return [
+    ...cards
+      .filter((card) => card.featured)
+      .map((card, index) => ({ card, index }))
+      .sort((a, b) => since(a.card).localeCompare(since(b.card)) || a.index - b.index)
+      .map(({ card }) => card),
+    ...cards.filter((card) => !card.featured),
+  ];
+};
 
 /** Kilometres from a home to a university or selected campus (99 when unknown). */
 export const kmTo = (home: Home, universityId: string, campusId?: string) =>

@@ -188,29 +188,39 @@ function runQuery(query: HomeQuery, ids: string[] | null) {
 export async function fetchLiveHomes(query: HomeQuery = {}): Promise<Home[]> {
   const ids = await idsFor(query);
   if (ids && ids.length === 0) return [];
-  const [{ data, error }, featured] = await Promise.all([runQuery(query, ids), featuredIds()]);
+  const [{ data, error }, featured] = await Promise.all([runQuery(query, ids), featuredSince()]);
   if (error) throw error;
   return data
     .map(mapListing)
-    .map((home) => (featured.has(home.id) ? { ...home, featured: true } : home))
+    .map((home) => {
+      if (!featured.has(home.id)) return home;
+      const since = featured.get(home.id);
+      return { ...home, featured: true, ...(since ? { featuredSince: since } : {}) };
+    })
     .filter((home) => home.rooms.length > 0);
 }
 
 /**
- * Ids of live homes Instay features. Asked for on its own and never fatal: if the featured
- * column isn't there yet, or the read fails, every home keeps the normal card.
+ * Live homes Instay features, each with when it was featured (null when unknown). Asked for on
+ * its own and never fatal: without the featured_at column it still finds the featured homes, and
+ * without the featured column, or if the read fails, every home keeps the normal card.
  */
-async function featuredIds(): Promise<Set<string>> {
+async function featuredSince(): Promise<Map<string, string | null>> {
+  const featured = () =>
+    supabase.from("listings").select("id").eq("status", "live").eq("featured", true);
   try {
-    const { data, error } = await supabase
+    const withTime = await supabase
       .from("listings")
-      .select("id")
+      .select("id, featured_at")
       .eq("status", "live")
       .eq("featured", true);
-    if (error || !data) return new Set();
-    return new Set(data.map((row) => row.id));
+    if (!withTime.error && withTime.data)
+      return new Map(withTime.data.map((row) => [row.id, row.featured_at]));
+    const { data, error } = await featured();
+    if (error || !data) return new Map();
+    return new Map(data.map((row) => [row.id, null]));
   } catch {
-    return new Set();
+    return new Map();
   }
 }
 

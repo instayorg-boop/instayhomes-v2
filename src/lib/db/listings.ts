@@ -531,7 +531,17 @@ export const setListingFeaturedFn = createServerFn({ method: "POST" })
     const current = (await loadRows(db, [data.id]))[0];
     if (!current) return null;
     if (!!current.featured === data.featured) return current;
-    ok(await db.from("listings").update({ featured: data.featured }).eq("id", data.id));
+    // featured_at says who was featured first (they stay on top). Without that column yet, the
+    // flag alone is still saved.
+    const stamped = await db
+      .from("listings")
+      .update({
+        featured: data.featured,
+        featured_at: data.featured ? new Date().toISOString() : null,
+      })
+      .eq("id", data.id);
+    if (stamped.error)
+      ok(await db.from("listings").update({ featured: data.featured }).eq("id", data.id));
     await audit(
       db,
       current,

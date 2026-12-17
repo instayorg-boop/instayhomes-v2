@@ -12,6 +12,7 @@ import { VerifiedIcon } from "@/components/verified-badge";
 import { VideoPlayer } from "@/components/video-tour";
 import { WatermarkedPhoto } from "@/components/watermarked-photo";
 import { type HomeCard as Card } from "@/lib/homes";
+import { cn } from "@/lib/utils";
 import { cardPriceBasis } from "@/lib/rental-clarity";
 
 /** Deep red, eased: solid for the bottom 15% of the photo, clear from 65% up. */
@@ -30,7 +31,16 @@ const FADE = `linear-gradient(to top, ${[
   .map(([at, alpha]) => `rgb(74 16 34 / ${alpha}) ${at}%`)
   .join(", ")})`;
 
-export function FeaturedHomeCard({ card, priority = false }: { card: Card; priority?: boolean }) {
+export function FeaturedHomeCard({
+  card,
+  priority = false,
+  compact = false,
+}: {
+  card: Card;
+  priority?: boolean;
+  /** Shorter card with smaller type, for rows of several (the home page). */
+  compact?: boolean;
+}) {
   const posthog = usePostHog();
   const [playing, setPlaying] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
@@ -51,7 +61,13 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
   }, [playing]);
 
   return (
-    <article className="group relative isolate min-h-[28rem] min-w-0 overflow-hidden rounded-2xl bg-[#4A1022] text-white transition-[scale] duration-150 ease-out has-[a:active]:scale-[0.98]">
+    <article
+      className={cn(
+        "group relative isolate min-w-0",
+        compact ? "min-h-[23rem]" : "min-h-[28rem]",
+        "overflow-hidden rounded-2xl bg-[#4A1022] text-white transition-[scale] duration-150 ease-out has-[a:active]:scale-[0.98]",
+      )}
+    >
       {imageFailed || !card.image ? (
         <span className="absolute inset-x-0 top-0 bottom-[4.5rem] flex items-center justify-center">
           <HomeIcon className="size-10 text-white/40" />
@@ -89,7 +105,12 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
         className="absolute inset-0 flex flex-col justify-end px-4 pb-[5rem] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         {/* One line: a long name ends in "..." and the check always shows right after it. */}
-        <h2 className="flex min-w-0 items-center gap-1.5 font-display text-xl font-medium leading-6">
+        <h2
+          className={cn(
+            "flex min-w-0 items-center gap-1.5 font-display font-medium",
+            compact ? "text-lg leading-6" : "text-xl leading-6",
+          )}
+        >
           <span className="min-w-0 truncate" title={card.title}>
             {card.title}
           </span>
@@ -117,7 +138,7 @@ export function FeaturedHomeCard({ card, priority = false }: { card: Card; prior
           </p>
         )}
         <p className="mt-3 flex flex-wrap items-baseline gap-x-2 tabular-nums">
-          <span className="font-display text-2xl font-medium">
+          <span className={cn("font-display font-medium", compact ? "text-xl" : "text-2xl")}>
             <RentPrice amount={card.price} />
             {extra?.priceTo && (
               <>

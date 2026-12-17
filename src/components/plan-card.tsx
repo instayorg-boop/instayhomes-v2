@@ -1,7 +1,14 @@
 import type { ReactNode } from "react";
 import type { Plan } from "@/lib/plus";
 import { cn } from "@/lib/utils";
-import { CalendarDays, CreditCard, Globe, MessageSquareText, Users } from "@/components/icons";
+import {
+  CalendarDays,
+  Check,
+  CreditCard,
+  Globe,
+  MessageSquareText,
+  Users,
+} from "@/components/icons";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { useRentCurrency, useZmwUsdRate } from "@/lib/rent-currency";
 
@@ -25,6 +32,21 @@ export function PlanFeatureIcon({ feature }: { feature: string }) {
   return <MessageSquareText className="size-4 text-muted-foreground" />;
 }
 
+/** The green ticked circle used in every "what's included" list. */
+export function PlanTick({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        "mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full bg-success/15 text-success",
+        className,
+      )}
+      aria-hidden
+    >
+      <Check className="size-3" strokeWidth={3} />
+    </span>
+  );
+}
+
 export function PlanCard({
   plan,
   badge,
@@ -32,6 +54,8 @@ export function PlanCard({
   priceAmount = plan.amount,
   billing,
   selected = false,
+  badgeLabel,
+  highlight = false,
   action,
   features,
   footer,
@@ -42,6 +66,10 @@ export function PlanCard({
   priceAmount?: number;
   billing: string;
   selected?: boolean;
+  /** Overrides the badge wording; the badge style still follows `badge`. */
+  badgeLabel?: string;
+  /** Accent border and soft shadow for the plan we want most people to pick. */
+  highlight?: boolean;
   action: ReactNode;
   features: ReactNode;
   footer?: ReactNode;
@@ -61,14 +89,22 @@ export function PlanCard({
     <article
       className={cn(
         "flex flex-col overflow-hidden rounded-2xl border bg-card text-center",
-        selected && "border-primary",
+        (selected || highlight) && "border-primary",
+        highlight &&
+          "border-2 shadow-[0_12px_32px_-16px_color-mix(in_oklab,var(--primary)_55%,transparent)]",
       )}
     >
       {badge === "recommended" ? (
-        <p className="border-b bg-tint py-1.5 text-xs font-medium text-primary">Recommended</p>
+        <p className="border-b bg-tint py-1.5 text-xs font-medium text-primary">
+          {badgeLabel ?? "Recommended"}
+        </p>
       ) : badge === "international" ? (
         <p className="border-b bg-info/10 py-1.5 text-xs font-medium text-info">
-          For students moving from abroad
+          {badgeLabel ?? "For students moving from abroad"}
+        </p>
+      ) : badgeLabel ? (
+        <p className="border-b bg-muted py-1.5 text-xs font-medium text-muted-foreground">
+          {badgeLabel}
         </p>
       ) : (
         <p className="invisible border-b py-1.5 text-xs" aria-hidden>

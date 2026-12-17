@@ -1,4 +1,16 @@
 import { canonical } from "@/lib/seo";
+import { CheckoutPreview } from "@/components/checkout-preview";
+import { PlanPicker } from "@/components/plan-picker";
+import {
+  AGENT_VIEWING_FEE,
+  EXAMPLE_VIEWINGS,
+  billingLine,
+  checkoutBadge,
+  checkoutPopularPlanId,
+  featuredPlanId,
+  planPitch,
+} from "@/lib/plan-pitch";
+import { MtnLogo, AirtelLogo, ZamtelLogo } from "@/components/payment-logos";
 import { WhyPayLink } from "@/components/why-pay-link";
 import { company } from "@/lib/company";
 import coralHeartDoorIcon from "@/assets/coral-heart-door-icon.png";
@@ -6,7 +18,7 @@ import snoopyThankYou from "@/assets/snoopy-thank-you.webp";
 import { Confetti } from "@/components/confetti";
 import { TickList } from "@/components/page-bits";
 import { AccessReassurance } from "@/components/access-explainer";
-import { PlanCard, PlanFeatureIcon } from "@/components/plan-card";
+import { PlanCard, PlanTick } from "@/components/plan-card";
 import { RentCurrencyControl } from "@/components/rent-currency";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import {
@@ -36,7 +48,7 @@ import {
 } from "@/components/ui/select";
 import { useUniversities } from "@/lib/universities";
 import { VerifiedIcon } from "@/components/verified-badge";
-import { protectionBadgeImage, TenantProtectionLink } from "@/components/tenant-protection";
+import { TenantProtectionLink } from "@/components/tenant-protection";
 import { CardLogos, MobileMoneyLogos } from "@/components/payment-method-logos";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
@@ -46,7 +58,6 @@ import { usePaymentsCountdown } from "@/components/launch-countdown";
 import { teamChatLink, whatsappButton, whatsappLink } from "@/components/contact-landlord";
 import {
   discountedPrice,
-  accessPeriod,
   intlBilling,
   intlPromise,
   teamReplyTime,
@@ -357,160 +368,6 @@ function PaymentLogoSpinner() {
       aria-hidden="true"
       className="payment-logo-pulse mx-auto mb-4 size-11 object-contain"
     />
-  );
-}
-
-function CheckoutPreview({
-  plan,
-  home,
-  room,
-}: {
-  plan: Plan;
-  home: Home | null;
-  room: Room | null;
-}) {
-  const isIntl = plan.id === "international";
-
-  return (
-    <div className="mx-auto max-w-md animate-in fade-in duration-200 ease-out">
-      <div className="mb-4 flex items-center justify-between rounded-full border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
-        <span className="font-medium text-primary">Checkout redesign preview</span>
-        <span className="text-muted-foreground">No payment will be made</span>
-      </div>
-
-      {home && (
-        <div className="flex items-center gap-3 rounded-2xl border bg-card p-4">
-          <img
-            src={room?.images[0]?.src ?? home.photos[0]?.src}
-            alt=""
-            className="size-14 shrink-0 rounded-lg object-cover"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs text-muted-foreground">You’re getting in touch about</p>
-            <p className="flex min-w-0 items-center gap-1 font-medium">
-              <span className="truncate">
-                {room ? `${room.shortName} · ${formatKwacha(room.price)}` : home.title}
-              </span>
-              {home.landlordVerified && <VerifiedIcon className="size-4 shrink-0" />}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {room ? `Per month · ${placeName(home)}` : placeName(home)}
-            </p>
-          </div>
-        </div>
-      )}
-
-      <h1 className="type-page mt-5">
-        {isIntl ? "Talk to our team" : "Unlock direct landlord chats"}
-      </h1>
-      <p className="mt-1 text-pretty text-muted-foreground">
-        {isIntl
-          ? intlPromise
-          : "Chat with every landlord on WhatsApp for 30 days, then stop. Nothing renews automatically."}
-      </p>
-
-      <div className="mt-5 overflow-hidden rounded-2xl border bg-card">
-        <div className="flex items-start justify-between gap-4 p-4">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
-              Your plan
-            </p>
-            <h2 className="mt-1 text-lg font-semibold">{plan.name}</h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {isIntl ? intlBilling : accessPeriod}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col items-end">
-            <p className="type-stat">{plan.price}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{plan.currency}</p>
-            <button
-              type="button"
-              onClick={() => {
-                window.location.href = `/plans?preview=checkout&view=plans&plan=${encodeURIComponent(plan.id)}`;
-              }}
-              className={cn(button.ghost, "mt-2 h-8 px-2 text-xs text-primary")}
-            >
-              Change plan
-            </button>
-          </div>
-        </div>
-        <div className="border-t px-4 py-3">
-          <ul className="space-y-2 text-sm">
-            {plan.features.slice(0, isIntl ? 2 : 3).map((feature) => (
-              <li key={feature} className="flex items-start gap-2">
-                <Check className="mt-0.5 size-4 shrink-0 text-success" />
-                <span>{feature}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      {isIntl ? (
-        <div className="mt-5 rounded-2xl border bg-card p-4">
-          <p className="font-medium">A dedicated person will help you</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Choose a home first. You will only receive an invoice after our team confirms the next
-            step with you.
-          </p>
-        </div>
-      ) : (
-        <>
-          <div className="mt-5">
-            <label className="block text-sm font-medium">
-              Mobile money number
-              <span className="mt-1.5 flex h-11 items-center overflow-hidden rounded-xl border bg-card">
-                <span className="flex h-full items-center border-r px-3 text-sm text-muted-foreground">
-                  +260
-                </span>
-                <span className="px-3 text-sm text-muted-foreground">97 123 4567</span>
-              </span>
-            </label>
-          </div>
-
-          <div className="mt-4 flex items-start gap-2 rounded-xl bg-muted/60 px-3 py-3 text-sm">
-            <Mail className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            <p className="min-w-0 text-muted-foreground">
-              Receipt by email
-              <span className="ml-1 font-medium text-foreground">student@example.com</span>
-            </p>
-          </div>
-
-          <div className="mt-5 rounded-xl border border-success/20 bg-success/5 px-3 py-3">
-            <p className="flex items-start gap-2 text-sm font-medium">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />
-              No hidden viewing or agent fees
-            </p>
-            <p className="mt-1 pl-6 text-xs leading-5 text-muted-foreground">
-              No automatic renewal. Direct WhatsApp chats and in-person viewings cost nothing extra
-              after access is paid.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            className={cn(mainButton, "mt-5")}
-            aria-label="Preview payment button"
-          >
-            <Lock className="size-4" />
-            Preview · Pay {plan.price}
-          </button>
-          <p className="mt-2 text-center text-xs text-muted-foreground">
-            By paying you agree to the Instay Plus terms.
-          </p>
-        </>
-      )}
-
-      <div className="mt-5 border-t pt-4 text-center text-xs leading-5 text-muted-foreground">
-        <p className="flex items-center justify-center gap-1.5 font-medium text-foreground">
-          <ShieldCheck className="size-4 text-success" /> Money-back Promise
-        </p>
-        <p className="mt-1">
-          Rent and deposits are paid separately to the landlord. Never send a PIN outside the mobile
-          money prompt.
-        </p>
-      </div>
-    </div>
   );
 }
 
@@ -985,12 +842,18 @@ function PayScreen({
             {isIntl
               ? "Talk to our team"
               : status.state === "none"
-                ? "Get Instay Plus"
-                : "Renew Instay Plus"}
+                ? "Get your 30-day access pass"
+                : "Renew your access pass"}
           </h1>
           <p className="mt-1 text-muted-foreground">
-            {isIntl ? intlPromise : "Message every landlord on WhatsApp, as often as you like."}
+            {isIntl
+              ? intlPromise
+              : "Pay once with mobile money. Chat with every landlord for 30 days. Nothing renews."}
           </p>
+
+          <fieldset disabled={pending} className="contents">
+            <PlanPicker value={plan.id} onChange={onSwitchPlan} onCompare={onChangePlan} />
+          </fieldset>
 
           <fieldset disabled={pending} className="contents">
             {/* One row: what it is and what it costs. The features are behind "Change". */}
@@ -1009,18 +872,18 @@ function PayScreen({
                     </span>
                   </p>
                   <h2 className="mt-1 text-[13px] text-muted-foreground">
-                    {plan.name} · {isIntl ? intlBilling : accessPeriod}
+                    {plan.name} · {isIntl ? intlBilling : billingLine}
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={onChangePlan}
-                  className={`text-[13px] font-medium text-primary underline-offset-4 hover:underline ${textButton}`}
-                >
-                  Change plan
-                </button>
               </div>
-              <PlanIncludes features={plan.features} />
+              <PlanIncludes features={planPitch[plan.id].features} />
+              {plan.id === featuredPlanId && (
+                <p className="border-t bg-tint px-4 py-3 text-[13px] text-primary">
+                  Street agents often charge K{AGENT_VIEWING_FEE} a gate. {EXAMPLE_VIEWINGS}{" "}
+                  viewings is about K{AGENT_VIEWING_FEE * EXAMPLE_VIEWINGS}. You pay {fullPrice}{" "}
+                  once.
+                </p>
+              )}
             </div>
 
             {!isIntl && <PayPromo applied={promo} onApply={onPromo} planId={plan.id as PlanId} />}
@@ -1037,7 +900,16 @@ function PayScreen({
                   <Mail className="size-4" /> Sign up or log in
                 </button>
                 <p className="mt-3 text-center text-[13px] text-muted-foreground">
-                  Your plan is saved to your account. You'll stay on this page to pay.
+                  Your pass and receipt are saved to your account. It takes under a minute, and you
+                  stay on this page to pay.
+                </p>
+                <p className="mt-3 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <MtnLogo className="size-5" />
+                    <AirtelLogo className="size-5" />
+                    <ZamtelLogo className="size-5" />
+                  </span>
+                  Next: pay {plan.price} with mobile money
                 </p>
               </div>
             ) : isIntl ? (
@@ -1194,6 +1066,30 @@ function PayScreen({
 
           {user && !isIntl && (
             <>
+              <dl className="mt-4 space-y-2 rounded-xl bg-muted/60 p-3.5 text-sm tabular-nums">
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-muted-foreground">{plan.name} access · 30 days</dt>
+                  <dd>
+                    {fullPrice !== plan.price && (
+                      <s className="mr-1.5 text-muted-foreground">{fullPrice}</s>
+                    )}
+                    {plan.price}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-muted-foreground">Viewing fees</dt>
+                  <dd className="font-medium text-success">K0</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-muted-foreground">Agent fees</dt>
+                  <dd className="font-medium text-success">K0</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3 border-t pt-2 font-semibold">
+                  <dt>Total today</dt>
+                  <dd className="text-lg">{plan.price}</dd>
+                </div>
+              </dl>
+
               <div className="mt-4">
                 <button type="submit" disabled={!online || payments.paused} className={mainButton}>
                   <span
@@ -1226,21 +1122,30 @@ function PayScreen({
                 </p>
               </div>
 
-              <div className="mt-4 border-t pt-3 text-center text-xs text-muted-foreground">
-                <TenantProtectionLink className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-[13px] font-medium text-foreground underline decoration-dotted underline-offset-4 hover:text-primary hover:decoration-solid">
-                  <img src={protectionBadgeImage} alt="" className="size-5 object-contain" />{" "}
-                  Money-back Promise
-                </TenantProtectionLink>
-                <p className="text-pretty leading-5">
-                  Fake, already taken or not as listed? Tell us within your 30 days for a refund or
-                  30 free days.
-                </p>
+              <div className="mt-4 flex gap-2.5 rounded-xl border border-success/25 bg-success/5 p-3 text-left">
+                <ShieldCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
+                <div className="min-w-0 text-[13px] leading-5">
+                  <TenantProtectionLink className="font-medium text-foreground underline decoration-dotted underline-offset-4 hover:text-primary hover:decoration-solid">
+                    Money-back Promise
+                  </TenantProtectionLink>
+                  <p className="text-pretty text-muted-foreground">
+                    Fake, taken or not as listed? Tell us within 30 days for your money back or 30
+                    free days.
+                  </p>
+                </div>
+              </div>
+
+              <details className="group mt-2 text-center text-xs text-muted-foreground">
+                <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1 font-medium hover:text-foreground">
+                  Who you're paying
+                  <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
+                </summary>
                 <p className="text-pretty leading-5">
                   You pay Instay Homes Limited (PACRA no. {company.registrationNumber}). We never
                   ask for your PIN. <WhyPayLink className="text-[13px]" />
                 </p>
                 <AccessReassurance className="mt-2" />
-              </div>
+              </details>
             </>
           )}
 
@@ -1293,10 +1198,8 @@ function PlanIncludes({ features }: { features: readonly string[] }) {
         className={cn("space-y-2.5 px-4 pb-4 pt-1 text-sm lg:block lg:pt-2.5", !open && "hidden")}
       >
         {features.map((feature) => (
-          <li key={feature} className="flex items-start gap-3">
-            <span className="mt-0.5 shrink-0">
-              <PlanFeatureIcon feature={feature} />
-            </span>
+          <li key={feature} className="flex items-start gap-2.5">
+            <PlanTick />
             {feature}
           </li>
         ))}
@@ -1342,7 +1245,7 @@ function ComparePlans({
 
       <div className="mx-auto mt-5 grid max-w-md gap-3 lg:max-w-none lg:grid-cols-3 lg:items-stretch">
         {plans.map((option) => {
-          const recommended = option.id === recommendedPlanId;
+          const recommended = option.id === checkoutPopularPlanId;
           const intl = option.id === "international";
           const selected = option.id === current.id;
           const pricePercent = intl ? null : promoPercent(applied, option.id as PlanId);
@@ -1355,6 +1258,8 @@ function ComparePlans({
               key={option.id}
               plan={option}
               badge={recommended ? "recommended" : intl ? "international" : "standard"}
+              badgeLabel={checkoutBadge(option.id)}
+              highlight={recommended}
               selected={selected}
               priceAmount={priceAmount}
               price={
@@ -1367,7 +1272,7 @@ function ComparePlans({
                   )}
                 </>
               }
-              billing={intl ? intlBilling : accessPeriod}
+              billing={intl ? intlBilling : billingLine}
               action={
                 <button
                   type="button"
@@ -1383,21 +1288,20 @@ function ComparePlans({
               }
               features={
                 <ul className="mt-4 flex-1 space-y-3 text-left">
-                  {option.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-3 text-sm">
-                      <span className="mt-0.5 shrink-0">
-                        <PlanFeatureIcon feature={feature} />
-                      </span>{" "}
+                  {planPitch[option.id].features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2.5 text-sm">
+                      <PlanTick />
                       {feature}
                     </li>
                   ))}
                   {/* International is invoiced in USD after choosing, so the mobile-money refund in the Terms doesn't apply yet. */}
-                  {!intl && (
-                    <li className="flex items-start gap-3 text-sm">
-                      <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />{" "}
-                      Covered by our Money-back Promise
-                    </li>
-                  )}
+                  {!intl &&
+                    !planPitch[option.id].features.some((f) => f.includes("Money-back")) && (
+                      <li className="flex items-start gap-2.5 text-sm">
+                        <PlanTick />
+                        Covered by our Money-back Promise
+                      </li>
+                    )}
                 </ul>
               }
               footer={

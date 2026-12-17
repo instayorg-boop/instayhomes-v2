@@ -23,7 +23,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { RegisteredStrip } from "@/components/registered-strip";
 import { OfflineBanner } from "@/components/offline-banner";
 import { NotFoundPage } from "@/components/not-found";
-import { SalesAgentWidget } from "@/components/SalesAgentWidget";
+import { TeamWhatsAppButton } from "@/components/team-whatsapp-button";
 import { isLaunchGateActive } from "@/lib/launch";
 import { captureArrival, linkCodeFrom } from "@/lib/arrival";
 import { recordCampaignVisitFn } from "@/lib/db/campaign-visits";
@@ -254,7 +254,7 @@ function RootComponent() {
       {posthogToken ? <PostHogIdentity /> : null}
       {!admin && <ArrivalCapture />}
       {!openingSoon && <OfflineBanner />}
-      {!admin && !openingSoon && <SalesAgentWidget />}
+      {!admin && !openingSoon && <TeamWhatsAppButton />}
     </QueryClientProvider>
   );
 }

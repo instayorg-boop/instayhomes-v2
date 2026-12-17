@@ -1,7 +1,6 @@
 // A home's video tour: a "Video tour" pill on the photos, a tile at the top of the full gallery,
 // and a full-screen player. Nothing loads from YouTube until the student opens the player, so
 // browsing a listing never spends their data on video.
-import { useHideSalesAgent } from "@/components/SalesAgentWidget";
 import { Play, X } from "@/components/icons";
 import { WatermarkedPhoto } from "@/components/watermarked-photo";
 import { useState } from "react";
@@ -100,7 +99,6 @@ export function VideoPlayer({
   onClose: () => void;
 }) {
   const [loaded, setLoaded] = useState(false);
-  useHideSalesAgent(true);
   const src = embedUrl(video.url);
   const vertical = isVertical(video.url);
 

@@ -17,7 +17,7 @@ export function AccessComparison({ className }: { className?: string }) {
   const rows = [
     [
       "Access cost",
-      "Fees depend on the agent",
+      "Fees depend on the agent, often K100–K200 a viewing",
       plans.map((plan) => `${plan.name} ${plan.price}`).join(" · "),
     ],
     [
@@ -46,11 +46,11 @@ export function AccessComparison({ className }: { className?: string }) {
   return (
     <section aria-labelledby={id} className={cn("py-6", className)}>
       <h2 id={id} className="type-heading">
-        Agents vs Instay
+        Why paying once saves you money
       </h2>
       <p className="mt-1 text-muted-foreground">
-        Your access fee covers the search, not the rent. Inspect the room before paying rent or a
-        security deposit.
+        Your access fee covers verification and direct contact, not the rent. Viewings are always
+        free, and you pay rent directly to the landlord after you've inspected the room.
       </p>
       <div className="mt-4 overflow-hidden rounded-2xl border bg-card">
         <table className="w-full table-fixed border-collapse text-left text-xs leading-5 sm:text-sm">

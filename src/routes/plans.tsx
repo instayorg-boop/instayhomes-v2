@@ -1,5 +1,6 @@
 import { canonical } from "@/lib/seo";
 import { CheckoutPreview } from "@/components/checkout-preview";
+import { PlanPicker } from "@/components/plan-picker";
 import {
   AGENT_VIEWING_FEE,
   EXAMPLE_VIEWINGS,
@@ -45,7 +46,7 @@ import {
 } from "@/components/ui/select";
 import { useUniversities } from "@/lib/universities";
 import { VerifiedIcon } from "@/components/verified-badge";
-import { protectionBadgeImage, TenantProtectionLink } from "@/components/tenant-protection";
+import { TenantProtectionLink } from "@/components/tenant-protection";
 import { CardLogos, MobileMoneyLogos } from "@/components/payment-method-logos";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
@@ -849,6 +850,10 @@ function PayScreen({
           </p>
 
           <fieldset disabled={pending} className="contents">
+            <PlanPicker value={plan.id} onChange={onSwitchPlan} onCompare={onChangePlan} />
+          </fieldset>
+
+          <fieldset disabled={pending} className="contents">
             {/* One row: what it is and what it costs. The features are behind "Change". */}
             <div className="mt-4 overflow-hidden rounded-2xl border bg-card">
               <div className="flex items-center justify-between gap-4 p-4">
@@ -868,16 +873,9 @@ function PayScreen({
                     {plan.name} · {isIntl ? intlBilling : billingLine}
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={onChangePlan}
-                  className={`text-[13px] font-medium text-primary underline-offset-4 hover:underline ${textButton}`}
-                >
-                  Change plan
-                </button>
               </div>
               <PlanIncludes features={planPitch[plan.id].features} />
-              {!isIntl && (
+              {plan.id === featuredPlanId && (
                 <p className="border-t bg-tint px-4 py-3 text-[13px] text-primary">
                   Street agents often charge K{AGENT_VIEWING_FEE} a gate. {EXAMPLE_VIEWINGS}{" "}
                   viewings is about K{AGENT_VIEWING_FEE * EXAMPLE_VIEWINGS}. You pay {fullPrice}{" "}
@@ -1123,11 +1121,7 @@ function PayScreen({
               </div>
 
               <div className="mt-4 flex gap-2.5 rounded-xl border border-success/25 bg-success/5 p-3 text-left">
-                <img
-                  src={protectionBadgeImage}
-                  alt=""
-                  className="mt-0.5 size-5 shrink-0 object-contain"
-                />
+                <ShieldCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
                 <div className="min-w-0 text-[13px] leading-5">
                   <TenantProtectionLink className="font-medium text-foreground underline decoration-dotted underline-offset-4 hover:text-primary hover:decoration-solid">
                     Money-back Promise

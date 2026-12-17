@@ -169,38 +169,49 @@ Deno.serve(async (req) => {
     }
 
     // A recent identical mobile-money request is returned instead of prompting the phone twice.
-    // Card attempts always start fresh: the checkout link is not stored.
-    if (phone) {
-      const since = new Date(Date.now() - 3 * 60_000).toISOString();
-      const { data: open } = await sb
-        .from("payments")
-        .select("*")
-        .eq("user_id", user.id)
-        .eq("status", "pending")
-        .eq("plan", planId)
-        .eq("amount", amount)
-        .eq("phone", phone.local)
-        .like("reference", "LP-%")
-        .gte("created_at", since)
-        .limit(1)
-        .maybeSingle();
-      if (open) return json(view(open));
-    }
-
+    // The check and insert run as one locked step in the database, so two requests arriving at the
+    // same instant cannot both create a payment. Card attempts always start fresh: the checkout
+    // link is not stored.
     const reference = `LP-${crypto.randomUUID()}`;
-    const { error: insertError } = await sb.from("payments").insert({
-      user_id: user.id,
-      plan: planId,
-      amount,
-      currency: plan.currency,
-      promo_code: promo,
-      method: isCard ? "card" : "mobile-money",
-      operator: phone?.operator ?? null,
-      phone: phone?.local ?? null,
-      email,
-      reference,
-    });
-    if (insertError) throw insertError;
+    if (phone) {
+      const { data: claim, error: claimError } = await sb.rpc("claim_mobile_payment", {
+        p_user_id: user.id,
+        p_plan: planId,
+        p_amount: amount,
+        p_currency: plan.currency,
+        p_promo: promo,
+        p_operator: phone.operator,
+        p_phone: phone.local,
+        p_email: email,
+        p_reference: reference,
+      });
+      if (claimError) throw claimError;
+      const row = Array.isArray(claim) ? claim[0] : claim;
+      if (!row) throw new Error("claim_mobile_payment returned nothing");
+      if (!row.created) {
+        const { data: open, error: openError } = await sb
+          .from("payments")
+          .select("*")
+          .eq("id", row.payment_id)
+          .single();
+        if (openError) throw openError;
+        return json(view(open));
+      }
+    } else {
+      const { error: insertError } = await sb.from("payments").insert({
+        user_id: user.id,
+        plan: planId,
+        amount,
+        currency: plan.currency,
+        promo_code: promo,
+        method: "card",
+        operator: null,
+        phone: null,
+        email,
+        reference,
+      });
+      if (insertError) throw insertError;
+    }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     if (!supabaseUrl) throw new Error("SUPABASE_URL is not set");

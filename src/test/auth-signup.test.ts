@@ -25,4 +25,21 @@ describe("signUp", () => {
       needsEmailVerification: false,
     });
   });
+
+  it("sends the WhatsApp number with the signup so the profile keeps it", async () => {
+    mocks.signUp.mockResolvedValue({
+      data: { user: { identities: [{}] }, session: null },
+      error: null,
+    });
+
+    await signUp("Amina Banda", "amina@example.com", "password123", "+260971234567");
+
+    expect(mocks.signUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: {
+          data: expect.objectContaining({ full_name: "Amina Banda", phone: "+260971234567" }),
+        },
+      }),
+    );
+  });
 });

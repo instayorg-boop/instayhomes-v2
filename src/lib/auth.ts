@@ -135,6 +135,8 @@ export async function signUp(
   name: string,
   email: string,
   password: string,
+  /** WhatsApp number in E.164 ("+260971234567"); the profile trigger saves it to profiles.phone. */
+  phone?: string,
 ): Promise<{ error: string | null; needsEmailVerification: boolean }> {
   try {
     // src: the tracking link this browser came through, if any; the profile trigger records it.
@@ -142,7 +144,9 @@ export async function signUp(
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { full_name: name.trim(), ...(src ? { src } : {}) } },
+      options: {
+        data: { full_name: name.trim(), ...(phone ? { phone } : {}), ...(src ? { src } : {}) },
+      },
     });
     if (error) return { error: error.message, needsEmailVerification: false };
     if (!data.user) {

@@ -68,12 +68,20 @@ describe("EmailSignIn email verification", () => {
     );
 
     fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Amina Banda" } });
+    fireEvent.change(screen.getByLabelText("WhatsApp number"), {
+      target: { value: "097 123 4567" },
+    });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "amina@example.com" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password123" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign up" }));
 
     await screen.findByText("Check your email");
-    expect(signUp).toHaveBeenCalledWith("Amina Banda", "amina@example.com", "password123");
+    expect(signUp).toHaveBeenCalledWith(
+      "Amina Banda",
+      "amina@example.com",
+      "password123",
+      "+260971234567",
+    );
     expect(onSignedIn).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Resend code" }));
@@ -109,6 +117,7 @@ describe("EmailSignIn email verification", () => {
     );
 
     fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Amina Banda" } });
+    fireEvent.change(screen.getByLabelText("WhatsApp number"), { target: { value: "0971234567" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "amina@example.com" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password123" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign up" }));
@@ -117,5 +126,38 @@ describe("EmailSignIn email verification", () => {
       "An account with that email already exists. Log in instead, or use a different email.",
     );
     expect(screen.getByText("Email already in use")).toBeInTheDocument();
+  });
+
+  it("asks for a valid WhatsApp number before creating the account", async () => {
+    render(<EmailSignIn heading={(title) => <h1>{title}</h1>} />);
+
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Amina Banda" } });
+    fireEvent.change(screen.getByLabelText("WhatsApp number"), { target: { value: "123" } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "amina@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password123" } });
+    fireEvent.submit(screen.getByRole("button", { name: "Sign up" }).closest("form")!);
+
+    expect(await screen.findByText(/Enter a WhatsApp number like/)).toBeInTheDocument();
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it("keeps another country's number when it starts with +", async () => {
+    render(<EmailSignIn heading={(title) => <h1>{title}</h1>} />);
+
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Ada Obi" } });
+    fireEvent.change(screen.getByLabelText("WhatsApp number"), {
+      target: { value: "+234 803 123 4567" },
+    });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ada@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign up" }));
+
+    await screen.findByText("Check your email");
+    expect(signUp).toHaveBeenCalledWith(
+      "Ada Obi",
+      "ada@example.com",
+      "password123",
+      "+2348031234567",
+    );
   });
 });

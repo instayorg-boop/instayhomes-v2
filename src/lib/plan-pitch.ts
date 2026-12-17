@@ -9,7 +9,7 @@ export const EXAMPLE_VIEWINGS = 4;
 export const planPitch = {
   "self-service": {
     badge: "Most popular for students",
-    tag: "Most popular",
+    tag: "Search on your own",
     blurb: "Search on your own and talk to landlords directly on WhatsApp.",
     cta: "Get 30-day access",
     features: [
@@ -36,7 +36,7 @@ export const planPitch = {
   },
   international: {
     badge: "Moving from abroad",
-    tag: "From abroad",
+    tag: "Pay after you choose a home",
     blurb: "One person looking after you from your first message to your first night.",
     cta: "Talk to our team",
     features: [

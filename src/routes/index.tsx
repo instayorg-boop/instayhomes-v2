@@ -11,6 +11,7 @@ import { button, input, link as inlineLink } from "@/components/calm-ui";
 import { FaqList, PagePanel } from "@/components/page-bits";
 import { homeById, homeCard, useCatalog } from "@/lib/homes";
 import { WelcomeBack } from "@/components/welcome-back";
+import { FeaturedHomesSection } from "@/components/featured-homes-section";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { HowItWorks } from "@/components/how-it-works";
@@ -207,9 +208,10 @@ function Index() {
         </div>
 
         <WelcomeBack />
-        <RecentlyViewed />
 
         <main className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-6 sm:gap-16 sm:px-6 sm:py-8">
+          <FeaturedHomesSection titleClassName={sectionTitle} />
+
           {listedUniversities.length > 0 && (
             <section aria-labelledby="uni-h">
               <h2 id="uni-h" className={sectionTitle}>
@@ -641,24 +643,5 @@ function ContinueSearch() {
         {recent.label}
       </Link>
     </p>
-  );
-}
-
-/** The last listing they opened, so they can pick up where they left off. Hidden until there is one. */
-function RecentlyViewed() {
-  const recent = useRecentListing();
-  const { loading } = useCatalog();
-  const home = recent && !loading ? homeById(recent.homeId) : null;
-  if (!home) return null;
-  return (
-    <section className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
-      <h2 className="type-title flex items-center gap-2">
-        <History className="size-4 text-muted-foreground" /> Continue where you left off
-      </h2>
-      {/* Same card as the search results (live, so a home taken down shows as no longer listed). */}
-      <div className="mt-3 w-[82%] max-w-[320px]">
-        <HomeCard card={homeCard(home)} />
-      </div>
-    </section>
   );
 }

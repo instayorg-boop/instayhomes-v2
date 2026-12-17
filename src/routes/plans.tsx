@@ -447,6 +447,12 @@ function PayScreen({
   const resultRef = useRef(onResult);
   resultRef.current = onResult;
   const checkPaymentRef = useRef<(() => Promise<void>) | null>(null);
+  // One payment per click: the request is started once and every effect re-run reuses it, so a
+  // refreshed profile or plan mid-payment can never send a second prompt to the phone.
+  const payLock = useRef(false);
+  const startedRef = useRef<Promise<PaymentView> | null>(null);
+  const latest = useRef({ plan, user, email, phone, promo, isCard, card });
+  latest.current = { plan, user, email, phone, promo, isCard, card };
   const switchPlanRef = useRef(onSwitchPlan);
   switchPlanRef.current = onSwitchPlan;
   const online = useOnline();
@@ -507,7 +513,13 @@ function PayScreen({
 
   // Start the request server-side, then poll for the webhook-confirmed database status.
   useEffect(() => {
-    if (!pending || !user || !authUserId) return;
+    if (!pending) {
+      payLock.current = false;
+      startedRef.current = null;
+      return;
+    }
+    const { plan, user, email, phone, promo, isCard, card } = latest.current;
+    if (!user || !authUserId) return;
     if (resumeAttempt && resumeAttempt.planId !== plan.id) return;
     let stop = false;
     let reference = resumeAttempt?.reference ?? null;
@@ -578,7 +590,7 @@ function PayScreen({
           checkPaymentRef.current = () => checkStatus(true);
           await checkStatus();
         } else {
-          const started = await startPayment(
+          startedRef.current ??= startPayment(
             isCard
               ? {
                   plan: plan.id,
@@ -589,6 +601,7 @@ function PayScreen({
                 }
               : { plan: plan.id, phone, email: receiptEmail, promo },
           );
+          const started = await startedRef.current;
           reference = started.reference;
           setPaymentReference(reference);
           checkPaymentRef.current = () => checkStatus(true);
@@ -638,7 +651,7 @@ function PayScreen({
       window.clearInterval(clock);
       checkPaymentRef.current = null;
     };
-  }, [authUserId, pending, plan, user, email, phone, promo, resumeAttempt, isCard, card]);
+  }, [authUserId, pending, plan.id, resumeAttempt]);
 
   const isIntl = plan.id === "international";
   // Students not ready to pay can ask the team first, naming the home they came from.
@@ -656,6 +669,8 @@ function PayScreen({
     // International never pays here (and Enter in its fields must not start a payment).
     if (isIntl) return;
     if (!user || pending || !online || payments.paused) return;
+    if (payLock.current) return; // A second click in the same tick must not send a second prompt.
+    payLock.current = true;
     if (!isCard) rememberMomoNumber(phone);
     paymentStartedAt.current = Date.now();
     posthog?.capture("payment_started", {

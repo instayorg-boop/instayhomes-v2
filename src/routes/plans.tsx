@@ -5,6 +5,8 @@ import {
   AGENT_VIEWING_FEE,
   EXAMPLE_VIEWINGS,
   billingLine,
+  checkoutBadge,
+  checkoutPopularPlanId,
   featuredPlanId,
   planPitch,
 } from "@/lib/plan-pitch";
@@ -1243,7 +1245,7 @@ function ComparePlans({
 
       <div className="mx-auto mt-5 grid max-w-md gap-3 lg:max-w-none lg:grid-cols-3 lg:items-stretch">
         {plans.map((option) => {
-          const recommended = option.id === featuredPlanId;
+          const recommended = option.id === checkoutPopularPlanId;
           const intl = option.id === "international";
           const selected = option.id === current.id;
           const pricePercent = intl ? null : promoPercent(applied, option.id as PlanId);
@@ -1256,7 +1258,7 @@ function ComparePlans({
               key={option.id}
               plan={option}
               badge={recommended ? "recommended" : intl ? "international" : "standard"}
-              badgeLabel={planPitch[option.id].badge}
+              badgeLabel={checkoutBadge(option.id)}
               highlight={recommended}
               selected={selected}
               priceAmount={priceAmount}

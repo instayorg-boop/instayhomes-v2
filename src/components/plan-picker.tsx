@@ -1,7 +1,7 @@
 // The plans stay visible on the payment page: three tiles, the chosen one highlighted. Picking a
 // tile only changes which plan the page is about; paying still happens in the form below.
 import { plans, type PlanId } from "@/lib/plus";
-import { featuredPlanId, planPitch } from "@/lib/plan-pitch";
+import { checkoutPopularPlanId, planPitch } from "@/lib/plan-pitch";
 import { cn } from "@/lib/utils";
 
 // Biggest price first, so the cheaper plans read as the sensible way in.
@@ -35,7 +35,7 @@ export function PlanPicker({
           const plan = plans.find((option) => option.id === id);
           if (!plan) return null;
           const on = plan.id === value;
-          const popular = plan.id === featuredPlanId;
+          const popular = plan.id === checkoutPopularPlanId;
           return (
             <button
               key={plan.id}

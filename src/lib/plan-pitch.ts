@@ -49,3 +49,14 @@ export const planPitch = {
     ],
   },
 } as const;
+
+/** The payment page highlights Assisted; /pricing still leads with Self-service. */
+export const checkoutPopularPlanId = "assisted";
+
+/** Badge wording for the payment page's plan cards. */
+export const checkoutBadge = (id: keyof typeof planPitch): string =>
+  id === checkoutPopularPlanId
+    ? "Most popular"
+    : id === "self-service"
+      ? "Search on your own"
+      : planPitch[id].badge;

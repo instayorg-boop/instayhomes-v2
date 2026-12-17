@@ -91,6 +91,7 @@ import {
   isSafeCheckoutUrl,
   savePendingPayment,
   startPayment,
+  PaymentError,
   wasDeclined,
   type PaymentView,
   type PendingPaymentAttempt,
@@ -577,7 +578,18 @@ function PayScreen({
           consecutiveErrors = 0;
           setVerificationIssue(false);
           await handle(current);
-        } catch {
+        } catch (error) {
+          // The server has no such payment (removed, or never ours): stop waiting on it for good
+          // and go back to the form, instead of retrying a reference that can never resolve.
+          if (error instanceof PaymentError && error.status === 404) {
+            stop = true;
+            clearPendingPayment(reference);
+            setResumeAttempt(null);
+            setPaymentReference("");
+            setRecoverySaved(false);
+            setPending(false);
+            return;
+          }
           consecutiveErrors++;
           if (consecutiveErrors >= 3) setVerificationIssue(true);
         } finally {

@@ -2,11 +2,12 @@
 // login page and the payment screen.
 import { Link } from "@tanstack/react-router";
 import { AlertCircle, Clock, Eye, EyeOff, Loader2 } from "@/components/icons";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { usePostHog } from "@posthog/react";
 import { button, input, link } from "@/components/calm-ui";
 import { teamChatLink } from "@/components/contact-landlord";
 import { logIn, resendSignupCode, signUp, verifySignupCode } from "@/lib/auth";
+import { textableNumber } from "@/lib/launch-sms";
 import { describeSignInError, type SignInError } from "@/lib/signin";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +38,9 @@ export function EmailSignIn({
   const [mode, setMode] = useState<"signup" | "login">(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const phoneRef = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -60,12 +64,19 @@ export function EmailSignIn({
     // The payment screen is itself a form; keep this submit from reaching it.
     event.stopPropagation();
     const submittedMode = mode;
+    // The WhatsApp number lets the team help if payment gets stuck; check it before anything else.
+    const whatsapp = textableNumber(phone);
+    if (submittedMode === "signup" && !whatsapp) {
+      setPhoneTouched(true);
+      phoneRef.current?.focus();
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice("");
     const result =
       submittedMode === "signup"
-        ? await signUp(name, email, password)
+        ? await signUp(name, email, password, whatsapp ?? undefined)
         : await logIn(email, password);
     setBusy(false);
     if (result.error) {
@@ -221,6 +232,15 @@ export function EmailSignIn({
                 />
               </Field>
             )}
+            {mode === "signup" && (
+              <WhatsAppField
+                inputRef={phoneRef}
+                value={phone}
+                onChange={setPhone}
+                onBlur={() => setPhoneTouched(true)}
+                invalid={phoneTouched && !textableNumber(phone)}
+              />
+            )}
             <Field label="Email">
               <input
                 required
@@ -318,6 +338,80 @@ function ErrorNote({ error }: { error: SignInError }) {
         <p className="font-medium">{errorTitle[error.kind]}</p>
         <p className="text-muted-foreground">{error.text}</p>
       </div>
+    </div>
+  );
+}
+
+/** One field, Zambia's +260 shown in front. Typing "+" switches to another country's number. */
+function WhatsAppField({
+  inputRef,
+  value,
+  onChange,
+  onBlur,
+  invalid,
+}: {
+  inputRef: RefObject<HTMLInputElement | null>;
+  value: string;
+  onChange: (value: string) => void;
+  onBlur: () => void;
+  invalid: boolean;
+}) {
+  const international = value.trim().startsWith("+");
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="block font-medium">
+        WhatsApp number
+      </label>
+      <span className="relative mt-1.5 block">
+        {!international && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground"
+          >
+            +260
+          </span>
+        )}
+        <input
+          id={id}
+          ref={inputRef}
+          required
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel-national"
+          placeholder="97 123 4567"
+          aria-invalid={invalid || undefined}
+          aria-describedby={`${id}-hint`}
+          value={value}
+          // Digits, spaces and a leading "+" only; at most a full international number.
+          onChange={(event) =>
+            onChange(
+              event.target.value
+                .replace(/[^\d+ ]/g, "")
+                .replace(/(?!^)\+/g, "")
+                .slice(0, 18),
+            )
+          }
+          onBlur={onBlur}
+          className={cn(
+            input,
+            "block font-normal",
+            !international && "pl-14",
+            invalid && "border-destructive",
+          )}
+        />
+      </span>
+      <span
+        id={`${id}-hint`}
+        className={cn(
+          "mt-1 block text-xs font-normal",
+          invalid ? "text-destructive" : "text-muted-foreground",
+        )}
+      >
+        {invalid
+          ? "Enter a WhatsApp number like 97 123 4567, or start with + for another country."
+          : "We only use it to help you on WhatsApp if you get stuck."}
+      </span>
     </div>
   );
 }

@@ -1,12 +1,20 @@
 // Home page, signed in: a hello, where Plus stands, and the landlords they've already messaged.
 import { Link } from "@tanstack/react-router";
-import { Home as HomeIcon, Phone } from "@/components/icons";
+import { ChevronRight, History, Home as HomeIcon, Phone } from "@/components/icons";
 import { button } from "@/components/calm-ui";
 import { PlusStatusCard } from "@/components/plus-status";
 import { whatsappLink } from "@/components/contact-landlord";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { useContacted, type Contacted } from "@/lib/activity";
-import { contactMessage, homeById, useCatalog } from "@/lib/homes";
+import {
+  contactMessage,
+  formatKwacha,
+  fromPrice,
+  homeById,
+  isListed,
+  useCatalog,
+} from "@/lib/homes";
+import { useRecentListing } from "@/lib/recent";
 import { firstName, usePlus, usePlusStatus, usePlusUser } from "@/lib/plus";
 
 /** "today", "yesterday", "3 days ago" */
@@ -28,20 +36,82 @@ export function WelcomeBack() {
   const user = usePlusUser();
   const status = usePlusStatus();
   const contacted = useContacted();
-  const messaged = useMessagedRows(contacted).length;
-  // A greeting with nothing under it is just noise.
-  if (!user || (status.state === "none" && messaged === 0)) return null;
+  const messagedRows = useMessagedRows(contacted);
+  const messaged = messagedRows.length;
+  const lastViewed = useLastViewed(messagedRows.map((row) => row.home.id));
+  const greet = Boolean(user) && (status.state !== "none" || messaged > 0);
 
+  // Not signed in, or nothing to report yet: at most one small "last viewed" row.
+  if (!greet) {
+    if (!lastViewed) return null;
+    return (
+      <section className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+        <div className="lg:max-w-xl">
+          <LastViewedCard home={lastViewed} />
+        </div>
+      </section>
+    );
+  }
+
+  const side = messaged > 0 || lastViewed;
   return (
     <section className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
-      <h2 className="type-page">Welcome back, {firstName(user)}</h2>
+      <h2 className="type-page">Welcome back, {firstName(user!)}</h2>
       <div
-        className={`mt-3 grid grid-cols-[minmax(0,1fr)] items-start gap-3 ${messaged && status.state !== "none" ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" : "lg:max-w-xl"}`}
+        className={`mt-3 grid grid-cols-[minmax(0,1fr)] items-start gap-3 ${side && status.state !== "none" ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" : "lg:max-w-xl"}`}
       >
         {status.state !== "none" && <PlusStatusCard status={status} from="/" compact />}
-        {messaged > 0 && <MessagedLandlords contacted={contacted} />}
+        {side && (
+          <div className="grid gap-3">
+            {messaged > 0 && <MessagedLandlords contacted={contacted} />}
+            {lastViewed && <LastViewedCard home={lastViewed} />}
+          </div>
+        )}
       </div>
     </section>
+  );
+}
+
+/** The last home they opened, unless it's already in their messaged list or no longer listed. */
+function useLastViewed(skip: string[]) {
+  const recent = useRecentListing();
+  const { loading } = useCatalog();
+  const home = recent?.homeId && !loading ? homeById(recent.homeId) : null;
+  return home && isListed(home) && !skip.includes(home.id) ? home : null;
+}
+
+/** One compact row, the same size as a messaged-landlord row, so it never pushes the page down. */
+function LastViewedCard({ home }: { home: NonNullable<ReturnType<typeof homeById>> }) {
+  return (
+    <div className="overflow-hidden rounded-2xl border bg-card">
+      <p className="type-title flex min-h-12 items-center gap-2 border-b px-4 py-2">
+        <History className="size-4 text-muted-foreground" aria-hidden /> Continue where you left off
+      </p>
+      <Link
+        to="/listing"
+        search={{ home: home.id }}
+        className="group flex items-center gap-3 px-4 py-3 hover:bg-muted"
+      >
+        {home.photos[0] ? (
+          <img
+            src={home.photos[0].src}
+            alt=""
+            className="size-12 shrink-0 rounded-lg bg-muted object-cover"
+          />
+        ) : (
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted">
+            <HomeIcon className="size-5 text-muted-foreground" aria-hidden />
+          </span>
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium group-hover:text-primary">{home.title}</span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {home.area} · from {formatKwacha(fromPrice(home))}
+          </span>
+        </span>
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      </Link>
+    </div>
   );
 }
 

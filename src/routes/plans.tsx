@@ -1122,21 +1122,34 @@ function PayScreen({
                 </p>
               </div>
 
-              <div className="mt-4 rounded-xl border border-success/25 bg-success/5 p-3.5 text-center text-xs text-muted-foreground">
-                <TenantProtectionLink className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-[13px] font-medium text-foreground underline decoration-dotted underline-offset-4 hover:text-primary hover:decoration-solid">
-                  <img src={protectionBadgeImage} alt="" className="size-5 object-contain" />{" "}
-                  Money-back Promise
-                </TenantProtectionLink>
-                <p className="text-pretty leading-5">
-                  Fake, already taken or not as listed? Tell us within your 30 days. If we confirm
-                  it, choose your payment back or 30 free days.
-                </p>
+              <div className="mt-4 flex gap-2.5 rounded-xl border border-success/25 bg-success/5 p-3 text-left">
+                <img
+                  src={protectionBadgeImage}
+                  alt=""
+                  className="mt-0.5 size-5 shrink-0 object-contain"
+                />
+                <div className="min-w-0 text-[13px] leading-5">
+                  <TenantProtectionLink className="font-medium text-foreground underline decoration-dotted underline-offset-4 hover:text-primary hover:decoration-solid">
+                    Money-back Promise
+                  </TenantProtectionLink>
+                  <p className="text-pretty text-muted-foreground">
+                    Fake, taken or not as listed? Tell us within 30 days for your money back or 30
+                    free days.
+                  </p>
+                </div>
+              </div>
+
+              <details className="group mt-2 text-center text-xs text-muted-foreground">
+                <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1 font-medium hover:text-foreground">
+                  Who you're paying
+                  <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
+                </summary>
                 <p className="text-pretty leading-5">
                   You pay Instay Homes Limited (PACRA no. {company.registrationNumber}). We never
                   ask for your PIN. <WhyPayLink className="text-[13px]" />
                 </p>
                 <AccessReassurance className="mt-2" />
-              </div>
+              </details>
             </>
           )}
 

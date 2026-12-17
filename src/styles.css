@@ -457,7 +457,3 @@
   }
 }
 
-/* Full-screen layers (video, photo viewer) hide the chat widget; see useHideSalesAgent. */
-html[data-hide-sales-agent] #sales-agent-widget {
-  display: none !important;
-}

@@ -1,7 +1,14 @@
 import type { ReactNode } from "react";
 import type { Plan } from "@/lib/plus";
 import { cn } from "@/lib/utils";
-import { CalendarDays, CreditCard, Globe, MessageSquareText, Users } from "@/components/icons";
+import {
+  CalendarDays,
+  Check,
+  CreditCard,
+  Globe,
+  MessageSquareText,
+  Users,
+} from "@/components/icons";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { useRentCurrency, useZmwUsdRate } from "@/lib/rent-currency";
 
@@ -23,6 +30,21 @@ export function PlanFeatureIcon({ feature }: { feature: string }) {
     return <CreditCard className="size-4 text-muted-foreground" />;
   }
   return <MessageSquareText className="size-4 text-muted-foreground" />;
+}
+
+/** The green ticked circle used in every "what's included" list. */
+export function PlanTick({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        "mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full bg-success/15 text-success",
+        className,
+      )}
+      aria-hidden
+    >
+      <Check className="size-3" strokeWidth={3} />
+    </span>
+  );
 }
 
 export function PlanCard({

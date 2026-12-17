@@ -11,7 +11,7 @@ import {
 } from "@/components/icons";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { AccessComparison, AccessReassurance } from "@/components/access-explainer";
-import { PlanCard, PlanFeatureIcon } from "@/components/plan-card";
+import { PlanCard, PlanTick } from "@/components/plan-card";
 import { RentCurrencyControl } from "@/components/rent-currency";
 import { button } from "@/components/calm-ui";
 import {
@@ -27,6 +27,13 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { WhyPayLink } from "@/components/why-pay-link";
 import { intlBilling, plans, usePlanPrices } from "@/lib/plus";
+import {
+  AGENT_VIEWING_FEE,
+  EXAMPLE_VIEWINGS,
+  billingLine,
+  featuredPlanId,
+  planPitch,
+} from "@/lib/plan-pitch";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -60,55 +67,6 @@ export const Route = createFileRoute("/pricing")({
   }),
   component: PricingPage,
 });
-
-// Pricing-page copy. The plan names and prices still come from `plans`, so admin price changes show.
-const featuredId = "self-service";
-const billing = "One payment · 30 days · never renews";
-
-/** What a street agent typically charges per gate, used for the savings example only. */
-const AGENT_VIEWING_FEE = 150;
-const EXAMPLE_VIEWINGS = 4;
-
-const cardCopy = {
-  "self-service": {
-    badge: "Most popular for students",
-    blurb: "Search on your own and talk to landlords directly on WhatsApp.",
-    cta: "Get 30-day access",
-    features: [
-      "Direct WhatsApp chats with every checked landlord",
-      "Exact locations and directions to every home",
-      "Unlimited in-person viewings, no gate fees",
-      "A ready-written first message to each landlord",
-      "Money-back Promise on every home you contact",
-    ],
-  },
-  assisted: {
-    badge: "Concierge support",
-    blurb: "For students arriving from another city, or parents who want it handled.",
-    cta: "Get Assisted search",
-    features: [
-      "Everything in Self-service",
-      "A named Instay helper on WhatsApp, with you from first search to move-in",
-      "Shortlists matched to your campus, budget and room type",
-      "We contact landlords and book your viewings for you",
-      "Help comparing homes and checking what's fair to pay",
-      "Someone to call if a viewing falls through or you hit a dead end",
-    ],
-  },
-  international: {
-    badge: "Moving from abroad",
-    blurb: "One person looking after you from your first message to your first night.",
-    cta: "Talk to our team",
-    features: [
-      "A dedicated person helps you one-on-one",
-      "We shortlist rooms and arrange viewings, with video tours before you fly",
-      "Support until the room is secured and the agreement is settled",
-      "Airport pick-up and a drop-off at your new home when you arrive",
-      "We make sure you're safely settled in before we hand over",
-      "Invoiced in USD only once you've picked a place",
-    ],
-  },
-} as const;
 
 const included = [
   {
@@ -182,7 +140,7 @@ const questions = [
 
 function PricingPage() {
   usePlanPrices();
-  const self = plans.find((plan) => plan.id === featuredId) ?? plans[0];
+  const self = plans.find((plan) => plan.id === featuredPlanId) ?? plans[0];
   const agentTotal = AGENT_VIEWING_FEE * EXAMPLE_VIEWINGS;
   const saved = agentTotal - self.amount;
   return (
@@ -243,9 +201,9 @@ function PricingPage() {
             </div>
             <div className="grid gap-3 md:grid-cols-3">
               {plans.map((plan) => {
-                const featured = plan.id === featuredId;
+                const featured = plan.id === featuredPlanId;
                 const intl = plan.id === "international";
-                const copy = cardCopy[plan.id];
+                const copy = planPitch[plan.id];
                 return (
                   <PlanCard
                     key={plan.id}
@@ -254,7 +212,7 @@ function PricingPage() {
                     badgeLabel={copy.badge}
                     highlight={featured}
                     price={plan.price}
-                    billing={intl ? intlBilling : billing}
+                    billing={intl ? intlBilling : billingLine}
                     action={
                       <Link
                         to="/plans"
@@ -272,12 +230,7 @@ function PricingPage() {
                         <ul className="mt-4 flex-1 space-y-2.5 border-t pt-4 text-left">
                           {copy.features.map((feature) => (
                             <li key={feature} className="flex items-start gap-2.5 text-sm">
-                              <span
-                                className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full bg-success/15 text-success"
-                                aria-hidden
-                              >
-                                <Check className="size-3" strokeWidth={3} />
-                              </span>
+                              <PlanTick />
                               {feature}
                             </li>
                           ))}
@@ -380,7 +333,7 @@ function PricingPage() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 p-3 backdrop-blur md:hidden">
         <Link
           to="/plans"
-          search={{ plan: featuredId, from: "/pricing" }}
+          search={{ plan: featuredPlanId, from: "/pricing" }}
           className={`${button.primary} w-full`}
         >
           Get 30-day access ({self.price})

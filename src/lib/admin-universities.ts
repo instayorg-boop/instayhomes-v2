@@ -49,6 +49,8 @@ export type UniversityDb = {
   campuses: Campus[];
   /** Live listings per university id, when read from the database. */
   listingCounts?: Record<string, number>;
+  /** Live listings per campus id, when read from the database. */
+  campusListingCounts?: Record<string, number>;
 };
 
 /* ── Maths and map links ── */

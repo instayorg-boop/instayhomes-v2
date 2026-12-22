@@ -2,7 +2,7 @@ import { canonical, faqLd, HERO_DESCRIPTION, shareImage, SITE_LOGO_URL, SITE_URL
 import { registrationLine } from "@/lib/company";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { animate } from "motion/react";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ArrowRight, Check, History, Search, ShieldCheck } from "@/components/icons";
 import ctaPhoto from "@/assets/cta-students.webp";
 import heroPhoto from "@/assets/hero-house.webp";
@@ -21,9 +21,7 @@ import { UniversitySearchSheet, useNeedsCampusStep } from "@/components/universi
 import { useIsMobile } from "@/hooks/use-mobile";
 import { rememberSearch, useRecentListing, useRecentSearch } from "@/lib/recent";
 import {
-  cityAndCount,
   listingCount,
-  matchUniversities,
   toPublicUniversities,
   useUniversities,
   useUniversitiesStatus,

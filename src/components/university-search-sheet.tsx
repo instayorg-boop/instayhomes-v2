@@ -108,7 +108,7 @@ export function UniversitySearchSheet({
               search.focus();
             }
           }}
-          className="fixed inset-0 z-[60] flex flex-col bg-page text-foreground outline-none duration-300 ease-out data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-8 data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-8"
+          className="fixed inset-0 z-[72] flex flex-col bg-page text-foreground outline-none duration-300 ease-out data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-8 data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-8"
         >
           <div className="flex h-14 shrink-0 items-center gap-2 px-3 pt-[env(safe-area-inset-top)]">
             {/* Opened on a university: nothing to go back to, so it closes. */}
@@ -234,6 +234,27 @@ export function UniversitySearchSheet({
                         />
                       ))}
                     </Section>
+                    {query.trim() && (
+                      <Section label="Or search an area">
+                        <li>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onOpenChange(false);
+                              onSearchText(query.trim());
+                            }}
+                            className="flex min-h-14 w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-[scale,background-color] duration-150 ease-out active:scale-[0.98] active:bg-muted"
+                          >
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
+                              <Search className="size-4 text-muted-foreground" />
+                            </span>
+                            <span className="min-w-0 flex-1 truncate">
+                              Search homes for <span className="font-medium">“{query.trim()}”</span>
+                            </span>
+                          </button>
+                        </li>
+                      </Section>
+                    )}
                   </>
                 )}
               </div>

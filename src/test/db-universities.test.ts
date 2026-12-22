@@ -16,7 +16,12 @@ import {
   matchUniversities,
   universitiesWithListings,
 } from "@/lib/universities";
-import { countListingsByUniversity, toCampus, uniqueId } from "@/lib/db/universities";
+import {
+  countListingsByCampus,
+  countListingsByUniversity,
+  toCampus,
+  uniqueId,
+} from "@/lib/db/universities";
 
 vi.mock("@/lib/db/universities", async (orig) => ({
   ...(await orig<typeof import("@/lib/db/universities")>()),
@@ -129,5 +134,20 @@ describe("universities from the database", () => {
 
   it("makes unique ids", () => {
     expect(uniqueId("a", ["a", "a-2"])).toBe("a-3");
+  });
+});
+
+describe("countListingsByCampus", () => {
+  it("counts live listings per campus, so one home near two campuses counts at each", () => {
+    const links = [
+      { campus_id: "unilus-silverest", listing_id: "l1" },
+      { campus_id: "unilus-mass-media", listing_id: "l1" },
+      { campus_id: "unilus-mass-media", listing_id: "l2" },
+      { campus_id: "unilus-mass-media", listing_id: "draft" },
+    ];
+    expect(countListingsByCampus(links, ["l1", "l2"])).toEqual({
+      "unilus-silverest": 1,
+      "unilus-mass-media": 2,
+    });
   });
 });

@@ -56,6 +56,18 @@ export function countListingsByUniversity(
   return Object.fromEntries([...seen].map(([uid, set]) => [uid, set.size]));
 }
 
+/** Live listings per campus id, for the phone search's campus step. */
+export function countListingsByCampus(
+  links: { campus_id: string; listing_id: string }[],
+  liveListingIds: readonly string[],
+) {
+  const liveIds = new Set(liveListingIds);
+  const counts: Record<string, number> = {};
+  for (const l of links)
+    if (liveIds.has(l.listing_id)) counts[l.campus_id] = (counts[l.campus_id] ?? 0) + 1;
+  return counts;
+}
+
 /* ── Reads (anon client) ── */
 export async function fetchUniversityDb(): Promise<UniversityDb> {
   const [u, c, liveListings] = await Promise.all([
@@ -81,6 +93,7 @@ export async function fetchUniversityDb(): Promise<UniversityDb> {
     universities: u.data.map(toAdminUniversity),
     campuses,
     listingCounts: countListingsByUniversity(links, campuses, liveIds),
+    campusListingCounts: countListingsByCampus(links, liveIds),
   };
 }
 

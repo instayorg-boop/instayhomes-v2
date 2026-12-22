@@ -8,7 +8,7 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router";
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   BackIcon,
   CaretDown,
@@ -40,16 +40,14 @@ import {
 } from "@/components/ui/select";
 import { rememberSearch } from "@/lib/recent";
 import {
-  cityAndCount,
   useUniversities,
   useUniversitiesStatus,
-  matchUniversities,
   toPublicUniversities,
   universityById,
   type University,
 } from "@/lib/universities";
-import { UniversityMark } from "@/components/university-mark";
 import { UniversityPicker } from "@/components/university-picker";
+import { UniversitySearchSheet } from "@/components/university-search-sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useOfflineBannerState } from "@/components/offline-status";
 import {
@@ -286,13 +284,13 @@ function SearchPage() {
     });
 
   // A new place to search; the filters carry over.
-  const searchFor = (place: { university: string } | { q: string | undefined }) =>
+  const searchFor = (place: Place) =>
     void navigate({
       search: (prev) => ({
         ...prev,
         university: "university" in place ? place.university : undefined,
         q: "q" in place ? place.q : undefined,
-        campus: undefined,
+        campus: "university" in place ? place.campus : undefined,
       }),
     });
 
@@ -664,10 +662,13 @@ function BackButton() {
   );
 }
 
+/** Where to search: a university (and maybe one of its campuses) or typed text. */
+type Place = { university: string; campus?: string | undefined } | { q: string | undefined };
+
 /**
- * The search box. Desktop: clicking it opens the university search window, the same as the home
- * page. Phones: a list of universities drops down under it as they type. Text that isn't a
- * university (an area like Kalundu, a city like Kitwe) still searches all homes.
+ * The search box. It only opens a search, the same as the home page: desktop gets the university
+ * search window, phones the full-screen sheet with its campus step. Text that isn't a university
+ * (an area like Kalundu, a city like Kitwe) still searches all homes.
  */
 function SearchBox({
   initialText,
@@ -676,42 +677,20 @@ function SearchBox({
 }: {
   initialText: string;
   university: University | null;
-  onSearch: (place: { university: string } | { q: string | undefined }) => void;
+  onSearch: (place: Place) => void;
 }) {
   const isMobile = useIsMobile();
-  const listId = useId();
-  const boxRef = useRef<HTMLFormElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(initialText);
-  const [open, setOpen] = useState(false);
   const [picker, setPicker] = useState(false);
-  const [active, setActive] = useState(0);
-  const typed = text.trim();
+  const [sheet, setSheet] = useState(false);
   const universities = useUniversities();
-  const matches = matchUniversities(text, universities).slice(0, 6);
-  // The last row searches the typed text itself, when it's not exactly a university.
-  const offerText = typed.length > 0;
-  const rows = matches.length + (offerText ? 1 : 0);
+  const openSearch = () => (isMobile ? setSheet(true) : setPicker(true));
 
-  useEffect(() => setActive(0), [text]);
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: PointerEvent) => {
-      if (!boxRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [open]);
-
-  const pickUniversity = (uni: University) => {
-    setOpen(false);
+  const pickUniversity = (uni: University, campus?: string) => {
     setText("");
-    inputRef.current?.blur();
-    onSearch({ university: uni.id });
+    onSearch({ university: uni.id, campus });
   };
   const searchText = (value: string) => {
-    setOpen(false);
-    inputRef.current?.blur();
     // Typing a university's exact name or short name still goes to that university.
     const exact = universities.find((u) =>
       [u.name, u.short].some((name) => name.toLowerCase() === value.toLowerCase()),
@@ -722,13 +701,11 @@ function SearchBox({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!isMobile) return setPicker(true);
-    if (open && matches[active]) pickUniversity(matches[active]);
-    else searchText(typed);
+    openSearch();
   };
 
   return (
-    <form ref={boxRef} role="search" onSubmit={submit} className="relative flex items-center gap-2">
+    <form role="search" onSubmit={submit} className="relative flex items-center gap-2">
       <label className="relative min-w-0 flex-1">
         <SearchIcon
           className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground"
@@ -736,52 +713,28 @@ function SearchBox({
         />
         <span className="sr-only">University, area or city</span>
         <input
-          ref={inputRef}
-          role="combobox"
-          aria-expanded={isMobile && open}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={isMobile && open ? `${listId}-${active}` : undefined}
+          aria-haspopup="dialog"
           value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-            setOpen(true);
-          }}
-          readOnly={!isMobile}
-          onFocus={() => isMobile && setOpen(true)}
+          readOnly
           onPointerDown={(event) => {
-            if (isMobile) return;
             event.preventDefault();
-            setPicker(true);
+            openSearch();
           }}
           onKeyDown={(event) => {
-            if (!isMobile) {
-              // Typing here carries straight into the search window.
-              if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-                event.preventDefault();
-                setText((current) => current + event.key);
-                setPicker(true);
-              } else if (event.key === "ArrowDown" || event.key === " ") {
-                event.preventDefault();
-                setPicker(true);
-              }
-              return;
-            }
-            if (event.key === "ArrowDown") {
+            // Typing here carries straight into the search.
+            if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
               event.preventDefault();
-              setOpen(true);
-              setActive((i) => Math.min(i + 1, rows - 1));
-            } else if (event.key === "ArrowUp") {
+              if (event.key !== " ") setText((current) => current + event.key);
+              openSearch();
+            } else if (event.key === "ArrowDown") {
               event.preventDefault();
-              setActive((i) => Math.max(i - 1, 0));
-            } else if (event.key === "Escape") {
-              setOpen(false);
+              openSearch();
             }
           }}
           placeholder={university ? university.name : "University, area or city"}
           autoComplete="off"
           enterKeyHint="search"
-          className={`${input} pl-9 md:cursor-pointer`}
+          className={`${input} cursor-pointer pl-9`}
         />
       </label>
       {/* Phones: a round icon button, so the box itself gets the width. */}
@@ -801,64 +754,13 @@ function SearchBox({
         onPick={pickUniversity}
         onSearchText={searchText}
       />
-
-      {isMobile && open && rows > 0 && (
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label="Universities"
-          className="absolute inset-x-0 top-full z-30 mt-2 max-h-[min(60dvh,26rem)] origin-top overflow-y-auto overscroll-contain rounded-xl border bg-popover p-1 text-foreground shadow-lg animate-in fade-in-0 zoom-in-95 duration-150 ease-out"
-        >
-          {!typed && matches.length > 0 && (
-            <li role="presentation" className="px-2 py-1.5 text-xs text-muted-foreground">
-              Universities
-            </li>
-          )}
-          {matches.map((uni, index) => (
-            <li
-              key={uni.id}
-              id={`${listId}-${index}`}
-              role="option"
-              aria-selected={index === active}
-              onPointerEnter={() => setActive(index)}
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={() => pickUniversity(uni)}
-              className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 ${
-                index === active ? "bg-muted" : ""
-              } `}
-            >
-              <UniversityMark university={uni} size="chip" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{uni.name}</span>
-                <span className="block text-xs tabular-nums text-muted-foreground">
-                  {cityAndCount(uni)}
-                </span>
-              </span>
-              {uni.id === university?.id && <Check className="size-4 shrink-0" aria-hidden />}
-            </li>
-          ))}
-          {offerText && (
-            <li
-              id={`${listId}-${matches.length}`}
-              role="option"
-              aria-selected={active === matches.length}
-              onPointerEnter={() => setActive(matches.length)}
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={() => searchText(typed)}
-              className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 ${
-                active === matches.length ? "bg-muted" : ""
-              } ${matches.length ? "mt-1 border-t pt-3" : ""}`}
-            >
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted">
-                <SearchIcon className="size-4 text-muted-foreground" aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1 truncate text-sm">
-                Search homes for <span className="font-medium">“{typed}”</span>
-              </span>
-            </li>
-          )}
-        </ul>
-      )}
+      <UniversitySearchSheet
+        open={sheet}
+        onOpenChange={setSheet}
+        initialQuery={text}
+        onPick={pickUniversity}
+        onSearchText={searchText}
+      />
     </form>
   );
 }

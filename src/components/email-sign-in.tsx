@@ -8,6 +8,7 @@ import { button, input, link } from "@/components/calm-ui";
 import { teamChatLink } from "@/components/contact-landlord";
 import { logIn, resendSignupCode, signUp, verifySignupCode } from "@/lib/auth";
 import { textableNumber } from "@/lib/launch-sms";
+import { tiktokTrack } from "@/lib/tiktok-pixel";
 import { describeSignInError, type SignInError } from "@/lib/signin";
 import { cn } from "@/lib/utils";
 
@@ -93,6 +94,7 @@ export function EmailSignIn({
     posthog?.capture(submittedMode === "signup" ? "user_signed_up" : "user_logged_in", {
       method: "email_password",
     });
+    if (submittedMode === "signup") tiktokTrack("CompleteRegistration");
     onSignedIn?.();
   };
 
@@ -109,6 +111,7 @@ export function EmailSignIn({
       return;
     }
     posthog?.capture("user_signed_up", { method: "email_password" });
+    tiktokTrack("CompleteRegistration");
     onSignedIn?.();
   };
 

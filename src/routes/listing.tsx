@@ -28,6 +28,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { TenantProtectionLink } from "@/components/tenant-protection";
+import { tiktokTrack } from "@/lib/tiktok-pixel";
 import { SiteHeader } from "@/components/site-header";
 import { Availability } from "@/components/availability";
 import { PlusHint, useContactLandlord, whatsappButton } from "@/components/contact-landlord";
@@ -432,6 +433,16 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
     });
   };
   const router = useRouter();
+
+  // TikTok: a listing view, so ads can reach people who looked at homes.
+  useEffect(() => {
+    tiktokTrack("ViewContent", {
+      contents: [
+        { content_id: baseHome.id, content_type: "product", content_name: baseHome.title },
+      ],
+      content_type: "product",
+    });
+  }, [baseHome.id, baseHome.title]);
 
   // Remember this home for "Continue where you left off" on the home page.
   useEffect(() => {

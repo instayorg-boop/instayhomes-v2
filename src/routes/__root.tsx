@@ -27,6 +27,7 @@ import { TeamWhatsAppButton } from "@/components/team-whatsapp-button";
 import { isLaunchGateActive } from "@/lib/launch";
 import { captureArrival, linkCodeFrom } from "@/lib/arrival";
 import { recordCampaignVisitFn } from "@/lib/db/campaign-visits";
+import { loadTiktokPixel, tiktokPageView, tiktokPixelId } from "@/lib/tiktok-pixel";
 
 function NotFoundComponent() {
   return <NotFoundPage />;
@@ -192,6 +193,19 @@ function ArrivalCapture() {
   return null;
 }
 
+/** Loads the TikTok pixel on public pages and records a page view on every route change. */
+function TiktokPixel() {
+  const href = useRouterState({ select: (state) => state.location.href });
+  const lastHref = useRef<string | null>(null);
+  useEffect(() => {
+    if (lastHref.current === href) return;
+    lastHref.current = href;
+    // The base code records the first page view itself; later route changes add one each.
+    if (!loadTiktokPixel()) tiktokPageView();
+  }, [href]);
+  return null;
+}
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
@@ -253,6 +267,7 @@ function RootComponent() {
       {!admin && !openingSoon && <WelcomeCard />}
       {posthogToken ? <PostHogIdentity /> : null}
       {!admin && <ArrivalCapture />}
+      {!admin && tiktokPixelId ? <TiktokPixel /> : null}
       {!openingSoon && <OfflineBanner />}
       {!admin && !openingSoon && <TeamWhatsAppButton />}
     </QueryClientProvider>

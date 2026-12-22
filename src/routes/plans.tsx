@@ -110,6 +110,7 @@ import { useOnline } from "@/components/offline-status";
 import { contactPlan } from "@/lib/rental-clarity";
 import { button, input, link as inlineLink } from "@/components/calm-ui";
 import { cn } from "@/lib/utils";
+import { planEventProps, tiktokTrack } from "@/lib/tiktok-pixel";
 
 // One screen: what you're unlocking, the plan (Self-service unless changed), sign-in the first
 // time, the mobile money number, Pay. Sign-in happens on this screen, and
@@ -253,8 +254,35 @@ function PlansContent() {
           : { failure_reason: next.kind }),
       },
     );
+    // TikTok: only a payment confirmed as succeeded counts, once per payment reference.
+    if (next.kind === "paid") {
+      tiktokTrack(
+        "CompletePayment",
+        planEventProps(next.receipt.plan),
+        `payment-${next.receipt.reference}`,
+      );
+    }
     setResult(next);
   };
+
+  // TikTok: the payment screen is showing a plan to a signed-in student (once per plan).
+  const checkoutShown =
+    !result &&
+    !intlRequest &&
+    !search.preview &&
+    search.view !== "plans" &&
+    Boolean(user) &&
+    plan.id !== "international";
+  const trackedCheckout = useRef<string | null>(null);
+  const { id: planId, name: planName, price: planPrice, currency: planCurrency } = plan;
+  useEffect(() => {
+    if (!checkoutShown || trackedCheckout.current === planId) return;
+    trackedCheckout.current = planId;
+    tiktokTrack(
+      "InitiateCheckout",
+      planEventProps({ id: planId, name: planName, price: planPrice, currency: planCurrency }),
+    );
+  }, [checkoutShown, planId, planName, planPrice, planCurrency]);
 
   const setView = (next: {
     plan?: string;
@@ -691,6 +719,7 @@ function PayScreen({
       home_id: home?.id,
       method: isCard ? "card" : "mobile-money",
     });
+    tiktokTrack("AddPaymentInfo", planEventProps(plan));
     setPending(true);
   };
 

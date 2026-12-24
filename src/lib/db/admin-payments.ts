@@ -30,6 +30,24 @@ const SOURCES: readonly Source[] = [
 ];
 const isSource = (s: string): s is Source => (SOURCES as readonly string[]).includes(s);
 
+/** Payments the team records by hand are saved with method "manual-<how they paid>". */
+const MANUAL = "manual";
+const PAID_BY: readonly PaymentMethod[] = [
+  "mtn-momo",
+  "airtel-money",
+  "zamtel-kwacha",
+  "card",
+  "cash",
+  "bank-transfer",
+];
+const isPaidBy = (s: string): s is PaymentMethod => (PAID_BY as readonly string[]).includes(s);
+const OPERATOR: Partial<Record<PaymentMethod, "mtn" | "airtel" | "zamtel">> = {
+  "mtn-momo": "mtn",
+  "airtel-money": "airtel",
+  "zamtel-kwacha": "zamtel",
+};
+const DAY = 24 * 60 * 60_000;
+
 export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
   async (): Promise<RealPayments> => {
     const { adminClient } = await import("@/lib/db/service.server");
@@ -69,18 +87,25 @@ export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
     for (const p of pays.data) {
       const stale = Date.now() - Date.parse(p.created_at) > FIFTEEN_MIN;
       if (p.status === "pending" && !stale) continue; // still waiting on the phone
+      const manual = p.method.startsWith(MANUAL);
+      const paidBy = p.method.slice(MANUAL.length + 1);
       payments.push({
         id: p.id,
         userId: p.user_id,
         plan: p.plan as PlanId,
         amount: Number(p.amount),
         currency: p.currency === "USD" ? "USD" : "ZMW",
-        method: METHOD[p.operator ?? ""] ?? "mtn-momo",
-        channel: "online",
+        method: manual
+          ? isPaidBy(paidBy)
+            ? paidBy
+            : (METHOD[p.operator ?? ""] ?? "cash")
+          : (METHOD[p.operator ?? ""] ?? "mtn-momo"),
+        channel: manual ? "manual" : "online",
         status:
           p.status === "succeeded" ? "succeeded" : p.status === "failed" ? "failed" : "abandoned",
         failureReason: p.failure_reason,
-        reference: p.provider_reference ?? p.reference,
+        // A manual payment's own reference is internal; show the one the team typed in, if any.
+        reference: manual ? p.provider_reference : (p.provider_reference ?? p.reference),
         promoCode: p.promo_code,
         createdAt: p.created_at,
         recordedBy: null,
@@ -165,4 +190,152 @@ export const revokePaidAccessFn = createServerFn({ method: "POST" })
       endedAt: now,
       subscriptionIds: ended.map((subscription) => subscription.id),
     };
+  });
+
+/* ── Give access manually (someone who paid outside the site) ── */
+
+export const grantManualAccessSchema = z.object({
+  userId: z.string().uuid(),
+  plan: z.enum(["self-service", "assisted"]),
+  amount: z.number().positive().max(1_000_000),
+  currency: z.enum(["ZMW", "USD"]),
+  method: z.enum(PAID_BY as [PaymentMethod, ...PaymentMethod[]]),
+  reference: z.string().trim().max(200),
+  startsAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  note: z.string().trim().max(1000),
+  summary: z.string().trim().min(1).max(500),
+});
+export type GrantManualAccessInput = z.infer<typeof grantManualAccessSchema>;
+export type GrantManualAccessResult =
+  | { ok: true; paymentId: string; startsAt: string; endsAt: string; warning: string | null }
+  | { ok: false; error: string };
+
+/** Lusaka (UTC+2, no daylight saving) midnight of a YYYY-MM-DD day, as a timestamp. */
+const lusakaMidnight = (day: string) => Date.parse(`${day}T00:00:00+02:00`);
+
+/**
+ * Saves a manual payment and its 30 days of access in the database, the same way a confirmed
+ * online payment does: the payment row goes in as pending, then public.confirm_payment marks it
+ * succeeded and creates the subscription (stacked after any access they still have). If the
+ * team picked a later start day, the new access is moved to start then. The activity log entry is
+ * written only after the payment and access are saved. Exported for tests; the app calls
+ * grantManualAccessFn.
+ */
+export async function grantManualAccess(
+  // Loosely typed so tests can pass a small fake; at runtime this is a verified admin client.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  sb: any,
+  data: GrantManualAccessInput,
+  audit: (entry: {
+    area: "users";
+    entityId: string;
+    entityLabel: string;
+    action: string;
+    summary: string;
+    reason: string | null;
+  }) => Promise<void>,
+): Promise<GrantManualAccessResult> {
+  const { data: profile, error: profileError } = await sb
+    .from("profiles")
+    .select("name")
+    .eq("id", data.userId)
+    .maybeSingle();
+  if (profileError) return { ok: false, error: profileError.message };
+  if (!profile) return { ok: false, error: "We couldn't find this person." };
+
+  const { data: account, error: accountError } = await sb.auth.admin.getUserById(data.userId);
+  const email: string | undefined = account?.user?.email ?? undefined;
+  if (accountError || !email)
+    return { ok: false, error: "We couldn't find this person's email, so no access was given." };
+
+  const typedRef = data.reference.trim() || null;
+  const reference = `MANUAL-${crypto.randomUUID()}`;
+  const { data: payment, error: insertError } = await sb
+    .from("payments")
+    .insert({
+      user_id: data.userId,
+      plan: data.plan,
+      amount: data.amount,
+      currency: data.currency,
+      method: `${MANUAL}-${data.method}`,
+      operator: OPERATOR[data.method] ?? null,
+      email,
+      reference,
+      provider_reference: typedRef,
+      status: "pending",
+    })
+    .select("id")
+    .single();
+  if (insertError || !payment)
+    return {
+      ok: false,
+      error:
+        `The payment couldn't be saved, so no access was given. ${insertError?.message ?? ""}`.trim(),
+    };
+
+  const { data: granted, error: confirmError } = await sb.rpc("confirm_payment", {
+    p_reference: reference,
+    p_provider_reference: typedRef,
+  });
+  if (confirmError || granted !== true) {
+    // Don't leave a half-made payment behind as pending.
+    await sb.rpc("fail_payment", {
+      p_reference: reference,
+      p_reason: "Manual access could not be saved",
+    });
+    return {
+      ok: false,
+      error:
+        `The access couldn't be saved, so no access was given. ${confirmError?.message ?? ""}`.trim(),
+    };
+  }
+
+  const { data: sub, error: subError } = await sb
+    .from("subscriptions")
+    .select("id, starts_at, ends_at")
+    .eq("payment_id", payment.id)
+    .single();
+  if (subError || !sub)
+    return {
+      ok: false,
+      error: "The payment was saved, but its access couldn't be found. Check this person's access.",
+    };
+
+  let startsAt: string = sub.starts_at;
+  let endsAt: string = sub.ends_at;
+  let warning: string | null = null;
+  const picked = lusakaMidnight(data.startsAt);
+  if (picked > Date.parse(sub.starts_at)) {
+    const later = {
+      starts_at: new Date(picked).toISOString(),
+      ends_at: new Date(picked + 30 * DAY).toISOString(),
+    };
+    const { error: moveError } = await sb.from("subscriptions").update(later).eq("id", sub.id);
+    if (moveError) warning = "Access was given, but from today rather than the day you picked.";
+    else ({ starts_at: startsAt, ends_at: endsAt } = later);
+  }
+
+  try {
+    await audit({
+      area: "users",
+      entityId: data.userId,
+      entityLabel: String(profile.name ?? "").trim() || data.userId,
+      action: "give-access",
+      summary: data.summary,
+      reason: data.note.trim() || null,
+    });
+  } catch (e) {
+    console.error("audit_log insert failed", e instanceof Error ? e.message : e);
+  }
+
+  return { ok: true, paymentId: payment.id, startsAt, endsAt, warning };
+}
+
+export const grantManualAccessFn = createServerFn({ method: "POST" })
+  .inputValidator(grantManualAccessSchema)
+  .handler(async ({ data }): Promise<GrantManualAccessResult> => {
+    const { adminClient } = await import("@/lib/db/service.server");
+    const { insertAudit } = await import("@/lib/db/audit");
+    const sb = await adminClient(["users.grant", "users.manage"]);
+    return grantManualAccess(sb, data, (entry) => insertAudit(sb, entry));
   });

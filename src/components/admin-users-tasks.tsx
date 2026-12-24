@@ -10,7 +10,7 @@ import {
   Undo2,
   Ban,
 } from "@/components/admin-icons";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
   Avatar,
@@ -322,15 +322,21 @@ function GiveAccessForm({
   const p = plans.find((x) => x.id === plan)!;
   const uni = universityById(user.universityId);
 
-  const submit = (e: FormEvent) => {
+  const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (saving.current) return;
     const value = Number(amount.replace(/[,\s]/g, ""));
     if (!Number.isFinite(value) || value <= 0) return setError("Enter the amount they paid.");
     if (method !== "cash" && !reference.trim())
       return setError(
         "Add the transaction ID or bank reference, so the payment can be matched later.",
       );
-    giveAccess(user.id, {
+    setError("");
+    saving.current = true;
+    setBusy(true);
+    const result = await giveAccess(user.id, {
       plan,
       startsAt,
       method,
@@ -339,12 +345,20 @@ function GiveAccessForm({
       reference,
       note,
     });
-    toast.success(`${user.name} has ${p.name} until ${fmtDate(addDays(startsAt, PLUS_DAYS))}`);
+    saving.current = false;
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      toast.error(result.error);
+      return;
+    }
+    toast.success(`${user.name} has ${p.name} until ${fmtDate(result.endsAt)}`);
+    if (result.warning) toast.warning(result.warning);
     onDone();
   };
 
   return (
-    <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
+    <form id={formId} onSubmit={submit} className="space-y-4" noValidate aria-busy={busy}>
       {(onChangePerson || (status.kind === "payment-failed" && status.lastFailed)) && (
         <div className={cn(noteCls, "flex flex-wrap items-center gap-x-3 gap-y-1")}>
           <UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -537,7 +551,7 @@ function ReasonModal({
         </>
       }
     >
-      <form id={formId} onSubmit={submit} className="space-y-4" noValidate>
+      <form id={formId} onSubmit={submit} className="space-y-4" noValidate aria-busy={busy}>
         {withDays !== undefined && (
           <div>
             <OptionPills

@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { readJson, useJson, writeJson } from "@/lib/store";
 import { plans, PLUS_DAYS, type PlanId } from "@/lib/plus";
-import { logChange } from "@/lib/admin-audit";
+import { logChange, refreshAuditLog } from "@/lib/admin-audit";
 import { getCurrentAdmin } from "@/lib/admin-team";
 import { dbConfigured } from "@/lib/db/client";
 
@@ -282,8 +282,64 @@ export type GiveAccessInput = {
   note: string;
 };
 
-/** A real payment row marked manual, plus 30 days of access from the start date. */
-export function giveAccess(userId: string, input: GiveAccessInput) {
+export type GiveAccessResult =
+  | { ok: true; endsAt: string; warning: string | null }
+  | { ok: false; error: string };
+
+/** Fetches the real payments again now, so a change the team just made shows straight away. */
+async function refreshRealPayments() {
+  try {
+    const m = await import("@/lib/db/admin-payments");
+    writeJson(REAL_KEY, await m.fetchRealPaymentsFn());
+    realLoadedAt = Date.now();
+  } catch {
+    realLoadedAt = 0; // the next render tries again
+  }
+}
+
+/**
+ * A real payment row marked manual, plus 30 days of access. With the database connected, both are
+ * saved there (the site checks access in the database), and the activity log entry is written
+ * only once they are saved. Without it (local preview), they stay in this browser.
+ */
+export async function giveAccess(
+  userId: string,
+  input: GiveAccessInput,
+): Promise<GiveAccessResult> {
+  const ref = input.reference.trim() ? ` (ref ${input.reference.trim()})` : "";
+  const summary = `Gave ${planOf(input.plan).name} access from ${fmtDate(input.startsAt)}, paid ${money(input.amount, input.currency)} by ${methodLabel[input.method]}${ref}`;
+
+  if (dbConfigured) {
+    try {
+      const { grantManualAccessFn } = await import("@/lib/db/admin-payments");
+      const result = await grantManualAccessFn({
+        data: {
+          userId,
+          plan: input.plan,
+          amount: input.amount,
+          currency: input.currency,
+          method: input.method,
+          reference: input.reference,
+          startsAt: input.startsAt,
+          note: input.note,
+          summary,
+        },
+      });
+      if (!result.ok) return result;
+      await refreshRealPayments();
+      refreshAuditLog();
+      return { ok: true, endsAt: result.endsAt.slice(0, 10), warning: result.warning };
+    } catch (e) {
+      return {
+        ok: false,
+        error:
+          e instanceof Error && e.message
+            ? `No access was given. ${e.message}`
+            : "No access was given. Something went wrong.",
+      };
+    }
+  }
+
   const db = read();
   const id = `pay-${Date.now()}`;
   db.payments.push({
@@ -304,24 +360,19 @@ export function giveAccess(userId: string, input: GiveAccessInput) {
     refundReason: null,
     refundedBy: null,
   });
+  const endsAt = addDays(input.startsAt, PLUS_DAYS);
   db.subscriptions.push({
     id: `sub-${Date.now()}`,
     userId,
     paymentId: id,
     plan: input.plan,
     startsAt: input.startsAt,
-    endsAt: addDays(input.startsAt, PLUS_DAYS),
+    endsAt,
     endedAt: null,
   });
-  const ref = input.reference.trim() ? ` (ref ${input.reference.trim()})` : "";
-  log(
-    db,
-    userId,
-    "give-access",
-    `Gave ${planOf(input.plan).name} access from ${fmtDate(input.startsAt)}, paid ${money(input.amount, input.currency)} by ${methodLabel[input.method]}${ref}`,
-    input.note.trim() || null,
-  );
+  log(db, userId, "give-access", summary, input.note.trim() || null);
   save(db);
+  return { ok: true, endsAt, warning: null };
 }
 
 export function extendAccess(userId: string, days: number, reason: string) {

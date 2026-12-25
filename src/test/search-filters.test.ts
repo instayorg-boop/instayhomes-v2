@@ -23,4 +23,22 @@ describe("room type filters", () => {
     expect(readFilters({ rooms: "1,2,3,4,5,6" }).rooms).toEqual(["1", "2", "3", "4", "5", "6"]);
     expect(applyFilters([card], readFilters({ rooms: "1" }))[0]?.price).toBe(1700);
   });
+
+  it("doesn't count a self-contained room with no number as a single room", () => {
+    const card = {
+      ...homeCard(fixtureHome),
+      rooms: [
+        { sharing: 1, price: 2700, title: "Self-Contained Room" },
+        { sharing: 1, price: 2500, title: "Ordinary Sharing Room" },
+      ],
+    };
+
+    expect(applyFilters([card], readFilters({ rooms: "1" }))).toEqual([]);
+    expect(applyFilters([card], readFilters({ max: 2600 }))[0]?.price).toBe(2500);
+    const single = {
+      ...card,
+      rooms: [{ sharing: 1, price: 3000, title: "Single Self-Contained Room" }],
+    };
+    expect(applyFilters([single], readFilters({ rooms: "1" }))[0]?.price).toBe(3000);
+  });
 });

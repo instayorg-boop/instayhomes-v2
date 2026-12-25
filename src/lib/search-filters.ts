@@ -76,6 +76,19 @@ function sharingFromTitle(title: string): number | undefined {
 }
 
 /**
+ * How many share the room, or 0 when it isn't known. A saved 1 is also the default, so a
+ * "Self-Contained Room" or "Ordinary Sharing Room" with no count isn't taken as a single room.
+ */
+function sharingOf(room: { sharing: number; title?: string }): number {
+  const title = room.title ?? "";
+  const named = sharingFromTitle(title);
+  if (named !== undefined) return named;
+  return room.sharing === 1 && /\b(?:self[\s-]*contained|sharing|shared)\b/i.test(title)
+    ? 0
+    : room.sharing;
+}
+
+/**
  * Homes with at least one room that fits the room type AND the price together. The card's
  * "From" price becomes the cheapest room that fits, so it matches what the student asked for.
  */
@@ -86,7 +99,7 @@ export function applyFilters(cards: HomeCard[], f: Filters): HomeCard[] {
     if (f.types?.length && !f.types.includes(card.type)) return [];
     const rooms = card.rooms ?? [{ sharing: 0, price: card.price }];
     const fits = rooms.filter((room) => {
-      const sharing = sharingFromTitle(room.title ?? "") ?? room.sharing;
+      const sharing = sharingOf(room);
       return (
         (!f.rooms?.length || (sharing > 0 && f.rooms.includes(kindOf(sharing)))) &&
         (f.min === undefined || room.price >= f.min) &&

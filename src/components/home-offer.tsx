@@ -121,6 +121,16 @@ export function TakenPromise() {
   );
 }
 
+/** The same promise in one line, right above the pay button, where people hesitate. */
+export function RefundNote() {
+  return (
+    <p className="mt-5 flex items-center justify-center gap-1.5 text-[13px] font-medium lg:justify-start">
+      <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden />
+      Already taken? You can get your money back.
+    </p>
+  );
+}
+
 const remindLink = (home: Home) =>
   teamChatLink(
     `Hi Instay Homes, I'm not ready yet. Please remind me about ${home.title} in January.`,
@@ -230,6 +240,10 @@ export function RemindMe({ home, onClick }: { home: Home; onClick: () => void })
   );
 }
 
+/** The small text links under the buttons on the first step, still 44px tall to tap. */
+export const quietLink =
+  "inline-flex min-h-11 items-center px-2 text-[13px] font-medium text-foreground underline decoration-dotted underline-offset-4 hover:text-primary";
+
 /** For students whose parents decide: the home, the cost and the refund in one message. */
 export function SendToParent({
   home,
@@ -245,17 +259,8 @@ export function SendToParent({
     `Hi, I found a place to stay for school: ${home.title} in ${home.area}. Instay Homes checked the landlord. It costs ${price} to contact them and viewings are free. If it turns out to be taken, we can get the ${price} back. Please have a look: ${url}`,
   )}`;
   return (
-    <div className="mt-6 border-t pt-5">
-      <p className="text-center text-[13px] text-muted-foreground">Parents helping you decide?</p>
-      <a
-        href={link}
-        target="_blank"
-        rel="noreferrer"
-        onClick={onClick}
-        className={cn(button.outline, "mt-3 h-11 w-full")}
-      >
-        <WhatsAppIcon className="size-4 text-[#128C4A]" /> Send to a parent
-      </a>
-    </div>
+    <a href={link} target="_blank" rel="noreferrer" onClick={onClick} className={quietLink}>
+      Send to a parent
+    </a>
   );
 }

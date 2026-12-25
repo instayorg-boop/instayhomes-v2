@@ -9,6 +9,8 @@ import {
   reminderOffered,
   RemindMe,
   SendToParent,
+  quietLink,
+  RefundNote,
   TakenPromise,
 } from "@/components/home-offer";
 import {
@@ -1008,12 +1010,13 @@ function PayScreen({
               <PlanPicker local value={plan.id} onChange={onSwitchPlan} onCompare={onChangePlan} />
               {!isIntl && (
                 <>
-                  <p className="mt-3 rounded-xl bg-tint px-4 py-3 text-[13px] text-primary">
+                  <p className="mt-3 rounded-xl bg-muted px-4 py-3 text-[13px] text-muted-foreground">
                     Street agents often charge K{AGENT_VIEWING_FEE} a gate. {EXAMPLE_VIEWINGS}{" "}
                     viewings is about K{AGENT_VIEWING_FEE * EXAMPLE_VIEWINGS}. You pay {plan.price}{" "}
                     once.
                   </p>
                   <PayPromo applied={promo} onApply={onPromo} planId={plan.id as PlanId} />
+                  <RefundNote />
                 </>
               )}
             </fieldset>
@@ -1087,8 +1090,11 @@ function PayScreen({
                   }}
                   className={mainButton}
                 >
-                  <WhatsAppIcon className="size-4" /> Message the landlord, from {lowestPrice}
+                  Get access from {lowestPrice}
                 </button>
+                <p className="mt-2 text-center text-[13px] text-muted-foreground">
+                  Message every landlord for 30 days. Viewings are free.
+                </p>
                 <RemindMe
                   home={offerB}
                   onClick={() =>
@@ -1379,37 +1385,44 @@ function PayScreen({
             </>
           )}
 
-          {offerB && (
-            <SendToParent
-              home={offerB}
-              price={lowestPrice}
-              onClick={() =>
-                posthog?.capture("plans_not_ready_clicked", {
-                  action: "parent",
-                  home_id: offerB.id,
-                })
-              }
-            />
-          )}
-
-          {(!isIntl || payStep) && askLink && (
-            <a
-              href={askLink}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() =>
-                posthog?.capture("plans_whatsapp_clicked", {
-                  plan_id: plan.id,
-                  home_id: home?.id,
-                  signed_in: Boolean(user),
-                })
-              }
-              className={inOffer ? cn(button.ghost, "mt-2 w-full") : cn(outlineButton, "mt-4")}
-            >
-              <WhatsAppIcon className="size-4 text-[#128C4A]" />{" "}
-              {inOffer ? "Have a question? Ask us" : "Not sure yet? Ask us on WhatsApp"}
-            </a>
-          )}
+          <div className={cn(offerB && "mt-3 flex flex-wrap items-center justify-center gap-x-4")}>
+            {offerB && (
+              <SendToParent
+                home={offerB}
+                price={lowestPrice}
+                onClick={() =>
+                  posthog?.capture("plans_not_ready_clicked", {
+                    action: "parent",
+                    home_id: offerB.id,
+                  })
+                }
+              />
+            )}
+            {(!isIntl || payStep) && askLink && (
+              <a
+                href={askLink}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() =>
+                  posthog?.capture("plans_whatsapp_clicked", {
+                    plan_id: plan.id,
+                    home_id: home?.id,
+                    signed_in: Boolean(user),
+                  })
+                }
+                className={
+                  offerB
+                    ? quietLink
+                    : inOffer
+                      ? cn(button.ghost, "mt-2 w-full")
+                      : cn(outlineButton, "mt-4")
+                }
+              >
+                {!offerB && <WhatsAppIcon className="size-4 text-[#128C4A]" />}{" "}
+                {inOffer ? "Have a question? Ask us" : "Not sure yet? Ask us on WhatsApp"}
+              </a>
+            )}
+          </div>
         </div>
       </div>
     </form>

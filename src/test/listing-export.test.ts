@@ -5,6 +5,7 @@ import {
   safeExportSegment,
   type ListingExportData,
 } from "@/lib/listing-export";
+import { isOwnPhotoUrl } from "@/lib/db/listings";
 
 const data: ListingExportData = {
   listing: {
@@ -135,9 +136,35 @@ describe("listing archive export", () => {
     ]);
   });
 
-  it("fails clearly instead of silently omitting a photo when its host blocks downloads", async () => {
+  it("fails clearly instead of silently omitting a photo that can't be downloaded", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
 
-    await expect(createListingArchive(data)).rejects.toThrow(/CORS/);
+    await expect(createListingArchive(data, undefined, undefined, 0)).rejects.toThrow(
+      /Couldn't download the photo/,
+    );
+  });
+
+  it("gets photos through the given loader, trying again when the connection drops", async () => {
+    const direct = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.stubGlobal("fetch", direct);
+    let calls = 0;
+    const load = vi.fn(async () => {
+      if (++calls === 1) throw new TypeError("Load failed");
+      return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/jpeg" } });
+    });
+
+    const files = unzipSync(await createListingArchive(data, undefined, load, 0));
+    expect(Object.keys(files)).toHaveLength(3);
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(load.mock.calls.map((call) => (call as unknown[])[1]).sort()).toContain("room");
+    expect(direct).not.toHaveBeenCalled();
+  });
+
+  it("only lets the server fetch photos from our own image hosts", () => {
+    expect(isOwnPhotoUrl("https://images.instayhomes.com/listings/a/b.jpg")).toBe(true);
+    expect(isOwnPhotoUrl("https://images-dev.instayhomes.com/listings/a/b.jpg")).toBe(true);
+    expect(isOwnPhotoUrl("http://images.instayhomes.com/a.jpg")).toBe(false);
+    expect(isOwnPhotoUrl("https://images.instayhomes.com.evil.com/a.jpg")).toBe(false);
+    expect(isOwnPhotoUrl("http://169.254.169.254/latest")).toBe(false);
   });
 });

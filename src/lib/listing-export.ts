@@ -47,24 +47,44 @@ function extensionFromUrl(src: string): string | null {
   }
 }
 
-async function downloadPhoto(photo: Photo): Promise<{ bytes: Uint8Array; extension: string }> {
-  let response: Response;
-  try {
-    response = await fetch(photo.src, { mode: "cors", credentials: "omit" });
-  } catch {
-    throw new Error(
-      `Couldn't download "${photo.alt || photo.id}". Check that its image host allows browser downloads (CORS).`,
-    );
-  }
-  if (!response.ok) {
-    throw new Error(
-      `Couldn't download "${photo.alt || photo.id}" (HTTP ${response.status}). Check that the image URL is public.`,
-    );
-  }
+export type ExportPhotoKind = "listing" | "room";
+/** Gets one photo's file. The admin passes one that goes through our own server. */
+export type LoadPhoto = (photo: Photo, kind: ExportPhotoKind) => Promise<Response>;
 
+const loadFromHost: LoadPhoto = (photo) =>
+  fetch(photo.src, { mode: "cors", credentials: "omit", cache: "no-store" });
+
+const TRIES = 3;
+const PARALLEL = 4;
+
+type PhotoFile = { bytes: Uint8Array; extension: string };
+
+/** Tries a few times, as phone connections drop, and straight from the image host last. */
+async function downloadPhoto(
+  photo: Photo,
+  kind: ExportPhotoKind,
+  load: LoadPhoto,
+  retryDelay: number,
+): Promise<PhotoFile> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await readPhoto(photo, await (attempt === TRIES ? loadFromHost : load)(photo, kind));
+    } catch {
+      if (attempt === TRIES) {
+        throw new Error(
+          `Couldn't download the photo "${photo.alt || photo.id}". Check your internet and try again. If it keeps failing, open the listing and check that photo.`,
+        );
+      }
+      await new Promise((resolve) => setTimeout(resolve, retryDelay * attempt));
+    }
+  }
+}
+
+async function readPhoto(photo: Photo, response: Response): Promise<PhotoFile> {
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.length === 0) {
-    throw new Error(`The image "${photo.alt || photo.id}" is empty and couldn't be exported.`);
+    throw new Error("The image is empty.");
   }
   const mimeType = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   return {
@@ -76,6 +96,8 @@ async function downloadPhoto(photo: Photo): Promise<{ bytes: Uint8Array; extensi
 export async function createListingArchive(
   data: ListingExportData,
   onProgress?: (completed: number, total: number) => void,
+  load: LoadPhoto = loadFromHost,
+  retryDelay = 800,
 ): Promise<Uint8Array> {
   const root = `${safeExportSegment(data.listing.title)}-${safeExportSegment(data.listing.id)}`;
   const photosById = new Map<string, string>();
@@ -94,11 +116,12 @@ export async function createListingArchive(
 
   const addPhoto = async (
     photo: Photo,
+    kind: ExportPhotoKind,
     destination: string,
     index: number,
     pathMap: Map<string, string>,
   ) => {
-    const { bytes, extension } = await downloadPhoto(photo);
+    const { bytes, extension } = await downloadPhoto(photo, kind, load, retryDelay);
     const name = `${String(index + 1).padStart(3, "0")}-${safeExportSegment(photo.alt || photo.id)}.${extension}`;
     const relativePath = `${destination}/${name}`;
     files[`${root}/${relativePath}`] = bytes;
@@ -107,17 +130,31 @@ export async function createListingArchive(
     onProgress?.(completed, total);
   };
 
-  for (const [index, photo] of sortedListingPhotos.entries()) {
-    await addPhoto(photo, "General", index, photosById);
-  }
+  const jobs = sortedListingPhotos.map(
+    (photo, index) => () => addPhoto(photo, "listing", "General", index, photosById),
+  );
 
   for (const room of sortedRooms) {
     const roomPhotos = sortedRoomPhotos.filter((photo) => photo.room_id === room.id);
     const roomDirectory = `Rooms/${safeExportSegment(room.name)}-${safeExportSegment(room.id)}`;
     for (const [index, photo] of roomPhotos.entries()) {
-      await addPhoto(photo, roomDirectory, index, roomPhotosById);
+      jobs.push(() => addPhoto(photo, "room", roomDirectory, index, roomPhotosById));
     }
   }
+  // A few at a time: quick enough for 40 photos, light enough for a phone. One failure stops all.
+  let next = 0;
+  let failure: unknown;
+  const worker = async () => {
+    while (!failure && next < jobs.length) {
+      try {
+        await jobs[next++]!();
+      } catch (error) {
+        failure ??= error;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL }, worker));
+  if (failure) throw failure;
 
   const manifest = {
     schema_version: 1,

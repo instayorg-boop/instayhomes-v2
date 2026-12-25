@@ -72,7 +72,7 @@ import {
 import { useCan, useCurrentAdmin } from "@/lib/admin-team";
 import { campusLabel, useUniversityDb, type Campus } from "@/lib/admin-universities";
 import { fmtShortDate, telUrl } from "@/lib/admin-users";
-import { fetchListingExportFn } from "@/lib/db/listings";
+import { fetchExportPhotoFn, fetchListingExportFn } from "@/lib/db/listings";
 import { createListingArchive, safeExportSegment } from "@/lib/listing-export";
 import { cn } from "@/lib/utils";
 
@@ -294,9 +294,11 @@ function ListingDetails({
     setExportProgress(null);
     try {
       const data = await fetchListingExportFn({ data: { id: l.id } });
-      const archive = await createListingArchive(data, (completed, total) => {
-        setExportProgress({ completed, total });
-      });
+      const archive = await createListingArchive(
+        data,
+        (completed, total) => setExportProgress({ completed, total }),
+        (photo, kind) => fetchExportPhotoFn({ data: { id: photo.id, kind } }),
+      );
       const archiveBytes = Uint8Array.from(archive);
       const blob = new Blob([archiveBytes.buffer as ArrayBuffer], { type: "application/zip" });
       const url = window.URL.createObjectURL(blob);
@@ -306,7 +308,8 @@ function ListingDetails({
       document.body.append(link);
       link.click();
       link.remove();
-      window.setTimeout(() => window.URL.revokeObjectURL(url), 0);
+      // Phones read the file after the tap, so removing it straight away can cancel the download.
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
       toast.success("Listing export downloaded");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "The listing export failed.");

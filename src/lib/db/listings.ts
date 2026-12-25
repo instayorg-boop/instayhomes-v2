@@ -402,6 +402,41 @@ export const fetchListingExportFn = createServerFn({ method: "POST" })
     };
   });
 
+/** Where listing photos are stored. The export only ever fetches from here. */
+export const isOwnPhotoUrl = (src: string): boolean => {
+  try {
+    const url = new URL(src);
+    return url.protocol === "https:" && /^images(-dev)?\.instayhomes\.com$/.test(url.host);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * One photo's file for the listing export, sent through our server. Fetched straight from the
+ * image host, phones often refuse it (CORS), even when the same photo shows on the page.
+ */
+export const fetchExportPhotoFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: idField, kind: z.enum(["listing", "room"]) }))
+  .handler(async ({ data }): Promise<Response> => {
+    const db = await adminClient("listings");
+    const { src } = must<{ src: string }>(
+      await db
+        .from(data.kind === "listing" ? "listing_photos" : "room_photos")
+        .select("src")
+        .eq("id", data.id)
+        .single(),
+    );
+    if (!isOwnPhotoUrl(src)) throw new Error("This photo isn't stored with Instay Homes.");
+    const photo = await fetch(src, { redirect: "error", signal: AbortSignal.timeout(20_000) });
+    const type = photo.headers.get("content-type") ?? "";
+    if (!photo.ok || !type.startsWith("image/"))
+      throw new Error(`The photo couldn't be loaded (HTTP ${photo.status}).`);
+    return new Response(photo.body, {
+      headers: { "content-type": type, "cache-control": "private, no-store" },
+    });
+  });
+
 export const createListingFn = createServerFn({ method: "POST" })
   .inputValidator(createListingSchema)
   .handler(async ({ data }): Promise<Listing> => {

@@ -56,7 +56,8 @@ const steps = [
 export function WelcomeCard() {
   const [open, setOpen] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const quiet = path === "/login" || path.startsWith("/claim");
+  // Not over the plans page either: it would cover the home they are asking about.
+  const quiet = path === "/login" || path === "/plans" || path.startsWith("/claim");
 
   useEffect(() => {
     if (readRaw(SEEN_KEY)) return;

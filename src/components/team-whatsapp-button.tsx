@@ -7,7 +7,6 @@ import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { cn } from "@/lib/utils";
 
 function openingMessage(path: string): string {
-  if (path === "/plans") return "Hi Instay Homes, I have a question before I pay for access.";
   if (path === "/pricing") return "Hi Instay Homes, I have a question about your pricing.";
   return "Hi Instay Homes, I have a question.";
 }
@@ -15,7 +14,8 @@ function openingMessage(path: string): string {
 export function TeamWhatsAppButton() {
   const path = useRouterState({ select: (state) => state.location.pathname });
   const posthog = usePostHog();
-  if (path === "/listing" || path.startsWith("/listing/")) return null;
+  // The plans page has its own WhatsApp buttons, which this one would cover.
+  if (path === "/listing" || path.startsWith("/listing/") || path === "/plans") return null;
   const href = teamChatLink(openingMessage(path));
   if (!href) return null;
   return (

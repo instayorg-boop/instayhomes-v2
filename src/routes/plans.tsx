@@ -2,6 +2,18 @@ import { canonical } from "@/lib/seo";
 import { CheckoutPreview } from "@/components/checkout-preview";
 import { PlanPicker } from "@/components/plan-picker";
 import {
+  canRemind,
+  GoingBackSheet,
+  markReminderOffered,
+  OfferIntro,
+  reminderOffered,
+  RemindMe,
+  SendToParent,
+  quietLink,
+  RefundNote,
+  TakenPromise,
+} from "@/components/home-offer";
+import {
   AGENT_VIEWING_FEE,
   EXAMPLE_VIEWINGS,
   billingLine,
@@ -20,7 +32,14 @@ import { TickList } from "@/components/page-bits";
 import { AccessReassurance } from "@/components/access-explainer";
 import { PlanCard, PlanTick } from "@/components/plan-card";
 import { RentCurrencyControl } from "@/components/rent-currency";
-import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  useBlocker,
+  useCanGoBack,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
 import {
   ArrowLeft,
   Check,
@@ -123,6 +142,8 @@ type PlansSearch = {
   view?: "plans" | undefined;
   preview?: "checkout" | undefined;
   promo?: string | undefined;
+  /** Second step for a student asking about a home: choose the plan, sign up and pay. */
+  step?: "pay" | undefined;
 };
 
 const str = (value: unknown) => (typeof value === "string" ? value : undefined);
@@ -136,6 +157,7 @@ export const Route = createFileRoute("/plans")({
     view: search["view"] === "plans" ? "plans" : undefined,
     preview: search["preview"] === "checkout" ? "checkout" : undefined,
     promo: str(search["promo"]),
+    step: search["step"] === "pay" ? "pay" : undefined,
   }),
   head: () => ({
     links: [canonical("/plans")],
@@ -236,6 +258,42 @@ function PlansContent() {
   const [result, setResult] = useState<Result | null>(null);
   const [intlRequest, setIntlRequest] = useState<IntlRequest | null>(null);
   const posthog = usePostHog();
+
+  // Leaving "is there space" without choosing offers a January reminder, once per visit.
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+  const spaceStep =
+    search.step !== "pay" &&
+    search.view !== "plans" &&
+    basePlan.id !== "international" &&
+    status.state === "none" &&
+    !result &&
+    !intlRequest
+      ? home
+      : null;
+  const leaving = useRef(false);
+  const exit = useBlocker({
+    shouldBlockFn: ({ next, action }) => {
+      const goingBack = action === "BACK" || leaving.current;
+      leaving.current = false;
+      if (!spaceStep || !goingBack || next.pathname === "/plans") return false;
+      if (!canRemind() || reminderOffered()) return false;
+      markReminderOffered();
+      posthog?.capture("plans_going_back_shown", { home_id: spaceStep.id });
+      return true;
+    },
+    enableBeforeUnload: false,
+    withResolver: true,
+  });
+  // Real back steps, so the phone's back button never returns to a page they already left.
+  const leave = () => {
+    leaving.current = true;
+    if (canGoBack) router.history.back();
+    else router.history.replace(returnTo);
+  };
+  const historyIndex = () =>
+    (router.history.location.state as { __TSR_index?: number }).__TSR_index ?? 0;
+  const spaceIndex = useRef<number | null>(null);
 
   // The payment's answer: record its outcome, then show the matching screen.
   const handleResult = (next: Result) => {
@@ -360,7 +418,23 @@ function PlansContent() {
   return (
     <Shell
       returnTo={returnTo}
-      onBack={search.view === "plans" ? () => setView({ view: undefined }) : undefined}
+      onBack={
+        search.view === "plans"
+          ? () => setView({ view: undefined })
+          : search.step === "pay"
+            ? () => {
+                const steps = spaceIndex.current === null ? 0 : spaceIndex.current - historyIndex();
+                if (steps < 0) router.history.go(steps);
+                else
+                  void navigate({
+                    search: (prev) => ({ ...prev, step: undefined }),
+                    replace: true,
+                  });
+              }
+            : spaceStep
+              ? leave
+              : undefined
+      }
     >
       {search.view === "plans" ? (
         <ComparePlans
@@ -379,10 +453,24 @@ function PlansContent() {
           returnTo={returnTo}
           promo={promo ? search.promo?.toUpperCase() : undefined}
           onPromo={(code) => setView({ promo: code })}
+          onContinue={() => {
+            spaceIndex.current = historyIndex();
+            void navigate({ search: (prev) => ({ ...prev, step: "pay" }) });
+          }}
           onChangePlan={() => setView({ view: "plans" })}
           onSwitchPlan={(id) => setView({ plan: id })}
           onIntlRequest={setIntlRequest}
           onResult={handleResult}
+        />
+      )}
+      {home && (
+        <GoingBackSheet
+          home={home}
+          open={exit.status === "blocked"}
+          onLeave={(choice) => {
+            posthog?.capture("plans_going_back_answered", { choice, home_id: home.id });
+            exit.proceed?.();
+          }}
         />
       )}
     </Shell>
@@ -410,6 +498,7 @@ function PayScreen({
   returnTo,
   promo,
   onPromo,
+  onContinue,
   onChangePlan,
   onSwitchPlan,
   onIntlRequest,
@@ -426,6 +515,8 @@ function PayScreen({
   authLoading: boolean;
   promo: string | undefined;
   onPromo: (code: string | undefined) => void;
+  /** On from "is there space" to the plan and payment. */
+  onContinue: () => void;
   onChangePlan: () => void;
   onResult: (result: Result) => void;
 }) {
@@ -694,6 +785,13 @@ function PayScreen({
   }, [authUserId, pending, plan.id, resumeAttempt]);
 
   const isIntl = plan.id === "international";
+  const { step } = Route.useSearch();
+  // A student asking about a home gets two short steps: is there space (offerB),
+  // then the plan, signing up and paying (payStep).
+  const inOffer = status.state === "none" && (!isIntl || step === "pay") ? home : null;
+  const offerB = step === "pay" ? null : inOffer;
+  const payStep = step === "pay" && Boolean(inOffer);
+  const lowestPrice = plans.find((option) => option.id === featuredPlanId)?.price ?? plan.price;
   // Students not ready to pay can ask the team first, naming the home they came from.
   const askLink = teamChatLink(
     home
@@ -894,79 +992,153 @@ function PayScreen({
           )}
 
           {!isIntl && <RenewNote status={status} />}
-          <h1 className="type-page mt-5">
-            {isIntl
-              ? "Talk to our team"
-              : status.state === "none"
-                ? "Get your 30-day access pass"
-                : "Renew your access pass"}
-          </h1>
-          <p className="mt-1 text-muted-foreground">
-            {isIntl
-              ? intlPromise
-              : "Pay once with mobile money. Chat with every landlord for 30 days. Nothing renews."}
-          </p>
-
-          <fieldset disabled={pending} className="contents">
-            <PlanPicker value={plan.id} onChange={onSwitchPlan} onCompare={onChangePlan} />
-          </fieldset>
-
-          <fieldset disabled={pending} className="contents">
-            {/* One row: what it is and what it costs. The features are behind "Change". */}
-            <div className="mt-4 overflow-hidden rounded-2xl border bg-card">
-              <div className="flex items-center justify-between gap-4 p-4">
-                <div className="min-w-0">
-                  <p className="type-stat">
-                    {plan.price}
-                    {fullPrice !== plan.price && (
-                      <s className="ml-2 align-middle font-sans text-sm font-normal text-muted-foreground">
-                        {fullPrice}
-                      </s>
-                    )}
-                    <span className="ml-1 align-middle font-sans text-xs font-medium text-muted-foreground">
-                      {plan.currency}
-                    </span>
+          {offerB ? (
+            <>
+              <OfferIntro home={offerB} room={room} />
+              <TakenPromise />
+            </>
+          ) : payStep ? (
+            <fieldset disabled={pending} className="contents">
+              <h1 className="type-page mt-5">
+                {isIntl ? "Choose your plan" : "Choose your plan and pay"}
+              </h1>
+              <p className="mt-1 text-muted-foreground">
+                {isIntl
+                  ? "You pay nothing today. We help you choose a home first, then send you an invoice."
+                  : "One payment with mobile money for 30 days. Nothing renews."}
+              </p>
+              <PlanPicker local value={plan.id} onChange={onSwitchPlan} onCompare={onChangePlan} />
+              {!isIntl && (
+                <>
+                  <p className="mt-3 rounded-xl bg-muted px-4 py-3 text-[13px] text-muted-foreground">
+                    Street agents often charge K{AGENT_VIEWING_FEE} a gate. {EXAMPLE_VIEWINGS}{" "}
+                    viewings is about K{AGENT_VIEWING_FEE * EXAMPLE_VIEWINGS}. You pay {plan.price}{" "}
+                    once.
                   </p>
-                  <h2 className="mt-1 text-[13px] text-muted-foreground">
-                    {plan.name} · {isIntl ? intlBilling : billingLine}
-                  </h2>
-                </div>
-              </div>
-              <PlanIncludes features={planPitch[plan.id].features} />
-              {plan.id === featuredPlanId && (
-                <p className="border-t bg-tint px-4 py-3 text-[13px] text-primary">
-                  Street agents often charge K{AGENT_VIEWING_FEE} a gate. {EXAMPLE_VIEWINGS}{" "}
-                  viewings is about K{AGENT_VIEWING_FEE * EXAMPLE_VIEWINGS}. You pay {fullPrice}{" "}
-                  once.
-                </p>
+                  <PayPromo applied={promo} onApply={onPromo} planId={plan.id as PlanId} />
+                  <RefundNote />
+                </>
               )}
-            </div>
+            </fieldset>
+          ) : (
+            <>
+              <h1 className="type-page mt-5">
+                {isIntl
+                  ? "Talk to our team"
+                  : status.state === "none"
+                    ? "Get your 30-day access pass"
+                    : "Renew your access pass"}
+              </h1>
+              <p className="mt-1 text-muted-foreground">
+                {isIntl
+                  ? intlPromise
+                  : "Pay once with mobile money. Chat with every landlord for 30 days. Nothing renews."}
+              </p>
 
-            {!isIntl && <PayPromo applied={promo} onApply={onPromo} planId={plan.id as PlanId} />}
-          </fieldset>
+              <fieldset disabled={pending} className="contents">
+                <PlanPicker value={plan.id} onChange={onSwitchPlan} onCompare={onChangePlan} />
+              </fieldset>
+
+              <fieldset disabled={pending} className="contents">
+                {/* One row: what it is and what it costs. The features are behind "Change". */}
+                <div className="mt-4 overflow-hidden rounded-2xl border bg-card">
+                  <div className="flex items-center justify-between gap-4 p-4">
+                    <div className="min-w-0">
+                      <p className="type-stat">
+                        {plan.price}
+                        {fullPrice !== plan.price && (
+                          <s className="ml-2 align-middle font-sans text-sm font-normal text-muted-foreground">
+                            {fullPrice}
+                          </s>
+                        )}
+                        <span className="ml-1 align-middle font-sans text-xs font-medium text-muted-foreground">
+                          {plan.currency}
+                        </span>
+                      </p>
+                      <h2 className="mt-1 text-[13px] text-muted-foreground">
+                        {plan.name} · {isIntl ? intlBilling : billingLine}
+                      </h2>
+                    </div>
+                  </div>
+                  <PlanIncludes features={planPitch[plan.id].features} />
+                  {plan.id === featuredPlanId && (
+                    <p className="border-t bg-tint px-4 py-3 text-[13px] text-primary">
+                      Street agents often charge K{AGENT_VIEWING_FEE} a gate. {EXAMPLE_VIEWINGS}{" "}
+                      viewings is about K{AGENT_VIEWING_FEE * EXAMPLE_VIEWINGS}. You pay {fullPrice}{" "}
+                      once.
+                    </p>
+                  )}
+                </div>
+
+                {!isIntl && (
+                  <PayPromo applied={promo} onApply={onPromo} planId={plan.id as PlanId} />
+                )}
+              </fieldset>
+            </>
+          )}
         </div>
 
         <div>
           <fieldset disabled={pending} className="contents">
-            {authLoading ? (
+            {offerB ? (
+              <div className="mt-5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    posthog?.capture("plans_pay_step_opened", { home_id: offerB.id });
+                    onContinue();
+                  }}
+                  className={mainButton}
+                >
+                  Get access from {lowestPrice}
+                </button>
+                <p className="mt-2 text-center text-[13px] text-muted-foreground">
+                  Message every landlord for 30 days. Viewings are free.
+                </p>
+                <RemindMe
+                  home={offerB}
+                  onClick={() =>
+                    posthog?.capture("plans_not_ready_clicked", {
+                      action: "remind",
+                      home_id: offerB.id,
+                    })
+                  }
+                />
+              </div>
+            ) : authLoading ? (
               <div className="mt-6 h-[116px]" aria-busy="true" aria-label="Checking your login" />
             ) : !user ? (
               <div className="mt-5">
                 <button type="button" onClick={() => setEmailOpen(true)} className={mainButton}>
-                  <Mail className="size-4" /> Sign up or log in
+                  {payStep ? (
+                    <>
+                      {isIntl
+                        ? "Continue as an international student"
+                        : `Continue with ${plan.price}`}
+                    </>
+                  ) : (
+                    <>
+                      <Mail className="size-4" /> Sign up or log in
+                    </>
+                  )}
                 </button>
                 <p className="mt-3 text-center text-[13px] text-muted-foreground">
-                  Your pass and receipt are saved to your account. It takes under a minute, and you
-                  stay on this page to pay.
+                  {payStep && isIntl
+                    ? "Sign up first, then tell us your university, budget and when you arrive."
+                    : payStep
+                      ? "Sign up with your email first. Your receipt goes there and you stay on this page to pay."
+                      : "Your pass and receipt are saved to your account. It takes under a minute, and you stay on this page to pay."}
                 </p>
-                <p className="mt-3 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1.5">
-                    <MtnLogo className="size-5" />
-                    <AirtelLogo className="size-5" />
-                    <ZamtelLogo className="size-5" />
-                  </span>
-                  Next: pay {plan.price} with mobile money
-                </p>
+                {!isIntl && (
+                  <p className="mt-3 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5">
+                      <MtnLogo className="size-5" />
+                      <AirtelLogo className="size-5" />
+                      <ZamtelLogo className="size-5" />
+                    </span>
+                    Next: pay {plan.price} with mobile money
+                  </p>
+                )}
               </div>
             ) : isIntl ? (
               <IntlRequestForm
@@ -1080,7 +1252,7 @@ function PayScreen({
                 >
                   <NetworkHint phone={phone} remembered={remembered} />
                 </p>
-                {!isCard && (
+                {!isCard && !payStep && (
                   <ol className="mt-3 list-decimal space-y-0.5 rounded-lg bg-muted/60 py-2.5 pl-8 pr-3 text-[13px] leading-5 text-muted-foreground">
                     <li>Tap Pay below</li>
                     <li>Approve the prompt on your phone</li>
@@ -1118,9 +1290,13 @@ function PayScreen({
             )}
           </fieldset>
 
-          <SignInSheet open={emailOpen} onOpenChange={setEmailOpen} />
+          <SignInSheet
+            open={emailOpen}
+            onOpenChange={setEmailOpen}
+            messageLandlord={payStep && !isIntl}
+          />
 
-          {user && !isIntl && (
+          {user && !isIntl && !offerB && (
             <>
               <dl className="mt-4 space-y-2 rounded-xl bg-muted/60 p-3.5 text-sm tabular-nums">
                 <div className="flex items-baseline justify-between gap-3">
@@ -1132,14 +1308,18 @@ function PayScreen({
                     {plan.price}
                   </dd>
                 </div>
-                <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-muted-foreground">Viewing fees</dt>
-                  <dd className="font-medium text-success">K0</dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-muted-foreground">Agent fees</dt>
-                  <dd className="font-medium text-success">K0</dd>
-                </div>
+                {!payStep && (
+                  <>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="text-muted-foreground">Viewing fees</dt>
+                      <dd className="font-medium text-success">K0</dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="text-muted-foreground">Agent fees</dt>
+                      <dd className="font-medium text-success">K0</dd>
+                    </div>
+                  </>
+                )}
                 <div className="flex items-baseline justify-between gap-3 border-t pt-2 font-semibold">
                   <dt>Total today</dt>
                   <dd className="text-lg">{plan.price}</dd>
@@ -1205,23 +1385,44 @@ function PayScreen({
             </>
           )}
 
-          {!isIntl && askLink && (
-            <a
-              href={askLink}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() =>
-                posthog?.capture("plans_whatsapp_clicked", {
-                  plan_id: plan.id,
-                  home_id: home?.id,
-                  signed_in: Boolean(user),
-                })
-              }
-              className={cn(outlineButton, "mt-4")}
-            >
-              <WhatsAppIcon className="size-4 text-[#128C4A]" /> Not sure yet? Ask us on WhatsApp
-            </a>
-          )}
+          <div className={cn(offerB && "mt-3 flex flex-wrap items-center justify-center gap-x-4")}>
+            {offerB && (
+              <SendToParent
+                home={offerB}
+                price={lowestPrice}
+                onClick={() =>
+                  posthog?.capture("plans_not_ready_clicked", {
+                    action: "parent",
+                    home_id: offerB.id,
+                  })
+                }
+              />
+            )}
+            {(!isIntl || payStep) && askLink && (
+              <a
+                href={askLink}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() =>
+                  posthog?.capture("plans_whatsapp_clicked", {
+                    plan_id: plan.id,
+                    home_id: home?.id,
+                    signed_in: Boolean(user),
+                  })
+                }
+                className={
+                  offerB
+                    ? quietLink
+                    : inOffer
+                      ? cn(button.ghost, "mt-2 w-full")
+                      : cn(outlineButton, "mt-4")
+                }
+              >
+                {!offerB && <WhatsAppIcon className="size-4 text-[#128C4A]" />}{" "}
+                {inOffer ? "Have a question? Ask us" : "Not sure yet? Ask us on WhatsApp"}
+              </a>
+            )}
+          </div>
         </div>
       </div>
     </form>
@@ -1725,7 +1926,7 @@ function Shell({
     <div className="min-h-svh bg-background text-foreground">
       <div className="px-4 pt-4 sm:px-6">
         {onBack ? (
-          <button type="button" onClick={onBack} aria-label="Back to payment" className={back}>
+          <button type="button" onClick={onBack} aria-label="Back" className={back}>
             <ArrowLeft className="size-4" />
           </button>
         ) : (
@@ -1744,9 +1945,12 @@ function Shell({
 function SignInSheet({
   open,
   onOpenChange,
+  messageLandlord = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** They tapped "Message the landlord", so the form says why it is asking them to sign up. */
+  messageLandlord?: boolean;
 }) {
   const isMobile = useIsMobile();
   const [Title, Description] = isMobile
@@ -1757,7 +1961,11 @@ function SignInSheet({
       onSignedIn={() => onOpenChange(false)}
       heading={(title, description) => (
         <div>
-          <Title className="type-subtitle">{title}</Title>
+          <Title className="type-subtitle">
+            {messageLandlord && title === "Create your account"
+              ? "Create your account to message the landlord"
+              : title}
+          </Title>
           <Description className="mt-1 text-sm text-muted-foreground">{description}</Description>
         </div>
       )}

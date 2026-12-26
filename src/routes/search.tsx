@@ -38,6 +38,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { markNotFound } from "@/lib/not-found-status";
 import { rememberSearch } from "@/lib/recent";
 import {
   useUniversities,
@@ -131,8 +132,11 @@ export const Route = createFileRoute("/search")({
         : Promise.resolve(null),
       deps.university ? fetchPublishedPosts() : Promise.resolve(null),
     ]);
+    const universities = db ? toPublicUniversities(db) : null;
+    if (deps.university && universities && !universityById(deps.university, universities))
+      markNotFound();
     return {
-      universities: db ? toPublicUniversities(db) : null,
+      universities,
       homes,
       posts: publicGuides(posts)
         .sort((a, b) => POST_ORDER.indexOf(a.category) - POST_ORDER.indexOf(b.category))

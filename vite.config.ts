@@ -14,8 +14,13 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 // own hosts may be resized. Keep sizes in step with SHARE_IMAGE_WIDTHS. The wrapper's type lists
 // only a few nitro options, but it passes all of them to nitro, whose Vercel preset merges
 // `vercel.config` into the build's config.json.
-const shareImageResizer = {
+//
+// The server runs in Frankfurt, next to the Supabase database (eu-central-1): each page makes
+// several database reads in a row, so from Vercel's default (Washington) every page waited on
+// repeated trips across the Atlantic. Keep the two together if the database ever moves.
+const vercelOptions = {
   vercel: {
+    functions: { regions: ["fra1"] },
     config: {
       images: {
         sizes: [640, 1200],
@@ -34,5 +39,5 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
-  nitro: shareImageResizer,
+  nitro: vercelOptions,
 });

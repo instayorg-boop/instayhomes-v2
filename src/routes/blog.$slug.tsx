@@ -1,4 +1,5 @@
 import { abs, articleLd, breadcrumbLd, canonical, shareImage } from "@/lib/seo";
+import { markNotFound } from "@/lib/not-found-status";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -31,9 +32,13 @@ import {
 export const Route = createFileRoute("/blog/$slug")({
   // Read on the server (anon read of published posts) so the first HTML has the article and its
   // meta. Without a database, or if it can't be read, there are no articles.
-  loader: async (): Promise<{ guides: Guide[] }> => ({
-    guides: publicGuides(await fetchPublishedPosts()),
-  }),
+  loader: async ({ params }): Promise<{ guides: Guide[] }> => {
+    const posts = await fetchPublishedPosts();
+    const guides = publicGuides(posts);
+    // Only when the posts were read: a failed read is not a missing article.
+    if (posts && !guideBySlug(params.slug, guides)) markNotFound();
+    return { guides };
+  },
   head: ({ params, loaderData }) => {
     const guide = guideBySlug(params.slug, loaderData?.guides);
     return {

@@ -2,7 +2,8 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
-import { legacyUniversityRedirect } from "./lib/university-pages";
+import { applyNotFoundStatus } from "./lib/not-found-header";
+import { legacyUniversityRedirect, oldSiteRedirect } from "./lib/university-pages";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -51,15 +52,16 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     // Old university addresses (/search?university=unza) moved for good to
-    // /student-accommodation/unza, so search engines carry their ranking over.
+    // /student-accommodation/unza, and the previous site's addresses moved too, so search
+    // engines carry their ranking over.
     if (request.method === "GET" || request.method === "HEAD") {
-      const moved = legacyUniversityRedirect(request.url);
+      const moved = legacyUniversityRedirect(request.url) ?? oldSiteRedirect(request.url);
       if (moved) return new Response(null, { status: 301, headers: { Location: moved } });
     }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return applyNotFoundStatus(await normalizeCatastrophicSsrResponse(response));
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

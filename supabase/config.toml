@@ -16,6 +16,11 @@ verify_jwt = true
 [functions.send-launch-sms]
 verify_jwt = true
 
+# Checks the student's sign-in itself, so an expired or missing sign-in reaches the function and
+# its reason is saved in payment_failures instead of being refused before any code runs.
+[functions.lipila-payments]
+verify_jwt = false
+
 [functions.lipila-webhook]
 verify_jwt = false
 

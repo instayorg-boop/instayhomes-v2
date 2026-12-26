@@ -96,17 +96,36 @@ async function call(url: string, init?: RequestInit): Promise<PaymentView> {
     throw new PaymentError(
       body.error ?? "We couldn't confirm whether the payment request started. Check your phone.",
       res.status,
+      serverReason(body, res.status),
     );
   return body as PaymentView;
+}
+
+/** What the server actually said, for analytics: our own message, or the gateway's. */
+function serverReason(body: unknown, status: number): string {
+  const record = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const text = [record["error"], record["message"], record["msg"]].find(
+    (value): value is string => typeof value === "string" && value.trim() !== "",
+  );
+  return `${text ?? "No message"} (HTTP ${status})`.slice(0, 300);
 }
 
 export class PaymentError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** The server's own words and HTTP status, for analytics. Not shown to students. */
+    readonly detail: string = `${message} (HTTP ${status})`,
   ) {
     super(message);
   }
+}
+
+/** A short reason for analytics, from a thrown error or a failed payment's saved reason. */
+export function failureDetail(error: unknown): string {
+  if (error instanceof PaymentError) return error.detail;
+  if (error instanceof Error) return `${error.name}: ${error.message}`.slice(0, 300);
+  return String(error).slice(0, 300);
 }
 
 export const paymentStartMayHaveReachedProvider = (error: unknown) =>

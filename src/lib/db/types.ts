@@ -790,6 +790,58 @@ export type Database = {
         Update: { amount?: number; plan?: string; updated_at?: string; updated_by?: string | null };
         Relationships: [];
       };
+      payment_failures: {
+        Row: {
+          amount: number | null;
+          claimed_user_id: string | null;
+          created_at: string;
+          email: string | null;
+          http_status: number | null;
+          id: string;
+          method: string | null;
+          phone_entered: string | null;
+          plan: string | null;
+          promo_code: string | null;
+          reason: string;
+          reference: string | null;
+          stage: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount?: number | null;
+          claimed_user_id?: string | null;
+          created_at?: string;
+          email?: string | null;
+          http_status?: number | null;
+          id?: string;
+          method?: string | null;
+          phone_entered?: string | null;
+          plan?: string | null;
+          promo_code?: string | null;
+          reason: string;
+          reference?: string | null;
+          stage: string;
+          user_id?: string | null;
+        };
+        Update: {
+          amount?: number | null;
+          claimed_user_id?: string | null;
+          created_at?: string;
+          email?: string | null;
+          http_status?: number | null;
+          id?: string;
+          method?: string | null;
+          phone_entered?: string | null;
+          plan?: string | null;
+          promo_code?: string | null;
+          reason?: string;
+          reference?: string | null;
+          stage?: string;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
       payments: {
         Row: {
           amount: number;

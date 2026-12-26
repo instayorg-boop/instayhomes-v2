@@ -9,6 +9,14 @@ import {
   type PlanId,
 } from "../_shared/core.ts";
 import { isRecordValue, lipilaRequest, settleLipila } from "../_shared/lipila.ts";
+import {
+  errorText,
+  providerReason,
+  recordPaymentFailure,
+  unverifiedUserId,
+  type FailureContext,
+  type FailureStage,
+} from "../_shared/payment-failures.ts";
 
 /**
  * Card checkout is paused while Lipila looks into card payments that were charged but reported
@@ -111,9 +119,40 @@ Deno.serve(async (req) => {
   }
 
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  const { data: auth } = token ? await sb.auth.getUser(token) : { data: { user: null } };
+  // The anon key is not a person's sign-in, so treat it like no token.
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const personToken = token && token !== anonKey ? token : "";
+  const { data: auth, error: authError } = personToken
+    ? await sb.auth.getUser(personToken)
+    : { data: { user: null }, error: null };
   const user = auth.user;
-  if (!user) return json({ error: "Sign in to pay." }, 401);
+
+  // Everything known about this attempt so far, saved with the reason if it fails.
+  const attempt: FailureContext = {};
+  const refuse = async (
+    stage: FailureStage,
+    error: string,
+    status: number,
+    reason: string = error,
+  ) => {
+    if (req.method === "POST") await recordPaymentFailure(sb, stage, reason, status, attempt);
+    return json({ error }, status);
+  };
+
+  if (!user) {
+    attempt.claimedUserId = personToken ? unverifiedUserId(personToken) : null;
+    return refuse(
+      "auth",
+      "Sign in to pay.",
+      401,
+      personToken
+        ? `Sign-in was rejected (it may have expired): ${authError?.message ?? "no user for this token"}`
+        : "No sign-in was sent with the payment request.",
+    );
+  }
+  attempt.userId = user.id;
+  attempt.email = user.email ?? null;
+  let rowCreated = false;
 
   try {
     if (req.method === "GET") {
@@ -136,36 +175,64 @@ Deno.serve(async (req) => {
     if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
     const body: unknown = await req.json().catch(() => null);
-    if (!isRecordValue(body)) return json({ error: "Invalid payment request." }, 400);
+    if (!isRecordValue(body)) {
+      return refuse(
+        "request",
+        "Invalid payment request.",
+        400,
+        "The request body wasn't readable JSON.",
+      );
+    }
     const planId = body.plan as PlanId;
-    const plan = PLANS[planId];
-    if (!plan) return json({ error: "That plan can't be paid for here." }, 400);
     const isCard = body.method === "card";
+    attempt.plan = typeof body.plan === "string" ? body.plan : null;
+    attempt.method = isCard ? "card" : "mobile-money";
+    attempt.phoneEntered = isCard ? null : String(body.phone ?? "");
+    const plan = PLANS[planId];
+    if (!plan) {
+      return refuse(
+        "request",
+        "That plan can't be paid for here.",
+        400,
+        `Unknown plan "${String(body.plan ?? "").slice(0, 40)}".`,
+      );
+    }
+    // Read the price first so a refused attempt is saved with what it would have cost.
+    let amount = await planAmount(sb, planId);
+    attempt.amount = amount;
     if (isCard && CARD_PAYMENTS_PAUSED) {
-      return json(
-        { error: "Card payments are coming soon. Please pay with mobile money for now." },
+      return refuse(
+        "validation",
+        "Card payments are coming soon. Please pay with mobile money for now.",
         400,
       );
     }
     const phone = isCard ? null : parsePhone(String(body.phone ?? ""));
     if (!isCard && !phone) {
-      return json({ error: "Enter a valid MTN, Airtel or Zamtel number." }, 400);
+      return refuse(
+        "validation",
+        "Enter a valid MTN, Airtel or Zamtel number.",
+        400,
+        "The number isn't a Zambian MTN, Airtel or Zamtel mobile number.",
+      );
     }
     const customer = isCard ? parseCardCustomer(body.customer) : null;
     if (isCard && !customer) {
-      return json({ error: "Fill in your name, phone, address, city and postal code." }, 400);
+      return refuse("validation", "Fill in your name, phone, address, city and postal code.", 400);
     }
     const email = String(body.email || user.email || "").trim();
+    attempt.email = email || attempt.email;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      return json({ error: "Enter a valid email for your receipt." }, 400);
+      return refuse("validation", "Enter a valid email for your receipt.", 400);
     }
 
-    let amount = await planAmount(sb, planId);
     const promo = body.promo ? String(body.promo).trim().toUpperCase() : null;
+    attempt.promoCode = promo;
     if (promo) {
       const result = await quote(sb, promo, planId);
-      if ("error" in result) return json({ error: result.error }, 400);
+      if ("error" in result) return refuse("promo", result.error, 400);
       amount = result.amount;
+      attempt.amount = amount;
     }
 
     // A recent identical mobile-money request is returned instead of prompting the phone twice.
@@ -173,6 +240,7 @@ Deno.serve(async (req) => {
     // same instant cannot both create a payment. Card attempts always start fresh: the checkout
     // link is not stored.
     const reference = `LP-${crypto.randomUUID()}`;
+    attempt.reference = reference;
     if (phone) {
       const { data: claim, error: claimError } = await sb.rpc("claim_mobile_payment", {
         p_user_id: user.id,
@@ -188,6 +256,7 @@ Deno.serve(async (req) => {
       if (claimError) throw claimError;
       const row = Array.isArray(claim) ? claim[0] : claim;
       if (!row) throw new Error("claim_mobile_payment returned nothing");
+      rowCreated = Boolean(row.created);
       if (!row.created) {
         const { data: open, error: openError } = await sb
           .from("payments")
@@ -211,6 +280,7 @@ Deno.serve(async (req) => {
         reference,
       });
       if (insertError) throw insertError;
+      rowCreated = true;
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -262,9 +332,9 @@ Deno.serve(async (req) => {
     const responseReference = responseBody?.referenceId;
     if (!result.ok && result.status < 500) {
       const reason =
-        typeof responseBody?.message === "string"
+        typeof responseBody?.message === "string" && responseBody.message.trim()
           ? responseBody.message
-          : "We couldn't send the payment request.";
+          : providerReason(result.status, result.body);
       await sb.rpc("fail_payment", { p_reference: reference, p_reason: reason });
     } else if (!responseBody) {
       console.error("Lipila returned no readable collection response", {
@@ -296,6 +366,18 @@ Deno.serve(async (req) => {
       }
     }
 
+    if ((!result.ok && result.status >= 500) || !responseBody) {
+      // Lipila broke or gave no readable answer. The prompt may still have been sent, so the
+      // payment stays pending for the status checks; the reason is saved for the team.
+      await recordPaymentFailure(
+        sb,
+        "provider",
+        `No clear answer from Lipila when starting the payment, left pending: ${providerReason(result.status, result.body)}`,
+        result.status,
+        attempt,
+      );
+    }
+
     let redirectUrl: string | null = null;
     if (isCard) {
       redirectUrl = checkoutUrl(responseBody?.cardRedirectionUrl);
@@ -319,8 +401,22 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error("Lipila payment request failed", {
       method: req.method,
-      error: error instanceof Error ? error.message : String(error),
+      error: errorText(error),
     });
+    if (req.method === "POST") {
+      // Before the payments row exists nothing was sent to the phone. After it, the prompt may
+      // have gone out, so the payment is left pending for the status checks to settle.
+      if (!rowCreated) attempt.reference = null;
+      await recordPaymentFailure(
+        sb,
+        rowCreated ? "unexpected" : "database",
+        rowCreated
+          ? `Error after the payment was saved, left pending: ${errorText(error)}`
+          : `Error before the payment was saved: ${errorText(error)}`,
+        500,
+        attempt,
+      );
+    }
     return json(
       {
         error:

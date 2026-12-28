@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const plan = PLANS[body.plan as PlanId];
     if (!plan) return json({ error: "That plan can't be paid for here." }, 400);
-    const phone = parsePhone(String(body.phone ?? ""));
+    const phone = parsePhone(String(body.phone ?? ""), body.network);
     if (!phone) return json({ error: "Enter a valid MTN, Airtel or Zamtel number." }, 400);
     const email = String(body.email || user.email || "").trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Enter a valid email for your receipt." }, 400);

@@ -11,6 +11,7 @@ import {
   formatKwacha,
   fromPrice,
   homeById,
+  isFullyBooked,
   isListed,
   useCatalog,
 } from "@/lib/homes";
@@ -156,12 +157,15 @@ export function MessagedLandlords({
                   <span className="block truncate text-xs text-muted-foreground">
                     {removed
                       ? "No longer listed"
-                      : `${home.landlord.firstName || "Landlord"} · messaged ${ago(at)}`}
+                      : isFullyBooked(home)
+                        ? "Fully booked"
+                        : `${home.landlord.firstName || "Landlord"} · messaged ${ago(at)}`}
                   </span>
                 </span>
               </Link>
               {plan &&
                 !removed &&
+                !isFullyBooked(home) &&
                 (home.landlord.whatsapp ? (
                   <a
                     href={whatsappLink({

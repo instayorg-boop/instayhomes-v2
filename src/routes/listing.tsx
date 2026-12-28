@@ -31,7 +31,12 @@ import { TenantProtectionLink } from "@/components/tenant-protection";
 import { tiktokTrack } from "@/lib/tiktok-pixel";
 import { SiteHeader } from "@/components/site-header";
 import { Availability } from "@/components/availability";
-import { PlusHint, useContactLandlord, whatsappButton } from "@/components/contact-landlord";
+import {
+  fullButton,
+  PlusHint,
+  useContactLandlord,
+  whatsappButton,
+} from "@/components/contact-landlord";
 import { WhyPayLink } from "@/components/why-pay-link";
 import { AccessReassurance, ViewingSteps } from "@/components/access-explainer";
 import { VideoPlayer, VideoTile, VideoTourButton } from "@/components/video-tour";
@@ -49,6 +54,7 @@ import {
   homeById,
   homeCard,
   isCatalogReady,
+  isFullyBooked,
   openRooms as homeOpenRooms,
   placeName,
   searchHomes,
@@ -74,7 +80,7 @@ import {
   roomDepositAmount,
   parseKwachaAmount,
   roomPriceBasis,
-  walkingMinutes,
+  travelTimeLabel,
 } from "@/lib/rental-clarity";
 
 const DEFAULT_OFFERS = [
@@ -409,6 +415,8 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
   );
 
   const { contact, plan, sheet } = useContactLandlord(baseHome);
+  // A full home can't be contacted, so its buttons are greyed and say why when tapped.
+  const full = isFullyBooked(baseHome);
   const generalPhotos = home.photos;
   // The mobile swiper combines general and room photos; the desktop collage shows up to five items.
   const allPhotos = [...home.photos, ...home.rooms.flatMap((r) => r.images)].filter(
@@ -867,7 +875,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                     className="mt-4 grid gap-2 sm:grid-cols-2"
                     render={({ id, distance, campusName }) => {
                       const uni = universityById(id, allUniversities);
-                      const walk = walkingMinutes(distance);
+                      const travelTime = travelTimeLabel(distance);
                       const universityLabel = [uni?.name ?? id, campusName]
                         .filter(Boolean)
                         .join(" · ");
@@ -889,7 +897,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                               {distance && (
                                 <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground wrap-anywhere">
                                   {distance}
-                                  {walk ? ` · ~${walk} min walk` : ""}
+                                  {travelTime ? ` · ${travelTime}` : ""}
                                 </span>
                               )}
                             </span>
@@ -1005,24 +1013,41 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                   </p>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => contactAbout(null)}
-                  className={cn(whatsappButton, "mt-4 h-11 w-full text-[15px]")}
-                >
-                  {home.landlord.whatsapp || !plan ? (
-                    <WhatsAppIcon />
-                  ) : (
-                    <Phone className="size-4" />
-                  )}{" "}
-                  {contactLabel}
-                </button>
-                <PlusHint home={home} className="mt-2.5 justify-center text-center" />
-                <AccessReassurance className="mt-3 text-center" />
-                {!plan && (
-                  <p className="mt-1 text-center text-xs">
-                    <WhyPayLink />
-                  </p>
+                {full ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => contactAbout(null)}
+                      className={cn(fullButton, "mt-4 h-11 w-full text-[15px]")}
+                    >
+                      <WhatsAppIcon /> Chat with landlord
+                    </button>
+                    <p className="mt-2.5 text-pretty text-center text-xs text-muted-foreground">
+                      {FULL_NOTE}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => contactAbout(null)}
+                      className={cn(whatsappButton, "mt-4 h-11 w-full text-[15px]")}
+                    >
+                      {home.landlord.whatsapp || !plan ? (
+                        <WhatsAppIcon />
+                      ) : (
+                        <Phone className="size-4" />
+                      )}{" "}
+                      {contactLabel}
+                    </button>
+                    <PlusHint home={home} className="mt-2.5 justify-center text-center" />
+                    <AccessReassurance className="mt-3 text-center" />
+                    {!plan && (
+                      <p className="mt-1 text-center text-xs">
+                        <WhyPayLink />
+                      </p>
+                    )}
+                  </>
                 )}
 
                 <TenantProtectionLink
@@ -1056,12 +1081,18 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
       {/* Phone bar: starting price and the one action. */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden">
         <p className="mx-auto mb-2 max-w-lg text-pretty text-center text-xs leading-4 text-muted-foreground">
-          Pay once for access. Free viewings and landlord chats for every property. No agent or
-          viewing fees.
-          {!plan && (
+          {full ? (
+            FULL_NOTE
+          ) : (
             <>
-              {" "}
-              <WhyPayLink />
+              Pay once for access. Free viewings and landlord chats for every property. No agent or
+              viewing fees.
+              {!plan && (
+                <>
+                  {" "}
+                  <WhyPayLink />
+                </>
+              )}
             </>
           )}
         </p>
@@ -1082,27 +1113,37 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
               </span>
             </button>
           </div>
-          <button
-            type="button"
-            onClick={() => contactAbout(null)}
-            className={cn("shrink-0", whatsappButton, "h-11 px-5")}
-          >
-            {plan ? (
-              home.landlord.whatsapp ? (
-                <>
-                  <WhatsAppIcon /> Chat
-                </>
+          {full ? (
+            <button
+              type="button"
+              onClick={() => contactAbout(null)}
+              className={cn("shrink-0", fullButton, "h-11 px-5")}
+            >
+              <WhatsAppIcon /> Chat
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => contactAbout(null)}
+              className={cn("shrink-0", whatsappButton, "h-11 px-5")}
+            >
+              {plan ? (
+                home.landlord.whatsapp ? (
+                  <>
+                    <WhatsAppIcon /> Chat
+                  </>
+                ) : (
+                  <>
+                    <Phone className="size-4" /> Contact
+                  </>
+                )
               ) : (
                 <>
-                  <Phone className="size-4" /> Contact
+                  <WhatsAppIcon /> Choose access
                 </>
-              )
-            ) : (
-              <>
-                <WhatsAppIcon /> Choose access
-              </>
-            )}
-          </button>
+              )}
+            </button>
+          )}
         </div>
       </div>
 
@@ -1307,11 +1348,12 @@ function RoomCard({
         />
         <button
           type="button"
-          disabled={bookedOut}
           onClick={onAsk}
           className={cn(
-            button.outline,
-            "mt-auto h-8 w-full px-3 text-xs text-[#128C4A] hover:border-[#128C4A] hover:text-[#128C4A]",
+            bookedOut
+              ? fullButton
+              : cn(button.outline, "text-[#128C4A] hover:border-[#128C4A] hover:text-[#128C4A]"),
+            "mt-auto h-8 min-h-8 w-full px-3 text-xs",
           )}
         >
           {bookedOut ? (
@@ -1543,6 +1585,8 @@ function PhotoGalleryDialog({
   );
 }
 
+const FULL_NOTE = "This home is fully booked, so the landlord can't be contacted right now.";
+
 /** Who you'd be talking to, above the rooms. The number stays partly hidden until you have Plus. */
 function LandlordRow({
   home,
@@ -1557,7 +1601,8 @@ function LandlordRow({
   const { landlord } = home;
   const name = landlord.firstName.trim() || "the landlord";
   const years = landlord.years;
-  const number = (landlord.whatsapp || landlord.phone).trim();
+  const full = isFullyBooked(home);
+  const number = full ? "" : (landlord.whatsapp || landlord.phone).trim();
   return (
     <section aria-labelledby="landlord-heading" className="border-b py-5">
       <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1648,21 +1693,31 @@ function LandlordRow({
             )}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onMessage}
-          className={
-            hasPlus
-              ? cn("shrink-0 sm:w-auto lg:hidden", whatsappButton)
-              : cn(
-                  button.outline,
-                  "text-[#128C4A] hover:border-[#128C4A] hover:text-[#128C4A] lg:hidden",
-                )
-          }
-        >
-          {home.landlord.whatsapp ? <WhatsAppIcon /> : <Phone className="size-4" />}{" "}
-          {home.landlord.whatsapp ? "Message landlord" : "Contact landlord"}
-        </button>
+        {full ? (
+          <button
+            type="button"
+            onClick={onMessage}
+            className={cn("shrink-0 lg:hidden", fullButton)}
+          >
+            <WhatsAppIcon /> Message landlord
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onMessage}
+            className={
+              hasPlus
+                ? cn("shrink-0 sm:w-auto lg:hidden", whatsappButton)
+                : cn(
+                    button.outline,
+                    "text-[#128C4A] hover:border-[#128C4A] hover:text-[#128C4A] lg:hidden",
+                  )
+            }
+          >
+            {home.landlord.whatsapp ? <WhatsAppIcon /> : <Phone className="size-4" />}{" "}
+            {home.landlord.whatsapp ? "Message landlord" : "Contact landlord"}
+          </button>
+        )}
       </div>
     </section>
   );

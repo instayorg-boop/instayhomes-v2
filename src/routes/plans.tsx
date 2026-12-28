@@ -119,6 +119,7 @@ import {
 import { getAuthState } from "@/lib/auth";
 import {
   contactMessage,
+  isFullyBooked,
   formatKwacha,
   homeById,
   placeName,
@@ -127,6 +128,13 @@ import {
   type Room,
 } from "@/lib/homes";
 import { useOnline } from "@/components/offline-status";
+import {
+  isMobileNumber,
+  localDigits,
+  networkNames,
+  networkOf,
+  type Network,
+} from "@/lib/mobile-money";
 import { contactPlan } from "@/lib/rental-clarity";
 import { button, input, link as inlineLink } from "@/components/calm-ui";
 import { cn } from "@/lib/utils";
@@ -203,6 +211,8 @@ type Result =
       plan: Plan;
       phone: string;
       reference?: string;
+      /** Shown to the student when the server refused the payment before the provider. */
+      reason?: string;
       /** What the server or provider actually said, for analytics only. */
       detail?: string;
       httpStatus?: number;
@@ -263,8 +273,10 @@ function PlansContent() {
     ...basePlan,
     price: discountedPrice(basePlan, basePlan.id === "international" ? null : promo),
   } as Plan;
-  const contact: Contact = home
-    ? { phone: home.landlord.whatsapp, message: contactMessage(home, room) }
+  // A fully booked home can't be contacted, even right after paying.
+  const contactHome = home && !isFullyBooked(home) ? home : null;
+  const contact: Contact = contactHome
+    ? { phone: contactHome.landlord.whatsapp, message: contactMessage(contactHome, room) }
     : { phone: "", message: "" };
   const [result, setResult] = useState<Result | null>(null);
   const [intlRequest, setIntlRequest] = useState<IntlRequest | null>(null);
@@ -385,7 +397,7 @@ function PlansContent() {
   if (result?.kind === "paid") {
     return (
       <Shell returnTo={returnTo}>
-        <Paid receipt={result.receipt} contact={contact} home={home} returnTo={returnTo} />
+        <Paid receipt={result.receipt} contact={contact} home={contactHome} returnTo={returnTo} />
       </Shell>
     );
   }
@@ -569,6 +581,10 @@ function PayScreen({
   const cardOpen = cardPaymentsOpen(provider);
   const isCard = method === "card";
   const [remembered, setRemembered] = useState(false);
+  // Asked only when a full number doesn't show its network (a range newer than our list).
+  const [pickedNetwork, setPickedNetwork] = useState<Network | null>(null);
+  const [phoneProblem, setPhoneProblem] = useState(false);
+  const phoneRef = useRef<HTMLInputElement>(null);
   const [editingEmail, setEditingEmail] = useState(false);
   const [email, setEmail] = useState(user?.email ?? "");
   const [emailOpen, setEmailOpen] = useState(false);
@@ -589,8 +605,10 @@ function PayScreen({
   // refreshed profile or plan mid-payment can never send a second prompt to the phone.
   const payLock = useRef(false);
   const startedRef = useRef<Promise<PaymentView> | null>(null);
-  const latest = useRef({ plan, user, email, phone, promo, isCard, card });
-  latest.current = { plan, user, email, phone, promo, isCard, card };
+  const knownNetwork = networkOf(phone);
+  const network = knownNetwork ?? pickedNetwork;
+  const latest = useRef({ plan, user, email, phone, network, promo, isCard, card });
+  latest.current = { plan, user, email, phone, network, promo, isCard, card };
   const switchPlanRef = useRef(onSwitchPlan);
   switchPlanRef.current = onSwitchPlan;
   const online = useOnline();
@@ -656,7 +674,7 @@ function PayScreen({
       startedRef.current = null;
       return;
     }
-    const { plan, user, email, phone, promo, isCard, card } = latest.current;
+    const { plan, user, email, phone, network, promo, isCard, card } = latest.current;
     if (!user || !authUserId) return;
     if (resumeAttempt && resumeAttempt.planId !== plan.id) return;
     let stop = false;
@@ -750,7 +768,13 @@ function PayScreen({
                   email: receiptEmail,
                   promo,
                 }
-              : { plan: plan.id, phone, email: receiptEmail, promo },
+              : {
+                  plan: plan.id,
+                  phone,
+                  network: network ?? undefined,
+                  email: receiptEmail,
+                  promo,
+                },
           );
           const started = await startedRef.current;
           reference = started.reference;
@@ -792,6 +816,8 @@ function PayScreen({
             kind: uncertain && !isCard ? "unconfirmed" : "failed",
             plan,
             phone: isCard ? "" : phone,
+            // Refused before it reached the provider: say what the server said, not "low balance".
+            ...(!uncertain && error instanceof PaymentError ? { reason: error.message } : {}),
             detail: failureDetail(error),
             ...(error instanceof PaymentError ? { httpStatus: error.status } : {}),
           });
@@ -826,7 +852,10 @@ function PayScreen({
       ? `Hi Instay Homes, I'm looking at ${home.title} and have a question before I pay.`
       : "Hi Instay Homes, I have a question before I pay for access.",
   );
-  const badNumber = networkFor(phone) === "unknown";
+  const needsNetwork = isMobileNumber(phone) && !knownNetwork;
+  const badNumber =
+    !isMobileNumber(phone) &&
+    (phoneProblem || (localDigits(phone).length > 0 && !/^[579]/.test(localDigits(phone))));
   // The plan's price before any promo code, shown struck through when a code is applied.
   const fullPrice = plans.find((option) => option.id === plan.id)?.price ?? plan.price;
 
@@ -835,6 +864,12 @@ function PayScreen({
     // International never pays here (and Enter in its fields must not start a payment).
     if (isIntl) return;
     if (!user || pending || !online || payments.paused) return;
+    // Caught here, so a mistyped number never becomes a "payment failed" page.
+    if (!isCard && (!isMobileNumber(phone) || !network)) {
+      setPhoneProblem(true);
+      phoneRef.current?.focus();
+      return;
+    }
     if (payLock.current) return; // A second click in the same tick must not send a second prompt.
     payLock.current = true;
     if (!isCard) rememberMomoNumber(phone);
@@ -878,12 +913,12 @@ function PayScreen({
       : phase === "confirmed"
         ? "Activating your access…"
         : phase === "sending"
-          ? `We’re contacting ${networkFor(phone) ?? "your mobile money provider"} to request ${plan.price}.`
+          ? `We’re contacting ${(network && networkNames[network]) ?? "your mobile money provider"} to request ${plan.price}.`
           : waitingTooLong
             ? "We haven't received final confirmation yet. If you already approved on your phone, don't pay again. You can reload this page or check the status below."
             : providerMayTakeLonger
               ? "If you approved the prompt, we're waiting for your mobile money provider to confirm it. Don't start another payment."
-              : `Check your phone for the ${networkFor(phone) ?? "mobile money"} prompt and approve ${plan.price}. We'll update this page when your provider confirms.`;
+              : `Check your phone for the ${(network && networkNames[network]) ?? "mobile money"} prompt and approve ${plan.price}. We'll update this page when your provider confirms.`;
 
     return (
       <section
@@ -1257,15 +1292,20 @@ function PayScreen({
                       +260
                     </span>
                     <input
+                      ref={phoneRef}
                       required={!isCard}
                       type="tel"
                       inputMode="tel"
                       autoComplete="tel-national"
-                      pattern="0?[0-9 ]{9,11}"
                       value={phone}
                       onChange={(event) => {
-                        setPhone(event.target.value);
+                        // Pasted or autofilled with the country code already in front of the box.
+                        setPhone(
+                          event.target.value.replace(/^\s*(\+\s*260|260(?=\s*\d{9}))\s*/, ""),
+                        );
                         setRemembered(false);
+                        setPickedNetwork(null);
+                        setPhoneProblem(false);
                       }}
                       placeholder="97 123 4567"
                       aria-invalid={badNumber || undefined}
@@ -1278,8 +1318,20 @@ function PayScreen({
                   id="momo-hint"
                   className={cn("mt-1.5 text-xs text-muted-foreground", isCard && "hidden")}
                 >
-                  <NetworkHint phone={phone} remembered={remembered} />
+                  <NetworkHint
+                    phone={phone}
+                    bad={badNumber}
+                    network={network}
+                    remembered={remembered}
+                  />
                 </p>
+                {!isCard && needsNetwork && (
+                  <NetworkPicker
+                    value={pickedNetwork}
+                    missing={phoneProblem && !pickedNetwork}
+                    onChange={setPickedNetwork}
+                  />
+                )}
                 {!isCard && !payStep && (
                   <ol className="mt-3 list-decimal space-y-0.5 rounded-lg bg-muted/60 py-2.5 pl-8 pr-3 text-[13px] leading-5 text-muted-foreground">
                     <li>Tap Pay below</li>
@@ -1861,7 +1913,7 @@ function NotCompleted({
         <X className="size-6" />
       </span>
       <h1 className="type-page mt-4">{copy.title}</h1>
-      <p className="mt-1 text-muted-foreground">{copy.body}</p>
+      <p className="mt-1 text-muted-foreground">{result.reason ?? copy.body}</p>
 
       <dl className="mt-5 divide-y rounded-2xl border bg-card px-4 text-left tabular-nums">
         <div className="flex justify-between gap-4 py-3">
@@ -2019,17 +2071,6 @@ function SignInSheet({
   );
 }
 
-/** Zambian mobile money networks by the number's first two digits (after 0 or +260). */
-function networkFor(phone: string) {
-  const digits = phone.replace(/\D/g, "").replace(/^260/, "").replace(/^0/, "");
-  if (digits.length < 2) return null;
-  const prefix = digits.slice(0, 2);
-  if (prefix === "97" || prefix === "77") return "Airtel Money";
-  if (prefix === "96" || prefix === "76") return "MTN MoMo";
-  if (prefix === "95" || prefix === "75") return "Zamtel Kwacha";
-  return "unknown";
-}
-
 /** "971234567" → "0971234567"; anything else is left as the person saved it. */
 function localZambianNumber(raw: string): string {
   const digits = raw.replace(/\D/g, "");
@@ -2168,19 +2209,28 @@ function CardDetailsFields({
   );
 }
 
-function NetworkHint({ phone, remembered }: { phone: string; remembered: boolean }) {
-  const network = networkFor(phone);
-  if (network === "unknown") {
+function NetworkHint({
+  phone,
+  bad,
+  network,
+  remembered,
+}: {
+  phone: string;
+  bad: boolean;
+  network: Network | null;
+  remembered: boolean;
+}) {
+  if (bad) {
     return (
       <span className="text-destructive">
-        This doesn't look like an Airtel, MTN or Zamtel number.
+        Enter a full Airtel, MTN or Zamtel number, like 97 123 4567.
       </span>
     );
   }
-  if (network) {
+  if (network && localDigits(phone).length >= 2) {
     return (
       <span className="font-medium text-success">
-        ✓ {network}
+        ✓ {networkNames[network]}
         {remembered && (
           <span className="font-normal text-muted-foreground">
             {" "}
@@ -2191,6 +2241,42 @@ function NetworkHint({ phone, remembered }: { phone: string; remembered: boolean
     );
   }
   return <>Airtel, MTN or Zamtel.</>;
+}
+
+/** For a number in a range we don't know yet: the student tells us the network instead of being stuck. */
+function NetworkPicker({
+  value,
+  missing,
+  onChange,
+}: {
+  value: Network | null;
+  missing: boolean;
+  onChange: (network: Network) => void;
+}) {
+  return (
+    <fieldset className="mt-3">
+      <legend className={cn("text-[13px] font-medium", missing && "text-destructive")}>
+        Which network is this number on?
+      </legend>
+      <div className="mt-1.5 grid grid-cols-3 gap-2">
+        {(["airtel", "mtn", "zamtel"] as const).map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={value === id}
+            onClick={() => onChange(id)}
+            className={cn(
+              button.outline,
+              "h-11 w-full px-2",
+              value === id && "border-primary bg-tint text-primary",
+            )}
+          >
+            {{ airtel: "Airtel", mtn: "MTN", zamtel: "Zamtel" }[id]}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
 }
 
 /** "Have a promo code?" right on the payment screen. */

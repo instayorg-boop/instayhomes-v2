@@ -54,6 +54,7 @@ import {
   campusesNear,
   featuredFirst,
   homeCard,
+  homeCardNear,
   homesNear,
   isCatalogReady,
   nearestFirst,
@@ -245,10 +246,10 @@ function SearchPage() {
     return catalog.status === "loading" ? [] : homesNear(university.id, campusId);
   }, [university, useServerHomes, serverHomes, catalog.status, campusId]);
   const found: Card[] = useMemo(() => {
-    if (university) return nearHomes.map(homeCard);
+    if (university) return nearHomes.map((home) => homeCardNear(home, university, campusId));
     if (catalog.status === "loading") return [];
     return searchHomes(params.q ?? "").map(homeCard);
-  }, [university, nearHomes, params.q, catalog.status]);
+  }, [university, campusId, nearHomes, params.q, catalog.status]);
   const dataset = found;
 
   const matches = useMemo(() => applyFilters(dataset, filters), [dataset, filters]);

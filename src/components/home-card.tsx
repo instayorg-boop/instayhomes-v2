@@ -3,13 +3,20 @@ import { Link } from "@tanstack/react-router";
 import { usePostHog } from "@posthog/react";
 import { useState, type ReactNode } from "react";
 import { Availability } from "@/components/availability";
-import { Building2, ChevronRight, HomeIcon, MapPin, SaveIcon } from "@/components/icons";
+import {
+  Building2,
+  ChevronRight,
+  GraduationCap,
+  HomeIcon,
+  MapPin,
+  SaveIcon,
+} from "@/components/icons";
 import { VerifiedIcon } from "@/components/verified-badge";
 import { RentPrice } from "@/components/rent-currency";
 import { WatermarkedPhoto } from "@/components/watermarked-photo";
 import { toggleSaved, useSavedIds } from "@/lib/activity";
 import { type HomeCard as Card } from "@/lib/homes";
-import { cardPriceBasis } from "@/lib/rental-clarity";
+import { cardPriceBasis, travelTimeLabel } from "@/lib/rental-clarity";
 
 export function SaveHeart({
   homeId,
@@ -62,6 +69,7 @@ export function HomeCard({
   const [imageFailed, setImageFailed] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const removed = Boolean(card.removed);
+  const travelTime = card.near ? travelTimeLabel(card.near.distance) : "";
   return (
     <article className="group min-w-0 overflow-hidden rounded-2xl border bg-card transition-[scale,border-color] duration-150 ease-out hover:border-primary has-[a:active]:scale-[0.98]">
       <div className={`relative overflow-hidden bg-muted `}>
@@ -124,6 +132,15 @@ export function HomeCard({
             {card.area}
           </span>
         </p>
+        {card.near && (
+          <p className="mt-1 flex min-w-0 items-start gap-1.5 text-sm text-muted-foreground">
+            <GraduationCap className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span className="min-w-0 wrap-anywhere">
+              {card.near.distance} to {card.near.name}
+              {travelTime && <span className="whitespace-nowrap"> · {travelTime}</span>}
+            </span>
+          </p>
+        )}
         <p className="mt-1 flex min-w-0 items-start gap-1.5 text-sm text-muted-foreground">
           <Building2 className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span className="min-w-0 wrap-anywhere" title={card.type}>

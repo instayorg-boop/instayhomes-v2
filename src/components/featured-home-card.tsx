@@ -13,7 +13,7 @@ import { VideoPlayer } from "@/components/video-tour";
 import { WatermarkedPhoto } from "@/components/watermarked-photo";
 import { type HomeCard as Card } from "@/lib/homes";
 import { cn } from "@/lib/utils";
-import { cardPriceBasis } from "@/lib/rental-clarity";
+import { cardPriceBasis, travelTimeLabel } from "@/lib/rental-clarity";
 
 /** Deep red, eased: solid for the bottom 15% of the photo, clear from 65% up. */
 const FADE = `linear-gradient(to top, ${[
@@ -46,6 +46,9 @@ export function FeaturedHomeCard({
   const [imageFailed, setImageFailed] = useState(false);
   const extra = card.featured;
   const video = extra?.video;
+  // The searched university when there is one, otherwise the closest.
+  const near = card.near ?? extra?.nearest;
+  const travelTime = near ? travelTimeLabel(near.distance) : "";
 
   // Same as the listing page's player: Esc closes it and the results don't scroll behind it.
   useEffect(() => {
@@ -129,11 +132,12 @@ export function FeaturedHomeCard({
           <MapPin className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 truncate">{card.area}</span>
         </p>
-        {extra?.nearest && (
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-white/80">
-            <GraduationCap className="size-4 shrink-0" aria-hidden />
-            <span className="min-w-0 truncate">
-              {extra.nearest.distance} to {extra.nearest.name}
+        {near && (
+          <p className="mt-1 flex items-start gap-1.5 text-sm text-white/80">
+            <GraduationCap className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span className="min-w-0 wrap-anywhere">
+              {near.distance} to {near.name}
+              {travelTime && <span className="whitespace-nowrap"> · {travelTime}</span>}
             </span>
           </p>
         )}

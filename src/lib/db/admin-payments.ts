@@ -48,18 +48,17 @@ const OPERATOR: Partial<Record<PaymentMethod, "mtn" | "airtel" | "zamtel">> = {
 };
 const DAY = 24 * 60 * 60_000;
 
-/** Guesses the wallet from a typed number, the same prefixes the payment function uses. */
+/** Guesses the wallet from a typed number, with the same rules as the payment function. */
 function walletOf(typed: string | null): PaymentMethod | null {
   const d = (typed ?? "").replace(/\D/g, "").replace(/^260/, "").replace(/^0/, "");
-  if (!/^\d{9}$/.test(d)) return null;
-  const p = d.slice(0, 2);
-  return ["96", "76"].includes(p)
-    ? "mtn-momo"
-    : ["97", "77"].includes(p)
-      ? "airtel-money"
-      : ["95", "75"].includes(p)
-        ? "zamtel-kwacha"
-        : null;
+  if (!/^[579]\d{8}$/.test(d)) return null;
+  // 09x and 07x are the older ranges, 05x the newer ones: the second digit names the network.
+  const wallet: Record<string, PaymentMethod> = {
+    "5": "zamtel-kwacha",
+    "6": "mtn-momo",
+    "7": "airtel-money",
+  };
+  return wallet[d[1] ?? ""] ?? null;
 }
 
 type FailureRow = {

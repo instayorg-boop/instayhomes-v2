@@ -20,6 +20,21 @@ export function roomPriceBasis(room: Pick<Room, "sharing">) {
   return "per bed / month";
 }
 
+/** The longest walk worth suggesting; anything further is shown as a drive. */
+export const MAX_WALK_MINUTES = 20;
+
+/**
+ * Travel time to show beside a campus distance, or "" when the distance is not plain kilometres.
+ * Driving is a rough guide at about 30 km/h door to door, rounded to 5 minutes, not a live route.
+ */
+export function travelTimeLabel(distance: string): string {
+  const walk = walkingMinutes(distance);
+  if (walk === null) return "";
+  if (walk <= MAX_WALK_MINUTES) return `~${walk} min walk`;
+  const drive = Math.max(5, Math.round((parseFloat(distance) * 2) / 5) * 5);
+  return `~${drive} min by car`;
+}
+
 /** The security deposit to show for a room; "" when neither the room nor the home says. */
 export function roomDeposit(room: Pick<Room, "deposit">, homeDeposit: string) {
   if (room.deposit === undefined) return homeDeposit.trim();

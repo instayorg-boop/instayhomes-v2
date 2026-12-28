@@ -3,7 +3,7 @@
 //                out if WhatsApp didn't open
 //   no WhatsApp on file → a sheet to call or text the landlord instead
 //   no plan    → /plans, remembering the page, home and room they came from
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { usePostHog } from "@posthog/react";
 import {
   Check,
@@ -26,7 +26,7 @@ import { VerifiedIcon } from "@/components/verified-badge";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { recordContact } from "@/lib/activity";
-import { contactMessage, type Home, type Room } from "@/lib/homes";
+import { contactMessage, isFullyBooked, type Home, type Room } from "@/lib/homes";
 import { shortDate, teamWhatsApp, usePlus, usePlusStatus } from "@/lib/plus";
 
 const focusRing =
@@ -37,6 +37,9 @@ const dialogMotion = "ease-out data-[state=closed]:duration-150";
 
 /** WhatsApp-green action, darker than the logo green so white text stays readable. */
 export const whatsappButton = `inline-flex min-h-9 items-center justify-center gap-2 rounded-full bg-[#128C4A] px-3.5 text-sm font-medium text-white hover:bg-[#0F7A40] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:active:scale-100 ${press}`;
+
+/** The same button on a full home or room: greyed, but it still opens the reason when tapped. */
+export const fullButton = `inline-flex min-h-9 items-center justify-center gap-2 rounded-full bg-muted px-3.5 text-sm font-medium text-muted-foreground hover:bg-selected ${press}`;
 
 export type ContactTarget = { message: string; phone: string };
 
@@ -54,7 +57,7 @@ export function teamChatLink(message: string): string | null {
 // "compose" comes first: who they're about to message, the message (editable), then a button to
 // open WhatsApp. Jumping straight out of the site with no warning felt abrupt.
 type Sheet = {
-  kind: "compose" | "opened" | "no-whatsapp";
+  kind: "compose" | "opened" | "no-whatsapp" | "full";
   message: string;
   room: Room | null;
 } | null;
@@ -66,6 +69,12 @@ export function useContactLandlord(home: Home) {
   const posthog = usePostHog();
 
   const contact = (room: Room | null) => {
+    // Nobody can message about a full home or a full room, with or without a plan: say why.
+    if (isFullyBooked(home) || room?.availableRooms === 0) {
+      posthog?.capture("contact_blocked_full", { home_id: home.id, room_id: room?.id });
+      setSheet({ kind: "full", message: "", room });
+      return;
+    }
     const message = contactMessage(home, room);
     if (!plan) {
       posthog?.capture("contact_plan_required", { home_id: home.id, room_id: room?.id });
@@ -354,18 +363,29 @@ function ContactSheet({
     `Hi Instay Homes, please connect me with the landlord of ${home.title}.`,
   );
 
+  // The whole home is full, or only the room they tapped.
+  const homeFull = isFullyBooked(home);
+
   const title =
-    sheet?.kind === "compose"
-      ? `Message ${firstName} on WhatsApp`
-      : sheet?.kind === "no-whatsapp"
-        ? `${firstName} takes calls, not WhatsApp`
-        : "Opening WhatsApp…";
+    sheet?.kind === "full"
+      ? homeFull
+        ? "This home is fully booked"
+        : "This room is fully booked"
+      : sheet?.kind === "compose"
+        ? `Message ${firstName} on WhatsApp`
+        : sheet?.kind === "no-whatsapp"
+          ? `${firstName} takes calls, not WhatsApp`
+          : "Opening WhatsApp…";
   const description =
-    sheet?.kind === "compose"
-      ? `We'll open WhatsApp with this message ready to send to ${firstName}.`
-      : sheet?.kind === "no-whatsapp"
-        ? `Call or text ${firstName} to ask about the room and arrange a viewing.`
-        : `Your message to ${firstName} is ready in WhatsApp. Just press send.`;
+    sheet?.kind === "full"
+      ? homeFull
+        ? "All the beds here are taken, so you can't contact the landlord right now. Have a look at other homes that still have space."
+        : "All the beds in this room are taken. Other rooms in this home still have space, so you can ask about those."
+      : sheet?.kind === "compose"
+        ? `We'll open WhatsApp with this message ready to send to ${firstName}.`
+        : sheet?.kind === "no-whatsapp"
+          ? `Call or text ${firstName} to ask about the room and arrange a viewing.`
+          : `Your message to ${firstName} is ready in WhatsApp. Just press send.`;
 
   const body =
     sheet?.kind === "compose" ? (
@@ -381,7 +401,17 @@ function ContactSheet({
     ) : (
       sheet && (
         <div className="space-y-2">
-          {sheet.kind === "no-whatsapp" ? (
+          {sheet.kind === "full" ? (
+            homeFull && (
+              <Link
+                to="/search"
+                search={{ university: home.universities[0]?.id }}
+                className={`${button.primary} h-11 w-full text-[15px]!`}
+              >
+                See other homes
+              </Link>
+            )
+          ) : sheet.kind === "no-whatsapp" ? (
             <>
               {phone.trim() ? (
                 <>
@@ -443,7 +473,7 @@ function ContactSheet({
             </>
           )}
           <button type="button" onClick={onClose} className={`${button.ghost} mt-1 w-full`}>
-            Done
+            {sheet.kind === "full" ? "Close" : "Done"}
           </button>
         </div>
       )

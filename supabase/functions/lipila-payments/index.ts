@@ -207,13 +207,15 @@ Deno.serve(async (req) => {
         400,
       );
     }
-    const phone = isCard ? null : parsePhone(String(body.phone ?? ""));
+    const phone = isCard ? null : parsePhone(String(body.phone ?? ""), body.network);
     if (!isCard && !phone) {
       return refuse(
         "validation",
         "Enter a valid MTN, Airtel or Zamtel number.",
         400,
-        "The number isn't a Zambian MTN, Airtel or Zamtel mobile number.",
+        /^(\+?260|0)?[579]\d{8}$/.test(String(body.phone ?? "").replace(/[\s-]/g, ""))
+          ? "The number's network isn't known and no network was picked."
+          : "The number isn't a Zambian MTN, Airtel or Zamtel mobile number.",
       );
     }
     const customer = isCard ? parseCardCustomer(body.customer) : null;

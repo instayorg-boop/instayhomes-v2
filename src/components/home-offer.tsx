@@ -53,9 +53,11 @@ export function OfferIntro({ home, room }: { home: Home; room: Room | null }) {
     <>
       <h1 className="type-page mt-5 text-balance">{offerHeadline(home, room)}</h1>
       <p className="mt-1 text-pretty text-muted-foreground">
-        {beforeJanuaryRush()
-          ? "Most students start looking in January. Message the landlord early, view for free and choose before they do."
-          : "Message the landlord early on WhatsApp, view for free and choose before someone else does."}
+        {roomsLeft(home) === 0
+          ? "This home is fully booked, so you can't message its landlord. Your pass works for every other home with space."
+          : beforeJanuaryRush()
+            ? "Most students start looking in January. Message the landlord early, view for free and choose before they do."
+            : "Message the landlord early on WhatsApp, view for free and choose before someone else does."}
       </p>
       {rooms.length > 0 && (
         <ul className="mt-4 divide-y rounded-2xl border bg-card px-4 text-sm tabular-nums">

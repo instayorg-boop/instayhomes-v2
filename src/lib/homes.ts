@@ -249,6 +249,8 @@ export const isListed = (home: Home) => home.status === "listed";
 export const openRooms = (home: Home) => home.rooms.filter((r) => r.availableRooms > 0);
 export const roomsLeft = (home: Home) =>
   openRooms(home).reduce((total, r) => total + r.availableRooms, 0);
+/** Every room is taken. A home with no rooms listed yet is not "full": students can still ask. */
+export const isFullyBooked = (home: Home) => home.rooms.length > 0 && roomsLeft(home) === 0;
 export const soonestRoom = (home: Home) =>
   openRooms(home).find((r) => r.available === "Available now") ?? openRooms(home)[0] ?? null;
 export const fromPrice = (home: Home) =>

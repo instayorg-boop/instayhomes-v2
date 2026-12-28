@@ -118,6 +118,7 @@ import {
 import { getAuthState } from "@/lib/auth";
 import {
   contactMessage,
+  isFullyBooked,
   formatKwacha,
   homeById,
   placeName,
@@ -252,8 +253,10 @@ function PlansContent() {
     ...basePlan,
     price: discountedPrice(basePlan, basePlan.id === "international" ? null : promo),
   } as Plan;
-  const contact: Contact = home
-    ? { phone: home.landlord.whatsapp, message: contactMessage(home, room) }
+  // A fully booked home can't be contacted, even right after paying.
+  const contactHome = home && !isFullyBooked(home) ? home : null;
+  const contact: Contact = contactHome
+    ? { phone: contactHome.landlord.whatsapp, message: contactMessage(contactHome, room) }
     : { phone: "", message: "" };
   const [result, setResult] = useState<Result | null>(null);
   const [intlRequest, setIntlRequest] = useState<IntlRequest | null>(null);
@@ -367,7 +370,7 @@ function PlansContent() {
   if (result?.kind === "paid") {
     return (
       <Shell returnTo={returnTo}>
-        <Paid receipt={result.receipt} contact={contact} home={home} returnTo={returnTo} />
+        <Paid receipt={result.receipt} contact={contact} home={contactHome} returnTo={returnTo} />
       </Shell>
     );
   }

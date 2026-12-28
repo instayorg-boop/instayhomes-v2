@@ -239,6 +239,7 @@ export async function fetchLiveHome(id: string): Promise<Home | null> {
 /**
  * Landlord details for one live home. Server-only read of the service-role landlords table,
  * and only for a listing that is live and an ACTIVE landlord, so numbers of drafts or hidden homes never leave.
+ * A fully booked home returns no number to anyone, so landlords get no messages about full homes.
  */
 export const getLandlordContact = createServerFn({ method: "GET" })
   .inputValidator(z.object({ listingId: z.string().trim().min(1).max(100) }))
@@ -247,7 +248,7 @@ export const getLandlordContact = createServerFn({ method: "GET" })
     const db = serviceClient();
     const listing = await db
       .from("listings")
-      .select("landlord_id")
+      .select("landlord_id, listing_rooms(available_rooms)")
       .eq("id", data.listingId)
       .eq("status", "live")
       .maybeSingle();
@@ -262,6 +263,10 @@ export const getLandlordContact = createServerFn({ method: "GET" })
     // A deactivated landlord's number must not be returned (their live listings are hidden too).
     if (!landlord.data || !landlord.data.active) return null;
     const l = landlord.data;
+    const rooms = listing.data.listing_rooms;
+    if (rooms.length > 0 && rooms.every((room) => room.available_rooms <= 0)) {
+      return { firstName: l.first_name, photo: l.photo, years: l.years, whatsapp: "", phone: "" };
+    }
     // Numbers only leave the server for someone with a running plan. Everyone else gets a masked
     // placeholder (still truthy, so the page knows the landlord has WhatsApp or a phone).
     const { getRequest } = await import("@tanstack/react-start/server");

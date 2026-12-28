@@ -147,7 +147,7 @@ Deno.serve(async (req) => {
         400,
       );
     }
-    const phone = isCard ? null : parsePhone(String(body.phone ?? ""));
+    const phone = isCard ? null : parsePhone(String(body.phone ?? ""), body.network);
     if (!isCard && !phone) {
       return json({ error: "Enter a valid MTN, Airtel or Zamtel number." }, 400);
     }

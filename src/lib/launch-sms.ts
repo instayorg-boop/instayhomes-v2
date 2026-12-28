@@ -32,18 +32,20 @@ export function smsSegments(message: string): {
 /** A number to text -> E.164, or null. Local Zambian numbers ("0977…") get +260; a number with
  *  "+" keeps its own country code. Mirrors supabase/functions/_shared/phone.ts. */
 export function textableNumber(raw: string): string | null {
-  const digits = raw.replace(/\D/g, "");
-  if (raw.trim().startsWith("+")) {
+  // "00243…" is how many people write "+243…", and "+260 097…" is +260 with the local 0 left in.
+  const typed = raw.trim().replace(/^00/, "+");
+  const digits = typed.replace(/\D/g, "").replace(/^2600(?=[579])/, "260");
+  if (typed.startsWith("+")) {
     const e164 = `+${digits}`;
     if (!/^\+[1-9]\d{6,14}$/.test(e164)) return null;
-    return e164.startsWith("+260") && !/^\+260[79]\d{8}$/.test(e164) ? null : e164;
+    return e164.startsWith("+260") && !/^\+260[579]\d{8}$/.test(e164) ? null : e164;
   }
   const e164 = digits.startsWith("260")
     ? `+${digits}`
     : digits.startsWith("0")
       ? `+260${digits.slice(1)}`
       : `+260${digits}`;
-  return /^\+260[79]\d{8}$/.test(e164) ? e164 : null;
+  return /^\+260[579]\d{8}$/.test(e164) ? e164 : null;
 }
 
 /** The tracked link for this SMS: the "sms" campaign (source SMS) on the admin Traffic page. */

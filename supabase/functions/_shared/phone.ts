@@ -10,9 +10,9 @@ export function toE164Zambia(phone: string): string {
 }
 
 /** True for a number Africa's Talking can be asked to text: E.164 from any country, and for Zambia
- *  (+260) a full mobile number (9 digits starting 7 or 9), since a short or landline +260 number
+ *  (+260) a full mobile number (9 digits starting 5, 7 or 9), since a short or landline +260 number
  *  can't receive SMS. */
 export function isTextable(e164: string): boolean {
   if (!/^\+[1-9]\d{6,14}$/.test(e164)) return false;
-  return e164.startsWith("+260") ? /^\+260[79]\d{8}$/.test(e164) : true;
+  return e164.startsWith("+260") ? /^\+260[579]\d{8}$/.test(e164) : true;
 }

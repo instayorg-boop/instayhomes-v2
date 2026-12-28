@@ -43,18 +43,15 @@ export async function lenco(path: string, init?: RequestInit) {
   return { ok: res.ok, status: res.status, body };
 }
 
-/** Zambian mobile number -> { local: "0971234567", operator } or null. */
-export function parsePhone(input: string) {
+/** Zambian mobile number -> { local: "0971234567", operator } or null. A number whose prefix we don't
+ *  know yet needs the network the student picked (`chosen`). Same rules as src/lib/mobile-money.ts. */
+export function parsePhone(input: string, chosen?: unknown) {
   const d = input.replace(/\D/g, "").replace(/^260/, "").replace(/^0/, "");
-  if (!/^\d{9}$/.test(d)) return null;
-  const p = d.slice(0, 2);
-  const operator = ["96", "76"].includes(p)
-    ? "mtn"
-    : ["97", "77"].includes(p)
-      ? "airtel"
-      : ["95", "75"].includes(p)
-        ? "zamtel"
-        : null;
+  if (!/^[579]\d{8}$/.test(d)) return null;
+  // 09x and 07x are the older ranges, 05x the ones ZICTA added at the end of 2024.
+  const known: Record<string, string> = { "5": "zamtel", "6": "mtn", "7": "airtel" };
+  const picked = ["mtn", "airtel", "zamtel"].find((name) => name === chosen);
+  const operator = known[d[1]] ?? picked ?? null;
   return operator ? { local: "0" + d, operator } : null;
 }
 

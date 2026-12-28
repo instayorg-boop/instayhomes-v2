@@ -1,6 +1,7 @@
 // Browser side of checkout. The payment itself runs in the `payments` Supabase edge function
 // (amount fixed server-side) and is confirmed by Lenco's webhook; this only starts it and watches.
 import { getAccessToken } from "@/lib/auth";
+import type { Network } from "@/lib/mobile-money";
 import { paymentsFunctionUrl } from "@/lib/payment-provider";
 
 export type PaymentView = {
@@ -114,7 +115,14 @@ export const paymentStartMayHaveReachedProvider = (error: unknown) =>
 
 export const startPayment = (
   input:
-    | { plan: string; phone: string; email: string; promo?: string | undefined }
+    | {
+        plan: string;
+        phone: string;
+        /** Only when the student had to pick it, because the number didn't show it. */
+        network?: Network | undefined;
+        email: string;
+        promo?: string | undefined;
+      }
     | {
         plan: string;
         method: "card";

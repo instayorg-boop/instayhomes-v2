@@ -7,6 +7,7 @@ import {
   roomDeposit,
   roomDepositAmount,
   roomPriceBasis,
+  travelTimeLabel,
   walkingMinutes,
 } from "@/lib/rental-clarity";
 
@@ -26,6 +27,17 @@ describe("Rental clarity", () => {
     expect(walkingMinutes("12.5 km by minibus")).toBeNull();
     expect(walkingMinutes("")).toBeNull();
     expect(walkingMinutes("0 km")).toBeNull();
+  });
+  it("shows a walk up to 20 minutes and a drive beyond that", () => {
+    expect(travelTimeLabel("0.6 km")).toBe("~7 min walk");
+    expect(travelTimeLabel("1.6 km")).toBe("~19 min walk");
+    expect(travelTimeLabel("1.7 km")).toBe("~20 min walk");
+    expect(travelTimeLabel("1.8 km")).toBe("~5 min by car");
+    expect(travelTimeLabel("4.8 km")).toBe("~10 min by car");
+    expect(travelTimeLabel("6.8 km")).toBe("~15 min by car");
+    expect(travelTimeLabel("12.98 km")).toBe("~25 min by car");
+    expect(travelTimeLabel("12.5 km by minibus")).toBe("");
+    expect(travelTimeLabel("")).toBe("");
   });
   it("shows each room's own deposit, falling back to the home's", () => {
     expect(roomDeposit({ deposit: "month" }, "K300")).toBe("1 month's rent");

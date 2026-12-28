@@ -74,7 +74,7 @@ import {
   roomDepositAmount,
   parseKwachaAmount,
   roomPriceBasis,
-  walkingMinutes,
+  travelTimeLabel,
 } from "@/lib/rental-clarity";
 
 const DEFAULT_OFFERS = [
@@ -867,7 +867,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                     className="mt-4 grid gap-2 sm:grid-cols-2"
                     render={({ id, distance, campusName }) => {
                       const uni = universityById(id, allUniversities);
-                      const walk = walkingMinutes(distance);
+                      const travelTime = travelTimeLabel(distance);
                       const universityLabel = [uni?.name ?? id, campusName]
                         .filter(Boolean)
                         .join(" · ");
@@ -889,7 +889,7 @@ function HomeDetails({ home: baseHome }: { home: Home }) {
                               {distance && (
                                 <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground wrap-anywhere">
                                   {distance}
-                                  {walk ? ` · ~${walk} min walk` : ""}
+                                  {travelTime ? ` · ${travelTime}` : ""}
                                 </span>
                               )}
                             </span>

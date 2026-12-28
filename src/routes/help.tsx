@@ -144,7 +144,7 @@ const faqs: Faq[] = [
     id: "distance-safety",
     topic: "finding",
     q: "How far is it from campus, and is it safe?",
-    a: "Each listing shows its distance from the nearest campus, with a rough walking time. Visit before you pay anything, ideally at the time of day you'd walk to class, and ask the landlord about gates, guards and lighting. Homes with a blue tick are from a landlord we've checked.",
+    a: "Each listing shows its distance from the nearest campus, with a rough walking or driving time. Visit before you pay anything, ideally at the time of day you'd walk to class, and ask the landlord about gates, guards and lighting. Homes with a blue tick are from a landlord we've checked.",
   },
   {
     id: "whats-included",

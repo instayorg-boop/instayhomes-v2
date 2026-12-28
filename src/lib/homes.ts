@@ -278,6 +278,8 @@ export type HomeCard = {
   gender?: Gender;
   /** Rooms with space (or all rooms when it's full), for the room-type and price filters. */
   rooms?: { sharing: number; price: number; title?: string }[];
+  /** Set in a university search: the searched university (or campus) and how far it is. */
+  near?: { name: string; distance: string };
   /** Featured homes only: what the larger featured card shows beyond the normal card. */
   featured?: {
     /** Highest open room price, when it differs from the lowest. */
@@ -297,6 +299,13 @@ const toPrice = (home: Home) =>
     ? 0
     : Math.max(...(openRooms(home).length ? openRooms(home) : home.rooms).map((r) => r.price));
 
+/** A campus as students say it: "UNILUS Silverest", without the bracketed place detail. */
+const campusLabel = (short?: string, campusName?: string) => {
+  const campus = campusName?.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  if (short && campus?.toLowerCase().startsWith(`${short.toLowerCase()} `)) return campus;
+  return [short, campus].filter(Boolean).join(" ");
+};
+
 /** The home's nearest campus, named as students say it ("UNILUS Silverest"). */
 const nearestCampus = (home: Home) => {
   const nearest = [...home.universities].sort(
@@ -304,7 +313,7 @@ const nearestCampus = (home: Home) => {
   )[0];
   if (!nearest) return undefined;
   const uni = universityById(nearest.id);
-  const name = [uni?.short, nearest.campusName].filter(Boolean).join(" ");
+  const name = campusLabel(uni?.short, nearest.campusName);
   return name ? { name, distance: nearest.distance } : undefined;
 };
 
@@ -343,13 +352,28 @@ export function homeCard(home: Home): HomeCard {
   };
 }
 
+/** A card for a university search: its distance is to the searched university or campus. */
+export function homeCardNear(
+  home: Home,
+  university: { id: string; short: string },
+  campusId?: string,
+): HomeCard {
+  const campus = campusId
+    ? home.campuses?.find((c) => c.id === campusId && c.universityId === university.id)
+    : undefined;
+  const nearest = home.universities.find((u) => u.id === university.id);
+  const distance = campus?.distance ?? nearest?.distance;
+  const card = homeCard(home);
+  if (!distance) return card;
+  const name = campusLabel(university.short, campus?.name ?? nearest?.campusName);
+  return { ...card, near: { name, distance } };
+}
+
 /**
  * Featured homes first, the one featured longest on top (unknown dates after known ones). The
  * rest keep the order they came in.
  */
-export const featuredFirst = <T extends { featured?: { since?: string } }>(
-  cards: readonly T[],
-) => {
+export const featuredFirst = <T extends { featured?: { since?: string } }>(cards: readonly T[]) => {
   const since = (card: T) => card.featured?.since ?? "\uffff";
   return [
     ...cards

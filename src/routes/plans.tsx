@@ -2535,7 +2535,7 @@ function IntlRequestForm({
             onClick={onSwitchToLocal}
             className={cn(button.outline, "my-1 w-full")}
           >
-            Switch to Assisted · K399
+            Switch to Assisted · {planById("assisted")?.price}
           </button>
         </div>
       )}

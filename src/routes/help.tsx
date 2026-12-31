@@ -30,7 +30,7 @@ import { PagePanel } from "@/components/page-bits";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
-import { teamReplyTime } from "@/lib/plus";
+import { planPrice, teamReplyTime } from "@/lib/plus";
 
 export const Route = createFileRoute("/help")({
   head: () => ({
@@ -209,7 +209,9 @@ const faqs: Faq[] = [
     id: "plans",
     topic: "payments",
     q: "What's the difference between the plans?",
-    a: "Self-service (K199) lets you message every landlord for 30 days. Assisted (K399) adds an Instay Homes helper who shortlists rooms and arranges viewings for you. International ($50) is for students moving from abroad: talk to our team first, and you're invoiced once you've chosen a home.",
+    get a() {
+      return `Self-service (${planPrice("self-service")}) lets you message every landlord for 30 days. Assisted (${planPrice("assisted")}) adds an Instay Homes helper who shortlists rooms and arranges viewings for you. International ($50) is for students moving from abroad: talk to our team first, and you're invoiced once you've chosen a home.`;
+    },
     popular: true,
   },
   {

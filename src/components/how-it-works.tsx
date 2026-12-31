@@ -9,6 +9,7 @@ import { HOW_IT_WORKS_ID } from "@/lib/how-it-works";
 import howSearchPhoto from "@/assets/how-search.jpg";
 import howPlusPhoto from "@/assets/how-plus.jpg";
 import howChatPhoto from "@/assets/how-chat.jpg";
+import { planPrice } from "@/lib/plus";
 
 const STEP_MS = 6000;
 // The project's strong ease-out (--ease-out), for the bars settling into place.
@@ -23,7 +24,9 @@ const steps: { title: string; text: string; picture: ReactNode; tint: string }[]
   },
   {
     title: "Unlock verified landlord contacts",
-    text: "Pay K199 once using MTN MoMo or Airtel Money to access available verified landlord details and locations for 30 days.",
+    get text() {
+      return `Pay ${planPrice("self-service")} once using MTN MoMo or Airtel Money to access available verified landlord details and locations for 30 days.`;
+    },
     picture: <PlusPicture />,
     tint: "bg-muted",
   },

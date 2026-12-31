@@ -1,7 +1,7 @@
 // The plans stay visible on the payment page: three tiles, the chosen one highlighted. Picking a
 // tile only changes which plan the page is about; paying still happens in the form below.
 import { Fragment } from "react";
-import { plans, type PlanId } from "@/lib/plus";
+import { earlyPriceOf, plans, type Plan, type PlanId } from "@/lib/plus";
 import { checkoutPopularPlanId, planPitch } from "@/lib/plan-pitch";
 import { cn } from "@/lib/utils";
 
@@ -89,12 +89,34 @@ export function PlanPicker({
                     {(local && localTag[plan.id]) || planPitch[plan.id].tag}
                   </span>
                 </span>
-                <span className="shrink-0 text-lg font-semibold tabular-nums">{plan.price}</span>
+                <PickerPrice plan={plan} />
               </button>
             </Fragment>
           );
         })}
       </div>
     </div>
+  );
+}
+
+/** The plan's price on its row, with the regular price and the early price's last day under it. */
+function PickerPrice({ plan }: { plan: Plan }) {
+  const early = earlyPriceOf(plan);
+  if (!early) {
+    return <span className="shrink-0 text-lg font-semibold tabular-nums">{plan.price}</span>;
+  }
+  return (
+    <span className="flex shrink-0 flex-col items-end leading-tight">
+      <span className="text-lg font-semibold tabular-nums">
+        {plan.price}
+        <s className="ml-1.5 text-xs font-normal text-muted-foreground">
+          <span className="sr-only">Regular price </span>
+          {early.regularPrice}
+        </s>
+      </span>
+      <span className="text-[11px] font-medium text-primary">
+        Early price until {early.lastDay}
+      </span>
+    </span>
   );
 }

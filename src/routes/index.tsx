@@ -31,6 +31,7 @@ import {
 import { cn } from "@/lib/utils";
 import { dbConfigured } from "@/lib/db/client";
 import { fetchUniversityDb } from "@/lib/db/universities";
+import { planPrice } from "@/lib/plus";
 
 export const Route = createFileRoute("/")({
   // The university tiles and footer links are read on the server (anon reads, public data only),
@@ -46,7 +47,7 @@ export const Route = createFileRoute("/")({
   },
   head: () => ({
     links: [canonical("/")],
-    scripts: [faqLd(faqs)],
+    scripts: [faqLd(faqs())],
     meta: [
       { title: "Student accommodation near universities in Zambia | Instay Homes" },
       {
@@ -73,44 +74,45 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const faqs = [
+const faqs = () =>
   [
-    "Is Instay Homes registered?",
-    "Yes. We're Instay Homes Limited, registered in Zambia with PACRA (no. 120261049684), and you can see our certificate. You pay us through a prompt on your own phone, never to a person's number.",
-  ],
-  [
-    "Why do I pay before I've seen the place?",
-    "The K199 isn't for the room. It gets you direct WhatsApp contact with every landlord for 30 days, so you can ask questions and book viewings. Rent and deposit go to the landlord, only after you've seen the room. And if a room you contacted turns out fake or already taken, you get your money back.",
-  ],
-  [
-    "Is the room still available?",
-    "Listings show whether the landlord has marked a room as available. Rooms near campus go fast, so confirm with the landlord on WhatsApp before you go to see it.",
-  ],
-  [
-    "What if the room is already taken?",
-    "Tell us within 30 days of starting your plan. If we confirm it was taken when you contacted the landlord, you choose: your money back or 30 free days. You can also keep messaging other landlords in the meantime.",
-  ],
-  [
-    "Do I pay rent or a deposit through Instay Homes?",
-    "No. You agree rent and deposit with the landlord. See the room first and get a receipt. If a landlord asks for rent or a deposit before a viewing, don't pay, and report them to us.",
-  ],
-  [
-    "What do I get for K199?",
-    "Browsing is free. Instay Plus (K199) lets you message every landlord on WhatsApp for 30 days. It's a one-time payment by MTN MoMo or Airtel Money and doesn't renew automatically.",
-  ],
-  [
-    "I'm not in Lusaka yet. Can you help?",
-    "Yes. With Assisted (K399), an Instay Homes helper shortlists rooms and arranges viewings for you. Moving from abroad? Talk to our team about the International plan first.",
-  ],
-  [
-    "What if a listing is fake, misleading or the price changes?",
-    "Tell us within your 30 days if a home you contacted is fake, already taken or materially different from its listing. For price differences, include the amount listed and what the landlord quoted. Routine price updates, or changes made afterwards, don't automatically qualify. We usually review within 24 hours. If we confirm a covered issue, choose your Plus payment back or 30 free days.",
-  ],
-  [
-    "What if I don't find a room in 30 days?",
-    "Your plan simply ends and nothing renews. You can buy another 30 days whenever you're ready. The Money-back Promise covers homes that were fake, taken or materially different from their listing when you contacted the landlord; ordinary later price updates don't automatically qualify.",
-  ],
-] as const;
+    [
+      "Is Instay Homes registered?",
+      "Yes. We're Instay Homes Limited, registered in Zambia with PACRA (no. 120261049684), and you can see our certificate. You pay us through a prompt on your own phone, never to a person's number.",
+    ],
+    [
+      "Why do I pay before I've seen the place?",
+      `The ${planPrice("self-service")} isn't for the room. It gets you direct WhatsApp contact with every landlord for 30 days, so you can ask questions and book viewings. Rent and deposit go to the landlord, only after you've seen the room. And if a room you contacted turns out fake or already taken, you get your money back.`,
+    ],
+    [
+      "Is the room still available?",
+      "Listings show whether the landlord has marked a room as available. Rooms near campus go fast, so confirm with the landlord on WhatsApp before you go to see it.",
+    ],
+    [
+      "What if the room is already taken?",
+      "Tell us within 30 days of starting your plan. If we confirm it was taken when you contacted the landlord, you choose: your money back or 30 free days. You can also keep messaging other landlords in the meantime.",
+    ],
+    [
+      "Do I pay rent or a deposit through Instay Homes?",
+      "No. You agree rent and deposit with the landlord. See the room first and get a receipt. If a landlord asks for rent or a deposit before a viewing, don't pay, and report them to us.",
+    ],
+    [
+      `What do I get for ${planPrice("self-service")}?`,
+      `Browsing is free. Instay Plus (${planPrice("self-service")}) lets you message every landlord on WhatsApp for 30 days. It's a one-time payment by MTN MoMo or Airtel Money and doesn't renew automatically.`,
+    ],
+    [
+      "I'm not in Lusaka yet. Can you help?",
+      `Yes. With Assisted (${planPrice("assisted")}), an Instay Homes helper shortlists rooms and arranges viewings for you. Moving from abroad? Talk to our team about the International plan first.`,
+    ],
+    [
+      "What if a listing is fake, misleading or the price changes?",
+      "Tell us within your 30 days if a home you contacted is fake, already taken or materially different from its listing. For price differences, include the amount listed and what the landlord quoted. Routine price updates, or changes made afterwards, don't automatically qualify. We usually review within 24 hours. If we confirm a covered issue, choose your Plus payment back or 30 free days.",
+    ],
+    [
+      "What if I don't find a room in 30 days?",
+      "Your plan simply ends and nothing renews. You can buy another 30 days whenever you're ready. The Money-back Promise covers homes that were fake, taken or materially different from their listing when you contacted the landlord; ordinary later price updates don't automatically qualify.",
+    ],
+  ] as const;
 
 /** At most 10 tiles (two rows on desktop), in the order of the list. The rest are one tap away. */
 const UNIVERSITY_TILES = 10;
@@ -329,7 +331,7 @@ function Index() {
                 </Link>
               </p>
             </div>
-            <FaqList items={faqs.map(([q, a]) => ({ id: q, q, a }))} />
+            <FaqList items={faqs().map(([q, a]) => ({ id: q, q, a }))} />
           </section>
 
           <section aria-labelledby="visitor-paths-heading">

@@ -785,9 +785,30 @@ export type Database = {
         Relationships: [];
       };
       plan_prices: {
-        Row: { amount: number; plan: string; updated_at: string; updated_by: string | null };
-        Insert: { amount: number; plan: string; updated_at?: string; updated_by?: string | null };
-        Update: { amount?: number; plan?: string; updated_at?: string; updated_by?: string | null };
+        Row: {
+          amount: number;
+          early_ends_at: string | null;
+          plan: string;
+          regular_amount: number | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          amount: number;
+          early_ends_at?: string | null;
+          plan: string;
+          regular_amount?: number | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          amount?: number;
+          early_ends_at?: string | null;
+          plan?: string;
+          regular_amount?: number | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
         Relationships: [];
       };
       payments: {

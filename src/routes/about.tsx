@@ -28,7 +28,7 @@ import {
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TenantProtectionLink } from "@/components/tenant-protection";
-import { teamReplyTime } from "@/lib/plus";
+import { planPrice, teamReplyTime } from "@/lib/plus";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -62,7 +62,9 @@ const promises = [
   {
     icon: CreditCard,
     title: "One payment, every landlord",
-    text: "From K199 for 30 days of WhatsApp chats.",
+    get text() {
+      return `From ${planPrice("self-service")} for 30 days of WhatsApp chats.`;
+    },
   },
   {
     icon: ShieldCheck,

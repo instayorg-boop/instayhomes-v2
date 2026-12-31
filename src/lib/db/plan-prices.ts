@@ -8,17 +8,72 @@ import { supabase, dbConfigured } from "@/lib/db/client";
 
 export type PlanPrices = Record<string, number>;
 
-export async function fetchPlanPrices(): Promise<PlanPrices> {
+/** One plan's row: what it costs now, and its regular price while an early price runs. */
+export type PlanPriceRow = { amount: number; regular: number | null; earlyEndsAt: number | null };
+export type PlanPriceTable = Record<string, PlanPriceRow>;
+/** An early price that is still running: the regular price shown beside it, and when it ends. */
+export type EarlyPrice = { regular: number; endsAt: number };
+
+/**
+ * What each plan costs at `now`. Once an early price has ended this is the regular price, even
+ * before the database job has moved it, so a page left open across the end shows the new price.
+ */
+export function currentPlanPrices(table: PlanPriceTable, now = Date.now()): PlanPrices {
+  return Object.fromEntries(
+    Object.entries(table).map(([plan, row]) => [
+      plan,
+      row.regular !== null && row.earlyEndsAt !== null && now >= row.earlyEndsAt
+        ? row.regular
+        : row.amount,
+    ]),
+  );
+}
+
+/** The early prices still running at `now`, by plan. */
+export function earlyPlanPrices(
+  table: PlanPriceTable,
+  now = Date.now(),
+): Record<string, EarlyPrice> {
+  const early: Record<string, EarlyPrice> = {};
+  for (const [plan, row] of Object.entries(table)) {
+    if (row.regular === null || row.earlyEndsAt === null) continue;
+    if (now >= row.earlyEndsAt || row.regular <= row.amount) continue;
+    early[plan] = { regular: row.regular, endsAt: row.earlyEndsAt };
+  }
+  return early;
+}
+
+export async function fetchPlanPriceTable(): Promise<PlanPriceTable> {
   if (!dbConfigured) return {};
-  const { data, error } = await supabase.from("plan_prices").select("plan, amount");
+  const { data, error } = await supabase
+    .from("plan_prices")
+    .select("plan, amount, regular_amount, early_ends_at");
   if (error) throw error;
-  return Object.fromEntries(data.map((r) => [r.plan, Number(r.amount)]));
+  return Object.fromEntries(
+    data.map((r) => {
+      const regular = r.regular_amount === null ? null : Number(r.regular_amount);
+      const endsAt = r.early_ends_at === null ? null : Date.parse(r.early_ends_at);
+      return [
+        r.plan,
+        {
+          amount: Number(r.amount),
+          regular: regular !== null && Number.isFinite(regular) ? regular : null,
+          earlyEndsAt: endsAt !== null && Number.isFinite(endsAt) ? endsAt : null,
+        },
+      ];
+    }),
+  );
+}
+
+/** What each plan costs right now. */
+export async function fetchPlanPrices(): Promise<PlanPrices> {
+  return currentPlanPrices(await fetchPlanPriceTable());
 }
 
 export const planPricesKey = ["plan-prices"] as const;
 export const planPricesQuery = queryOptions({
   queryKey: planPricesKey,
-  queryFn: fetchPlanPrices,
+  queryFn: fetchPlanPriceTable,
   staleTime: 60_000,
 });
 

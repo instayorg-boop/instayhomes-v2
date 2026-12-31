@@ -86,7 +86,7 @@ let earlyPrices: Record<string, EarlyPrice> = {};
  * step with public.plan_prices, which is what payments charge. Housing season 2027: Self-service
  * K199 and Assisted K399 until the end of Sunday 3 January (Lusaka), then K249 and K449.
  */
-const EARLY_PRICE_ENDS_AT = Date.parse("2027-01-04T00:00:00+02:00");
+const EARLY_PRICE_ENDS_AT = Date.parse("2026-12-31T00:00:00+02:00"); // PREVIEW ONLY, never merge
 export const builtInPlanPrices: PlanPriceTable = {
   "self-service": { amount: 199, regular: 249, earlyEndsAt: EARLY_PRICE_ENDS_AT },
   assisted: { amount: 399, regular: 449, earlyEndsAt: EARLY_PRICE_ENDS_AT },

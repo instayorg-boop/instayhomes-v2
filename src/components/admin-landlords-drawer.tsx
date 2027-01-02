@@ -58,7 +58,14 @@ import {
   useListingDb,
 } from "@/lib/admin-listings";
 import { useCan } from "@/lib/admin-team";
-import { fmtDate, fmtShortDate, fmtShortDateTime, telUrl } from "@/lib/admin-users";
+import {
+  fmtDate,
+  fmtShortDate,
+  fmtShortDateTime,
+  studentsWhoContacted,
+  telUrl,
+  useAdminDb,
+} from "@/lib/admin-users";
 import { cn } from "@/lib/utils";
 
 /** The landlord's status as one flat badge. */
@@ -229,6 +236,12 @@ function LandlordDetails({
   const log = useAuditLog();
   const can = useCan();
   const edit = can("landlords");
+  const seesUsers = can("users.view");
+  const users = useAdminDb();
+  const contacted = studentsWhoContacted(
+    users,
+    listings.map((x) => x.id),
+  );
   const notes = db.notes
     .filter((n) => n.landlordId === l.id)
     .sort((a, b) => b.at.localeCompare(a.at));
@@ -365,6 +378,13 @@ function LandlordDetails({
             )
           }
         >
+          {seesUsers && contacted > 0 && (
+            <p className="mb-3 text-sm text-muted-foreground">
+              <span className="font-medium tabular-nums text-foreground">{contacted}</span>{" "}
+              {contacted === 1 ? "student has" : "students have"} contacted this landlord from the
+              website.
+            </p>
+          )}
           {listings.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Homes this landlord lets will show here.
@@ -378,6 +398,9 @@ function LandlordDetails({
                       <span className="block truncate text-sm font-medium">{x.title}</span>
                       <span className="block truncate text-[13px] text-muted-foreground">
                         {x.area}, {x.city} · {totalAvailable(x)} free
+                        {seesUsers &&
+                          studentsWhoContacted(users, [x.id]) > 0 &&
+                          ` · ${studentsWhoContacted(users, [x.id])} contacted`}
                       </span>
                     </span>
                     <StatusPill status={x.status} label={statusLabel[x.status]} />

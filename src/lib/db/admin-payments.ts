@@ -2,14 +2,44 @@
 // payments edge function (after Lenco confirms), read here with the admin's finance permission.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { AdminUser, Payment, PaymentMethod, Source, Subscription } from "@/lib/admin-users";
+import type {
+  AdminUser,
+  Payment,
+  PaymentMethod,
+  Source,
+  Subscription,
+  UserActivity,
+} from "@/lib/admin-users";
 import type { PlanId } from "@/lib/plus";
 
 export type RealPayments = {
   users: AdminUser[];
   payments: Payment[];
   subscriptions: Subscription[];
+  /** Landlord chats students opened from the site, newest first. */
+  activity: UserActivity[];
 };
+
+export type ContactRow = { user_id: string; listing_id: string; created_at: string };
+/** contact_events rows -> what the admin shows. Team members' own test chats are left out. */
+export function contactsToActivity(
+  rows: readonly ContactRow[],
+  titles: ReadonlyMap<string, string>,
+  isStaff: (userId: string) => boolean,
+): UserActivity[] {
+  return rows
+    .filter((c) => !isStaff(c.user_id))
+    .map((c) => ({
+      // One row per student and home in the database, so this pair is the id.
+      id: `contact-${c.user_id}-${c.listing_id}`,
+      userId: c.user_id,
+      kind: "contact" as const,
+      homeId: c.listing_id,
+      homeName: titles.get(c.listing_id) ?? "a home that was removed",
+      detail: null,
+      at: c.created_at,
+    }));
+}
 
 const METHOD: Record<string, PaymentMethod> = {
   mtn: "mtn-momo",
@@ -52,12 +82,20 @@ export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
   async (): Promise<RealPayments> => {
     const { adminClient } = await import("@/lib/db/service.server");
     const sb = await adminClient(["finance.revenue", "users.view"]);
-    const [pays, subs] = await Promise.all([
+    const [pays, subs, contacts, homes] = await Promise.all([
       sb.from("payments").select("*").order("created_at", { ascending: false }).limit(2000),
       sb.from("subscriptions").select("*").order("starts_at", { ascending: false }).limit(2000),
+      sb
+        .from("contact_events")
+        .select("user_id, listing_id, created_at")
+        .order("created_at", { ascending: false })
+        .limit(5000),
+      sb.from("listings").select("id, title"),
     ]);
     if (pays.error) throw pays.error;
     if (subs.error) throw subs.error;
+    if (contacts.error) throw contacts.error;
+    if (homes.error) throw homes.error;
     // Everyone who has an account: their profile, plus the email from the sign-in record.
     const profiles = await sb
       .from("profiles")
@@ -137,7 +175,12 @@ export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
         sourceDetail: u.source_detail ?? null,
         promoCode: null,
       }));
-    return { users, payments, subscriptions };
+    const activity = contactsToActivity(
+      contacts.data,
+      new Map(homes.data.map((h) => [h.id, h.title])),
+      (id) => staff.has(id) || staffEmail.has((emailOf.get(id) ?? "").toLowerCase()),
+    );
+    return { users, payments, subscriptions, activity };
   },
 );
 

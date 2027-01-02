@@ -111,6 +111,7 @@ import {
   savePendingPayment,
   startPayment,
   PaymentError,
+  failureDetail,
   wasDeclined,
   type PaymentView,
   type PendingPaymentAttempt,
@@ -205,7 +206,19 @@ type NotPaid = "failed" | "declined" | "cancelled" | "unconfirmed";
 // The payment's answer decides the page: success, or a page saying why it didn't happen.
 type Result =
   | { kind: "paid"; receipt: Receipt }
-  | { kind: NotPaid; plan: Plan; phone: string; reference?: string; reason?: string };
+  | {
+      kind: NotPaid;
+      plan: Plan;
+      phone: string;
+      reference?: string;
+      /** Shown to the student when the server refused the payment before the provider. */
+      reason?: string;
+      /** What the server or provider actually said, for analytics only. */
+      detail?: string;
+      httpStatus?: number;
+      /** The failed payment's reference, for analytics only (not shown on the page). */
+      paymentRef?: string;
+    };
 type IntlRequest = {
   reference: string;
   whatsapp: string;
@@ -320,6 +333,13 @@ function PlansContent() {
         ...(next.kind === "paid" || next.kind === "cancelled" || next.kind === "unconfirmed"
           ? {}
           : { failure_reason: next.kind }),
+        ...(next.kind !== "paid" && next.detail
+          ? {
+              failure_detail: next.detail,
+              ...(next.httpStatus ? { http_status: next.httpStatus } : {}),
+              ...(next.paymentRef ? { payment_reference: next.paymentRef } : {}),
+            }
+          : {}),
       },
     );
     // TikTok: only a payment confirmed as succeeded counts, once per payment reference.
@@ -698,6 +718,8 @@ function PayScreen({
           kind: wasDeclined(view.reason) ? "declined" : "failed",
           plan,
           phone: view.phone ?? (isCard ? "" : phone),
+          detail: view.reason ?? "The payment failed with no reason given.",
+          paymentRef: view.reference,
         });
       }
     };
@@ -776,7 +798,13 @@ function PayScreen({
                 return;
               }
               clearPendingPayment(reference);
-              return finish({ kind: "failed", plan, phone: "" });
+              return finish({
+                kind: "failed",
+                plan,
+                phone: "",
+                detail: "No secure card page link came back.",
+                paymentRef: reference,
+              });
             }
           }
           await handle(started);
@@ -790,6 +818,8 @@ function PayScreen({
             phone: isCard ? "" : phone,
             // Refused before it reached the provider: say what the server said, not "low balance".
             ...(!uncertain && error instanceof PaymentError ? { reason: error.message } : {}),
+            detail: failureDetail(error),
+            ...(error instanceof PaymentError ? { httpStatus: error.status } : {}),
           });
         }
         setVerificationIssue(true);

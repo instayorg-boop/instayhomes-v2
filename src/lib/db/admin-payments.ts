@@ -10,7 +10,7 @@ import type {
   Subscription,
   UserActivity,
 } from "@/lib/admin-users";
-import type { PlanId } from "@/lib/plus";
+import { planById, type PlanId } from "@/lib/plus";
 
 export type RealPayments = {
   users: AdminUser[];
@@ -78,11 +78,92 @@ const OPERATOR: Partial<Record<PaymentMethod, "mtn" | "airtel" | "zamtel">> = {
 };
 const DAY = 24 * 60 * 60_000;
 
+/** Guesses the wallet from a typed number, with the same rules as the payment function. */
+function walletOf(typed: string | null): PaymentMethod | null {
+  const d = (typed ?? "").replace(/\D/g, "").replace(/^260/, "").replace(/^0/, "");
+  if (!/^[579]\d{8}$/.test(d)) return null;
+  // 09x and 07x are the older ranges, 05x the newer ones: the second digit names the network.
+  const wallet: Record<string, PaymentMethod> = {
+    "5": "zamtel-kwacha",
+    "6": "mtn-momo",
+    "7": "airtel-money",
+  };
+  return wallet[d[1] ?? ""] ?? null;
+}
+
+type FailureRow = {
+  id: string;
+  created_at: string;
+  user_id: string | null;
+  claimed_user_id: string | null;
+  plan: string | null;
+  method: string | null;
+  phone_entered: string | null;
+  amount: number | null;
+  promo_code: string | null;
+  reference: string | null;
+  reason: string;
+};
+
+/** The reason the team reads, with the number the student typed when it matters. */
+const failureText = (f: FailureRow) =>
+  f.phone_entered && f.method !== "card" && !walletOf(f.phone_entered)
+    ? `${f.reason} Number entered: ${f.phone_entered}.`
+    : f.reason;
+
+/**
+ * Attempts saved in payment_failures, as the admin sees them. An attempt that already has a
+ * payments row only fills in that payment's missing reason. The rest show as failed online
+ * payments, so a student whose try never reached the provider still shows up.
+ */
+export function mergeFailures(
+  payments: Payment[],
+  failures: FailureRow[],
+  knownUser: (id: string) => boolean,
+  /** Our own reference (LP-...) of every payments row -> that row's id. */
+  paymentIdOf: Map<string, string>,
+): Payment[] {
+  const byId = new Map(payments.map((p) => [p.id, p]));
+  const extra: Payment[] = [];
+  for (const f of failures) {
+    const paymentId = f.reference ? paymentIdOf.get(f.reference) : undefined;
+    if (paymentId) {
+      // The attempt has its own payments row (shown, or still waiting): add the reason there.
+      const existing = byId.get(paymentId);
+      if (existing) existing.failureReason ??= failureText(f);
+      continue;
+    }
+    const userId =
+      f.user_id ?? (f.claimed_user_id && knownUser(f.claimed_user_id) ? f.claimed_user_id : null);
+    if (!userId) continue;
+    const plan = planById(f.plan)?.id ?? "self-service";
+    extra.push({
+      id: `failure-${f.id}`,
+      userId,
+      plan,
+      amount: Number(f.amount ?? planById(plan)?.amount ?? 0),
+      currency: "ZMW",
+      method: f.method === "card" ? "card" : (walletOf(f.phone_entered) ?? "mtn-momo"),
+      channel: "online",
+      status: "failed",
+      failureReason: failureText(f),
+      reference: null,
+      promoCode: f.promo_code,
+      createdAt: f.created_at,
+      recordedBy: null,
+      refundedAt: null,
+      refundReason: null,
+      refundedBy: null,
+    });
+  }
+  return [...payments, ...extra].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
 export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
   async (): Promise<RealPayments> => {
     const { adminClient } = await import("@/lib/db/service.server");
     const sb = await adminClient(["finance.revenue", "users.view"]);
-    const [pays, subs, contacts, homes] = await Promise.all([
+    const [pays, subs, contacts, homes, fails] = await Promise.all([
       sb.from("payments").select("*").order("created_at", { ascending: false }).limit(2000),
       sb.from("subscriptions").select("*").order("starts_at", { ascending: false }).limit(2000),
       sb
@@ -91,11 +172,20 @@ export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
         .order("created_at", { ascending: false })
         .limit(5000),
       sb.from("listings").select("id, title"),
+      sb
+        .from("payment_failures")
+        .select(
+          "id, created_at, user_id, claimed_user_id, plan, method, phone_entered, amount, promo_code, reference, reason",
+        )
+        .order("created_at", { ascending: false })
+        .limit(2000),
     ]);
     if (pays.error) throw pays.error;
     if (subs.error) throw subs.error;
     if (contacts.error) throw contacts.error;
     if (homes.error) throw homes.error;
+    // Saved failure reasons are extra detail: the page still loads if they can't be read.
+    if (fails.error) console.error("payment_failures could not be read", fails.error.message);
     // Everyone who has an account: their profile, plus the email from the sign-in record.
     const profiles = await sb
       .from("profiles")
@@ -180,7 +270,15 @@ export const fetchRealPaymentsFn = createServerFn({ method: "POST" }).handler(
       new Map(homes.data.map((h) => [h.id, h.title])),
       (id) => staff.has(id) || staffEmail.has((emailOf.get(id) ?? "").toLowerCase()),
     );
-    return { users, payments, subscriptions, activity };
+    const paymentIdOf = new Map(pays.data.map((p) => [p.reference, p.id]));
+    const known = new Set(profiles.data.map((u) => u.id));
+    const withFailures = mergeFailures(
+      payments,
+      fails.data ?? [],
+      (id) => known.has(id),
+      paymentIdOf,
+    );
+    return { users, payments: withFailures, subscriptions, activity };
   },
 );
 

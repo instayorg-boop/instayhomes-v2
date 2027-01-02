@@ -43,7 +43,7 @@ export const Route = createFileRoute("/pricing")({
       {
         name: "description",
         content:
-          "Browse student accommodation for free. Pay once from K199 with mobile money, then chat with every checked landlord and view rooms with no viewing or agent fees. Nothing renews.",
+          "Browse student accommodation for free. Pay once with mobile money, then chat with every checked landlord and view rooms with no viewing or agent fees. Nothing renews.",
       },
       { property: "og:title", content: "Pricing | Instay Homes" },
       {

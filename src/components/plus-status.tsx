@@ -2,7 +2,7 @@
 import { Link } from "@tanstack/react-router";
 import { Clock, RotateCw, Sparkles } from "@/components/icons";
 import { button } from "@/components/calm-ui";
-import { PLUS_DAYS, shortDate, type PlusStatus, usePlanPrices } from "@/lib/plus";
+import { planPrice, PLUS_DAYS, shortDate, type PlusStatus, usePlanPrices } from "@/lib/plus";
 
 export function RenewButton({
   status,
@@ -39,8 +39,8 @@ export function PlusStatusCard({
           <Sparkles className="size-4 text-primary" /> No Plus yet
         </p>
         <p className="mt-1 text-muted-foreground">
-          Browsing is free. One payment, from K199, lets you chat with every landlord for{" "}
-          {PLUS_DAYS} days.
+          Browsing is free. One payment, from {planPrice("self-service")}, lets you chat with every
+          landlord for {PLUS_DAYS} days.
         </p>
         <RenewButton status={status} from={from} className="mt-3" />
       </div>

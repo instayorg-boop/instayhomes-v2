@@ -1,8 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { planPricesKey, planPricesQuery, savePlanPricesFn } from "@/lib/db/plan-prices";
-import { applyPlanPrices, plans } from "@/lib/plus";
+import {
+  currentPlanPrices,
+  earlyPlanPrices,
+  planPricesKey,
+  planPricesQuery,
+  savePlanPricesFn,
+  type EarlyPrice,
+} from "@/lib/db/plan-prices";
+import { applyPlanPrices, earlyLastDay, plans } from "@/lib/plus";
 import { primaryButton, softField } from "@/components/admin-overlay";
 
 const editable = plans.filter((p) => p.currency === "ZMW");
@@ -10,12 +17,14 @@ const editable = plans.filter((p) => p.currency === "ZMW");
 /** Change what each paid plan costs. The payment server charges from the same prices. */
 export function PlanPricesCard() {
   const qc = useQueryClient();
-  const { data } = useQuery(planPricesQuery);
+  const { data: table } = useQuery(planPricesQuery);
+  const early = table ? earlyPlanPrices(table) : {};
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   useEffect(() => {
+    const data = table ? currentPlanPrices(table) : undefined;
     setDraft(Object.fromEntries(editable.map((p) => [p.id, String(data?.[p.id] ?? p.amount)])));
-  }, [data]);
+  }, [table]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -56,6 +65,7 @@ export function PlanPricesCard() {
               }
               className={`${softField} w-32`}
             />
+            <EarlyNote early={early[p.id]} />
           </label>
         ))}
         <button type="submit" disabled={saving} className={primaryButton}>
@@ -63,5 +73,14 @@ export function PlanPricesCard() {
         </button>
       </div>
     </form>
+  );
+}
+
+function EarlyNote({ early }: { early: EarlyPrice | undefined }) {
+  if (!early) return null;
+  return (
+    <span className="mt-1 block text-xs text-muted-foreground">
+      Early price until {earlyLastDay(early.endsAt)}, then K{early.regular}
+    </span>
   );
 }

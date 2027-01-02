@@ -69,6 +69,7 @@ export type UserActivity = {
   id: string;
   userId: string;
   kind: "contact" | "save" | "report";
+  homeId?: string;
   homeName: string;
   detail: string | null;
   at: string;
@@ -81,6 +82,14 @@ export type AdminDb = {
   notes: AdminNote[];
   activity: UserActivity[];
 };
+
+/** How many different students opened a chat with the landlord of any of these homes. */
+export const studentsWhoContacted = (db: Pick<AdminDb, "activity">, homeIds: readonly string[]) =>
+  new Set(
+    db.activity
+      .filter((a) => a.kind === "contact" && a.homeId !== undefined && homeIds.includes(a.homeId))
+      .map((a) => a.userId),
+  ).size;
 
 /* ── Labels ── */
 export const sourceLabel: Record<Source, string> = {
@@ -221,15 +230,16 @@ function syncRealPayments() {
 }
 
 /**
- * The admin data: real payments and their payers from the database, plus what is still kept in
- * this browser (notes, activity, manual entries). Real rows win over local ones with the same id.
+ * The admin data: real payments, their payers and landlord chats from the database, plus what is
+ * still kept in this browser (notes, manual entries). Real rows win over local ones with the same id.
  */
 export function useAdminDb(): AdminDb {
   const local = useJson<AdminDb>(KEY, EMPTY_DB);
-  const real = useJson<Pick<AdminDb, "users" | "payments" | "subscriptions"> | null>(
-    REAL_KEY,
-    null,
-  );
+  // `activity` is missing from a copy this browser saved before landlord chats were loaded.
+  const real = useJson<
+    | (Pick<AdminDb, "users" | "payments" | "subscriptions"> & Partial<Pick<AdminDb, "activity">>)
+    | null
+  >(REAL_KEY, null);
   useEffect(syncRealPayments, []);
   return useMemo(() => {
     if (!real) return local;
@@ -242,6 +252,7 @@ export function useAdminDb(): AdminDb {
       users: merge(local.users, real.users),
       payments: merge(local.payments, real.payments),
       subscriptions: merge(local.subscriptions, real.subscriptions),
+      activity: merge(local.activity, real.activity ?? []),
     };
   }, [local, real]);
 }
@@ -283,8 +294,7 @@ export type GiveAccessInput = {
 };
 
 export type GiveAccessResult =
-  | { ok: true; endsAt: string; warning: string | null }
-  | { ok: false; error: string };
+  { ok: true; endsAt: string; warning: string | null } | { ok: false; error: string };
 
 /** Fetches the real payments again now, so a change the team just made shows straight away. */
 async function refreshRealPayments() {

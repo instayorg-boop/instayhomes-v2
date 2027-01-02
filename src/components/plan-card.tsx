@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Plan } from "@/lib/plus";
+import { earlyPriceOf, type Plan } from "@/lib/plus";
 import { cn } from "@/lib/utils";
 import {
   CalendarDays,
@@ -74,6 +74,9 @@ export function PlanCard({
   features: ReactNode;
   footer?: ReactNode;
 }) {
+  const early = earlyPriceOf(plan);
+  // A promo code already crosses out the plan price, so the regular price moves into the note.
+  const promoShown = priceAmount < plan.amount;
   const { currency } = useRentCurrency();
   const rate = useZmwUsdRate(currency === "USD" && plan.currency === "ZMW");
   const estimatedPrice =
@@ -125,9 +128,22 @@ export function PlanCard({
               <span className="ml-1 align-middle font-sans text-xs font-medium text-muted-foreground">
                 {plan.currency}
               </span>
+              {early && !promoShown && (
+                <s className="ml-2 align-middle font-sans text-sm font-normal text-muted-foreground">
+                  <span className="sr-only">Regular price </span>
+                  {early.regularPrice}
+                </s>
+              )}
             </>
           )}
         </p>
+        {early && (
+          <p className="mx-auto mt-1.5 w-fit rounded-full bg-tint px-2.5 py-0.5 text-xs font-medium text-primary">
+            {promoShown
+              ? `Early price until ${early.lastDay}, then ${early.regularPrice}`
+              : `Early price ${plan.price}, until ${early.lastDay}`}
+          </p>
+        )}
         <p className="mt-1 text-xs text-muted-foreground">{billing}</p>
         {action}
         {features}

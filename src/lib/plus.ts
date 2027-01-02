@@ -1,14 +1,21 @@
 // Instay Plus: the paid plans that unlock direct WhatsApp contact with landlords.
 import { company } from "@/lib/company";
 import { safePath } from "@/lib/auth-core";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/db/client";
 import { useAuth } from "@/lib/auth";
 import { toSignedInUser } from "@/lib/signin";
 import { readJson, readRaw, useJson, useRaw, writeJson, writeRaw } from "@/lib/store";
 import { useUniversities } from "@/lib/universities";
 import { useQuery } from "@tanstack/react-query";
-import { planPricesQuery, type PlanPrices } from "@/lib/db/plan-prices";
+import {
+  currentPlanPrices,
+  earlyPlanPrices,
+  planPricesQuery,
+  type EarlyPrice,
+  type PlanPriceTable,
+  type PlanPrices,
+} from "@/lib/db/plan-prices";
 import { paymentsFunctionUrl } from "@/lib/payment-provider";
 
 // Prices are real. One payment unlocks contact with every landlord. The rest of `features`
@@ -62,18 +69,88 @@ export type Plan = (typeof plans)[number];
  * `planById` shows them. The server charges from the same table; these are only the built-in
  * prices until it has answered.
  */
-export function applyPlanPrices(prices: PlanPrices) {
+export function applyPlanPrices(prices: PlanPrices, early?: Record<string, EarlyPrice>) {
   for (const plan of plans) {
     const amount = prices[plan.id];
     if (plan.currency !== "ZMW" || !amount || amount === plan.amount) continue;
     Object.assign(plan, { amount, price: `K${amount}` });
   }
+  if (early) earlyPrices = early;
 }
 
-/** Loads the current prices and re-renders the caller when they arrive. Call it where prices show. */
+// Early prices still running, by plan id, from the last prices loaded.
+let earlyPrices: Record<string, EarlyPrice> = {};
+
+/**
+ * The prices used before the database has answered, and on pages rendered on the server. Keep in
+ * step with public.plan_prices, which is what payments charge. Housing season 2027: Self-service
+ * K199 and Assisted K399 until the end of Sunday 3 January (Lusaka), then K249 and K449.
+ */
+const EARLY_PRICE_ENDS_AT = Date.parse("2027-01-04T00:00:00+02:00");
+export const builtInPlanPrices: PlanPriceTable = {
+  "self-service": { amount: 199, regular: 249, earlyEndsAt: EARLY_PRICE_ENDS_AT },
+  assisted: { amount: 399, regular: 449, earlyEndsAt: EARLY_PRICE_ENDS_AT },
+};
+// The prices last loaded from the database, once they have been.
+let loadedPrices: PlanPriceTable | null = null;
+
+/** Puts the prices that apply at `now` on the plan list, from the database once it has answered. */
+function refreshPlanPrices(now = Date.now()) {
+  const table = loadedPrices ?? builtInPlanPrices;
+  applyPlanPrices(currentPlanPrices(table, now), earlyPlanPrices(table, now));
+}
+refreshPlanPrices();
+
+/** A plan's price as shown right now, for wording that names it: "K199". */
+export function planPrice(id: PlanId): string {
+  refreshPlanPrices();
+  return planById(id)?.price ?? "";
+}
+
+/** The last day of the early price, in Lusaka: "3 January". */
+export const earlyLastDay = (endsAt: number) =>
+  new Date(endsAt - 1).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    timeZone: "Africa/Lusaka",
+  });
+
+/**
+ * A plan's early price while it runs: the regular price shown crossed out beside it, and the last
+ * day it applies. Null for a plan at its regular price.
+ */
+export function earlyPriceOf(plan: Pick<Plan, "id" | "amount" | "currency">) {
+  const early = earlyPrices[plan.id];
+  if (plan.currency !== "ZMW" || !early || Date.now() >= early.endsAt) return null;
+  if (early.regular <= plan.amount) return null;
+  return {
+    regularAmount: early.regular,
+    regularPrice: `K${early.regular}`,
+    endsAt: early.endsAt,
+    lastDay: earlyLastDay(early.endsAt),
+  };
+}
+
+/**
+ * Loads the current prices and re-renders the caller when they arrive. Call it where prices show.
+ * When an early price ends while the page is open, it re-renders the caller with the regular price.
+ */
 export function usePlanPrices(): void {
   const { data } = useQuery(planPricesQuery);
-  if (data) applyPlanPrices(data);
+  const [now, setNow] = useState(() => Date.now());
+  if (data && Object.keys(data).length) loadedPrices = data;
+  refreshPlanPrices(now);
+  const nextEnd = Math.min(
+    ...Object.values(loadedPrices ?? builtInPlanPrices)
+      .map((row) => row.earlyEndsAt ?? Infinity)
+      .filter((t) => t > now),
+  );
+  useEffect(() => {
+    // setTimeout can't wait longer than about 24 days; a page open that long reloads prices anyway.
+    if (!Number.isFinite(nextEnd) || nextEnd - Date.now() > 2 ** 31 - 1) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, nextEnd - Date.now()) + 50);
+    return () => clearTimeout(timer);
+  }, [nextEnd]);
 }
 export type PlanId = Plan["id"];
 
@@ -185,7 +262,8 @@ export async function syncPlus(userId: string): Promise<void> {
     paidAt: Date.parse(pay?.completed_at ?? data.starts_at),
     endsAt: Date.parse(data.ends_at),
     reference: pay?.reference ?? "",
-    price: planById(data.plan)!.price,
+    // What they paid, so a later price change doesn't rewrite their receipt.
+    price: paidPrice(pay?.amount, pay?.currency) ?? planById(data.plan)!.price,
     phone: pay?.phone ?? "",
     email: pay?.email ?? "",
   };
@@ -193,6 +271,13 @@ export async function syncPlus(userId: string): Promise<void> {
   const wasOpen = isOpen(parseRecord(readRaw(KEY)));
   if (readRaw(KEY) !== next) writeRaw(KEY, next);
   if (wasOpen !== isOpen(record)) refreshContacts();
+}
+
+function paidPrice(amount: unknown, currency: unknown): string | null {
+  const n = Number(amount);
+  if (amount == null || !Number.isFinite(n) || n <= 0) return null;
+  if (currency === "USD") return `$${n}`;
+  return currency === "ZMW" ? `K${n}` : null;
 }
 
 const isOpen = (record: PlusRecord | null) => Boolean(record && record.endsAt > Date.now());

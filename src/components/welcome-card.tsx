@@ -5,6 +5,7 @@ import { SocialLinks } from "@/components/site-footer";
 import { button } from "@/components/calm-ui";
 import { readRaw, writeRaw } from "@/lib/store";
 import mascot from "@/assets/welcome-mascot.png";
+import { planPrice } from "@/lib/plus";
 
 const SEEN_KEY = "instayhomes-welcome-seen";
 
@@ -37,20 +38,21 @@ function Mascot() {
   );
 }
 
-const steps = [
+const steps = () =>
   [
-    "Search for free.",
-    "Pick your university and browse hostels and boarding houses near it. Photos, prices and distances cost nothing.",
-  ],
-  [
-    "Pay to contact landlords.",
-    "Landlord numbers are locked until you pay K199 for Instay Plus. One payment by MTN, Airtel or Zamtel mobile money, and no auto-renewal.",
-  ],
-  [
-    "Chat and book a viewing.",
-    "Message as many landlords as you like for 30 days. The Money-back Promise covers fake, taken or materially misrepresented homes; routine price updates don't automatically qualify.",
-  ],
-] as const;
+    [
+      "Search for free.",
+      "Pick your university and browse hostels and boarding houses near it. Photos, prices and distances cost nothing.",
+    ],
+    [
+      "Pay to contact landlords.",
+      `Landlord numbers are locked until you pay ${planPrice("self-service")} for Instay Plus. One payment by MTN, Airtel or Zamtel mobile money, and no auto-renewal.`,
+    ],
+    [
+      "Chat and book a viewing.",
+      "Message as many landlords as you like for 30 days. The Money-back Promise covers fake, taken or materially misrepresented homes; routine price updates don't automatically qualify.",
+    ],
+  ] as const;
 
 /** A small card in the corner on a first visit: how the site works, plus where to find us. */
 export function WelcomeCard() {
@@ -100,7 +102,7 @@ export function WelcomeCard() {
           </button>
         </header>
         <ol className="grid gap-3 px-5 py-4 sm:px-7">
-          {steps.map(([t, d], i) => (
+          {steps().map(([t, d], i) => (
             <li key={t} className="flex items-baseline gap-3">
               <span className="w-5 shrink-0 text-2xl font-medium leading-none text-primary">
                 {i + 1}

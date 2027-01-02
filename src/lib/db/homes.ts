@@ -5,6 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabase } from "@/lib/db/client";
 import type { Gender, Home, HomeType, Photo, Room } from "@/lib/homes";
+import { photoAlt } from "@/lib/photo-alt";
 
 export type HomeQuery = {
   universityId?: string | undefined;
@@ -32,7 +33,13 @@ export const SELECT = `
 type Row = NonNullable<Awaited<ReturnType<typeof runQuery>>["data"]>[number];
 
 const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
-const photo = (p: { src: string; alt: string }): Photo => ({ src: p.src, alt: p.alt });
+/** Maps photo rows, describing the ones saved under a file name (see photo-alt.ts). */
+const photo =
+  (fallback: string) =>
+  (p: { src: string; alt: string }, index: number): Photo => ({
+    src: p.src,
+    alt: photoAlt(p.alt, fallback, index),
+  });
 
 export function nearestCampusUniversities(campuses: Row["listing_campuses"]): Home["universities"] {
   const nearest = new Map<string, { km: number; campusName: string }>();
@@ -92,6 +99,7 @@ export function mapListing(row: Row): Home {
     ];
   });
 
+  const place = row.area || row.city;
   const rooms: Room[] = [...row.listing_rooms].sort(byPosition).map((r) => {
     const room: Room = {
       // Room ids are globally unique in the DB, so some carry the listing id as a prefix
@@ -108,7 +116,7 @@ export function mapListing(row: Row): Home {
       availableRooms: r.available_rooms,
       description: r.description,
       features: r.features,
-      images: [...r.room_photos].sort(byPosition).map(photo),
+      images: [...r.room_photos].sort(byPosition).map(photo(`${r.name} at ${row.title}, ${place}`)),
     };
     if (r.deposit_months) room.deposit = "month";
     else if (r.deposit_amount !== null) room.deposit = r.deposit_amount;
@@ -127,7 +135,7 @@ export function mapListing(row: Row): Home {
     status: "listed",
     universities,
     campuses,
-    photos: photos.map(photo),
+    photos: photos.map(photo(`${row.title}, ${row.home_type.toLowerCase()} in ${place}`)),
     ...(row.video_url ? { video: { url: row.video_url } } : {}),
     rooms,
     ...(row.amenities.length ? { offers: row.amenities } : {}),

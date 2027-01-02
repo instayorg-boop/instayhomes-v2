@@ -73,6 +73,7 @@ import { UniversityMark } from "@/components/university-mark";
 import { cn } from "@/lib/utils";
 import { listingFeatureIcon } from "@/lib/listing-feature-icons";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { markNotFound } from "@/lib/not-found-status";
 import { rememberListing } from "@/lib/recent";
 import {
   homeDepositSummary,
@@ -116,17 +117,28 @@ export const Route = createFileRoute("/listing")({
   // the server).
   loader: async ({
     deps,
-  }): Promise<{ home: Home | null; nearShort: string | null; nearName: string | null }> => {
-    if (!deps.home || !dbConfigured) return { home: null, nearShort: null, nearName: null };
+  }): Promise<{
+    home: Home | null;
+    nearShort: string | null;
+    nearName: string | null;
+    /** The database answered and has no such live home (not set when the read failed). */
+    missing?: boolean;
+  }> => {
+    if (!deps.home || !dbConfigured) {
+      if (!deps.home) markNotFound();
+      return { home: null, nearShort: null, nearName: null, missing: !deps.home };
+    }
     try {
       const found = await fetchLiveHome(deps.home);
+      if (!found) {
+        markNotFound();
+        return { home: null, nearShort: null, nearName: null, missing: true };
+      }
       // The rounded position only (the exact one stays on the server). A failure costs only the
       // structured data's geo, so it doesn't hide the home.
-      const approxGeo = found
-        ? await getApproxGeo({ data: { listingId: found.id } }).catch(() => null)
-        : null;
-      const home = found && approxGeo ? { ...found, approxGeo } : found;
-      const nearId = home?.universities[0]?.id;
+      const approxGeo = await getApproxGeo({ data: { listingId: found.id } }).catch(() => null);
+      const home = approxGeo ? { ...found, approxGeo } : found;
+      const nearId = home.universities[0]?.id;
       if (!nearId) return { home, nearShort: null, nearName: null };
       const uni = await supabase
         .from("universities")
@@ -143,7 +155,7 @@ export const Route = createFileRoute("/listing")({
   head: ({ match, loaderData }) => {
     const home = loaderData?.home ?? (match.search.home ? homeById(match.search.home) : null);
     // Not in the database and not in the catalog yet: nothing to describe.
-    if (!home && match.search.home && !isCatalogReady()) {
+    if (!home && match.search.home && !loaderData?.missing && !isCatalogReady()) {
       return { meta: [{ title: "Student home | Instay Homes" }] };
     }
     if (!home || home.status === "removed") {
@@ -266,7 +278,9 @@ const photoZoom = "transition-transform duration-250 ease-out hover:scale-[1.02]
 /** Picks the home from ?home=, then shows it, or the state for a missing or removed home. */
 function ListingPage() {
   const { home: homeId } = Route.useSearch();
-  const loaded = Route.useLoaderData()?.home ?? null;
+  const loaderData = Route.useLoaderData();
+  const loaded = loaderData?.home ?? null;
+  const missing = loaderData?.missing === true;
   // Declared before useCatalog so its effect finds the loaded home when it asks for the landlord.
   useEffect(() => {
     if (loaded) seedHome(loaded);
@@ -276,13 +290,13 @@ function ListingPage() {
   const inCatalog = homeId ? homeById(homeId) : null;
   const home = loaded ? (inCatalog?.fromDb ? inCatalog : loaded) : inCatalog;
 
-  if (catalog.loading && !loaded)
+  if (catalog.loading && !loaded && !missing)
     return (
       <ListingShell>
         <ListingSkeleton />
       </ListingShell>
     );
-  if (catalog.failed && !home)
+  if (catalog.failed && !home && !missing)
     return (
       <ListingShell>
         <LoadError what="this home" />

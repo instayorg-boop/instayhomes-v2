@@ -4,6 +4,7 @@
 // and every action updates it at once, then saves through a server function (in order). The
 // cache is loaded from the database on first use. Without Supabase env vars (tests, plain
 // previews) it starts empty and works in memory only.
+import { isFileNameAlt } from "@/lib/photo-alt";
 import { useEffect, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { dbConfigured } from "@/lib/db/client";
@@ -656,7 +657,10 @@ export async function addPhotoFiles(
 ): Promise<{ photos: ListingPhoto[]; errors: string[] }> {
   const results = await Promise.all(
     files.map(async (f) => {
-      const alt = f.name.replace(/\.[^.]+$/, "");
+      // A file name like "WhatsApp Image 2026…" says nothing: leave the description empty so the
+      // form asks for one (the site describes the photo from the listing until then).
+      const name = f.name.replace(/\.[^.]+$/, "");
+      const alt = isFileNameAlt(name) ? "" : name;
       let photo: ListingPhoto;
       try {
         const problem = validateImageFile(f, "photo");

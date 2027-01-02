@@ -47,6 +47,33 @@ export const universityPageRewrite: LocationRewrite = {
 };
 
 /**
+ * Where an address from the previous version of the site now lives, or null. Google and old shared
+ * links still send people to these. Old listing links with a uuid have no home to go to any more,
+ * so they stay a 404.
+ */
+export function oldSiteRedirect(requestUrl: string): string | null {
+  const { pathname, search } = new URL(requestUrl);
+  const path = pathname.replace(/\/+$/, "").toLowerCase();
+  if (path === "/landlord") return `/landlords${search}`;
+  if (path === "/faq") return `/help${search}`;
+  if (path === "/university") return `/universities${search}`;
+  const university = /^\/university\/([^/]+)$/.exec(path);
+  if (university) {
+    const id = decode(university[1]!);
+    return id ? universityPagePath(id) + search : null;
+  }
+  const listing = /^\/listings\/([^/]+)$/.exec(path);
+  if (listing && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(listing[1]!)) {
+    const id = decode(listing[1]!);
+    if (!id) return null;
+    const params = new URLSearchParams(search);
+    params.set("home", id);
+    return `/listing?${params}`;
+  }
+  return null;
+}
+
+/**
  * Where an old /search?university= address now lives (path and query, for a 301), or null when
  * the request isn't one.
  */
